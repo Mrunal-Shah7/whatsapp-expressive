@@ -1,0 +1,11 @@
+[package]
+name = "zapfast-ffi"
+version = "0.1.0"
+description = "Bridge between the ZapFast core and the Android app (TRD §5)."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+# cdylib: the libzapfast_ffi.so that Android loads; lib: lets `cargo test` link the crate.
+crate-type = ["cdylib", "lib"]

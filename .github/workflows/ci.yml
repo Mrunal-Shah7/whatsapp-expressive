@@ -1,0 +1,78 @@
+# CI skeleton (TRD §11.1, TR-002). Later items add: the instrumented emulator job, Roborazzi, Kover, the size check.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# Superseded pull-request runs are cancelled; every push to main is checked.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/check-docs.mjs
+
+  rust:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust
+    env:
+      NDK_VERSION: 30.0.16248370
+    steps:
+      - uses: actions/checkout@v4
+      # rust/rust-toolchain.toml pins 1.98.0, its components and the Android targets.
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - run: cargo fmt --all --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - name: Install the Android NDK
+        working-directory: .
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+      - run: cargo install cargo-ndk --locked
+      - name: Build the bridge for arm64-v8a and x86_64
+        working-directory: .
+        run: CARGO_TARGET_DIR="$GITHUB_WORKSPACE/rust/target" scripts/build-core.sh --with-x86
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-artifacts
+          path: android/core/bridge/src/main/jniLibs
+
+  android:
+    runs-on: ubuntu-latest
+    needs: rust
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-artifacts
+          path: android/core/bridge/src/main/jniLibs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew spotlessCheck detekt lint
+      # `test` runs core:model's JVM tests too; `testDebugUnitTest` exists only in the Android modules.
+      - run: ./gradlew test
+      - run: ./gradlew :app:assembleDebug

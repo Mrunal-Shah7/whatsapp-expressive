@@ -1,0 +1,15 @@
+# Line endings. Shell scripts run inside WSL from this Windows checkout, so they must keep LF (TRD §9.1).
+* text=auto
+*.sh text eol=lf
+android/gradlew text eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+# Kotlin and Gradle scripts stay LF everywhere, matching android/.editorconfig (Spotless reads these attributes).
+*.kt text eol=lf
+*.kts text eol=lf
+*.toml text eol=lf
+
+# Binary files.
+*.jar binary
+*.png binary
+*.ttf binary

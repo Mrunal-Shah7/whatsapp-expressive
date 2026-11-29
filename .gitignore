@@ -3,3 +3,23 @@
 docs/changes/*/egm/
 docs/drift/
 docs/egm/
+
+# Claude Code settings for one person on one machine.
+.claude/settings.local.json
+
+# Android and Gradle build output and caches, at any depth (the included build-logic has its own .gradle/).
+**/.gradle/
+**/.kotlin/
+android/build/
+android/**/build/
+android/local.properties
+android/captures/
+*.iml
+.idea/
+
+# Native library and UniFFI bindings: built in WSL or CI by scripts/build-core.sh, never checked in (TRD §5.6).
+android/core/bridge/src/main/jniLibs/
+android/core/bridge/src/main/uniffi/
+
+# Rust build output.
+rust/target/

@@ -9,8 +9,8 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `chore/setup-cycle` (TR-001, TR-021): the cycle set-up, the amended PRD, TRD and DESIGN.md, and the toolchain
-  notes; pushed to `Mrunal-Shah7/whatsapp-expressive`. Left: the owner opens and merges its pull request into `main`.
+- `chore/scaffold` (TR-002, change 001): the repository scaffold, built and reviewed. Left: push, CI green on the
+  pull request, merge; then mark TR-002 `merged (PR n)`.
 
 ## 2026-11-29 - set up the development cycle for a new project (TR-001)
 

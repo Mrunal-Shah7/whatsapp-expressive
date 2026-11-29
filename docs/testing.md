@@ -27,6 +27,11 @@ primary phone, hold a phone to the ear, judge call audio, or feel haptics.
 
 ## Set up once
 
+Use the SDK's `adb` (`D:\AppData\AndroidStudio\Sdk\platform-tools\adb.exe`): scrcpy ships its own older copy, and
+the two restart each other's server ("daemon not running; starting now") and leave the device "offline" (TR-002).
+Wait for `adb shell getprop sys.boot_completed` to print `1` before installing; the emulator takes about two
+minutes.
+
 Installed 2026-11-29 (TR-021): SDK Platforms 37.0 and 37.1 and the emulator in `D:\AppData\AndroidStudio\Sdk`, and
 the AVD `zapfast_api35` (API 35, x86_64) in `D:\AppData\Android\avd`; start it with
 `D:\AppData\AndroidStudio\Sdk\emulator\emulator.exe -avd zapfast_api35`. Still needed: USB debugging on the

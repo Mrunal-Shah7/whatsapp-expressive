@@ -1,19 +1,21 @@
 # 10. Platform
 
-_2026-11-29. Made from the product documents; **nothing is built yet**, so no statement here is marked [code],
-[observed] or [tested]. Marks: see [README.md](README.md)._
+_2026-11-30. Made from the product documents and, for the scaffold (change 001, TR-002), from the code and a
+run on the emulator. Only the scaffold exists: the core, the bridge, the data layer and the design system are
+still plans. Marks: see [README.md](README.md)._
 
 ## Planned changes
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| Build order #1 | light | Scaffold: repository layout, Gradle modules, Rust workspace, lint and test commands, CI skeleton | TR-002 | not started |
+| Build order #1 | light | Scaffold: repository layout, Gradle modules, Rust workspace, lint and test commands, CI skeleton | TR-002 | built (`chore/scaffold`) |
 | Build order #2 | full | Core fork `android-core`: feature `core`, builds for aarch64-linux-android (TRD §4) | — | not started |
 | Build order #3 | full | FFI bridge minimum: `ZapCore`, events, Keystore secret store, bindings, app loads the library (TRD §5, §12.2) | — | not started |
 | Build order #4 | full | Design-system foundation: theme, AMOLED, Roboto Flex, shapes and morphs, motion, haptics, nav bar (TRD §8) | — | not started |
 | Build order #8 | full | Release pipeline: signed arm64 APK on tag, checksums, Obtainium (TRD §11.2) | — | not started |
 | Build order #29 | full | Empty, error and offline states, accessibility audit, motion polish (PRD §10.8, §10.9) | — | not started |
 | Build order #30 | full | Hardening: Baseline Profile, Macrobenchmarks, 7-day soak, size check (NFR-1–8) | — | not started |
+| TR-022 | light | detekt 1.23.8 → 2.x before Gradle 10 | TR-022 | open |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
 
@@ -26,20 +28,41 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 - **People:** the owner, the only user ([PRD §4.1](../../PRD.md#41-user)).
 - **Screens:** none of its own (00-Design-language is the token board) (reference PNGs: `docs/design/screens/<Name>-{dark,light}.png`; specs: [DESIGN.md §11](../design/DESIGN.md)).
 - **Where it sits:** [PRD §13](../../PRD.md#13-milestones-and-release-plan) M0, M1, M8.
+- **Code:** `rust/`, `scripts/`, `android/` (`app`, `build-logic`, `core:*`, `benchmark`), `.github/workflows/`. [code]
 
 ## How it works
 
-Not built yet.
+- **Layout:** the TRD §3 tree exists: `rust/` (workspace with the placeholder crate `zapfast-ffi`), `scripts/`,
+  `android/` (Gradle 9.9.3; `build-logic` with five convention plugins; `app` plus 20 empty modules: 8 `core:*`,
+  10 `feature:*`, `service`, `benchmark`), `.github/workflows/ci.yml`. `core/zapfast` (the fork) arrives in item 2.
+  [observed]
+- **Versions:** all in `android/gradle/libs.versions.toml` (AGP 9.5.3, Kotlin 2.4.21, Compose BOM 2026.11.01, Hilt
+  2.60.1); Rust 1.98.0 in `rust/rust-toolchain.toml`; NDK r30 pinned in `scripts/build-core.sh` and CI. [code]
+- **SDK levels:** compileSdk 37.1, targetSdk 37, minSdk 31, set once in `build-logic` (`ZapFastSdk`). Compose 1.13
+  refuses compileSdk 37.0. [observed]
+- **Native library:** `scripts/build-core.sh` (WSL or Linux) builds `libzapfast_ffi.so` with cargo-ndk into
+  `core/bridge/src/main/jniLibs/<abi>/`, after clearing that folder; `wsl-build-core.ps1` and the Gradle task
+  `buildRustCore` call it from Windows. Nothing generated is checked in. [observed]
+- **App:** `MainActivity` (Hilt entry point) shows the app name edge to edge; the debug APK carries the library
+  for arm64-v8a and x86_64. [observed]
+- **CI:** `docs`, `rust` and `android` jobs on pull requests and pushes to `main`. [code] Not yet run.
 
 ## Rules it enforces
 
-Not built yet.
+- The application ID is `com.xenostar.zapfast` and must never change (PRD D-02): `ApplicationIdTest` in `app`
+  compares the built app's `BuildConfig.APPLICATION_ID` with `Product.APPLICATION_ID`. [tested: ApplicationIdTest,
+  ProductTest]
+- No backup and no device transfer of anything (PRD F-SEC-1): `allowBackup=false`, and
+  `data_extraction_rules.xml` excludes every domain, device-protected ones included. [code]
+- The native build refuses any NDK other than 30.0.16248370 (TRD §9.1). [code]
+- Feature modules depend only on `core:designsystem`, `core:model` and `core:data` (TRD §6.2); only `core:data`,
+  `service` and `core:media` depend on `core:bridge`. [code]
 
 ## Problems found
 
 | # | Problem | Status |
 |---|---|---|
-| — | None yet (not built) | |
+| 1 | detekt 1.23.8 uses Gradle APIs removed in Gradle 10 and 11 and needs its own Kotlin 2.0.21 | Open, TR-022 |
 
 ## Questions
 
@@ -52,8 +75,11 @@ None open. Answered by the owner on 2026-11-29:
 
 ## How to test it
 
-Not built yet. Checklist: none yet.
+The commands in `CLAUDE.md` ("Commands"); hands-on, install the debug APK on the emulator as in
+[testing.md](../testing.md). Checklist: none yet (LW-006). Test data: none.
 
 ## Not yet checked
 
-Everything: nothing is built.
+- CI on GitHub's runners (first run is the scaffold's pull request).
+- The app on a physical phone.
+- Everything after the scaffold: the core, the bridge, the data layer, the design system, releases.
