@@ -1,0 +1,147 @@
+# ZapFast for Android docs
+
+_Index. Start with the [system map](system-map.md), then [handover.md](handover.md) for where the work stopped.
+How the cycle works and every format: [../SDLC-GUIDE.md](../SDLC-GUIDE.md)._
+
+## How the pieces fit
+
+| File or folder | Holds | Written when |
+|---|---|---|
+| `../CLAUDE.md` | The rules every session follows | A rule is learned or stops applying |
+| [../SDLC-GUIDE.md](../SDLC-GUIDE.md) | The cycle, the formats, the rules for changing them | The way of working changes |
+| [../REVIEW.md](../REVIEW.md) | How pull requests are reviewed | Monthly tuning |
+| [system-map.md](system-map.md) | Profile, parts, data, running, testing, deploying | Any of those changes |
+| [triage.md](triage.md) | Every incoming task, sorted | Before any work |
+| [changes/](changes/) | One folder per change: intent, spec, plan, build note | As the change moves through the cycle |
+| [system-review/](system-review/README.md) | How each module behaves: the source of truth | Before and with every change to the module |
+| [system-review/checklists/](system-review/checklists/README.md) | Hands-on test scripts | With the review; when a row is missing |
+| [testing.md](testing.md) | How hands-on checks are done | The tools or setup change |
+| [runs/](runs/README.md) | One log per checklist run | After each run |
+| [lessons.md](lessons.md) | What real use taught, and the rule from each | After a production incident is fixed |
+| [handover.md](handover.md) | Open branches and the latest five sessions | A branch is cut or merges; every session's end |
+| [handover-archive.md](handover-archive.md) | Older handover entries | handover.md passes five entries |
+| `reference/` | Longer background: architecture, data model, API summary | They drift from the code |
+| `../scripts/check-docs.mjs` | Checks the docs against each other and git | A check is wrong or missing |
+
+## Product documents
+
+_The documents the product started from (PRD, TRD, design documents and files). They say what is intended until
+a change is built; then its system review says what is true. They are the owner's: changed only on the owner's
+word (SDLC-GUIDE.md, 7.18). Delete this section if the project has none._
+
+| Document | What it is | Owner | Last agreed | EGM review |
+|---|---|---|---|---|
+| [../PRD.md](../PRD.md) | Product requirements v1.0: what and why; requirement IDs `F-*`, `NFR-*`, decisions `D-*` | Owner | 2026-11-29 (v1.0.2, after the EGM fixes and the setup answers) | product 2026-11-29: 2 blocker, 24 major, 60 nit; 15 fixed, 2 contested, 11 escalated, 56 declined |
+| [../TRD.md](../TRD.md) | Technical requirements v1.0: how; decisions `TRD T-*`, risks `TRD TR-*` | Owner | 2026-11-29 (v1.0.2, after the EGM fixes and the setup answers) | product 2026-11-29: 3 blocker, 34 major, 70 nit; 20 fixed, 10 contested, 8 escalated, 60 declined |
+| [design/DESIGN.md](design/DESIGN.md) | Design specification v1.0: tokens, components, per-screen specs. Its §1.2 sets precedence: PRD behaviour, then the PNGs, then DESIGN.md, then the HTML | Owner | 2026-11-29 (Settings, Appearance, VoiceCall and Updates text amended on the owner's answers; the Settings and Appearance PNGs predate them, see §14) | not reviewed (reviewers check text, not images; read as context for the PRD and TRD reviews) |
+| [design/](design/DESIGN.md) | 61 screens as `screens/<Name>-{dark,light}.png` plus `00-Design-language.png`; `html/` reference renders (`html/index.html` is the gallery); `source/` canvas files, archive only | Owner | 2026-11-29 | — |
+
+Moved on 2026-11-29 with the owner's agreement: `design/` → `docs/design/` (`git mv`, whole folder), as
+DESIGN.md §1.1 expects. PRD.md and TRD.md stay at the root, as TRD §3 shows.
+
+## Build order
+
+_New projects only: the PRD split into features, in the order they will be built. Each gets its triage line and
+change folder when work on it starts. Delete this section once every item is merged, or if the project started
+from code._
+
+Agreed with the owner on 2026-11-29. Items 2 and 3 are the PRD's M0 spike; the rest follow its milestones (M1 to
+M8), with the release pipeline brought forward so pre-releases can be installed from M1. Modules are the numbers in
+[system-review/](system-review/README.md).
+
+Requirements added on 2026-11-29 (TR-012, TR-015) belong to these items: F-CHL-12 → 18; F-CHL-13 → 13; F-CHL-14 → 7;
+F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 → 28; F-SET-12–13 → 28; F-CON-4 → 21.
+
+| # | Feature | From | Modules | Needs | Triage | State |
+|---|---|---|---|---|---|---|
+| 1 | Scaffold: repository layout, Gradle modules and build-logic, Rust workspace, lint, format and test commands, one passing test, CI skeleton | TRD §3, §6.1, §9, §11.1 | 10 | — | TR-002 | open |
+| 2 | Core fork `android-core`: feature `core`, module and command gating, seams, builds for aarch64-linux-android | PRD D-06, §13 M0; TRD §4, §15 TR-1–3 | 10 | 1 | — | not started |
+| 3 | FFI bridge minimum: `ZapCore` start and shutdown, `EventSink`, Keystore `SecretStore`, bindings generation, `CoreBridge`; the app shows `LinkStatus` | PRD §13 M0; TRD §5, §6.3, §12.2, §15 M0 done list | 10 | 2 | — | not started |
+| 4 | Design-system foundation: `ZapTheme`, dynamic colour and AMOLED, Roboto Flex, shapes and morphs, motion, haptics, floating nav bar, Roborazzi set-up | PRD §10; TRD §8; DESIGN §2–§9, `00-Design-language` | 10 | 1 | — | not started |
+| 5 | Connection foreground service: start on boot and update, network monitor, reconnect, watchdog, minimal notification | PRD F-NOT-1/2, D-12; TRD §6.3, §7.2 | 08 | 3 | — | not started |
+| 6 | Onboarding and linking: welcome, permissions, pairing code, QR, live link status, sync progress | PRD §9.1 F-ONB-1–7, §11.1; DESIGN Welcome to Syncing | 01 | 3, 4, 5 | — | not started |
+| 7 | Chat list read-only: rows, pinned first, connection subtitle, top-level navigation shell | PRD F-CHL-1/2/9, §8, §11.2; DESIGN Chats | 02 | 4, 6 | — | not started |
+| 8 | Release pipeline: signed arm64 APK on tag, checksums, GitHub pre-release, Obtainium | PRD D-13, §13; TRD §9.3, §11.2, §11.3 | 10 | 1 | — | not started |
+| 9 | Conversation reading: bubbles, formatting, quotes, history paging, date pills, system messages, receipts, presence | PRD F-CNV-1–9/12/14, §11.3; DESIGN Conv, ConvGroup | 03 | 7 | — | not started |
+| 10 | Composer and text sending: pill, mic↔send morph, reply, edit, drafts, composing presence, pending and failed, link preview | PRD F-CMP-1–4/6/9–11, F-CNV-5; DESIGN Conv, ComposerReply | 03 | 9 | — | not started |
+| 11 | Message actions: reactions, selection, copy, forward, star, pin, delete, message info | PRD F-ACT-1–3, F-CNV-3/4/10; DESIGN ConvSelect, Forward, MessageInfo | 03 | 10 | — | not started |
+| 12 | Media receive and viewer: inline images and video, documents, auto-download, viewer, video player, GIF-MP4, progress | PRD F-MED-1–7/11, §11.8; DESIGN Viewer, VideoPlayer | 04 | 9 | — | not started |
+| 13 | Media send: attach sheet, photo picker, documents, camera, send preview, clipboard and keyboard images, save and share | PRD F-CMP-7/8/12, F-ACT-4; DESIGN AttachSheet, SendPreview | 04 | 10, 12 | — | not started |
+| 14 | Voice notes: hold to record, lock, preview, playback with waveform and speed, autoplay, proximity, mini player | PRD §9.7 F-VOI-*; DESIGN VoiceRec, Conv | 04 | 10, 12 | — | not started |
+| 15 | Share target, deep links (`wa.me`, `whatsapp://`, invite links), launcher shortcuts | PRD F-SYS-2–4; TRD §7.7 | 08 | 13 | — | not started |
+| 16 | Message notifications: MessagingStyle, inline reply, mark read, withdrawal on read, channels, conversation shortcuts, badge | PRD F-NOT-3–10; TRD §7.3; DESIGN SystemNotifs | 08 | 5, 10 | — | not started |
+| 17 | Chat-list actions and organization: selection toolbar, swipe, pin, mute, archive and Archived, favorites, filters, labels, drafts, clear and delete chat, FAB menu | PRD F-CHL-3/5–8/10/11, F-ORG-3–6; DESIGN ChatsSelect, ChatsFab, Archived, Labels | 02 | 7, 11 | — | not started |
+| 18 | Search and starred: global search with message hits, in-chat search, starred messages | PRD F-CHL-4, F-ORG-1/2; DESIGN ChatsSearch, ChatSearch, Starred | 02 | 9 | — | not started |
+| 19 | Emoji, stickers and GIFs: expression panel, sticker packs, maker, GIF search; round video, motion photos | PRD §9.8 F-STK-*, F-MED-8/10; DESIGN EmojiPanel, StickerPanel, GifPanel | 04 | 10, 12 | — | not started |
+| 20 | Polls, interactive and business messages, view-once, location, contact cards | PRD §9.9, F-CNV-11/13/15/16, F-CMP-13; DESIGN CreatePoll, SendLocation | 03 | 11, 12 | — | not started |
+| 21 | Contacts and new chat: contact list, new chat, new contact, contact info | PRD §9.19 F-CON-*; DESIGN NewChat, NewContact, ContactInfo | 05 | 9 | — | not started |
+| 22 | Groups: create, info, admin actions, permissions, invite links and join, leave, @mentions | PRD §9.10 F-GRP-*, F-CMP-5; DESIGN GroupInfo, GroupPerms, NewGroupMembers, NewGroupDetails, InvitePreview | 05 | 21 | — | not started |
+| 23 | Privacy and security: app lock, locked chats and folder, FLAG_SECURE, privacy settings, blocked, disappearing messages | PRD §9.15 F-SEC-*; TRD §7.8; DESIGN AppLock, LockedChats, Privacy, Disappearing | 09 | 16, 17 | — | not started |
+| 24 | Updates tab: followed channels, read-only feed, mute | PRD §9.12 F-UPD-*, §11.5; DESIGN Updates, Channel | 07 | 9 | — | not started |
+| 25 | Voice calls: Telecom, call state machine, call audio, incoming call on the lock screen, in-call screen, call log, proximity, missed calls | PRD F-CAL-1–5/7/8/10; TRD §7.10; DESIGN Calls, VoiceCall, IncomingCall | 06 | 5, 16 | — | not started |
+| 26 | Video calls: CameraX capture, GL renderer, draggable preview, PiP, thermal limits | PRD F-CAL-6; TRD §7.10; DESIGN VideoCall | 06 | 25 | — | not started |
+| 27 | Chat export: text or ZIP, progress and cancel, save or share, allow-export setting | PRD §9.16 F-EXP-*; TRD §7.9; DESIGN ExportChat | 05 | 21 | — | not started |
+| 28 | Settings screens: profile, appearance, notifications, storage and data, linked device with unlink and relink, proxy, diagnostics, About | PRD §9.17 F-SET-*, F-ONB-8, §11.7; DESIGN Settings to About, Unlinked | 09, 01 | 16, 23 | — | not started |
+| 29 | Empty, loading, error and offline states; accessibility audit; motion polish | PRD §10.5, §10.8, §10.9; DESIGN ChatsEmpty | all | 17–28 | — | not started |
+| 30 | Hardening: Baseline Profile, Macrobenchmarks, 7-day soak, APK size check, v1.0 | PRD §12, §13 M8, §14; TRD §13 | 10 | all | — | not started |
+| 31 | P2 items: group calls (F-CAL-9), Quick Settings tile (F-SYS-6), Updates empty state (F-UPD-4) | PRD §9.13, §9.18, §9.12 | 06, 08, 07 | 26, 5, 24 | — | not started |
+
+## Changes (`changes/`)
+
+_One line per change folder, newest first: number, title, triage IDs, path, status. Added when the folder is
+created._
+
+None yet.
+
+## System review (`system-review/`)
+
+| # | Module | Status |
+|---|---|---|
+| 01 | [Onboarding and linking](system-review/01-onboarding-and-linking.md) | Not built; purpose and plan only |
+| 02 | [Chat list and organization](system-review/02-chat-list-and-organization.md) | Not built; purpose and plan only |
+| 03 | [Conversation and messaging](system-review/03-conversation-and-messaging.md) | Not built; purpose and plan only |
+| 04 | [Media, voice and expressions](system-review/04-media-voice-and-expressions.md) | Not built; purpose and plan only |
+| 05 | [Chat info, groups and contacts](system-review/05-chat-info-groups-and-contacts.md) | Not built; purpose and plan only |
+| 06 | [Calls](system-review/06-calls.md) | Not built; purpose and plan only |
+| 07 | [Updates (channels)](system-review/07-updates.md) | Not built; purpose and plan only |
+| 08 | [Notifications and system integration](system-review/08-notifications-and-system.md) | Not built; purpose and plan only |
+| 09 | [Settings, privacy and security](system-review/09-settings-privacy-and-security.md) | Not built; purpose and plan only |
+| 10 | [Platform](system-review/10-platform.md) | Not built; purpose and plan only |
+
+## Questions
+
+_Every open question, grouped by topic, each pointing at the document that holds the details. When answered:
+write the answer into that document and remove the line here._
+
+None open. The 18 setup questions (TR-003 to TR-020) were answered by the owner on 2026-11-29 and written into
+the PRD, TRD and DESIGN.md (changelogs 1.0.2); see their triage lines.
+
+## Later work (agreed, not scheduled)
+
+_Each gets a triage line when it is picked up._
+
+IDs are `LW-nnn`, not the guide's `T-nnn`, which would clash with the TRD's `T-01`… (owner, 2026-11-29).
+
+| ID | What | Why |
+|---|---|---|
+| LW-001 | Install the toolchain on this machine: WSL2 Ubuntu 24.04, Rust 1.98.0 with Android targets, `cargo-ndk`, a Linux NDK, JDK 21, SDK Platform 37, an x86_64 emulator image | Only the Windows SDK (platform 36) and JDK 17 are here today ([system map](system-map.md#this-machine)) |
+| LW-002 | Create the GitHub repository and push `main`; protect `main` (pull requests only) | No remote; the cycle assumes pull requests |
+| LW-003 | Create the core fork `xenostar/zapfast` with branch `android-core` | Build-order item 2 needs it (TRD §4.5) |
+| LW-004 | Generate the release keystore, store it offline, add the CI secrets | Build-order item 8 needs it (TRD §11.3) |
+| LW-005 | A rollback story for releases | Android blocks downgrades without an uninstall, and an uninstall loses the archive ([system map](system-map.md#how-it-deploys)) |
+| LW-006 | The smoke checklist `system-review/checklists/00-smoke.md` and its first run | Left for the first change with screens (build-order item 6 or 7) |
+
+## Drift checks
+
+_One row per check of the system reviews against the code (drift-check skill), newest first. The reports
+themselves are in `drift/`, which git ignores._
+
+| Date | Modules | Divergences | Triage |
+|---|---|---|---|
+| — | | | |
+
+## Runs (`runs/`)
+
+_One line per run, newest first: date, checklist, build, result in a sentence, triage IDs it opened._
+
+None yet.

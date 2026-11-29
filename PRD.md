@@ -10,7 +10,7 @@
 | Status | Locked for implementation |
 | Date | 2026-11-29 |
 
-> This PRD and the TRD are the single source of truth for ZapFast for Android. If code, issues, or chat history disagree with these documents, the documents win until they are deliberately amended (see §17, Change control). The PRD owns **what** and **why**. The TRD owns **how**.
+> This PRD, the TRD and `docs/design/DESIGN.md` (with its reference screens in `docs/design/screens/`) are the single source of truth for ZapFast for Android. If code, issues, or chat history disagree with these documents, the documents win until they are deliberately amended (see §17, Change control). The PRD owns **what** and **why**. DESIGN.md and its screens own **how it looks**: every size, colour value, shape and type token. The TRD owns **how it is built**. Where this PRD gives a visual value, DESIGN.md wins.
 
 ---
 
@@ -49,7 +49,7 @@ The app is built for one user (the owner) and is distributed only to the owner's
 
 - WhatsApp's official Android app can only be primary on one phone. Its own companion mode for a second phone exists, but the owner wants ZapFast's lighter, privacy-respecting, open implementation and a fully M3E interface.
 - ZapFast desktop proved that a Rust client (`whatsapp-rust`) can provide near-complete messaging, media, and 1:1 calls without a browser engine, with an encrypted local archive.
-- ZapFast's core (backend worker, archive, model, calls) is almost entirely separate from its egui UI. It talks to the UI only through a `Command` (UI → core) / `Event` (core → UI) channel. That makes a native Android UI over the same core practical.
+- ZapFast's core (backend worker, archive, model, calls) is almost entirely separate from its egui UI. It talks to the UI almost only through a `Command` (UI → core) / `Event` (core → UI) channel (TRD §4.1 lists the few desktop couplings the patch set removes). That makes a native Android UI over the same core practical.
 
 ## 3. Goals and non-goals
 
@@ -59,7 +59,7 @@ The app is built for one user (the owner) and is distributed only to the owner's
 |---|---|
 | G-1 | Offer every capability the ZapFast core supports, on an Android phone, in one release line (v1.0). |
 | G-2 | Be a showcase M3E app: as expressive as the reference Pixel music player (§10.1). |
-| G-3 | Deliver messages in real time while the app is in the background, through an always-on foreground service. |
+| G-3 | Deliver messages within NFR-6's 2 s while the app is in the background, through an always-on foreground service. |
 | G-4 | Feel instant: chat list visible in under 1 second from a cold start on the owner's phone, and 120 Hz-smooth scrolling. |
 | G-5 | Keep all data on the device, encrypted at rest. No ZapFast servers, no telemetry, no analytics. |
 | G-6 | Make it easy to maintain: track upstream ZapFast fixes with low effort. |
@@ -80,24 +80,23 @@ The app is built for one user (the owner) and is distributed only to the owner's
 
 There is exactly one user: the owner, a technical user (B.Tech, Android power user who runs custom ROMs). They are comfortable sideloading, granting special permissions and reading logs.
 
-### 4.2 Device topology (both supported, per D-07)
+### 4.2 Device topology (per D-07)
 
-| Scenario | Primary WhatsApp | ZapFast runs on | Linking method |
+| Primary WhatsApp | ZapFast runs on | Also on that phone | Linking method |
 |---|---|---|---|
-| A. Second phone | Phone 1 (official app) | Phone 2 | QR scan (Phone 1 scans Phone 2's screen) **or** pairing code |
-| B. Same phone | Official app on this phone | Same phone | **Pairing code only**, since a QR shown on the same screen can't be scanned |
+| Phone 1 (official app) | Phone 2 | The official WhatsApp app, itself linked as a companion | QR scan (Phone 1 scans Phone 2's screen) **or** pairing code |
 
-The pairing-code flow is therefore the **primary** linking path and must be first-class.
+ZapFast on the primary phone itself is not a target. Because the official companion app shares Phone 2, both would notify and ring for the same account; F-NOT-11 decides which app owns notifications and calls. The pairing-code flow stays the default tab (F-ONB-4).
 
 ### 4.3 Companion constraints (WhatsApp rules, not ours)
 
 - The primary phone must stay registered. Linked devices are logged out if the primary is inactive for an extended period (about 14 days).
-- WhatsApp limits the number of linked devices per account (currently 4).
+- WhatsApp limits the number of linked devices per account (currently 4). On Phone 2, the official companion app and ZapFast use two of them.
 - Unofficial clients may violate WhatsApp's Terms of Service, and accounts can be suspended. The owner accepts this risk (R-1).
 
 ### 4.4 Key usage scenarios
 
-1. Read and reply to chats throughout the day; notifications arrive instantly with inline reply.
+1. Read and reply to chats throughout the day; notifications arrive within NFR-6's 2 s, with inline reply.
 2. Send photos, documents and voice notes; play received videos and voice notes.
 3. Take and place 1:1 voice and video calls, with the system call UI, Bluetooth headset and earpiece.
 4. Keep private chats locked behind biometrics; lock the whole app.
@@ -107,7 +106,7 @@ The pairing-code flow is therefore the **primary** linking path and must be firs
 ## 5. Product principles
 
 1. **Core parity first, expressiveness always.** Every core feature gets a well-designed M3E surface. No "desktop port" screens.
-2. **Local and private by default.** Nothing leaves the device except traffic to WhatsApp's servers and to user-initiated link previews and GIF search. Message contents are never logged at shipping log levels.
+2. **Local and private by default.** Nothing leaves the device except traffic to WhatsApp's servers, link previews (for links you send and links you receive), GIF search and trending GIFs, and OpenStreetMap tiles for location previews. All of it honours the proxy set in F-SET-8. Message contents are never logged at release log levels.
 3. **Fewer settings, good defaults** (inherited from ZapFast). A new setting needs a written justification in the PRD.
 4. **Reliability beats features.** No lost messages, no stuck sends, no silent disconnects. Connection state is always visible.
 5. **Android-native behavior.** Predictive back, edge-to-edge, system share sheet, MessagingStyle notifications, Telecom-integrated calls and the system photo picker. Don't reinvent what Android does well.
@@ -121,14 +120,14 @@ The pairing-code flow is therefore the **primary** linking path and must be firs
 | D-02 | Name and ID | Name **ZapFast**, application ID **`com.xenostar.zapfast`** | Owner's choice; the ID is permanent once installed |
 | D-03 | Form factor | **Phones only**; portrait-first, landscape supported for media viewer and video calls | Owner's choice |
 | D-04 | Min / target SDK | **minSdk 31 (Android 12)**, compile/target the latest stable SDK (see TRD) | Native dynamic color, modern FGS and notification rules |
-| D-05 | Architecture | **Rust core (ZapFast) + Kotlin/Jetpack Compose UI**, bridged with UniFFI | Native IME, accessibility and M3E; reuses the proven core |
+| D-05 | Architecture | **Rust core (ZapFast) + Kotlin/Jetpack Compose UI**, bridged with UniFFI | Native IME, accessibility and M3E; reuses the proven core. Rejected: porting the desktop egui UI (no native IME, accessibility or M3E) |
 | D-06 | Repo setup | Private repo `zapfast-android`; the core comes from the owner's fork `xenostar/zapfast` (branch `android-core`) as a git submodule | A small core patch set is needed (see TRD §4); the fork keeps upstream sync simple |
-| D-07 | Device topology | Support both second-phone and same-phone setups; **pairing code is the primary link path**, with QR as an alternative | Topology undecided; the same-phone setup needs the pairing code |
+| D-07 | Device topology | ZapFast runs on a second phone that also has the official app linked as a companion (§4.2); pairing code is the default link path, QR the alternative | Owner's setup (2026-11-29). Both apps on one phone need a single notification and call owner (F-NOT-11) |
 | D-08 | Feature scope (v1) | **Everything the ZapFast core supports**, single account | Owner: "all features … or what ZapFast could offer" |
 | D-09 | Extra v1 features | Voice and video calls, app lock and locked chats, chat export | Owner selected |
 | D-10 | Accounts | **Single account** in v1 | Multi-account not selected |
 | D-11 | Navigation | Floating nav bar: **Chats · Updates · Calls · Settings** | Owner's choice |
-| D-12 | Background | **Always-on foreground service** | Companions get no push; instant delivery and ringing calls |
+| D-12 | Background | **Always-on foreground service** | Companions get no push; instant delivery and ringing calls. Rejected: periodic polling (WorkManager), which delays messages and calls by minutes |
 | D-13 | Distribution | **GitHub Releases + Obtainium**, signed APK built by CI on tag | Owner's choice |
 | D-14 | Languages | **English only**; all strings in resources | Owner's choice |
 | D-15 | ABIs | **arm64-v8a only** for release APKs (x86_64 test builds for CI emulators only; see TRD) | Owner's choice; covers both phones |
@@ -141,7 +140,7 @@ The pairing-code flow is therefore the **primary** linking path and must be firs
 | D-22 | Composer | **Floating pill composer + morphing mic↔send button** | Owner's choice |
 | D-23 | Motion | **Full expressive** (expressive MotionScheme, spring physics, haptics), honoring the system's remove-animations setting | Owner's choice |
 | D-24 | Dev machine | **Windows**; Rust builds in **WSL2** (see TRD §9) | Owner's machine; vendored OpenSSL/SQLCipher cross-compiles reliably only from a Unix host |
-| D-25 | App architecture | **MVVM + Hilt + Kotlin Flows**, single activity, Navigation 3 | Owner's choice |
+| D-25 | App architecture | **MVVM + Hilt + Kotlin Flows**, single activity (exceptions: `ShareActivity` for the share sheet and `IncomingCallActivity` for ringing on the lock screen), Navigation 3 | Owner's choice |
 | D-26 | Quality bar | **Thorough**: Rust tests, unit tests, screenshot tests, instrumented UI tests on an emulator in CI | Owner's choice |
 | D-27 | Telemetry | None. Crash and diagnostic logs stay local and are exported manually | Principle 2 |
 
@@ -151,9 +150,11 @@ The pairing-code flow is therefore the **primary** linking path and must be firs
 
 Everything in §9 marked **P0** or **P1**. P2 items may slip to v1.x without blocking v1.0.
 
+"Everything the core supports" (G-1, D-08) means the requirements in §9, against upstream ZapFast v0.21.3 (TRD header). A core capability with no §9 row is out of scope until it gets one (§17).
+
 ### 7.2 Priority definitions
 
-- **P0:** required for daily-driver use; blocks any release.
+- **P0:** required for daily-driver use; blocks v1.0.0 (pre-releases, §13, may ship without it).
 - **P1:** required for v1.0 (core parity).
 - **P2:** nice to have; ships when ready.
 
@@ -245,13 +246,16 @@ Each requirement has an ID (`F-<AREA>-n`) and a priority. "Core" means the ZapFa
 | F-CHL-2 | P0 | Each row shows the avatar (circle), name, last-message preview with a sender prefix in groups, time, unread badge, and icons for mute, pin, receipt status, disappearing messages and voice or media type. Typing and recording presence replaces the preview live. |
 | F-CHL-3 | P0 | Filters as an M3E connected ButtonGroup/ToggleButton row: All · Unread · Favorites · Groups, then the user's labels. |
 | F-CHL-4 | P0 | Search: an M3E SearchBar that expands to full screen and finds chats, contacts and message hits (core `SearchMessages`), with highlighted matches. Tapping a message hit opens the chat at that message. |
-| F-CHL-5 | P0 | Long-press selects rows and shows a HorizontalFloatingToolbar with Pin, Mute, Archive, Mark read/unread, Favorite, Lock, Delete and Labels. |
+| F-CHL-5 | P0 | Long-press selects rows and shows a HorizontalFloatingToolbar with Pin, Mute, Archive, Mark read/unread, Lock and Delete; Favorite and Labels are in the top bar's overflow menu. |
 | F-CHL-6 | P1 | Swipe actions: swipe right to archive, swipe left to mark read/unread, with spring-back and haptic feedback at the threshold. |
 | F-CHL-7 | P0 | "Archived" and "Locked" entry rows appear at the top when non-empty. Locked opens only after authentication (F-SEC-3). |
 | F-CHL-8 | P0 | Expressive FAB menu (FloatingActionButtonMenu): New chat, New group, New contact, Join via invite link. |
 | F-CHL-9 | P0 | Show connection state in the top app bar's subtitle ("Connecting…", "Waiting for network", "Syncing 34%") with a ContainedLoadingIndicator. Hide it when connected. |
 | F-CHL-10 | P1 | Drafts appear as "Draft: …" in the preview (core `SaveDraft`). |
 | F-CHL-11 | P1 | Mute options: 8 hours, 1 week, Always. Muting syncs to the phone (core). |
+| F-CHL-12 | P1 | Expanded search has scope chips: All, Photos, Links, Docs. |
+| F-CHL-13 | P1 | The camera button in the Chats top bar takes a photo, then opens the chat picker to send it. |
+| F-CHL-14 | P1 | Pulling down on the chat list asks the core to reconnect (`Reconnect`) and shows an M3E LoadingIndicator while syncing. |
 
 ### 9.3 Conversation: reading (CNV)
 
@@ -266,9 +270,9 @@ Each requirement has an ID (`F-<AREA>-n`) and a priority. "Core" means the ZapFa
 | F-CNV-7 | P0 | Date separators float as sticky pills; there's an unread divider and a "jump to bottom" FAB with the unread count. |
 | F-CNV-8 | P0 | System messages (group changes, disappearing timer changes, security code changes, missed calls) render as centered tonal chips. |
 | F-CNV-9 | P0 | The top app bar shows the avatar, name, and presence ("online", "typing…", "last seen…"; core `Presence`). Tapping it opens Chat info. Actions: video call, voice call, overflow. |
-| F-CNV-10 | P1 | Pinned-messages banner under the app bar; it cycles through pins and tapping jumps to each one. |
-| F-CNV-11 | P1 | Interactive/business messages: buttons, lists, quick replies and copy-code buttons, as the core supports. Unsupported kinds show a "Open on your phone" chip. |
-| F-CNV-12 | P0 | Read receipts are sent when the chat is visible and the app is in the foreground (core `MarkRead`), respecting the privacy setting. |
+| F-CNV-10 | P0 | Pinned-messages banner under the app bar; it cycles through pins and tapping jumps to each one. |
+| F-CNV-11 | P1 | Interactive/business messages: buttons, lists, quick replies and copy-code buttons, as the core supports. Unsupported kinds show an "Open on your phone" chip. |
+| F-CNV-12 | P0 | Read receipts are sent when the chat is visible: the app is unlocked, in the foreground and showing that chat (core `MarkRead`), respecting the privacy setting. The same rule decides when a chat's notifications are suppressed. |
 | F-CNV-13 | P1 | View-once media opens once, under `FLAG_SECURE`, then shows as "Opened". |
 | F-CNV-14 | P1 | Deleted ("This message was deleted") and edited messages update in place, with an animation. |
 | F-CNV-15 | P1 | Location messages show a static map preview, and tapping opens the system maps app via a `geo:` intent. |
@@ -300,8 +304,8 @@ Message actions come from a long-press. Long-press enters selection mode, and a 
 |---|---|---|
 | F-ACT-1 | P0 | React with the quick bar (6 defaults plus a "+" that opens the full emoji picker). |
 | F-ACT-2 | P0 | Reply, Copy (with text selection inside a bubble), Forward (multi-chat picker, honoring the forward limit), Star, Pin (duration options), Delete for me, Delete for everyone (within the window), Edit, Info (receipts per member, core `WatchReceipts`). |
-| F-ACT-3 | P0 | Multi-select across messages: copy combined text with sender and time, matching ZapFast desktop's format. |
-| F-ACT-4 | P1 | "Save to device" for media (MediaStore, Pictures/ZapFast or Downloads/ZapFast) and Share via the system share sheet. |
+| F-ACT-3 | P0 | Multi-select across messages: copy combined text with sender and time, matching ZapFast desktop's format **[VERIFY@M0: read the format from upstream and write it here]**. |
+| F-ACT-4 | P1 | "Save to device" for media (MediaStore, Pictures/ZapFast, Movies/ZapFast or Downloads/ZapFast) and Share via the system share sheet. |
 | F-ACT-5 | P1 | Report/block from an unknown-number chat banner. |
 
 ### 9.6 Media: photos, videos, documents (MED)
@@ -311,7 +315,7 @@ Message actions come from a long-press. Long-press enters selection mode, and a 
 | F-MED-1 | P0 | Images render inline with an aspect-correct expressive shape (rounded, merging with the bubble), a blurred thumbnail placeholder, and tap-to-download when not auto-downloaded. |
 | F-MED-2 | P0 | Auto-download policy per network type (Wi-Fi / mobile) for photos, audio, videos and documents. Attachments over 64 MiB never auto-download (core rule). |
 | F-MED-3 | P0 | Full-screen media viewer: swipe between the chat's media, pinch-zoom, double-tap zoom, swipe-down to dismiss with a shared-element transition back to the bubble, and actions for Reply, Forward, Share, Save, Star and Delete. |
-| F-MED-4 | P0 | Videos play inline (muted autoplay off by default; tap to play) and full-screen, with a scrubber and Picture-in-Picture. |
+| F-MED-4 | P0 | Videos play inline (no autoplay; tap to play) and full-screen, with a scrubber and Picture-in-Picture. |
 | F-MED-5 | P0 | Documents show a type icon, name, size and page count where known; tapping opens them with a system app via `FileProvider`. |
 | F-MED-6 | P0 | Playback uses Android's media stack, so formats beyond desktop ZapFast's H.264-only limit play in-app when the device can decode them. |
 | F-MED-7 | P0 | GIFs (MP4 GIFs) autoplay muted and loop while visible. |
@@ -319,6 +323,7 @@ Message actions come from a long-press. Long-press enters selection mode, and a 
 | F-MED-9 | P1 | Chat info → "Media, links & docs" grid/list (core `LoadChatMedia`). |
 | F-MED-10 | P1 | Motion photos: play the embedded clip on long-press (core `DownloadMotion`). |
 | F-MED-11 | P1 | Download progress is shown on the media (wavy indicator), with cancel and retry. |
+| F-MED-12 | P1 | The video player has a speed chip, skip back and forward 10 s, mute and rotate. |
 
 ### 9.7 Voice messages (VOI)
 
@@ -329,7 +334,7 @@ Message actions come from a long-press. Long-press enters selection mode, and a 
 | F-VOI-3 | P0 | Playback bubble: play/pause button (morphing shape), a **waveform scrubber** (core-provided waveform), elapsed/total time, and a speed toggle (1×, 1.5×, 2×) persisted per chat (core `SetChatVoiceSpeed`). |
 | F-VOI-4 | P0 | Consecutive unplayed voice notes autoplay in sequence. Mark them played (core `MarkPlayed`). |
 | F-VOI-5 | P0 | The proximity sensor switches to the earpiece and turns the screen off while the phone is at the ear. |
-| F-VOI-6 | P1 | Background playback continues when leaving the chat, with a mini player chip at the top of the screen that is dismissible. |
+| F-VOI-6 | P1 | Background playback continues when leaving the chat, with a dismissible mini player card above the floating nav bar (§10.1). |
 | F-VOI-7 | P1 | Pause other apps' media while recording or playing (audio focus). |
 
 ### 9.8 Emoji, stickers and GIFs (STK)
@@ -358,7 +363,7 @@ Message actions come from a long-press. Long-press enters selection mode, and a 
 | F-GRP-2 | P0 | Group info: name, description, picture (edit if allowed), member list with admin badges, and the participant count. |
 | F-GRP-3 | P1 | Admin actions: add or remove members, make or dismiss admins, edit the permissions toggles, and reset or share the invite link (core `ChangeGroupMember`, `SetGroupPermission`, `GroupInviteLink`). |
 | F-GRP-4 | P0 | Leave group; Exit and delete. |
-| F-GRP-5 | P1 | Join via invite link: preview the group (core `PreviewInvite`), then join (core `JoinInvite`). Handle `chat.whatsapp.com` links opened from other apps (intent filter). |
+| F-GRP-5 | P0 | Join via invite link: preview the group (core `PreviewInvite`), then join (core `JoinInvite`). Handle `chat.whatsapp.com` links opened from other apps (intent filter). |
 
 ### 9.11 Organization: search, starred, pinned, labels, archive (ORG)
 
@@ -366,9 +371,9 @@ Message actions come from a long-press. Long-press enters selection mode, and a 
 |---|---|---|
 | F-ORG-1 | P0 | Global search as in F-CHL-4; in-chat search with up/down navigation through hits (core `SearchChatMessages`). |
 | F-ORG-2 | P0 | Starred messages: a global list and a per-chat list; tapping jumps to the message. |
-| F-ORG-3 | P1 | Labels: create, rename, recolor, delete; assign to chats; filter by label (core label commands). |
+| F-ORG-3 | P0 | Labels: create, rename, recolor, delete; assign to chats; filter by label (core label commands). |
 | F-ORG-4 | P0 | Archive and unarchive; the "Keep chats archived" behavior follows the core setting. |
-| F-ORG-5 | P1 | Favorites: mark chats as favorites; Favorites filter. |
+| F-ORG-5 | P0 | Favorites: mark chats as favorites; Favorites filter. |
 | F-ORG-6 | P1 | Clear chat, Delete chat (with confirmation). |
 
 ### 9.12 Updates tab (UPD)
@@ -377,8 +382,8 @@ Message actions come from a long-press. Long-press enters selection mode, and a 
 |---|---|---|
 | F-UPD-1 | P1 | List followed channels with avatar, name, last update preview, time and mute state. |
 | F-UPD-2 | P1 | Channel feed: read-only conversation-style feed, media, link previews and reaction counts where available; mute/unmute (core channel mutes). |
-| F-UPD-3 | P1 | The top of the tab reserves a "Status" section, hidden in v1. It becomes visible only when the core supports status (§7.3). |
 | F-UPD-4 | P2 | Empty state explains that channel following is managed from the phone. |
+| F-UPD-5 | P1 | Updates has a search and filters: All, Unread, Muted. |
 
 ### 9.13 Calls (CAL)
 
@@ -394,6 +399,9 @@ Message actions come from a long-press. Long-press enters selection mode, and a 
 | F-CAL-8 | P1 | Calls answered elsewhere (on the phone) are reflected correctly (core `PhoneOnlyCall`). |
 | F-CAL-9 | P2 | Group calls: join and receive, marked "experimental", matching the core's status. |
 | F-CAL-10 | P1 | Missed-call notification with Call back and Message actions. |
+| F-CAL-11 | P1 | Decline an incoming call with a quick-reply message (preset chips, or edit one) **[VERIFY@M0: core support]**. |
+| F-CAL-12 | P1 | The Calls item in the nav bar shows a badge with the number of unseen missed calls. |
+| F-CAL-13 | P1 | The Calls tab has All and Missed filters and a "New call" FAB that opens the contact picker. |
 
 ### 9.14 Notifications and background (NOT)
 
@@ -407,21 +415,23 @@ Message actions come from a long-press. Long-press enters selection mode, and a 
 | F-NOT-6 | P0 | Tapping a notification opens the conversation scrolled to the announced message. |
 | F-NOT-7 | P1 | Conversation shortcuts are published for recent chats, so Android's "Conversations" priority, per-conversation notification settings, and Direct Share work. |
 | F-NOT-8 | P1 | Notification channels: Messages, Groups, Calls (incoming), Missed calls, Connection (service), Downloads/Uploads, Errors. Per-chat custom sounds use per-conversation channels. |
-| F-NOT-9 | P1 | Locked chats never show content in notifications ("New message"). With app lock on, content is hidden on the lock screen. |
+| F-NOT-9 | P0 | Locked chats never show content in notifications ("New message"). With app lock on, content is hidden on the lock screen. |
 | F-NOT-10 | P1 | The app-icon badge shows unread chats through the launcher's notification dots. |
+| F-NOT-11 | P1 | If the official WhatsApp app is installed on the same phone, onboarding asks once which app owns message notifications and which owns calls; ZapFast stays silent for what it doesn't own. The choice can be changed in Settings › Notifications. |
 
 ### 9.15 Privacy and security (SEC)
 
 | ID | Pri | Requirement |
 |---|---|---|
-| F-SEC-1 | P0 | The archive is encrypted at rest (SQLCipher), with its key protected by Android Keystore. There is no plaintext copy and no cloud backup (backup disabled). |
+| F-SEC-1 | P0 | The archive database is encrypted at rest (SQLCipher), its key protected by Android Keystore. Decrypted media and exports rely on the app sandbox and file-based encryption. No cloud backup (backup disabled). A rooted device is out of scope; app lock and locked chats are privacy gates in the UI, not separate encryption. |
 | F-SEC-2 | P0 | **App lock**: optional. Unlock with biometric or device credential. Timeout options: immediately, 1 min, 5 min, 30 min. Screen content is hidden in Recents while locked. |
-| F-SEC-3 | P0 | **Locked chats**: lock or unlock a chat (core `SetLocked`); locked chats move to the Locked folder, which opens only after biometric or device-credential auth. Content is hidden in notifications, search and share targets. |
+| F-SEC-3 | P0 | **Locked chats**: lock or unlock a chat (core `SetLocked`); locked chats move to the Locked folder, which opens only after biometric or device-credential auth. Content is hidden in notifications, search and share targets. Locked chats are never published as launcher, Direct Share or conversation shortcuts; existing ones are removed when a chat is locked. |
 | F-SEC-4 | P0 | Privacy settings mirror the account: last seen, online, profile photo, about, groups, read receipts (core `AccountPrivacy`). |
 | F-SEC-5 | P0 | Blocked contacts: list, block, unblock (core block commands). |
 | F-SEC-6 | P0 | Disappearing messages: per-chat timer (Off, 24 h, 7 d, 90 d) and display of the timer state (core `SetDisappearingTimer`). |
-| F-SEC-7 | P1 | `FLAG_SECURE` on view-once viewing, the lock screen, the locked-chats folder and locked conversations. |
+| F-SEC-7 | P0 | `FLAG_SECURE` on view-once viewing, the lock screen, the locked-chats folder and locked conversations. |
 | F-SEC-8 | P0 | Logs never contain message contents, phone numbers, keys or QR/pairing payloads at release log levels. |
+| F-SEC-9 | P1 | If the archive key is lost (for example after a ROM reflash), an "Archive key lost" screen explains it and offers to relink and start a fresh archive (core `StartOverArchive`). |
 
 ### 9.16 Chat export (EXP)
 
@@ -443,9 +453,11 @@ Message actions come from a long-press. Long-press enters selection mode, and a 
 | F-SET-6 | P0 | App lock | Enable, timeout |
 | F-SET-7 | P0 | Linked device | Link status, device name, **Unlink** (with keep/wipe local data), **Relink** |
 | F-SET-8 | P1 | Network | Proxy (SOCKS5/HTTP; core `SetProxy`) |
-| F-SET-9 | P1 | Starred, Labels | Entry points |
+| F-SET-9 | P0 | Starred, Labels | Entry points |
 | F-SET-10 | P1 | Diagnostics | Export redacted logs (zip via the share sheet), connection details, core version and commit |
 | F-SET-11 | P0 | About | App version, core (zapfast) commit, licenses (open-source notices), the unofficial-client disclaimer |
+| F-SET-12 | P1 | Linked device | Shows the connection latency, for example "Connected · 38 ms" **[VERIFY@M0: core support]** |
+| F-SET-13 | P1 | Chats & appearance | "Keep chats archived" switch (the core setting of F-ORG-4) and a "Text size" row that opens the system font settings |
 
 ### 9.18 Android system integration (SYS)
 
@@ -462,9 +474,10 @@ Message actions come from a long-press. Long-press enters selection mode, and a 
 
 | ID | Pri | Requirement |
 |---|---|---|
-| F-CON-1 | P0 | The contact list comes from WhatsApp (core contacts/address-book names), with address-book names taking priority as on desktop. Reading the device contacts is **not required** in v1. |
-| F-CON-2 | P1 | New contact: enter a number with its country code and a name; the core checks whether it's on WhatsApp (core `NewContact`, `SaveContact`). |
+| F-CON-1 | P0 | The contact list comes from WhatsApp (core contacts/address-book names), with address-book names taking priority as on desktop **[VERIFY@M0: read the name order from upstream and write it here]**. Reading the device contacts is **not required** in v1. |
+| F-CON-2 | P0 | New contact: enter a number with its country code and a name; the core checks whether it's on WhatsApp (core `NewContact`, `SaveContact`). |
 | F-CON-3 | P0 | Contact info: photo (opens a full view in a cookie shape), about, phone, shared media, groups in common, block, mute, disappearing, export, lock. |
+| F-CON-4 | P1 | Contact pickers (New chat, New group, New call) have an A–Z fast scroller. |
 
 ## 10. Design requirements (Material 3 Expressive)
 
@@ -485,13 +498,13 @@ The reference is the owner's Pixel-style M3E music player (four screenshots supp
 | Large rounded-square primary action that morphs (pause button) | Lyrics, Now Playing | Composer mic↔send morph; call answer button. |
 | Large corner radii on containers (28–48 dp) | Everywhere | Sheets, dialogs, composer pill, media cards, the conversation's top surface. |
 
-**Acceptance bar:** placed side by side with the reference screenshots, ZapFast screens must read as the same design language, with expressive type, shapes and motion on every top-level screen.
+**Acceptance bar:** the reference screenshots set the intent. The test is DESIGN.md §13: each screen's Roborazzi images in dark and light match `docs/design/screens/`.
 
 ### 10.2 Color
 
 - Dynamic color from the wallpaper (`dynamicLight/DarkColorScheme`) everywhere. **No per-chat re-tinting** (D-16).
 - Fallback scheme (ROMs without dynamic color only): generated from seed `#00A884`, tonal-spot style.
-- **AMOLED black** (D-19): when on and the theme is dark, `background`/`surface`/`surfaceContainerLowest` are pure `#000000`, and the other surface containers are darkened proportionally. All tonal relationships between containers stay intact.
+- **AMOLED black** (D-19): a switch, separate from the theme choice. When on and the theme is dark (including System at night), `background`/`surface`/`surfaceContainerLowest` are pure `#000000` and the other surface containers are darkened (values: DESIGN.md §3).
 - Bubbles: outgoing uses `primaryContainer`/`onPrimaryContainer`, incoming uses `surfaceContainerHigh`/`onSurface`. Quote stripes use `primary` for self and a deterministic per-sender accent in groups. Sender names use a stable palette derived from the scheme's tertiary/secondary families, kept to WCAG AA contrast.
 - State colors: errors use `error`/`errorContainer`; the end-call button uses `error`; the answer button uses `primary` (green appears only through the fallback scheme).
 
@@ -499,18 +512,18 @@ The reference is the owner's Pixel-style M3E music player (four screenshots supp
 
 - **Roboto Flex** variable font, bundled (D-17), with the full M3 type scale **plus the M3E emphasized styles**.
 - Expressive usage:
-  - Top-level screen titles ("Chats", "Updates", "Calls", "Settings"): displaySmall/headlineLarge emphasized with a widened width axis and higher weight. They collapse into the title on scroll.
-  - Pairing code: displayLarge, monospace-feeling tabular numerals, letter-spaced, in groups of 4.
+  - Top-level screen titles ("Chats", "Updates", "Calls", "Settings"): large, emphasized, with a widened width axis and higher weight. They collapse into the title on scroll.
+  - Pairing code: large, tabular figures, letter-spaced, in groups of 4.
   - In-call name: headlineLarge emphasized. The timer uses tabular figures.
-  - Message text: bodyLarge (16 sp). Metadata: labelSmall.
+  - Sizes, weights and axes for every style, including message text and metadata: DESIGN.md §4.
 - System font scale up to 200% must not clip or overlap; bubbles reflow.
 
 ### 10.4 Shape
 
 - Use the M3E shape scale (extra-small through extra-extra-large/full) and **MaterialShapes** (cookie, clover, sunny, pill, soft burst and others) for decorative and hero elements (D-18).
 - **Circles** for list avatars (chat list, members, call log).
-- **Hero avatars** (contact or group info header, own profile, in-call, incoming call): a MaterialShape chosen deterministically per chat (hash of the chat ID across a curated set of 6 shapes). It **morphs** to a circle on press, and in calls it breathes with the audio level.
-- **Bubbles:** 20 dp corners. Within a consecutive group, the corners facing the neighboring bubble shrink to 6 dp, and the last bubble of an outgoing group gets the small corner at the bottom end.
+- **Hero avatars** (contact or group info header, own profile, in-call, incoming call): a MaterialShape chosen deterministically per chat (hash of the chat ID across the six shapes in DESIGN.md §5.3). It **morphs** to a circle on press, and in calls it breathes with the audio level.
+- **Bubbles:** large rounded corners; within a consecutive group, the corners facing the neighbouring bubble shrink (values per position: DESIGN.md §5.2).
 - **Buttons:** shape morph on press (round → squircle) per M3E; selected toggle buttons change shape.
 - **Composer pill:** full-rounded (28 dp). **Mic button:** cookie (4-sided) shape; **Send:** rounded square. The transition between them is a morph.
 
@@ -534,7 +547,7 @@ The reference is the owner's Pixel-style M3E music player (four screenshots supp
 ### 10.7 Chat background (doodle)
 
 - An original, tileable doodle pattern built from Material Symbols outlines (chat bubble, camera, music note, phone, heart, star, coffee, paper plane and so on). It is **not** WhatsApp's pattern.
-- Tinted with `onSurface` at about 5–7% alpha over `surfaceContainerLowest`, or over black in AMOLED mode.
+- Tinted with `onSurface` at a low alpha (DESIGN.md §3.4) over `surfaceContainerLowest`, or over black in AMOLED mode.
 - It scrolls with the content (parallax 0.5×) and can be turned off in Settings (F-SET-3).
 
 ### 10.8 Accessibility
@@ -559,7 +572,7 @@ Each list screen has designed states: an empty-state illustration (a MaterialSha
 ### 11.2 Chats
 
 - A large emphasized title "Chats" collapses into the app bar. Right side: a tonal camera button (quick photo send) and an overflow menu.
-- A SearchBar under the title, then the filter toggle row, then a flat list. Rows are 72 dp, with a 56 dp circular avatar.
+- A SearchBar under the title, then the filter toggle row, then a flat list with circular avatars (sizes: DESIGN.md §6).
 - FAB menu at the bottom end, above the floating nav bar.
 - Connection subtitle and loading indicator (F-CHL-9).
 
@@ -573,17 +586,17 @@ Each list screen has designed states: an empty-state illustration (a MaterialSha
 ### 11.4 Chat info (contact or group)
 
 - A big hero shape avatar (MaterialShape) centered, with the name in headline emphasized and the number or member count underneath.
-- An action ButtonGroup row: Message/Voice call/Video call/Search (contact) or Add/Call/Search (group).
+- An action ButtonGroup row: Message/Voice call/Video call/Search (contact) or Add/Voice call/Video call/Search (group).
 - Sections as segmented expressive lists (allowed here even though the chat list is flat): Media preview strip, Notifications, Disappearing, Lock chat, Export, Starred, Members (group), Danger zone (Block / Leave / Delete) in error colors.
 
 ### 11.5 Updates
 
-- Large title "Updates", a (hidden) Status section placeholder, then a "Channels" list with avatars, last update and an unread dot. The channel feed reuses the conversation renderer in read-only mode.
+- Large title "Updates", then a "Channels" list with avatars, last update and an unread dot. The channel feed reuses the conversation renderer in read-only mode.
 
 ### 11.6 Calls
 
 - Large title "Calls", filter toggles (All | Missed), then the list. FAB: "New call" (contact picker).
-- **In-call screen:** see F-CAL-5/F-CAL-6. The background is a slow animated gradient of `primaryContainer` → `tertiaryContainer` (or black in AMOLED). The control ButtonGroup sits at the bottom inside a large rounded container, like the reference Now Playing controls.
+- **In-call screen:** see F-CAL-5/F-CAL-6. The background is a large SoftBurst shape that rotates slowly behind the avatar (DESIGN.md, VoiceCall). The control ButtonGroup sits at the bottom inside a large rounded container, like the reference Now Playing controls.
 - **Incoming call:** the hero shape avatar breathes. Answer is a large primary rounded-square and Decline a large error pill. Swipe-up-to-answer is not needed (two big buttons).
 
 ### 11.7 Settings
@@ -601,21 +614,21 @@ Each list screen has designed states: an empty-state illustration (a MaterialSha
 
 ## 12. Non-functional requirements
 
-Reference device: **OnePlus Nord CE 4** (crDroid) and **Moto Edge 40 Neo**. Both are arm64 with 120 Hz displays.
+Reference devices: **OnePlus Nord CE 4** (crDroid), the main test and acceptance device, kept connected over USB debugging; and **Moto Edge 40 Neo**, which gets periodic full test passes. Both are arm64 with 120 Hz displays.
 
 | ID | Category | Requirement | Measure |
 |---|---|---|---|
-| NFR-1 | Startup | Cold start to an interactive chat list ≤ **1.0 s** (P50), ≤ 1.5 s (P90) | Macrobenchmark `StartupTimingMetric` with a Baseline Profile |
+| NFR-1 | Startup | Cold start to an interactive chat list ≤ **1.0 s** (P50), ≤ 1.5 s (P90) | Macrobenchmark `StartupTimingMetric` with a Baseline Profile. Provisional: confirmed at M1 |
 | NFR-2 | Scrolling | Chat list and conversation scroll at ≤ **1% janky frames** at 120 Hz | Macrobenchmark `FrameTimingMetric` |
 | NFR-3 | Open chat | Tap → first bubbles drawn ≤ **250 ms** for a cached chat | Macrobenchmark custom trace |
 | NFR-4 | Memory | Idle with the UI in the background ≤ **150 MB** PSS; foreground browsing ≤ **350 MB** PSS | `dumpsys meminfo` |
-| NFR-5 | Battery | Idle connected in the background ≤ **3% per 24 h** on top of the baseline (screen off, Wi-Fi) | Battery Historian / `dumpsys batterystats` over 24 h |
+| NFR-5 | Battery | Idle connected in the background ≤ **3% per 24 h** on top of the baseline (screen off, Wi-Fi) | Battery Historian / `dumpsys batterystats` over 24 h. Provisional: confirmed at M4 |
 | NFR-6 | Delivery latency | Background message → notification ≤ **2 s** median on a good network | Manual test with timestamps |
-| NFR-7 | Reliability | Zero lost outgoing messages across app kill, reboot or network loss (pending sends retry). Crash-free sessions ≥ 99.5% (local crash log) | Fault-injection tests, local logs |
+| NFR-7 | Reliability | Zero lost outgoing messages across app kill, reboot or network loss (pending sends retry) | Fault-injection tests, local logs |
 | NFR-8 | APK size | Release arm64 APK ≤ **45 MB** | CI size check |
-| NFR-9 | Security | Archive encrypted; keys non-exportable (Keystore); no backups; no telemetry; redacted logs | Code review checklist, tests |
+| NFR-9 | Security | Archive encrypted; archive key wrapped by a non-exportable Keystore key; no backups; no telemetry; redacted logs | Code review checklist, tests |
 | NFR-10 | Accessibility | TalkBack full coverage of P0 flows; 200% font scale with no clipping | Manual audit, screenshot tests at 2× font |
-| NFR-11 | Calls | Call setup ≤ 3 s after answer; mouth-to-ear latency comparable to desktop ZapFast; no echo on loudspeaker | Manual test matrix |
+| NFR-11 | Calls | Call setup ≤ 3 s after answer; no audible echo on earpiece, speaker or Bluetooth in the TRD TR-6 device matrix | Manual test matrix |
 | NFR-12 | Upstream sync | Rebasing the core fork on upstream `main` takes ≤ 1 hour/month | Process in TRD §4.5 |
 
 ## 13. Milestones and release plan
@@ -629,7 +642,7 @@ The schedule assumes one developer working part-time, with AI assistance. Estima
 | **M2 — Conversation** (3–4 wk) | Bubbles, formatting, history paging, composer, replies, reactions, edits, deletes, receipts, presence, drafts, link previews | Daily text messaging works |
 | **M3 — Media and voice** (3–4 wk) | Photos, videos, documents, viewer, auto-download, voice record and playback, share target | P0 media and voice requirements pass |
 | **M4 — Notifications and system** (2 wk) | MessagingStyle notifications, inline reply, read sync, shortcuts, deep links, battery onboarding | NFR-6 met; overnight soak shows no disconnect |
-| **M5 — Rich features** (3–4 wk) | Stickers, GIFs, polls, interactive messages, groups and admin, labels, starred, pinned, search, archive, locked chats, app lock, Updates tab | Every remaining P0/P1 item outside calls and export is done |
+| **M5 — Rich features** (3–4 wk) | Stickers, GIFs, polls, interactive messages, groups and admin, labels, starred, pinned, search, archive, locked chats, app lock, Updates tab | Every P0/P1 item in M5's content is done |
 | **M6 — Calls** (4–6 wk) | Telecom integration, voice calls, then video calls, PiP, proximity | 1:1 voice and video calls work against the phone and desktop |
 | **M7 — Export, settings, polish** (2–3 wk) | Chat export, all Settings, diagnostics, empty and error states, motion polish, accessibility audit | §14 checklist passes |
 | **M8 — Hardening and v1.0** (2 wk) | Benchmarks plus a Baseline Profile, a 7-day soak, bug bash, release pipeline | v1.0.0 tag; Obtainium installs and updates |
@@ -638,10 +651,10 @@ Pre-releases are tagged `v0.<milestone>.<n>`, for example `v0.3.2` during M3, an
 
 ## 14. v1.0 acceptance criteria
 
-1. All P0 and P1 requirements in §9 are implemented and manually verified on the reference device.
+1. All P0 and P1 requirements in §9 are implemented and manually verified on the OnePlus Nord CE 4, with a full pass on the Moto Edge 40 Neo before the release.
 2. NFR-1 through NFR-10 are met; NFR-11 holds for 1:1 calls.
 3. A 7-day daily-driver soak test passes: no lost messages, no unrecoverable disconnects, no crashes in P0 flows.
-4. Design review: every top-level screen and the conversation, in light, dark and AMOLED, compared against §10. Screenshot tests are committed as golden images.
+4. Design review: every screen passes DESIGN.md §13 in light and dark; top-level screens and the conversation also render at 2.0× font and in AMOLED without clipping. Golden images are committed.
 5. CI is green: Rust tests, unit tests, screenshot tests and instrumented tests. The release workflow produces a signed arm64 APK with a SHA-256 checksum.
 6. Logs audited: no message content, numbers, keys or pairing payloads at release log levels.
 
@@ -656,32 +669,38 @@ Pre-releases are tagged `v0.<milestone>.<n>`, for example `v0.3.2` during M3, an
 | R-5 | Call audio quality: echo or latency on Android | Med | Med | Platform voice-communication path with hardware AEC/NS, plus the core's AEC as fallback (TRD §7.10). |
 | R-6 | Video-call CPU or thermal load with software H.264 (openh264) | Med | Med | Cap at 480p/15–24 fps at first; MediaCodec hardware codec as a v1.x optimization. |
 | R-7 | Expressive APIs still experimental (`MaterialShapes`, `LoadingIndicator`) change | Med | Low | Wrap them in the design-system module (`core:designsystem`) so API churn touches one place. |
-| R-8 | The core's ~200-variant Command/Event surface makes the FFI large | High | Med | Generate mirror types and expose a curated, feature-grouped FFI (TRD §5). |
-| R-9 | Linked device logged out after the primary is inactive about 14 days | Low | Med | Clear relink UX (F-ONB-8); local archive kept. |
+| R-8 | The core's ~200-variant Command/Event surface makes the FFI large | High | Med | Curated, hand-written mirror types for only the variants Android uses, with exhaustive matches so a new upstream variant breaks the build until it is mapped (TRD §5.2). |
+| R-9 | Linked device logged out after the primary is inactive about 14 days | Low | Med | Clear relink UX (F-ONB-8); local archive kept or wiped at the user's choice (F-ONB-8). |
+| R-10 | The local archive cannot be recovered: a ROM reflash invalidates the Keystore key, a lost signing key forces a reinstall, and there is no downgrade | Med | Med | Accepted. Relink and re-sync recent history from the phone; keep the signing key in two offline places (TRD §11.3); export chats worth keeping. |
 
 ## 16. Future and out of scope
 
 - **v1.x candidates:** multiple accounts; hardware video codec; tablet two-pane layout; Hindi and Gujarati UI; a home-screen widget for unread chats; Wear OS notification polish.
-- **Blocked on core:** see §7.3.
+- **Blocked on core:** see §7.3. A Status section in Updates, once the core supports status.
 - **Never:** bots, scheduling, bulk messaging, APIs, bridges to other networks, telemetry.
 
 ## 17. Change control
 
 - Any change to a locked decision (D-xx) or a priority is made by editing this PRD in a pull request titled `PRD: …`. Add a dated line to the changelog below.
 - New features get IDs in the right §9 area before implementation starts.
-- The TRD must be updated in the same PR when a PRD change affects the technical design.
+- The TRD must be updated in the same PR when a PRD change affects the technical design, and DESIGN.md when it affects how a screen looks.
 
 ### Changelog
 
 | Date | Version | Change |
 |---|---|---|
 | 2026-11-29 | 1.0 | Initial locked PRD |
+| 2026-11-29 | 1.0.1 | EGM review fixes F1–F15, approved by the owner (`docs/egm/PRD/goldfish_review_report.md`): rejected options in D-05/D-12; P0 blocks v1.0.0; design acceptance via DESIGN.md §13; F-UPD-3 removed (moved to §16); NFR-1/5 provisional, NFR-7/9/11 tightened; scope of "everything the core supports"; glossary; locked-chat shortcuts; "visible" defined; F-SEC-1 boundary; R-10; M5 exit; wording fixes |
+| 2026-11-29 | 1.0.2 | Owner's answers to the setup questions (TR-003 to TR-020): DESIGN.md named a source of truth and owner of all visual values (§10–§11 now point to it); in-call background is the rotating SoftBurst; topology is a second phone that also runs the official app as a companion (§4.2, D-07, new F-NOT-11); principle 2 loosened (received-link previews, trending GIFs, OSM tiles, all through the proxy); F-CHL-5 Favorite and Labels in overflow; D-25 allows `ShareActivity` and `IncomingCallActivity`; R-8 hand-written mirrors; reference devices; priorities aligned to P0 (F-ORG-3/5, F-CON-2, F-GRP-5, F-CNV-10, F-SET-9, F-NOT-9, F-SEC-7); new P1 rows F-CHL-12–14, F-MED-12, F-UPD-5, F-CAL-11–13, F-SEC-9, F-SET-12–13, F-CON-4; [VERIFY@M0] on F-ACT-3 and F-CON-1; §11.5 Status placeholder removed |
 
 ## 18. Glossary
 
 | Term | Meaning |
 |---|---|
 | Core | The ZapFast Rust library (backend worker, archive, model, calls) compiled without its desktop UI |
+| ZapFast desktop | The upstream desktop client `crmne/zapfast` (Rust, MIT), whose core this app reuses |
+| `whatsapp-rust` | The WhatsApp protocol library ZapFast desktop is built on; fixes reach this app through an upstream ZapFast release and a fork rebase (TRD §4.5) |
+| Fork | `xenostar/zapfast`, branch `android-core`: upstream `main` plus the Android patch set |
 | Companion / linked device | A secondary WhatsApp client linked to the primary phone's account |
 | Primary | The phone where the official WhatsApp app owns the account |
 | M3E | Material 3 Expressive |
