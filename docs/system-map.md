@@ -1,0 +1,163 @@
+# System map
+
+_2026-11-29. **Nothing is built yet.** This page is written from the product documents ([PRD](../PRD.md),
+[TRD](../TRD.md), [DESIGN.md](design/DESIGN.md)) and the owner's answers during setup, and says what is
+**planned**. Every "planned" line becomes a real one when the change that builds it is merged. Correct this file
+when it is wrong; it is read before everything else._
+
+## Profile
+
+| | |
+|---|---|
+| What | ZapFast for Android: a personal, unofficial WhatsApp client that links to the owner's account as a companion (linked) device, with a Rust core (ZapFast) and a native Kotlin/Compose Material 3 Expressive UI ([PRD §1](../PRD.md#1-summary)) |
+| Platforms | Android phones only, minSdk 31, compileSdk/targetSdk 37, application ID `com.xenostar.zapfast`, arm64-v8a release APKs (PRD D-02, D-03, D-15; TRD T-16, T-18) |
+| People | One user: the owner, who is also the only developer ([PRD §4.1](../PRD.md#41-user)) |
+| Money | None. Payments are out of scope ([PRD §7.3](../PRD.md#73-blocked-on-the-upstream-core-not-v1-tracked)) |
+| Data | The owner's WhatsApp messages, contacts, media, call log and Signal keys, all on the device: SQLCipher archive keyed through Android Keystore, no backups, no telemetry ([TRD §12.1](../TRD.md#121-data-at-rest)). Export by chat export (F-EXP-*) and redacted diagnostics (F-SET-10); deletion by Unlink with wipe (F-SET-7) |
+| Production | The owner's phones, installed from signed GitHub Releases through Obtainium (PRD D-13, §12): ZapFast runs on a second phone that also has the official app as a companion (PRD §4.2). Test and acceptance device: OnePlus Nord CE 4 (crDroid), always on USB debugging; Moto Edge 40 Neo for periodic full passes. The phones talk to WhatsApp's real servers |
+| Team | The owner (XENOSTAR) does everything: product, engineering, review, release. Claude assists |
+
+### This machine
+
+Checked 2026-11-29 with the commands shown. Tools live on D: (C: has about 20 GB free; owner's rule).
+
+- Windows 10 Home 10.0.19045. Git 2.51.2 (`git --version`), Node 24.21.0 (`node -v`). No GitHub CLI in this shell.
+- **JDK:** 17.0.12 on PATH and `JAVA_HOME` (left as is for other projects); **JDK 21** (Temurin 21.0.13.1) at
+  `D:\ProgramData\jdk-21.0.13.1+2`, for this project (TRD §6.1). The scaffold points Gradle at it.
+- **Android SDK** at `D:\AppData\AndroidStudio\Sdk` (`ANDROID_HOME`): platforms `android-36`, `android-37.0`,
+  `android-37.1`; build-tools 35.0.0, 36.0.0, 37.0.0; platform-tools 37.0.3 (`adb`); emulator 37.3.10; system image
+  `android-35;google_apis;x86_64`; Windows NDKs 27.0 (its `package.xml` is corrupt; SDK tools warn) and 27.1.
+  Command-line tools 23.0 are in `cmdline-tools\latest-2` (the old 22.0 in `latest` cannot read Google's current
+  image index and could not be renamed while in use). Its `sdkmanager.bat` splits package names at `;`; use
+  `cmdline-tools\latest-2\bin\android.exe --sdk=<sdk> sdk install "<package>"` instead.
+- **Emulator:** AVD `zapfast_api35` (Pixel 7, API 35, x86_64) in `D:\AppData\Android\avd` (`ANDROID_AVD_HOME`, user
+  variable); its data partition stays in that folder.
+- **Gradle cache:** `D:\AppData\Gradle` (`GRADLE_USER_HOME`).
+- **WSL2:** distribution `Ubuntu-24.04`, disk at `D:\WSL\Ubuntu-24.04\ext4.vhdx`, default user root. Inside it:
+  build-essential, clang 18, perl, make, git, python3; Rust 1.98.0 (rustup, with rustfmt, clippy and the
+  `aarch64-linux-android` and `x86_64-linux-android` targets); `cargo-ndk` 4.1.2; Linux NDK r30
+  (30.0.16248370) at `~/Android/Sdk/ndk/30.0.16248370`, `ANDROID_NDK_HOME` set in `~/.profile`. Checked by
+  cross-compiling an empty `cdylib` for `arm64-v8a` (an ARM aarch64 `.so` came out).
+- Remote: `origin` = `https://github.com/Mrunal-Shah7/whatsapp-expressive.git` (private). No GitHub CLI, so pull requests
+  are opened in the browser. CI does not exist yet (the scaffold adds it).
+
+### What only the owner can run
+
+- Linking ZapFast to the real WhatsApp account (scanning a QR or typing a pairing code on the primary phone).
+- Creating the GitHub repository and its secrets; pushing; tagging releases (`v*` tags start `release.yml`).
+- The release keystore: generating it, storing it offline, putting it in CI secrets (TRD §11.3).
+- Installing and updating through Obtainium on the phones; the 7-day soak; call tests between devices.
+- The `Mrunal-Shah7/zapfast` core fork and its `android-core` branch (TRD §4.5).
+
+## The parts
+
+All planned (TRD §2, §3). None exists yet.
+
+| Part | Folder | What it does |
+|---|---|---|
+| Core (fork) | `core/zapfast/` (git submodule, `Mrunal-Shah7/zapfast` @ `android-core`) | Upstream ZapFast Rust core built with feature `core`: protocol, archive, worker, calls, voice |
+| FFI bridge | `rust/zapfast-ffi/` | UniFFI `ZapCore` object, mirror `FfiCommand`/`FfiEvent` types, audio/video pumps, Keystore-backed secret store, redacting logger |
+| App shell | `android/app/` | Application, single `MainActivity`, Navigation 3 graph, DI root, manifest |
+| Core modules | `android/core/{bridge,model,data,designsystem,media,notifications,security,testing}` | Generated bindings and `CoreBridge`; domain models; repositories; M3E theme and wrappers; Media3/Coil; notifications; Keystore and app lock; `FakeCoreBridge` |
+| Features | `android/feature/{onboarding,chats,conversation,chatinfo,mediaviewer,updates,calls,settings,share,lock}` | One Compose feature module per area (`XxxRoute` + stateless `XxxScreen`) |
+| Services | `android/service/` | `ConnectionService` (FGS), `CallService`, `BootReceiver`, `NetworkMonitor` |
+| Benchmarks | `android/benchmark/` | Macrobenchmark and Baseline Profile generator |
+| Build scripts | `scripts/build-core.sh`, `scripts/wsl-build-core.ps1`, `scripts/sync-upstream.sh` | Build the core in WSL2, regenerate bindings, rebase the fork. (`scripts/check-docs.mjs` and `scripts/egm-root.mjs` are the cycle's, already here) |
+| CI | `.github/workflows/{ci,release}.yml` | Rust, Android, instrumented and size jobs; signed release on tag |
+| Design | [docs/design/](design/DESIGN.md) | Design tokens and per-screen specs, reference PNGs (dark and light), HTML renders, canvas source |
+
+## The data
+
+Planned (TRD §12.1, T-05, T-19):
+
+- **Archive:** `filesDir/zapfast/accounts/<id>/archive.db`, SQLCipher, owned by the core. The only message store;
+  Kotlin keeps no message database.
+- **Session store:** `session.db` (Signal keys), same folder, app sandbox plus file-based encryption.
+- **Media cache:** under `filesDir/zapfast/.../media`, size managed by the core.
+- **Archive key:** 32 random bytes wrapped by Keystore key `zapfast_archive_wrap`, at
+  `noBackupFilesDir/keys/archive.key.enc`.
+- **App preferences:** Proto DataStore in `filesDir/datastore`; no secrets.
+- **Logs:** redacted ring buffer and crash files in `filesDir/logs/`.
+- No server, no schema migrations of our own; the core owns its schema.
+
+## Integrations
+
+| Service | Used for | Real locally? | What it receives |
+|---|---|---|---|
+| WhatsApp servers (via the core) | Everything: linking, messages, media, calls | **Yes, always.** There is no WhatsApp test server. Only `FakeCoreBridge` avoids it | The owner's account traffic, end-to-end encrypted |
+| Link-preview hosts | Link previews (core `FetchLinkPreview`) | Yes | HTTP requests to the linked site |
+| GIF search provider (via core `SearchGifs`) | GIF search and trending | Yes | Search terms |
+| OpenStreetMap tiles | Static map preview for locations | Yes | Tile coordinates, through the proxy (TRD §7.11, decided 2026-11-29) |
+| GitHub (Releases, Actions) | CI and distribution | Yes | Source, signed APKs, CI secrets |
+| Obtainium (on the phones) | Installing updates | Yes | A read-only GitHub token on the phone |
+
+## How it runs locally
+
+### Once
+
+Not built yet. The TRD plans (§9.1): Android Studio with SDK Platform 37; WSL2 Ubuntu 24.04 with build-essential,
+clang, perl, make; Rust 1.98.0 with `aarch64-linux-android` and `x86_64-linux-android`; `cargo-ndk`; a pinned
+Linux NDK; clone with `--recurse-submodules`.
+
+### Each time
+
+Not built yet. Planned (TRD §9.2), from Windows PowerShell:
+
+```
+.\scripts\wsl-build-core.ps1            # core (arm64) + bindings, in WSL2
+.\scripts\wsl-build-core.ps1 -WithX86   # also x86_64 for the emulator
+.\gradlew :app:assembleDebug
+```
+
+### Local test data
+
+Not built yet. Planned: `FakeCoreBridge` fixtures in `android/core/testing`, reusing the sample names and texts
+from the design mocks so screenshot tests match the PNGs (DESIGN §12). Hands-on checks run on the owner's real
+account (owner's choice, 2026-11-29), limited by the safety rules in `CLAUDE.md`.
+
+## How it is tested
+
+| Check | Command | State (2026-11-29) |
+|---|---|---|
+| Rust tests | `cargo test -p zapfast-ffi` and `cargo test --no-default-features --features core` (WSL) | not built yet |
+| Lint and format | `.\gradlew spotlessCheck detekt lint`; `cargo fmt --check`, `cargo clippy -D warnings` | not built yet |
+| Unit and screenshot tests | `.\gradlew testDebugUnitTest verifyRoborazziDebug koverVerify` | not built yet |
+| Instrumented tests | `.\gradlew connectedDebugAndroidTest` (x86_64 emulator, API 35) | not built yet |
+| Benchmarks | Macrobenchmark on a physical device | not built yet |
+| Hands-on | By checklist, see [testing.md](testing.md) | not built yet |
+
+## How it deploys
+
+Not built yet. Planned (TRD §11.2): pushing a `v*` tag runs `release.yml`, which builds the arm64 core,
+`assembleRelease` with R8, signs with `apksigner` from CI secrets, writes `SHA256SUMS`, and creates a GitHub
+Release (a pre-release for `v0.*`). Obtainium on each phone picks up `arm64-v8a.apk`. Only the owner tags.
+Checked from outside by Obtainium offering the update and About showing the version and core commit.
+
+**Rollback:** none planned in the TRD. Android does not allow installing a lower `versionCode` over a higher one
+without uninstalling, and uninstalling loses the archive and the link. Rollback is "tag a fix forward". Never
+practised.
+
+## Risk areas
+
+- **The real account.** Every hands-on check talks to WhatsApp for real; a bad send, unlink or wipe is not
+  undoable. Unofficial clients risk suspension (PRD R-1).
+- **The archive key.** Losing or invalidating the Keystore key makes the archive unreadable (TRD §12.2).
+- **The release keystore.** Losing it means uninstall, relink and lose the archive (TRD §11.3).
+- **Upstream protocol changes** break the core (PRD R-2); the fork rebase is monthly (TRD §4.5).
+- **Background kills** by the ROM stop delivery silently (PRD R-3).
+- **Logs** must never contain message contents, numbers, keys or pairing payloads (F-SEC-8).
+
+## What is missing
+
+Everything the cycle assumes, since there is no code. Each item is a "Later work" line in the
+[index](README.md#later-work-agreed-not-scheduled):
+
+- The repository scaffold, its build, lint and test commands (build-order item 1).
+- Branch protection on `main` and CI secrets for the remote `Mrunal-Shah7/whatsapp-expressive` (TRD §3).
+- The core fork `Mrunal-Shah7/zapfast` with branch `android-core`.
+- A release keystore and a rollback story.
+- A smoke checklist and any run log (left for the first change with screens).
+
+## Questions
+
+None open. The checkout path (TR-010) was answered on 2026-11-29: the WSL wrapper works from any folder (TRD §9.1).
