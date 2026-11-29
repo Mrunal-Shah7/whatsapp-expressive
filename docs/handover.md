@@ -9,8 +9,33 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `chore/scaffold` (TR-002, change 001): the repository scaffold, built and reviewed. Left: push, CI green on the
-  pull request, merge; then mark TR-002 `merged (PR n)`.
+- `chore/record-scaffold-merge` (TR-002, change 001): records PR 2's merge and this session's handover entry. Left:
+  its pull request and merge.
+
+## 2026-11-30 - toolchain on D:, GitHub remote, and the repository scaffold (TR-021, TR-002, PR 1, PR 2)
+
+- **Done:** toolchain installed on D: (TR-021; system map, "This machine"). Remote
+  `Mrunal-Shah7/whatsapp-expressive` and fork name `Mrunal-Shah7/zapfast` written into the PRD, TRD and docs.
+  PR 1 (cycle setup) merged. The scaffold (build-order item 1, [change 001](changes/001-scaffold/build.md)) built,
+  reviewed by the `reviewer` agent (2 Important, 5 Nits, fixed), CI green on its first run, merged as PR 2. compileSdk
+  is 37.1 (TRD T-18). `CLAUDE.md` now lists the real commands.
+- **Left for the owner:** whether TRD §9.2 and §11.1 should say `test` instead of `testDebugUnitTest` (build note,
+  "Departure from the TRD"); the repository is public while PRD D-06 says private; your uncommitted
+  `.claude/settings.json` change (the `git push` rule); `LW-003` core fork, `LW-004` release keystore; redraw the
+  Settings and Appearance PNGs.
+- **Next:** build-order item 2, the core fork `android-core` (full path: intent, spec, plan). It needs `LW-003` (the
+  fork `Mrunal-Shah7/zapfast` with branch `android-core`).
+- **Still running:** nothing (the emulator was shut down).
+- **Settings changed and not put back:** on purpose: `D:\AppData\Gradle\gradle.properties` points Gradle at JDK 21;
+  Gradle 9.9.3 unpacked to `D:\ProgramData\gradle-9.9.3`. Download leftovers in `D:\ProgramData\_downloads` (JDK zip,
+  two Gradle zips) can be deleted.
+- **Slowed down by:**
+  - PowerShell 5.1's downloader stalled and misread a checksum as bytes; `curl` and `sha256sum` in Git Bash worked.
+    Not likely to repeat (tools are installed now).
+  - `testDebugUnitTest` silently skips JVM modules; the commands in `CLAUDE.md` now say `test`.
+  - Two `adb` copies (scrcpy's and the SDK's) kept restarting each other; `docs/testing.md` now says to use the SDK's.
+  - Gradle's cache inside `build-logic/.gradle/` was committed once (caught in review, removed before the push);
+    `.gitignore` now ignores `.gradle/` at any depth.
 
 ## 2026-11-29 - set up the development cycle for a new project (TR-001)
 
