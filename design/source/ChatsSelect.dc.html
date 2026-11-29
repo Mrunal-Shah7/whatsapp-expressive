@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chats selection</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/6d5e058dfe05b09fd9b656bb13005694">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<style>body{margin:0}</style>
+</helmet>
+<div class="board"><sc-for list="{{themes}}" as="t" hint-placeholder-count="2"><div class="ph {{t.cls}}">
+<div class="top"></div>
+<div class="bar" style="height:72px"><button class="ib on" aria-label="Clear selection"><i class="ms">close</i></button><p class="hs grow" style="padding-left:6px">2 selected</p><button class="ib on" aria-label="Select all"><i class="ms">select_all</i></button><button class="ib on" aria-label="More"><i class="ms">more_vert</i></button></div>
+<div class="chips" style="padding-top:4px"><div class="cg"><button class="on">All</button><button>Unread 3</button><button>Favorites</button><button>Groups</button></div></div>
+<div class="scroll" style="padding-top:6px">
+<sc-for list="{{chats}}" as="c" hint-placeholder-count="9">
+<div class="row {{c.rowCls}}" style="margin:0 8px;border-radius:20px;padding:0 10px">
+<sc-if value="{{c.sel}}" hint-placeholder-val="{{ false }}"><div class="av sh-cookie9" style="background:var(--primary);color:var(--on-primary);border-radius:0"><i class="ms" style="font-variation-settings:'wght' 600">check</i></div></sc-if>
+<sc-if value="{{c.notSel}}" hint-placeholder-val="{{ true }}"><div class="av {{c.tone}}">{{c.ini}}</div></sc-if>
+<div class="grow"><div class="rowc" style="gap:8px"><p class="tm ell grow">{{c.name}}</p><span class="lm v">{{c.time}}</span></div><p class="bm v ell" style="margin-top:3px">{{c.pre}}</p></div>
+</div>
+</sc-for>
+</div>
+<div class="ftb"><button class="ib hi" aria-label="Pin"><i class="ms">keep</i></button><button class="ib" aria-label="Mute"><i class="ms">notifications_off</i></button><button class="ib" aria-label="Archive"><i class="ms">archive</i></button><button class="ib" aria-label="Mark unread"><i class="ms">mark_chat_unread</i></button><button class="ib" aria-label="Lock chat"><i class="ms">lock</i></button><button class="ib" aria-label="Delete"><i class="ms">delete</i></button></div>
+</div></sc-for></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":840,"height":884}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const c = (ini, tone, name, time, pre, sel) => ({ ini, tone, name, time, pre, sel: !!sel, notSel: !sel, rowCls: sel ? 'sel' : '' });
+    const chats = [
+      c('MR','tn1','Maya Rodriguez','12:48','Sounds great, see you at 7 at the trailhead'),
+      c('WH','tn3','Weekend hiking crew','12:31','Jonas: Photo', true),
+      c('D','tn2','Dad','11:58','Call me when you land'),
+      c('LF','tn4','Lena Fischer','11:20','Voice message (0:42)'),
+      c('DC','tn1','Design Club','Yesterday','You: Poll · Next meetup venue?', true),
+      c('TB','tn3','Tom Becker','Yesterday','Draft: I’ll check and get back to you'),
+      c('AT','tn2','Aiko Tanaka','Mon','Thanks so much for the recommendation!'),
+      c('OS','tn4','Oak Street Apartments','Sun','Rent receipt – November.pdf'),
+      c('SK','tn1','Sam Kowalski','Sat','Ha, that’s brilliant')
+    ];
+    return { themes: [{ cls: 't-dark' }, { cls: 't-light' }], chats };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZapFast — Disappearing messages</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<link rel="stylesheet" href="zf.css">
+<style>body{margin:0;background:#E6E1E3;display:flex;justify-content:center;padding:24px}</style>
+</head>
+<body>
+<!-- Reference render of the "Disappearing messages" artboard. Left phone: dark theme, right phone: light theme.
+     Static snapshot: for implementation rules see DESIGN.md; never port this markup literally to Compose. -->
+
+
+<div class="board"><div class="ph t-dark">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button></div>
+<div style="position:relative;height:190px">
+<div class="sh-sunny spin" style="position:absolute;left:105px;top:0;width:180px;height:180px;background:var(--sc);animation-duration:14s"></div>
+<div class="sh-cookie6" style="position:absolute;left:145px;top:40px;width:100px;height:100px;background:var(--primary);color:var(--on-primary);display:flex;align-items:center;justify-content:center"><i class="ms" style="font-size:52px">timer</i></div>
+</div>
+<div style="padding:8px 24px 0"><h1 class="hl" style="font-size:32px;line-height:38px">Disappearing messages</h1><p class="bm v" style="margin-top:8px">New messages in this chat disappear after the time you choose. Anyone in the chat can change this.</p></div>
+<p class="seclabel">Message timer</p>
+<div class="seg"><label class="it" style="min-height:58px"><span class="rd "></span><p class="tm grow">24 hours</p></label><label class="it" style="min-height:58px"><span class="rd on"></span><p class="tm grow">7 days</p></label><label class="it" style="min-height:58px"><span class="rd "></span><p class="tm grow">90 days</p></label><label class="it" style="min-height:58px"><span class="rd "></span><p class="tm grow">Off</p></label></div>
+<div class="seg" style="margin-top:16px"><div class="it"><i class="ms v">settings_suggest</i><div class="grow"><p class="tm">Default for new chats</p><p class="bs v">Off</p></div><i class="ms v">chevron_right</i></div></div>
+</div><div class="ph t-light">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button></div>
+<div style="position:relative;height:190px">
+<div class="sh-sunny spin" style="position:absolute;left:105px;top:0;width:180px;height:180px;background:var(--sc);animation-duration:14s"></div>
+<div class="sh-cookie6" style="position:absolute;left:145px;top:40px;width:100px;height:100px;background:var(--primary);color:var(--on-primary);display:flex;align-items:center;justify-content:center"><i class="ms" style="font-size:52px">timer</i></div>
+</div>
+<div style="padding:8px 24px 0"><h1 class="hl" style="font-size:32px;line-height:38px">Disappearing messages</h1><p class="bm v" style="margin-top:8px">New messages in this chat disappear after the time you choose. Anyone in the chat can change this.</p></div>
+<p class="seclabel">Message timer</p>
+<div class="seg"><label class="it" style="min-height:58px"><span class="rd "></span><p class="tm grow">24 hours</p></label><label class="it" style="min-height:58px"><span class="rd on"></span><p class="tm grow">7 days</p></label><label class="it" style="min-height:58px"><span class="rd "></span><p class="tm grow">90 days</p></label><label class="it" style="min-height:58px"><span class="rd "></span><p class="tm grow">Off</p></label></div>
+<div class="seg" style="margin-top:16px"><div class="it"><i class="ms v">settings_suggest</i><div class="grow"><p class="tm">Default for new chats</p><p class="bs v">Off</p></div><i class="ms v">chevron_right</i></div></div>
+</div></div>
+
+</body>
+</html>

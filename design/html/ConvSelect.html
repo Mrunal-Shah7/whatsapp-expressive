@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZapFast — Message selection + reactions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<link rel="stylesheet" href="zf.css">
+<style>body{margin:0;background:#E6E1E3;display:flex;justify-content:center;padding:24px}</style>
+</head>
+<body>
+<!-- Reference render of the "Message selection + reactions" artboard. Left phone: dark theme, right phone: light theme.
+     Static snapshot: for implementation rules see DESIGN.md; never port this markup literally to Compose. -->
+
+
+<div class="board"><div class="ph t-dark">
+<div class="chatbg"></div>
+<div style="position:relative;z-index:2;background:var(--sc);color:var(--on-sc);border-radius:0 0 28px 28px;padding-top:40px">
+<div class="bar"><button class="ib" style="color:var(--on-sc)" aria-label="Clear selection"><i class="ms">close</i></button><p class="hs grow" style="padding-left:6px">1</p><button class="ib" style="color:var(--on-sc)" aria-label="Edit"><i class="ms">edit</i></button><button class="ib" style="color:var(--on-sc)" aria-label="Delete"><i class="ms">delete</i></button><button class="ib" style="color:var(--on-sc)" aria-label="More"><i class="ms">more_vert</i></button></div>
+</div>
+<div class="msgs" style="position:absolute;left:0;right:0;bottom:104px">
+<div class="b f">Did you book the cabin for next month?<span class="meta">18:02</span></div>
+<div class="b l">The one by the lake had availability<span class="meta">18:02</span></div>
+<div class="gap"></div>
+<div style="align-self:flex-end;display:flex;gap:2px;padding:6px;border-radius:999px;background:var(--sc-high);box-shadow:0 6px 18px rgba(0,0,0,.28);margin-bottom:6px;position:relative;z-index:2">
+<span style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;background:transparent">👍</span><span style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;background:var(--sc)">❤️</span><span style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;background:transparent">😂</span><span style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;background:transparent">😮</span><span style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;background:transparent">😢</span><span style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;background:transparent">🙏</span>
+<span style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--sc-highest);color:var(--on-sv)"><i class="ms">add</i></span>
+</div>
+<div style="margin:0 -12px;padding:4px 12px;background:color-mix(in srgb, var(--primary) 18%, transparent);display:flex;flex-direction:column"><div class="b o f" style="box-shadow:0 0 0 2px var(--primary)">Yes! Booked Friday to Sunday. Confirmation is in my email, I’ll forward it tonight<span class="meta">18:05 <i class="ms pri">done_all</i></span></div></div>
+<div class="b o l" style="margin-top:3px">Bring board games<span class="meta">18:05 <i class="ms pri">done_all</i></span></div>
+<div class="gap"></div>
+<div class="b f">Perfect, I’m in<span class="meta">18:09</span></div>
+</div>
+<div class="ftb"><button class="ib hi" aria-label="Reply"><i class="ms">reply</i></button><button class="ib" aria-label="Forward"><i class="ms">forward</i></button><button class="ib" aria-label="Copy"><i class="ms">content_copy</i></button><button class="ib" aria-label="Star"><i class="ms">star</i></button><button class="ib" aria-label="Pin"><i class="ms">keep</i></button><button class="ib" aria-label="Message info"><i class="ms">info</i></button></div>
+</div><div class="ph t-light">
+<div class="chatbg"></div>
+<div style="position:relative;z-index:2;background:var(--sc);color:var(--on-sc);border-radius:0 0 28px 28px;padding-top:40px">
+<div class="bar"><button class="ib" style="color:var(--on-sc)" aria-label="Clear selection"><i class="ms">close</i></button><p class="hs grow" style="padding-left:6px">1</p><button class="ib" style="color:var(--on-sc)" aria-label="Edit"><i class="ms">edit</i></button><button class="ib" style="color:var(--on-sc)" aria-label="Delete"><i class="ms">delete</i></button><button class="ib" style="color:var(--on-sc)" aria-label="More"><i class="ms">more_vert</i></button></div>
+</div>
+<div class="msgs" style="position:absolute;left:0;right:0;bottom:104px">
+<div class="b f">Did you book the cabin for next month?<span class="meta">18:02</span></div>
+<div class="b l">The one by the lake had availability<span class="meta">18:02</span></div>
+<div class="gap"></div>
+<div style="align-self:flex-end;display:flex;gap:2px;padding:6px;border-radius:999px;background:var(--sc-high);box-shadow:0 6px 18px rgba(0,0,0,.28);margin-bottom:6px;position:relative;z-index:2">
+<span style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;background:transparent">👍</span><span style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;background:var(--sc)">❤️</span><span style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;background:transparent">😂</span><span style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;background:transparent">😮</span><span style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;background:transparent">😢</span><span style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;background:transparent">🙏</span>
+<span style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--sc-highest);color:var(--on-sv)"><i class="ms">add</i></span>
+</div>
+<div style="margin:0 -12px;padding:4px 12px;background:color-mix(in srgb, var(--primary) 18%, transparent);display:flex;flex-direction:column"><div class="b o f" style="box-shadow:0 0 0 2px var(--primary)">Yes! Booked Friday to Sunday. Confirmation is in my email, I’ll forward it tonight<span class="meta">18:05 <i class="ms pri">done_all</i></span></div></div>
+<div class="b o l" style="margin-top:3px">Bring board games<span class="meta">18:05 <i class="ms pri">done_all</i></span></div>
+<div class="gap"></div>
+<div class="b f">Perfect, I’m in<span class="meta">18:09</span></div>
+</div>
+<div class="ftb"><button class="ib hi" aria-label="Reply"><i class="ms">reply</i></button><button class="ib" aria-label="Forward"><i class="ms">forward</i></button><button class="ib" aria-label="Copy"><i class="ms">content_copy</i></button><button class="ib" aria-label="Star"><i class="ms">star</i></button><button class="ib" aria-label="Pin"><i class="ms">keep</i></button><button class="ib" aria-label="Message info"><i class="ms">info</i></button></div>
+</div></div>
+
+</body>
+</html>

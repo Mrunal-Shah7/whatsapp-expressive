@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZapFast — Send location</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<link rel="stylesheet" href="zf.css">
+<style>body{margin:0;background:#E6E1E3;display:flex;justify-content:center;padding:24px}</style>
+</head>
+<body>
+<!-- Reference render of the "Send location" artboard. Left phone: dark theme, right phone: light theme.
+     Static snapshot: for implementation rules see DESIGN.md; never port this markup literally to Compose. -->
+
+
+<div class="board"><div class="ph t-dark">
+<div class="chatbg"></div>
+<div style="position:relative;z-index:2;background:var(--sc-mid);border-radius:0 0 28px 28px;padding-top:40px">
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button><div class="av s40 tn1">MR</div><div class="grow" style="padding-left:8px"><p class="tm ell">Maya Rodriguez</p><p class="bs pri">online</p></div></div>
+</div>
+<div class="msgs" style="position:absolute;left:0;right:0;bottom:84px"><div class="b f">Where are you parked?<span class="meta">06:52</span></div></div>
+<div class="scrim"></div>
+<div class="sheet">
+<div class="handle"></div>
+<p class="tl" style="padding:0 24px 14px">Send location</p>
+<div style="margin:0 16px;height:250px;border-radius:24px;overflow:hidden;position:relative;background:var(--sc-high)">
+<div style="position:absolute;left:-20px;right:-20px;top:70px;height:14px;background:var(--sc-highest);transform:rotate(-8deg)"></div>
+<div style="position:absolute;left:-20px;right:-20px;top:170px;height:10px;background:var(--sc-highest);transform:rotate(4deg)"></div>
+<div style="position:absolute;top:-20px;bottom:-20px;left:120px;width:12px;background:var(--sc-highest);transform:rotate(12deg)"></div>
+<div style="position:absolute;top:-20px;bottom:-20px;left:250px;width:8px;background:var(--sc-highest);transform:rotate(-6deg)"></div>
+<div style="position:absolute;left:20px;top:100px;width:80px;height:56px;border-radius:18px;background:var(--tc);opacity:.6"></div>
+<div style="position:absolute;right:24px;top:16px;width:70px;height:44px;border-radius:14px;background:var(--sc);opacity:.7"></div>
+<div style="position:absolute;left:150px;top:88px;width:56px;height:56px;border-radius:50%;background:var(--primary);opacity:.2"></div>
+<div class="sh-cookie9" style="position:absolute;left:160px;top:98px;width:36px;height:36px;background:var(--primary);color:var(--on-primary);display:flex;align-items:center;justify-content:center"><i class="ms f s20">person_pin</i></div>
+<span class="lsm" style="position:absolute;right:10px;bottom:8px;opacity:.7">© OpenStreetMap</span>
+</div>
+<div class="rowc" style="gap:14px;padding:16px 24px 6px"><div class="icn" style="background:var(--pc);color:var(--on-pc)"><i class="ms">my_location</i></div><div class="grow"><p class="tm">Current location</p><p class="bm v">North Trailhead Lot · accurate to 12 m</p></div></div>
+<div style="padding:12px 20px 0"><button class="btn" style="width:100%"><i class="ms f">send</i>Send location</button></div>
+</div>
+</div><div class="ph t-light">
+<div class="chatbg"></div>
+<div style="position:relative;z-index:2;background:var(--sc-mid);border-radius:0 0 28px 28px;padding-top:40px">
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button><div class="av s40 tn1">MR</div><div class="grow" style="padding-left:8px"><p class="tm ell">Maya Rodriguez</p><p class="bs pri">online</p></div></div>
+</div>
+<div class="msgs" style="position:absolute;left:0;right:0;bottom:84px"><div class="b f">Where are you parked?<span class="meta">06:52</span></div></div>
+<div class="scrim"></div>
+<div class="sheet">
+<div class="handle"></div>
+<p class="tl" style="padding:0 24px 14px">Send location</p>
+<div style="margin:0 16px;height:250px;border-radius:24px;overflow:hidden;position:relative;background:var(--sc-high)">
+<div style="position:absolute;left:-20px;right:-20px;top:70px;height:14px;background:var(--sc-highest);transform:rotate(-8deg)"></div>
+<div style="position:absolute;left:-20px;right:-20px;top:170px;height:10px;background:var(--sc-highest);transform:rotate(4deg)"></div>
+<div style="position:absolute;top:-20px;bottom:-20px;left:120px;width:12px;background:var(--sc-highest);transform:rotate(12deg)"></div>
+<div style="position:absolute;top:-20px;bottom:-20px;left:250px;width:8px;background:var(--sc-highest);transform:rotate(-6deg)"></div>
+<div style="position:absolute;left:20px;top:100px;width:80px;height:56px;border-radius:18px;background:var(--tc);opacity:.6"></div>
+<div style="position:absolute;right:24px;top:16px;width:70px;height:44px;border-radius:14px;background:var(--sc);opacity:.7"></div>
+<div style="position:absolute;left:150px;top:88px;width:56px;height:56px;border-radius:50%;background:var(--primary);opacity:.2"></div>
+<div class="sh-cookie9" style="position:absolute;left:160px;top:98px;width:36px;height:36px;background:var(--primary);color:var(--on-primary);display:flex;align-items:center;justify-content:center"><i class="ms f s20">person_pin</i></div>
+<span class="lsm" style="position:absolute;right:10px;bottom:8px;opacity:.7">© OpenStreetMap</span>
+</div>
+<div class="rowc" style="gap:14px;padding:16px 24px 6px"><div class="icn" style="background:var(--pc);color:var(--on-pc)"><i class="ms">my_location</i></div><div class="grow"><p class="tm">Current location</p><p class="bm v">North Trailhead Lot · accurate to 12 m</p></div></div>
+<div style="padding:12px 20px 0"><button class="btn" style="width:100%"><i class="ms f">send</i>Send location</button></div>
+</div>
+</div></div>
+
+</body>
+</html>

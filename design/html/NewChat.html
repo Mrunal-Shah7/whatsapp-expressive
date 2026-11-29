@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZapFast — New chat — contact picker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<link rel="stylesheet" href="zf.css">
+<style>body{margin:0;background:#E6E1E3;display:flex;justify-content:center;padding:24px}</style>
+</head>
+<body>
+<!-- Reference render of the "New chat — contact picker" artboard. Left phone: dark theme, right phone: light theme.
+     Static snapshot: for implementation rules see DESIGN.md; never port this markup literally to Compose. -->
+
+
+<div class="board"><div class="ph t-dark">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button><div class="grow" style="padding-left:6px"><p class="tl">New chat</p><p class="bs v">214 contacts</p></div><button class="ib on" aria-label="Search"><i class="ms">search</i></button></div>
+<div class="seg" style="margin-top:8px">
+<div class="it" style="min-height:60px"><div class="icn" style="background:var(--primary);color:var(--on-primary)"><i class="ms">group_add</i></div><p class="tm">New group</p></div>
+<div class="it" style="min-height:60px"><div class="icn" style="background:var(--primary);color:var(--on-primary)"><i class="ms">person_add</i></div><p class="tm grow">New contact</p></div>
+<div class="it" style="min-height:60px"><div class="icn" style="background:var(--primary);color:var(--on-primary)"><i class="ms">link</i></div><p class="tm">Join via invite link</p></div>
+</div>
+<p class="seclabel">Contacts on WhatsApp</p>
+
+<div class="row" style="height:68px"><div class="av s40 tn2" style="width:48px;height:48px">AT</div><div class="grow"><p class="tm ell">Aiko Tanaka</p><p class="bm v ell">Designing quiet things</p></div></div>
+
+<div class="row" style="height:68px"><div class="av s40 tn3" style="width:48px;height:48px">AB</div><div class="grow"><p class="tm ell">Alex Brown</p><p class="bm v ell">Available</p></div></div>
+
+<div class="row" style="height:68px"><div class="av s40 tn4" style="width:48px;height:48px">AM</div><div class="grow"><p class="tm ell">Amara Mensah</p><p class="bm v ell">At the gym</p></div></div>
+
+<div class="row" style="height:68px"><div class="av s40 tn1" style="width:48px;height:48px">BH</div><div class="grow"><p class="tm ell">Ben Hughes</p><p class="bm v ell">Busy until Friday</p></div></div>
+
+<div class="row" style="height:68px"><div class="av s40 tn2" style="width:48px;height:48px">CL</div><div class="grow"><p class="tm ell">Clara Lopez</p><p class="bm v ell">Coffee first</p></div></div>
+
+<div class="row" style="height:68px"><div class="av s40 tn3" style="width:48px;height:48px">D</div><div class="grow"><p class="tm ell">Dad</p><p class="bm v ell">Hey there! I am using WhatsApp.</p></div></div>
+
+<div class="row" style="height:68px"><div class="av s40 tn4" style="width:48px;height:48px">EP</div><div class="grow"><p class="tm ell">Dr. Elena Park</p><p class="bm v ell">Clinic hours 9–5</p></div></div>
+
+<div style="position:absolute;right:6px;top:310px;display:flex;flex-direction:column;gap:3px;align-items:center" aria-hidden="true"><span class="lsm v">A</span><span class="lsm v">B</span><span class="lsm v">C</span><span class="lsm v">D</span><span class="lsm v">E</span><span class="lsm v">F</span><span class="lsm v">G</span><span class="lsm v">H</span><span class="lsm v">J</span><span class="lsm v">K</span><span class="lsm v">L</span><span class="lsm v">M</span><span class="lsm v">N</span><span class="lsm v">O</span><span class="lsm v">P</span><span class="lsm v">R</span><span class="lsm v">S</span><span class="lsm v">T</span><span class="lsm v">W</span></div>
+</div><div class="ph t-light">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button><div class="grow" style="padding-left:6px"><p class="tl">New chat</p><p class="bs v">214 contacts</p></div><button class="ib on" aria-label="Search"><i class="ms">search</i></button></div>
+<div class="seg" style="margin-top:8px">
+<div class="it" style="min-height:60px"><div class="icn" style="background:var(--primary);color:var(--on-primary)"><i class="ms">group_add</i></div><p class="tm">New group</p></div>
+<div class="it" style="min-height:60px"><div class="icn" style="background:var(--primary);color:var(--on-primary)"><i class="ms">person_add</i></div><p class="tm grow">New contact</p></div>
+<div class="it" style="min-height:60px"><div class="icn" style="background:var(--primary);color:var(--on-primary)"><i class="ms">link</i></div><p class="tm">Join via invite link</p></div>
+</div>
+<p class="seclabel">Contacts on WhatsApp</p>
+
+<div class="row" style="height:68px"><div class="av s40 tn2" style="width:48px;height:48px">AT</div><div class="grow"><p class="tm ell">Aiko Tanaka</p><p class="bm v ell">Designing quiet things</p></div></div>
+
+<div class="row" style="height:68px"><div class="av s40 tn3" style="width:48px;height:48px">AB</div><div class="grow"><p class="tm ell">Alex Brown</p><p class="bm v ell">Available</p></div></div>
+
+<div class="row" style="height:68px"><div class="av s40 tn4" style="width:48px;height:48px">AM</div><div class="grow"><p class="tm ell">Amara Mensah</p><p class="bm v ell">At the gym</p></div></div>
+
+<div class="row" style="height:68px"><div class="av s40 tn1" style="width:48px;height:48px">BH</div><div class="grow"><p class="tm ell">Ben Hughes</p><p class="bm v ell">Busy until Friday</p></div></div>
+
+<div class="row" style="height:68px"><div class="av s40 tn2" style="width:48px;height:48px">CL</div><div class="grow"><p class="tm ell">Clara Lopez</p><p class="bm v ell">Coffee first</p></div></div>
+
+<div class="row" style="height:68px"><div class="av s40 tn3" style="width:48px;height:48px">D</div><div class="grow"><p class="tm ell">Dad</p><p class="bm v ell">Hey there! I am using WhatsApp.</p></div></div>
+
+<div class="row" style="height:68px"><div class="av s40 tn4" style="width:48px;height:48px">EP</div><div class="grow"><p class="tm ell">Dr. Elena Park</p><p class="bm v ell">Clinic hours 9–5</p></div></div>
+
+<div style="position:absolute;right:6px;top:310px;display:flex;flex-direction:column;gap:3px;align-items:center" aria-hidden="true"><span class="lsm v">A</span><span class="lsm v">B</span><span class="lsm v">C</span><span class="lsm v">D</span><span class="lsm v">E</span><span class="lsm v">F</span><span class="lsm v">G</span><span class="lsm v">H</span><span class="lsm v">J</span><span class="lsm v">K</span><span class="lsm v">L</span><span class="lsm v">M</span><span class="lsm v">N</span><span class="lsm v">O</span><span class="lsm v">P</span><span class="lsm v">R</span><span class="lsm v">S</span><span class="lsm v">T</span><span class="lsm v">W</span></div>
+</div></div>
+
+</body>
+</html>

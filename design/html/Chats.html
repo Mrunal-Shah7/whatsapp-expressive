@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZapFast — Chats (home) — live nav demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<link rel="stylesheet" href="zf.css">
+<style>body{margin:0;background:#E6E1E3;display:flex;justify-content:center;padding:24px}</style>
+</head>
+<body>
+<!-- Reference render of the "Chats (home) — live nav demo" artboard. Left phone: dark theme, right phone: light theme.
+     Static snapshot: for implementation rules see DESIGN.md; never port this markup literally to Compose. -->
+
+
+<div class="board"><div class="ph t-dark">
+<div class="top"></div>
+<div class="rowc" style="padding:4px 12px 4px 20px;gap:8px">
+<h1 class="disp grow">Chats</h1>
+<button class="ib tonal lg" aria-label="Camera"><i class="ms">photo_camera</i></button>
+<button class="ib tonal lg" aria-label="More options"><i class="ms">more_vert</i></button>
+</div>
+<div class="search"><i class="ms">search</i><span class="bl grow">Search chats and messages</span><div class="av s40 tn2" style="font-size:14px">ME</div></div>
+<div class="chips" style="padding-top:14px"><div class="cg"><button class="on">All</button><button>Unread 3</button><button>Favorites</button><button>Groups</button></div></div>
+<div class="row h56"><div class="av s40 tn4" style="border-radius:14px"><i class="ms s20">archive</i></div><p class="tm grow">Archived</p><span class="lm v">4</span></div>
+<div class="scroll">
+
+<div class="row">
+<div class="av tn1">MR<span class="online"></span></div>
+<div class="grow">
+<div class="rowc" style="gap:8px"><p class="tm ell grow">Maya Rodriguez</p><span class="lm pri">12:48</span></div>
+<div class="rowc" style="gap:5px;margin-top:3px">
+
+
+<p class="bm ell grow v">Sounds great, see you at 7 at the trailhead</p>
+
+<i class="ms s18 v">keep</i>
+<span class="badge ">2</span>
+</div>
+</div>
+</div>
+
+<div class="row">
+<div class="av tn3">WH</div>
+<div class="grow">
+<div class="rowc" style="gap:8px"><p class="tm ell grow">Weekend hiking crew</p><span class="lm v">12:31</span></div>
+<div class="rowc" style="gap:5px;margin-top:3px">
+
+<i class="ms s18 v">photo_camera</i>
+<p class="bm ell grow v">Jonas: Photo</p>
+<i class="ms s18 v">notifications_off</i>
+
+<span class="badge mut">5</span>
+</div>
+</div>
+</div>
+
+<div class="row">
+<div class="av tn2">D</div>
+<div class="grow">
+<div class="rowc" style="gap:8px"><p class="tm ell grow">Dad</p><span class="lm v">11:58</span></div>
+<div class="rowc" style="gap:5px;margin-top:3px">
+
+
+<p class="bm ell grow pri">typing…</p>
+
+<i class="ms s18 v">keep</i>
+
+</div>
+</div>
+</div>
+
+<div class="row">
+<div class="av tn4">LF</div>
+<div class="grow">
+<div class="rowc" style="gap:8px"><p class="tm ell grow">Lena Fischer</p><span class="lm v">11:20</span></div>
+<div class="rowc" style="gap:5px;margin-top:3px">
+<i class="ms s18 pri">done_all</i>
+<i class="ms s18 v">mic</i>
+<p class="bm ell grow v">Voice message (0:42)</p>
+
+
+
+</div>
+</div>
+</div>
+
+<div class="row">
+<div class="av tn1">DC</div>
+<div class="grow">
+<div class="rowc" style="gap:8px"><p class="tm ell grow">Design Club</p><span class="lm v">Yesterday</span></div>
+<div class="rowc" style="gap:5px;margin-top:3px">
+<i class="ms s18 pri">done_all</i>
+<i class="ms s18 v">ballot</i>
+<p class="bm ell grow v">You: Poll · Next meetup venue?</p>
+<i class="ms s18 v">notifications_off</i>
+
+
+</div>
+</div>
+</div>
+
+<div class="row">
+<div class="av tn3">TB</div>
+<div class="grow">
+<div class="rowc" style="gap:8px"><p class="tm ell grow">Tom Becker</p><span class="lm v">Yesterday</span></div>
+<div class="rowc" style="gap:5px;margin-top:3px">
+
+
+<p class="bm ell grow err">Draft: I’ll check and get back to you</p>
+
+
+
+</div>
+</div>
+</div>
+
+<div class="row">
+<div class="av tn2">AT</div>
+<div class="grow">
+<div class="rowc" style="gap:8px"><p class="tm ell grow">Aiko Tanaka</p><span class="lm v">Mon</span></div>
+<div class="rowc" style="gap:5px;margin-top:3px">
+<i class="ms s18 v">done</i>
+
+<p class="bm ell grow v">Thanks so much for the recommendation!</p>
+
+
+
+</div>
+</div>
+</div>
+
+<div class="row">
+<div class="av tn4">OS</div>
+<div class="grow">
+<div class="rowc" style="gap:8px"><p class="tm ell grow">Oak Street Apartments</p><span class="lm v">Sun</span></div>
+<div class="rowc" style="gap:5px;margin-top:3px">
+
+<i class="ms s18 v">description</i>
+<p class="bm ell grow v">Rent receipt – November.pdf</p>
+
+
+<span class="badge ">1</span>
+</div>
+</div>
+</div>
+
+</div>
+<button class="fab" aria-label="New chat"><i class="ms s28">add_comment</i></button>
+<nav class="nav">
+<button class="on"><span class="ind"><i class="ms f">chat</i></span>Chats</button><button class=""><span class="ind"><i class="ms ">donut_large</i></span>Updates</button><button class=""><span class="ind"><i class="ms ">call</i><span class="bdg">1</span></span>Calls</button><button class=""><span class="ind"><i class="ms ">settings</i></span>Settings</button>
+</nav>
+</div><div class="ph t-light">
+<div class="top"></div>
+<div class="rowc" style="padding:4px 12px 4px 20px;gap:8px">
+<h1 class="disp grow">Chats</h1>
+<button class="ib tonal lg" aria-label="Camera"><i class="ms">photo_camera</i></button>
+<button class="ib tonal lg" aria-label="More options"><i class="ms">more_vert</i></button>
+</div>
+<div class="search"><i class="ms">search</i><span class="bl grow">Search chats and messages</span><div class="av s40 tn2" style="font-size:14px">ME</div></div>
+<div class="chips" style="padding-top:14px"><div class="cg"><button class="on">All</button><button>Unread 3</button><button>Favorites</button><button>Groups</button></div></div>
+<div class="row h56"><div class="av s40 tn4" style="border-radius:14px"><i class="ms s20">archive</i></div><p class="tm grow">Archived</p><span class="lm v">4</span></div>
+<div class="scroll">
+
+<div class="row">
+<div class="av tn1">MR<span class="online"></span></div>
+<div class="grow">
+<div class="rowc" style="gap:8px"><p class="tm ell grow">Maya Rodriguez</p><span class="lm pri">12:48</span></div>
+<div class="rowc" style="gap:5px;margin-top:3px">
+
+
+<p class="bm ell grow v">Sounds great, see you at 7 at the trailhead</p>
+
+<i class="ms s18 v">keep</i>
+<span class="badge ">2</span>
+</div>
+</div>
+</div>
+
+<div class="row">
+<div class="av tn3">WH</div>
+<div class="grow">
+<div class="rowc" style="gap:8px"><p class="tm ell grow">Weekend hiking crew</p><span class="lm v">12:31</span></div>
+<div class="rowc" style="gap:5px;margin-top:3px">
+
+<i class="ms s18 v">photo_camera</i>
+<p class="bm ell grow v">Jonas: Photo</p>
+<i class="ms s18 v">notifications_off</i>
+
+<span class="badge mut">5</span>
+</div>
+</div>
+</div>
+
+<div class="row">
+<div class="av tn2">D</div>
+<div class="grow">
+<div class="rowc" style="gap:8px"><p class="tm ell grow">Dad</p><span class="lm v">11:58</span></div>
+<div class="rowc" style="gap:5px;margin-top:3px">
+
+
+<p class="bm ell grow pri">typing…</p>
+
+<i class="ms s18 v">keep</i>
+
+</div>
+</div>
+</div>
+
+<div class="row">
+<div class="av tn4">LF</div>
+<div class="grow">
+<div class="rowc" style="gap:8px"><p class="tm ell grow">Lena Fischer</p><span class="lm v">11:20</span></div>
+<div class="rowc" style="gap:5px;margin-top:3px">
+<i class="ms s18 pri">done_all</i>
+<i class="ms s18 v">mic</i>
+<p class="bm ell grow v">Voice message (0:42)</p>
+
+
+
+</div>
+</div>
+</div>
+
+<div class="row">
+<div class="av tn1">DC</div>
+<div class="grow">
+<div class="rowc" style="gap:8px"><p class="tm ell grow">Design Club</p><span class="lm v">Yesterday</span></div>
+<div class="rowc" style="gap:5px;margin-top:3px">
+<i class="ms s18 pri">done_all</i>
+<i class="ms s18 v">ballot</i>
+<p class="bm ell grow v">You: Poll · Next meetup venue?</p>
+<i class="ms s18 v">notifications_off</i>
+
+
+</div>
+</div>
+</div>
+
+<div class="row">
+<div class="av tn3">TB</div>
+<div class="grow">
+<div class="rowc" style="gap:8px"><p class="tm ell grow">Tom Becker</p><span class="lm v">Yesterday</span></div>
+<div class="rowc" style="gap:5px;margin-top:3px">
+
+
+<p class="bm ell grow err">Draft: I’ll check and get back to you</p>
+
+
+
+</div>
+</div>
+</div>
+
+<div class="row">
+<div class="av tn2">AT</div>
+<div class="grow">
+<div class="rowc" style="gap:8px"><p class="tm ell grow">Aiko Tanaka</p><span class="lm v">Mon</span></div>
+<div class="rowc" style="gap:5px;margin-top:3px">
+<i class="ms s18 v">done</i>
+
+<p class="bm ell grow v">Thanks so much for the recommendation!</p>
+
+
+
+</div>
+</div>
+</div>
+
+<div class="row">
+<div class="av tn4">OS</div>
+<div class="grow">
+<div class="rowc" style="gap:8px"><p class="tm ell grow">Oak Street Apartments</p><span class="lm v">Sun</span></div>
+<div class="rowc" style="gap:5px;margin-top:3px">
+
+<i class="ms s18 v">description</i>
+<p class="bm ell grow v">Rent receipt – November.pdf</p>
+
+
+<span class="badge ">1</span>
+</div>
+</div>
+</div>
+
+</div>
+<button class="fab" aria-label="New chat"><i class="ms s28">add_comment</i></button>
+<nav class="nav">
+<button class="on"><span class="ind"><i class="ms f">chat</i></span>Chats</button><button class=""><span class="ind"><i class="ms ">donut_large</i></span>Updates</button><button class=""><span class="ind"><i class="ms ">call</i><span class="bdg">1</span></span>Calls</button><button class=""><span class="ind"><i class="ms ">settings</i></span>Settings</button>
+</nav>
+</div></div>
+
+</body>
+</html>

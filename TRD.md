@@ -1,0 +1,789 @@
+# ZapFast for Android — Technical Requirements Document (TRD)
+
+| Field | Value |
+|---|---|
+| Product | ZapFast for Android (`com.xenostar.zapfast`) |
+| Document | TRD v1.0 |
+| Companion document | `PRD.md` (requirement IDs `F-*`, `NFR-*` and decision IDs `D-*` refer to it) |
+| Owner | XENOSTAR (Mrunal Shah) |
+| Status | Locked for implementation |
+| Date | 2026-11-29 |
+| Upstream core | `crmne/zapfast` v0.21.3 (`main` as of 2026-11-27), Rust 1.98.0, MIT |
+
+> The TRD owns **how**. When it conflicts with the PRD on **what**, the PRD wins and the TRD is fixed. Technical decisions have IDs `T-xx`. Items marked **[VERIFY@M0]** are assumptions to confirm during the M0 spike; record the result in the changelog (§16).
+
+---
+
+## Table of contents
+
+1. Technical decisions
+2. System architecture
+3. Repository layout
+4. Rust core: the `android-core` patch set
+5. FFI bridge (`zapfast-ffi`, UniFFI)
+6. Android app architecture
+7. Android subsystems
+8. Design-system implementation (M3 Expressive)
+9. Build system and developer environment (Windows + WSL2)
+10. Testing strategy
+11. CI/CD and release
+12. Security and privacy implementation
+13. Performance engineering
+14. Logging, diagnostics and error handling
+15. Technical risks and spike plan
+16. Change control
+
+---
+
+## 1. Technical decisions
+
+| ID | Decision | Choice |
+|---|---|---|
+| T-01 | Core reuse | Compile ZapFast's Rust core (backend, worker, archive, model, calls, voice) **without** its UI or desktop modules, behind a new `core` cargo feature on a fork branch |
+| T-02 | FFI | **UniFFI 0.32.x** (proc-macro mode), generating Kotlin bindings. Callback interfaces carry events. Bulk binary data (audio, video, images) goes over dedicated functions, never inside event enums |
+| T-03 | Event delivery | The Rust side pushes events to a Kotlin `EventSink` callback on a dedicated dispatcher thread. Kotlin re-emits them into a `MutableSharedFlow` |
+| T-04 | Process model | Single process. The core lives for the lifetime of `ConnectionService` (the FGS), and the UI binds to the singleton `CoreBridge` |
+| T-05 | Source of truth | The core's SQLCipher archive. Kotlin keeps **no message database**; it holds in-memory, paged UI state and DataStore for app-only preferences |
+| T-06 | UI | Jetpack Compose with **Compose BOM 2026.11.01**, **Material 3 1.5.0** (`MaterialExpressiveTheme`), **Navigation 3** (1.2.x stable) |
+| T-07 | DI and state | Hilt, ViewModel + `StateFlow<UiState>`, Kotlin coroutines and Flows; unidirectional data flow |
+| T-08 | Media playback | **AndroidX Media3 (ExoPlayer)** for video, voice notes, GIF-MP4 and audio files. The core only downloads and decrypts to a file |
+| T-09 | Images | **Coil 3** (+ `coil-gif` for animated WebP on API 28+); Lottie stickers via **lottie-compose** **[VERIFY@M0: sticker JSON format compatibility]** |
+| T-10 | Voice recording | Kotlin `AudioRecord` captures 48 kHz mono float PCM and passes it to the core's `SendVoice { samples: Vec<f32> }`, which encodes Opus (`voice::RATE = 48_000`) |
+| T-11 | Call audio | Kotlin owns the audio I/O (`AudioRecord`/`AudioTrack` with the voice-communication source and usage, platform AEC/NS/AGC) and exchanges 16 kHz mono `i16` frames of 960 samples with the core's call engine. The core's software AEC (sonora AEC3) stays available as a fallback |
+| T-12 | Call video | CameraX `ImageAnalysis` (YUV_420_888 → I420) feeds the core's openh264 encoder; the core decodes the remote H.264 to I420, rendered via OpenGL ES in a `GLSurfaceView`/`AndroidExternalSurface` |
+| T-13 | Telecom | **androidx.core:core-telecom** `CallsManager` (self-managed VoIP calls) |
+| T-14 | Background | FGS type **`remoteMessaging`** for the connection (no Android 15 timeout; allowed from `BOOT_COMPLETED`). While in a call: `phoneCall` + `microphone` (+ `camera` for video) |
+| T-15 | Secrets | The archive key is 32 random bytes, wrapped by an Android Keystore AES-256-GCM key (StrongBox when available) and supplied to the core via a custom `keyring_core` credential store |
+| T-16 | ABIs | Release: `arm64-v8a` only. Debug/CI test builds: `arm64-v8a` + `x86_64` (emulator), so CI instrumented tests run on x86_64 emulators (D-15, D-26) |
+| T-17 | Rust builds | **WSL2 (Ubuntu 24.04)** on the Windows dev machine and Linux on CI, via `cargo-ndk`. Never native Windows (D-24) |
+| T-18 | SDK levels | `minSdk 31`, `compileSdk 37` (the BOM requires compileSdk 37.1 and Kotlin ≥ 2.2), `targetSdk 37` |
+| T-19 | Settings storage | Jetpack **DataStore (Proto)** for app-only preferences; core-owned settings go through core commands |
+| T-20 | Icons | Material Symbols Rounded, vendored as vector drawables (filled and outlined) |
+| T-21 | Font | Roboto Flex variable TTF bundled in `res/font` (OFL) |
+
+## 2. System architecture
+
+```
+┌──────────────────────────── Android process: com.xenostar.zapfast ─────────────────────────────┐
+│                                                                                                 │
+│  ┌─────────────── UI layer (Compose, M3E) ───────────────┐   ┌──── System integration ───────┐ │
+│  │ MainActivity (single) · Navigation 3 · Screens        │   │ ConnectionService (FGS)       │ │
+│  │ ViewModels (StateFlow<UiState>)                        │   │ CallService / Telecom         │ │
+│  └───────────────────────────┬────────────────────────────┘   │ NotificationController        │ │
+│                              │                                │ ShareActivity, BootReceiver   │ │
+│  ┌───────────────────────────▼────────────────────────────┐   │ NetworkMonitor                │ │
+│  │ Data layer (Kotlin)                                     │◄──┤                               │ │
+│  │ Repositories: Chats, Messages, Media, Calls, Settings… │   └───────────────────────────────┘ │
+│  │ In-memory stores + paging; DataStore (app prefs)       │                                     │
+│  └───────────────────────────┬────────────────────────────┘                                     │
+│                              │ CoreBridge (Hilt @Singleton)                                      │
+│  ┌───────────────────────────▼────────────────────────────┐                                     │
+│  │ Kotlin bindings (UniFFI-generated)                      │                                     │
+│  └───────────────────────────┬────────────────────────────┘                                     │
+│ ═════════════════════════════╪══════════════ JNI / libzapfast_ffi.so ══════════════════════════ │
+│  ┌───────────────────────────▼────────────────────────────┐                                     │
+│  │ zapfast-ffi (Rust): ZapCore object, FFI types,          │                                     │
+│  │ command/event mapping, media & audio pumps, keystore    │                                     │
+│  │ credential store, android_logger                        │                                     │
+│  └───────────────────────────┬────────────────────────────┘                                     │
+│  ┌───────────────────────────▼────────────────────────────┐                                     │
+│  │ zapfast (feature "core"): Backend → tokio runtime thread│                                     │
+│  │ worker · archive (SQLCipher) · model · calls · voice    │                                     │
+│  │ whatsapp-rust (protocol, Signal, VoIP) · rustls · ureq  │                                     │
+│  └────────────────────────────────────────────────────────┘                                     │
+└─────────────────────────────────────────────────────────────────────────────────────────────────┘
+                                   │ WebSocket/TLS, media HTTPS
+                                   ▼
+                        WhatsApp servers  ⇄  primary phone
+```
+
+Data flow:
+
+- **UI → core:** ViewModel → Repository → `CoreBridge.send(FfiCommand)` → `Backend::send(Command)` (non-blocking).
+- **Core → UI:** `Event` → `zapfast-ffi` maps it to `FfiEvent` → `EventSink.onEvent()` on the dispatcher thread → `SharedFlow<FfiEvent>` → repositories reduce events into `StateFlow`s → ViewModels → Compose.
+- **Request/response:** for query-style needs such as a page of messages, `zapfast-ffi` exposes `suspend` functions built on command + correlated event, with a timeout (§5.4).
+
+## 3. Repository layout
+
+The private GitHub repo is `xenostar/zapfast-android`.
+
+```
+zapfast-android/
+├── PRD.md
+├── TRD.md
+├── core/
+│   └── zapfast/                 # git submodule → github.com/xenostar/zapfast @ branch android-core
+├── rust/
+│   ├── Cargo.toml               # workspace: zapfast-ffi (path dep on ../core/zapfast)
+│   ├── rust-toolchain.toml      # 1.98.0 + aarch64-linux-android, x86_64-linux-android
+│   └── zapfast-ffi/
+│       ├── Cargo.toml           # crate-type = ["cdylib"]; uniffi 0.32
+│       └── src/
+│           ├── lib.rs           # uniffi::setup_scaffolding!(), ZapCore
+│           ├── types/           # FfiChat, FfiMessage, FfiCommand, FfiEvent…
+│           ├── map/             # Command/Event ⇄ Ffi* conversions
+│           ├── audio.rs         # call & voice PCM pumps
+│           ├── video.rs         # camera I420 in / remote I420 out
+│           ├── keystore.rs      # keyring_core store backed by Kotlin callback
+│           └── log.rs           # android_logger + redaction
+├── android/
+│   ├── settings.gradle.kts
+│   ├── gradle/libs.versions.toml
+│   ├── build-logic/             # convention plugins (android-app, android-library, compose, hilt, rust)
+│   ├── app/                     # Application, MainActivity, nav graph, DI root, manifest
+│   ├── core/
+│   │   ├── bridge/              # generated UniFFI Kotlin + CoreBridge + jniLibs
+│   │   ├── model/               # Kotlin domain models (pure Kotlin)
+│   │   ├── data/                # repositories, paging, DataStore
+│   │   ├── designsystem/        # theme, shapes, type, motion, M3E wrappers, custom components
+│   │   ├── media/               # Media3 player pool, Coil setup, voice recorder
+│   │   ├── notifications/       # channels, MessagingStyle builder, shortcuts
+│   │   ├── security/            # Keystore wrapper, app lock, biometric
+│   │   └── testing/             # FakeCoreBridge, fixtures, test rules
+│   ├── feature/
+│   │   ├── onboarding/
+│   │   ├── chats/
+│   │   ├── conversation/
+│   │   ├── chatinfo/
+│   │   ├── mediaviewer/
+│   │   ├── updates/
+│   │   ├── calls/
+│   │   ├── settings/
+│   │   ├── share/
+│   │   └── lock/
+│   ├── service/                 # ConnectionService, CallService, BootReceiver, NetworkMonitor
+│   └── benchmark/               # Macrobenchmark + BaselineProfile generator
+├── scripts/
+│   ├── build-core.sh            # cargo ndk build + uniffi-bindgen (runs in WSL2/Linux)
+│   ├── wsl-build-core.ps1       # Windows wrapper → wsl.exe
+│   └── sync-upstream.sh         # rebase android-core on upstream main
+├── assets-src/                  # doodle SVG sources, shape illustrations
+└── .github/workflows/
+    ├── ci.yml
+    └── release.yml
+```
+
+## 4. Rust core: the `android-core` patch set
+
+### 4.1 Why a patch is needed
+
+`zapfast`'s library crate (`src/lib.rs`) unconditionally compiles UI and desktop modules (`ui`, `app`, `theme`, `demo`, tray, titlebar and so on) and depends on `eframe`/`winit`/`glow`, `rfd`, `arboard`, `fastframe-{tray,titlebar,dock,autostart,instance,shell,update,desktop,notifications,power}` and `directories`. Several of these don't build for `aarch64-linux-android`, or make no sense there. The worker and calls code also touch a few desktop APIs:
+
+| Desktop coupling found in core paths | Count | Android replacement |
+|---|---|---|
+| `rfd::FileDialog` (the `Pick*` commands) | 13 sites | Not used. Kotlin pickers supply paths through `SendFiles` and similar; `Pick*` commands are compiled out under `core` |
+| `fastframe_shell::Waker` (pulls `eframe`) | backend | `core::Waker` = `Arc<dyn Fn() + Send + Sync>` (no-op or FFI notify) |
+| `fastframe_audio::*` (cpal devices) in `call_audio`, `audio` | ~30 sites | A `CallAudioIo` trait: desktop impl = fastframe-audio; Android impl = FFI frame pumps (§7.10) |
+| `egui::ColorImage` in events (avatars, call video, previews) | 6 sites | Keep the pure-Rust `egui` crate (no windowing) as a data-types dependency; `zapfast-ffi` converts to PNG files or I420 buffers |
+| `directories::ProjectDirs` in `paths::AppDirs::discover` | 1 | Use the existing `AppDirs::under(root)` with Android's `filesDir`/`cacheDir` (supplied by Kotlin) |
+| `keyring-core` platform stores (`archive/encryption.rs::platform_store`) | 1 | `cfg(target_os = "android")` → a store installed by `zapfast-ffi` (§12.2) |
+| Camera (`camera.rs`: linuxvideo/nokhwa) | 1 module | Compiled out; frames arrive from Kotlin (§7.11) |
+| `media_pause`, `autostart`, `single_instance`, `opener`, `clipboard`, `notify`, `updates` | modules | Compiled out; Android-native equivalents in Kotlin |
+
+### 4.2 Patch design (kept minimal and rebase-friendly)
+
+1. **Cargo features** in `core/zapfast/Cargo.toml`:
+   ```toml
+   [features]
+   default = ["desktop"]
+   desktop = ["dep:eframe", "dep:rfd", "dep:arboard", "dep:fastframe-tray", …]  # everything UI/desktop
+   core = []   # protocol + archive + model + calls + voice, no UI
+   ```
+   Desktop-only dependencies become `optional = true` and are listed under `desktop`.
+2. **Module gating** in `src/lib.rs`: `#[cfg(feature = "desktop")]` on `ui`, `app`, `theme`, `demo`, `macos`, `autostart`, `single_instance`, `clipboard`, `opener`, `notify`, `updates`, `media_pause`, `camera`, `backdrop`, `appearance`, `wallpaper`, `a11y`, `announcer` **[VERIFY@M0: exact list via `cargo check --no-default-features --features core --target aarch64-linux-android`]**.
+3. **Command gating:** `Pick*`, `CheckForUpdates`/`DownloadUpdate`/`InstallUpdate`, and `OpenLog` variants get `#[cfg(feature = "desktop")]`, along with their worker arms.
+4. **Seams (traits) instead of forks of logic:** `Waker`, `CallAudioIo`, `CameraSource`, `CredentialStoreProvider`. Desktop implementations stay byte-for-byte equivalent.
+5. **`[[bin]]`** gets `required-features = ["desktop"]`.
+6. No behavior changes to protocol, archive or worker logic. Any bug fix goes upstream, or into a separate commit labeled `fix:`.
+
+### 4.3 Toolchain constraints
+
+- Rust **1.98.0**, pinned by upstream's `rust-toolchain.toml`. Targets: `aarch64-linux-android` and `x86_64-linux-android` (test builds).
+- `rusqlite` with feature `bundled-sqlcipher-vendored-openssl`: OpenSSL is built by `openssl-src` with the NDK clang. This needs `perl` and `make` on the host, which is why Rust builds run in WSL2/Linux only (T-17).
+- `openh264-sys2` builds from source with the NDK toolchain **[VERIFY@M0]**. Fallback: `default-features = false` with prebuilt libopenh264 for Android, or a MediaCodec path (§15).
+- `whatsapp-rust` features stay as upstream: `sqlite-storage`, `tokio-transport`, `tokio-runtime`, `ureq-client`, `tokio-native`, `voip`.
+- Release profile for `zapfast-ffi`: `opt-level = 3`, `lto = "thin"`, `codegen-units = 1`, `strip = "symbols"` (debug info is kept separately for symbolication), `panic = "unwind"` (UniFFI converts panics into Kotlin exceptions).
+
+### 4.4 Android-specific runtime needs
+
+- `ndk-context` initialised from `JNI_OnLoad` (in `zapfast-ffi`) for any crate that needs the JavaVM/Context.
+- TLS: `rustls` with `webpki-roots` (bundled), so the system CA store isn't required. Confirm that `ureq`/`reqwest` features select webpki roots on Android **[VERIFY@M0]**.
+- DNS and sockets work through the NDK's libc; the manifest declares `INTERNET` and `ACCESS_NETWORK_STATE`.
+
+### 4.5 Upstream sync process
+
+- `xenostar/zapfast`: `main` mirrors `crmne/zapfast` `main`; `android-core` = `main` + patch commits (target ≤ 15 commits).
+- `scripts/sync-upstream.sh`: fetch upstream, rebase `android-core`, run `cargo test --features core` on the host and `cargo ndk check`, then push. Afterwards bump the submodule pointer in `zapfast-android` in a PR.
+- Cadence: monthly, or immediately when WhatsApp breaks login or messaging (upstream fixes land fast).
+- About screen (F-SET-11) shows the submodule commit, embedded at build time through `BuildConfig`.
+
+## 5. FFI bridge (`zapfast-ffi`, UniFFI)
+
+### 5.1 Object model
+
+```rust
+#[derive(uniffi::Record)]
+pub struct CoreConfig {
+    pub files_dir: String,        // Context.filesDir/zapfast
+    pub cache_dir: String,        // Context.cacheDir/zapfast
+    pub device_name: String,      // shown on the phone's Linked devices list, e.g. "ZapFast (Android)"
+    pub log_level: LogLevel,
+}
+
+#[uniffi::export(callback_interface)]
+pub trait EventSink: Send + Sync {
+    fn on_event(&self, event: FfiEvent);
+}
+
+#[uniffi::export(callback_interface)]
+pub trait SecretStore: Send + Sync {          // backed by Android Keystore (§12.2)
+    fn get(&self, service: String, user: String) -> Option<Vec<u8>>;
+    fn set(&self, service: String, user: String, secret: Vec<u8>) -> Result<(), FfiError>;
+    fn delete(&self, service: String, user: String) -> Result<(), FfiError>;
+}
+
+#[derive(uniffi::Object)]
+pub struct ZapCore { /* Backend, dispatcher, pumps */ }
+
+#[uniffi::export]
+impl ZapCore {
+    #[uniffi::constructor]
+    pub fn start(config: CoreConfig, sink: Box<dyn EventSink>, secrets: Box<dyn SecretStore>)
+        -> Result<Arc<Self>, FfiError>;
+    pub fn send(&self, command: FfiCommand);                 // fire-and-forget
+    pub async fn load_messages(&self, chat: String, before: Option<FfiPageKey>)
+        -> Result<FfiMessagePage, FfiError>;                // correlated request (§5.4)
+    pub fn shutdown(&self, deadline_ms: u32) -> bool;
+    // bulk/real-time data paths (never via FfiCommand):
+    pub fn send_voice(&self, chat: String, samples: Vec<f32>, quoting: Option<FfiReplyTarget>);
+    pub fn call_push_mic(&self, frame: Vec<i16>);            // 960 samples @16 kHz
+    pub fn call_pull_speaker(&self) -> Vec<i16>;             // 960 samples, zero-filled if starved
+    pub fn call_push_camera(&self, frame: FfiI420Frame);
+    pub fn version(&self) -> FfiVersion;                     // app/core commit, whatsapp-rust rev
+}
+```
+
+### 5.2 Type mapping rules
+
+- `ChatId` → `String` (the JID string). Message ID → `String`. Timestamps → `i64` epoch millis.
+- `PathBuf` → `String` (absolute path inside `filesDir`/`cacheDir`).
+- `egui::ColorImage` → written to an image file in `cache_dir/images/<hash>.png` (avatars, previews), with the path passed in the event. Call video frames go through the video pump instead (§7.11).
+- Large `Vec<Chat>`/`Vec<Message>` events are passed as-is (UniFFI serializes them into a RustBuffer). Batch them at most 200 items per event to bound marshalling cost.
+- Errors → `FfiError` (`#[derive(uniffi::Error)]`) with variants: `Io`, `Crypto`, `NotLinked`, `Protocol`, `Timeout`, `Invalid`, `Internal`.
+- Enums with data → `#[derive(uniffi::Enum)]`. **Mirror types**: `zapfast-ffi` defines `FfiCommand`/`FfiEvent` mirroring only the variants Android uses. `map/` holds exhaustive `match` conversions, so a new upstream variant breaks the build (intentional) until it's mapped or explicitly ignored.
+
+### 5.3 Command/Event coverage (FFI surface)
+
+| Group | Commands (core) | Events (core) | PRD |
+|---|---|---|---|
+| Link | `PairWithPhone`, `Relink`, `Unlink`, `Reconnect`, `SetOnline`, `Shutdown` | `Link(LinkStatus)`, `SyncProgress`, `Syncing`, `Me`, `Offline` | F-ONB-* |
+| Chats | `EnsureChat`, `SetPinned`, `SetMuted`, `SetArchived`, `SetFavorite`, `SetLocked`, `MarkRead`, `MarkUnread`, `ClearChat`, `DeleteChat`, `SaveDraft`, `SetChatLabels` | `Chats`, `ChatUpdated`, `ChatRemoved`, `ChatCleared`, `Drafts`, `Labels`, `Presence`, `Typing` | F-CHL-*, F-ORG-* |
+| Messages | `LoadChat`, `LoadUntil`, `FetchOlder`, `ReloadHistory`, `SendText`, `EditText`, `React`, `Revoke`, `DeleteLocal`, `Forward`, `SetStar`, `SetMessagePinned`, `LoadPins`, `WatchReceipts`, `ReplyInteractive`, `Composing`, `FetchLinkPreview` | `Messages`, `Incoming`, `MessageUpdated`, `MessageDeleted`, `Receipts`, `Read`, `Sent`/`SendRefused`, `OlderFetched`, `HistoryUnavailable`, `LinkPreview`, `Pins`, `PinChanged`, `StarChanged`, `ForwardLimit`, `QuoteUnavailable` | F-CNV-*, F-ACT-*, F-CMP-* |
+| Media | `SendFiles`, `SendImage`, `Download`, `DownloadMotion`, `LoadChatMedia`, `SaveAttachments`, `ClearMediaCache`, `SetDownloadFolder` (unused), `SendLocation` | `Media`, `Downloaded`, `DownloadProgress`, `UploadProgress`, `UploadEnded`, `ChatMedia`, `Motion`, `AttachmentMissing` | F-MED-* |
+| Voice | (`send_voice` fn), `MarkPlayed`, `SetChatVoiceSpeed` | `Voice(waveform)` | F-VOI-* |
+| Stickers/GIF | `SendSticker`, `SendStickerPack`, `SaveSticker`, `ForgetSticker`, `AddStickerPack`, `DeleteStickerPack`, `ImportStickerUrl`, `MakeSticker`, `ViewStickerPack`, `SearchGifs`, `FetchGifAnimation`, `SendGif`, `RemoveRecentSticker` | `Stickers`, `StickerPackPreview`, `RecentStickers`, `Gifs`, `GifAnimated` | F-STK-* |
+| Polls | `CreatePoll`, `VotePoll`, `RefreshPoll` | `PollCreated`, `PollVoted`, poll updates via `MessageUpdated` | F-POL-* |
+| Groups | `CreateGroup`, `AddGroupMembers`, `ChangeGroupMember`, `LeaveGroup`, `SetGroupName`, `SetGroupDescription`, `SetGroupPicture`, `SetGroupPermission`, `GroupInviteLink`, `PreviewInvite`, `JoinInvite` | `GroupCreated`, `GroupInfo*`, `GroupMemberChanged`, `GroupMembersAdded`, `GroupPermissionSaved`, `GroupInviteLink`, `InvitePreview`, `InviteJoined` | F-GRP-* |
+| Search | `SearchMessages`, `SearchChatMessages`, `LoadStarred` | `SearchHits`, `ChatHits`, `StarredList` | F-ORG-* |
+| Calls | `StartCall`, `AnswerCall`, `DeclineCall`, `HangupCall`, `SetCallMuted`, `SetCallCamera`, `LoadCallLog`, `JoinCallLink` (P2) | `Call(CallUpdate)`, `PhoneOnlyCall`, `CallVideo`, `CallLog` | F-CAL-* |
+| Privacy | `FetchAccountPrivacy`, `SetAccountPrivacy`, `FetchBlocklist`, `SetBlocked`, `SetDisappearingTimer`, `ReceiptsPrivacy` | `AccountPrivacy*`, `Blocklist`, `Blocked`, `Timer*`, `ReceiptsPrivacy` | F-SEC-* |
+| Profile/contacts | `SetProfile`, `SetProfilePicture`, `ApplyPictureEdit`, `FetchAvatar`, `NewContact`, `SaveContact`, `LearnNumbers` | `Avatar`, `Contacts`, `ContactReady`, `ContactFailed`, `Name`, `Picture` | F-SET-1, F-CON-* |
+| Export | `ExportChat`, `CancelChatExport`, `SetChatExportAllowed` | `ChatExportProgress`, `ChatExportFinished` | F-EXP-* |
+| Channels | (channel mutes, newsletter loading as exposed by the core) | `ChannelNames`, channel message events | F-UPD-* |
+| Storage/net | `LoadStorageStats`, `SetHistoryPrefetch`, `SetProxy` | `StorageStats` | F-SET-5, F-SET-8 |
+
+The list is derived from `src/backend.rs` at v0.21.3. The authoritative mapping lives in `rust/zapfast-ffi/src/map/` and is reviewed at each upstream sync.
+
+### 5.4 Correlated requests
+
+The core answers `LoadChat { chat, before }` with a `Messages` event. `zapfast-ffi` keeps a `HashMap<(ChatId, Option<PageKey>), oneshot::Sender>`. When a matching `Messages` event arrives, it completes the future **and** still forwards the event to the sink. Timeout: 10 s → `FfiError::Timeout`. The same pattern covers `LoadChatMedia`, `SearchMessages`, `LoadCallLog`, `LoadStarred` and `LoadStorageStats`.
+
+### 5.5 Threading
+
+- `Backend::spawn` runs the tokio runtime on its own thread (upstream behavior).
+- The event dispatcher is one Rust thread. It drains the backend's event channel and calls `EventSink.on_event` sequentially, so ordering is preserved. Kotlin must not block in `on_event`; it does `tryEmit` into a `MutableSharedFlow(extraBufferCapacity = 1024, onBufferOverflow = SUSPEND)`, and the bridge runs on a dedicated single-thread executor.
+- Audio pumps use lock-free ring buffers (`rtrb`, already in the tree). `call_push_mic`/`call_pull_speaker` never block longer than 1 ms.
+
+### 5.6 Binding generation
+
+`scripts/build-core.sh`:
+
+```bash
+cargo ndk -t arm64-v8a ${WITH_X86:+-t x86_64} -P 31 -o "$OUT/jniLibs" build --release -p zapfast-ffi
+cargo run -p uniffi-bindgen -- generate --library "$TARGET/aarch64-linux-android/release/libzapfast_ffi.so" \
+      --language kotlin --out-dir "$OUT/kotlin"
+```
+
+The outputs are copied into `android/core/bridge/src/main/{jniLibs,kotlin}`. The generated Kotlin is **checked in**, so the Windows-side Gradle build works without WSL when the core hasn't changed. CI verifies that the checked-in bindings match a fresh generation.
+
+## 6. Android app architecture
+
+### 6.1 Stack and versions
+
+Exact versions are pinned in `gradle/libs.versions.toml` at M0. Renovate (or a manual monthly check) keeps them current.
+
+| Area | Library | Version policy |
+|---|---|---|
+| Language | Kotlin 2.2+ (K2), Compose compiler plugin | Latest stable at M0 |
+| Build | AGP latest stable supporting compileSdk 37; Gradle wrapper matching | Latest stable |
+| JDK | 21 (Android Studio's bundled JBR) | Fixed |
+| Compose | BOM **2026.11.01**; Material 3 **1.5.0**; material3-adaptive (not used for layout; phones only) | Fixed at start |
+| Navigation | `androidx.navigation3` **1.2.x** | Stable |
+| Lifecycle/ViewModel | androidx.lifecycle latest stable (`viewmodel-navigation3` integration) | Stable |
+| DI | Hilt (Dagger) + `hilt-lifecycle-viewmodel-compose` | Stable |
+| Async | kotlinx-coroutines | Stable |
+| Serialization | kotlinx-serialization (nav keys, Proto DataStore via protobuf-lite **or** kotlinx-serialization serializer) | Stable |
+| Storage | DataStore | Stable |
+| Images | Coil 3 (+ coil-gif, coil-video for thumbnails) | Stable |
+| Media | Media3 ExoPlayer + media3-ui-compose | Stable |
+| Camera | CameraX (camera2, lifecycle, view) | Stable |
+| Telecom | androidx.core:core-telecom | Stable |
+| Biometric | androidx.biometric | Stable |
+| Emoji | androidx.emoji2 + emoji2-emojipicker | Stable |
+| Lottie | com.airbnb.android:lottie-compose | Stable |
+| Photo picker | ActivityResultContracts.PickVisualMedia / PickMultipleVisualMedia | Platform |
+| Testing | JUnit4, kotlinx-coroutines-test, Turbine, MockK, Robolectric, Roborazzi, Compose UI test, Espresso, UIAutomator, Macrobenchmark, ProfileInstaller | Stable |
+| Static analysis | Android Lint, Detekt, ktlint (via Spotless) | Stable |
+
+### 6.2 Layering rules
+
+1. `feature:*` modules depend on `core:designsystem`, `core:model` and `core:data`. **Never** on `core:bridge` directly.
+2. `core:data` is the only consumer of `core:bridge`. Repositories expose domain models (`core:model`), never UniFFI types.
+3. `core:model` is pure Kotlin (no Android), which makes it unit-testable on the JVM.
+4. ViewModels expose `StateFlow<XxxUiState>` (immutable data classes, `@Immutable`) and take UI intents as functions. One-off effects (snackbar, navigation) go through a `Channel<Effect>` consumed with `LaunchedEffect`.
+5. Compose screens are split into `XxxRoute` (collects state, wires the ViewModel) and `XxxScreen` (stateless, previewable, screenshot-tested).
+
+### 6.3 Core lifecycle
+
+```
+Application.onCreate
+  └─ CoreBridge (Hilt singleton, lazy) — not started yet
+ConnectionService.onStartCommand (from app launch, boot, or package-replaced)
+  └─ startForeground(type = remoteMessaging) → CoreBridge.start()
+        └─ ZapCore.start(config, sink, secretStore)  (idempotent)
+MainActivity
+  └─ ensures ConnectionService is started; UI collects repositories' flows
+User unlinks/wipes → CoreBridge.shutdown(); service stops itself if not linked
+```
+
+- If the user hasn't linked yet, the service runs only while onboarding is visible. After linking, it runs always (D-12).
+- `CoreBridge.state: StateFlow<CoreState>` (Stopped, Starting, Running(link), Failed(error)) drives the connection UI (F-CHL-9).
+
+### 6.4 State management for messages (paging)
+
+- `MessageRepository` keeps a per-open-chat `ConversationStore`: an ordered `List<MessageItem>` window, plus `hasOlder` and `loadingOlder`.
+- Initial load: `load_messages(chat, before = null)`, giving the latest page (core page size). Scrolling near the top calls `load_messages(chat, before = firstKey)`. When the archive is exhausted, `FetchOlder(explicit = true)` asks the phone, and `OlderFetched`/`HistoryUnavailable` events update the state.
+- Live events (`Incoming`, `MessageUpdated`, `MessageDeleted`, `Receipts`, `Sent`) are reduced into the open store and the chat-list store.
+- The window is capped at 2,000 items; the far end is trimmed when exceeded.
+- `LazyColumn(reverseLayout = true)` with stable keys (message ID) and `contentType` per bubble kind. Precomputed `AnnotatedString`s (markup parsing) are cached in an LRU keyed by message ID and edit version.
+
+### 6.5 Navigation 3
+
+- Typed `@Serializable` keys: `ChatsKey`, `UpdatesKey`, `CallsKey`, `SettingsKey`, `ConversationKey(chatId, focusMessageId?)`, `ChatInfoKey(chatId)`, `MediaViewerKey(chatId, messageId)`, `InCallKey(callId)`, and so on.
+- A top-level back stack per tab (state saved), with predictive back handled by `NavDisplay`. Scene strategy: a single pane (phones only).
+- Deep links (notifications, `wa.me`, invite links, shortcuts) are parsed in `MainActivity` and turned into a back stack `[ChatsKey, ConversationKey(...)]`.
+
+## 7. Android subsystems
+
+### 7.1 Manifest essentials
+
+```xml
+<uses-permission android:name="android.permission.INTERNET"/>
+<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA"/>
+<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
+<uses-permission android:name="android.permission.WAKE_LOCK"/>
+<uses-permission android:name="android.permission.RECORD_AUDIO"/>
+<uses-permission android:name="android.permission.CAMERA"/>
+<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+<uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+<uses-permission android:name="android.permission.MANAGE_OWN_CALLS"/>
+<uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
+<uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+<uses-permission android:name="android.permission.VIBRATE"/>
+<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+
+<application android:allowBackup="false"
+    android:dataExtractionRules="@xml/data_extraction_rules"   <!-- exclude everything -->
+    android:enableOnBackInvokedCallback="true" … >
+  <service android:name=".service.ConnectionService"
+      android:foregroundServiceType="remoteMessaging" android:exported="false"/>
+  <service android:name=".service.CallService"
+      android:foregroundServiceType="phoneCall|microphone|camera" android:exported="false"/>
+  <receiver android:name=".service.BootReceiver" android:exported="false">
+    <intent-filter>
+      <action android:name="android.intent.action.BOOT_COMPLETED"/>
+      <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+    </intent-filter>
+  </receiver>
+  <activity android:name=".share.ShareActivity"> <!-- SEND / SEND_MULTIPLE text/*, image/*, video/*, */* --> </activity>
+  <!-- MainActivity: VIEW for https://wa.me/*, https://chat.whatsapp.com/*, whatsapp://send -->
+</application>
+```
+
+- Runtime permissions are requested **just in time**: notifications at onboarding; mic on first voice note or call; camera on first video call or in-app capture; location on first location send; Bluetooth on call start when a headset is present.
+- No `READ_CONTACTS` and no storage permissions: the Photo Picker, SAF and MediaStore inserts need none.
+
+### 7.2 Connection foreground service (F-NOT-1/2, NFR-5/6)
+
+- `startForeground` with `ServiceCompat.startForeground(..., FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING)` on API 34+; untyped on 31–33.
+- Notification channel `connection` at IMPORTANCE_MIN, silent, with no badge. Its text shows "Connected", "Connecting…" or "Waiting for network". Tapping it opens the app.
+- `START_STICKY`. `BootReceiver` and `MY_PACKAGE_REPLACED` start the service (allowed for `remoteMessaging` from `BOOT_COMPLETED`).
+- `NetworkMonitor` registers a `ConnectivityManager.registerDefaultNetworkCallback`. On `onAvailable` or a capabilities change after loss, it sends `Reconnect`; on loss it updates the UI state only (the core handles backoff).
+- Doze: with the battery exemption, the WebSocket keepalive (whatsapp-rust) keeps the connection. **[VERIFY@M4]** a 24 h idle soak on both devices for NFR-5. If drift appears, add an `AlarmManager.setExactAndAllowWhileIdle` heartbeat that nudges `Reconnect` only when the link is stale.
+- Watchdog: if `LinkStatus` stays `Disconnected`/`Connecting` for more than 2 min with a network available, force `Reconnect`. After 3 failures, show an error notification.
+- The service never holds a permanent wake lock. Short partial wake locks (≤ 10 s) cover processing incoming messages and posting notifications.
+
+### 7.3 Notifications (F-NOT-3..10)
+
+- Channels (created at startup, IDs stable): `messages`, `groups`, `calls_incoming` (IMPORTANCE_HIGH, ringtone, full-screen), `calls_missed`, `connection`, `transfers`, `errors`. Per-conversation channels are created via `setConversationId` when the user customizes a chat.
+- `MessagingStyle` with `Person` objects (avatar `IconCompat` from the avatar file), `setGroupConversation(true)` for groups, the last 8 messages per chat, an image preview for photos (a content URI through `FileProvider`, read-only grant).
+- Actions: **Reply** (`RemoteInput`, processed by `NotificationActionReceiver`, which calls `SendText` and appends the reply to the style), **Mark as read** (`MarkRead`). Both are allowed while locked; the reply is gated when app lock is on (the action requires unlock: `setAuthenticationRequired(true)` on API 31+).
+- `ShortcutManagerCompat.pushDynamicShortcut` for each notified chat (long-lived, with `LocusId`), so the notification becomes a conversation, plus Direct Share targets.
+- Withdrawal: on `Read` events for a chat (here or on the phone), cancel that chat's notification and update the summary.
+- Locked chats and app-lock privacy: the content becomes "New message", the sender is hidden, and `VISIBILITY_PRIVATE` with a public version is used.
+- Deduplication: notify only for `Incoming` events with `live == true` (not history sync), not from self, chat not muted, and chat not currently visible (tracked by `ForegroundChatTracker`).
+
+### 7.4 Media pipeline (F-MED-*)
+
+- **Download:** the UI asks `Download { manual, chat, message }` → `DownloadProgress` → `Downloaded { path }` (decrypted file in the core's media cache). `MediaRepository` maps the message ID to a local path and state.
+- **Auto-download:** Kotlin decides from DataStore policy plus `NetworkCapabilities` (metered or not) and issues `Download { manual: false }` for visible or near-visible items. The core's 64 MiB auto-download cap stays authoritative.
+- **Images:** Coil 3 loads from file paths through a custom `Keyer`. Memory cache is 25% of the app heap; the disk cache stays disabled for originals (they're already files), and thumbnails are generated and cached by Coil. Inline sizes are bounded to the bubble size.
+- **Video:** a pool of at most 2 `ExoPlayer` instances, attached to the visible cell. Full screen uses a dedicated player with PiP (`setAutoEnterEnabled(true)` on API 31+).
+- **Send:** Photo Picker or SAF URIs → `ContentResolver` copy to `cacheDir/outgoing/<uuid>.<ext>` (stream copy with progress) → `SendFiles { paths, documents, view_once, caption }`. Temp files are deleted after `UploadEnded`.
+- **Camera capture:** system intent `ACTION_IMAGE_CAPTURE`/`ACTION_VIDEO_CAPTURE` with a `FileProvider` output URI (v1). An in-app CameraX capture screen is a P2 polish item.
+- **Save to device:** `MediaStore` insert into `Pictures/ZapFast`, `Movies/ZapFast` or `Download/ZapFast` (no permission needed on API 29+).
+- **Open document:** `FileProvider` URI + `ACTION_VIEW` with a read grant.
+
+### 7.5 Voice messages (F-VOI-*)
+
+- **Record:** `AudioRecord(MIC, 48000, MONO, ENCODING_PCM_FLOAT)` on a dedicated thread, buffering into a growable `FloatArray`. A live amplitude (RMS per 50 ms) feeds the waveform UI. The 15-minute cap matches WhatsApp. On send → `ZapCore.send_voice(chat, samples, quoting)`.
+- Cancel and lock gestures are implemented with `pointerInput` drag tracking, thresholds at 30% width (cancel) and 80 dp up (lock), with haptics at each threshold.
+- **Play:** Media3 with a `PlaybackParameters` speed of 1/1.5/2. The waveform comes from the `Voice` event (core-computed) or is computed on first play. The scrubber is the custom `WaveformSeekBar` (§8.6).
+- **Earpiece:** `SensorManager` `TYPE_PROXIMITY` plus `PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK`. Audio attributes switch to `USAGE_VOICE_COMMUNICATION` and route to the earpiece via `AudioManager.setCommunicationDevice` while near.
+- **Audio focus:** `AUDIOFOCUS_GAIN_TRANSIENT` for playback and recording (F-VOI-7).
+
+### 7.6 Stickers, GIFs, emoji
+
+- Animated WebP: Coil `AnimatedImageDecoder.Factory()`. Lottie: the core supplies a sticker file. If it's a gzip-compressed Lottie JSON (`.was`/`.tgs`-like), decompress to JSON in cache and render with `LottieAnimation` **[VERIFY@M5]**. Fallback: the core's `rasterlottie` renders frames to an animated WebP in cache.
+- Emoji: system emoji with `EmojiCompat` (bundled or downloadable fonts not required on API 31+). The picker is `androidx.emoji2.emojipicker.EmojiPickerView` hosted in Compose via `AndroidView`, with themed colors.
+- GIF search: core `SearchGifs` → `Gifs` (URLs/previews) → MP4 previews in a staggered grid; a pooled `ExoPlayer` plays only the visible items.
+
+### 7.7 Share target and deep links (F-SYS-2/3)
+
+- `ShareActivity` (translucent, `singleTask`): it parses `EXTRA_TEXT`/`EXTRA_STREAM`, shows the chat picker (bottom sheet, multi-select), an optional caption, then copies the streams (§7.4) and sends to each chosen chat. Direct Share targets come from the shortcuts (§7.3).
+- `wa.me/<num>?text=` → `EnsureChat` + composer prefilled (not auto-sent). `chat.whatsapp.com/<code>` → invite preview sheet (F-GRP-5).
+
+### 7.8 App lock and locked chats (F-SEC-2/3/7)
+
+- `AppLockManager` (singleton): `locked: StateFlow<Boolean>`. It locks on `ProcessLifecycleOwner` `ON_STOP` + timeout, and unlocks via `BiometricPrompt` with `BIOMETRIC_STRONG or DEVICE_CREDENTIAL`.
+- When locked, `MainActivity` overlays the `LockScreen` route above the nav host. `window.setFlags(FLAG_SECURE)` and `setRecentsScreenshotEnabled(false)` (API 33+) are applied while the lock is enabled.
+- Locked chats: the core `SetLocked` flag hides them from the main list (core-side filtering + UI). The Locked folder needs a fresh biometric auth valid for 30 s per entry. Locked conversations set `FLAG_SECURE`. Search and share-picker filter out locked chats unless the folder is unlocked.
+- There's no app-specific PIN in v1; the device credential is the fallback (fewer settings).
+
+### 7.9 Chat export (F-EXP-*)
+
+- `ExportChat { chat, target: Text | Zip }` → the core writes to `cacheDir/export/<name>.{txt,zip}` with `ChatExportProgress` → `ChatExportFinished(path)`.
+- Kotlin then offers **Save** (SAF `CreateDocument`, stream copy) or **Share** (`FileProvider` + `ACTION_SEND`). The cache file is deleted after 1 h or on next start.
+- **[VERIFY@M7]** that `ChatExportTarget` supports a path-based target without `rfd`; adapt it in the patch set if it only supports dialog picking.
+
+### 7.10 Calls (F-CAL-*)
+
+**Signaling and state:** core `StartCall`/`AnswerCall`/`DeclineCall`/`HangupCall` and `Event::Call(CallUpdate)` drive a Kotlin `CallStateMachine` (Idle → Outgoing/Incoming → Connecting → Active → Ended). It also handles `PhoneOnlyCall` (answered on the phone).
+
+**Telecom (core-telecom):**
+
+- `CallsManager.registerAppWithTelecom(CAPABILITY_BASELINE or CAPABILITY_SUPPORTS_VIDEO_CALLING)`.
+- Outgoing: `addCall(CallAttributesCompat(DIRECTION_OUTGOING, CALL_TYPE_VIDEO/AUDIO))`, then start the core call.
+- Incoming: `Event::Call(Incoming)` → `CallService` (FGS `phoneCall`) posts a `NotificationCompat.CallStyle.forIncomingCall` notification with a full-screen intent to `IncomingCallActivity` (show-when-locked, turn-screen-on), then calls `addCall(DIRECTION_INCOMING)`. Telecom callbacks (`onAnswer`, `onDisconnect`, `onSetActive`, `onSetInactive`) map to core commands.
+- Audio endpoints: `CallControlScope.availableEndpoints`/`requestEndpointChange` drive the route picker (earpiece, speaker, Bluetooth, wired).
+
+**Audio (T-11):**
+
+- `CallAudioEngine` (Kotlin, a high-priority thread with `THREAD_PRIORITY_URGENT_AUDIO`):
+  - Capture: `AudioRecord(VOICE_COMMUNICATION, 16000, MONO, PCM_16BIT)`, reading 960-sample frames into `ZapCore.call_push_mic(frame)`. Attach `AcousticEchoCanceler`/`NoiseSuppressor`/`AutomaticGainControl` when available.
+  - Playback: `AudioTrack` (usage `VOICE_COMMUNICATION`, content `SPEECH`, 16 kHz mono PCM_16BIT, low-latency performance mode). Each 60 ms it writes `ZapCore.call_pull_speaker()`.
+- Core side: the `CallAudioIo` Android impl bridges the engine's stable channels to `rtrb` rings. The core's sonora AEC is **disabled by default** on Android when the platform AEC is present, and enabled automatically if `AcousticEchoCanceler.isAvailable()` is false **[VERIFY@M6: echo matrix on both devices]**.
+- `AudioManager.mode = MODE_IN_COMMUNICATION` during the call, restored afterwards.
+
+**Video (T-12):**
+
+- Local: CameraX `ImageAnalysis` (target 640×480, `STRATEGY_KEEP_ONLY_LATEST`, `OUTPUT_IMAGE_FORMAT_YUV_420_888`). Convert to packed I420 (respecting row and pixel strides) and call `ZapCore.call_push_camera(FfiI420Frame { width, height, rotation, y, u, v })`. The preview uses CameraX `Preview` in a separate surface (no round trip).
+- Remote: the core decodes with openh264 → `VideoTick` → `zapfast-ffi` writes the latest frame into a triple buffer → Kotlin polls at most 30 fps via `call_latest_remote_frame()` (returns `FfiI420Frame?`) → a GL ES 3 renderer (YUV→RGB shader) in `AndroidExternalSurface`.
+- Encoding targets: 480p at 15–24 fps, adaptive per the core's bitrate. Thermal: listen to `PowerManager.addThermalStatusListener` and drop to 360p/12 fps at `THERMAL_STATUS_MODERATE` or worse.
+- PiP: `MainActivity` (or `CallActivity`) with `setAutoEnterEnabled(true)` and PiP actions (mute, hang up) via `RemoteAction`.
+
+**Proximity:** a `PROXIMITY_SCREEN_OFF_WAKE_LOCK` during voice calls on the earpiece route.
+
+### 7.11 Location (F-CMP-13, F-CNV-15)
+
+- Send: `LocationManager.getCurrentLocation(FUSED_PROVIDER or GPS_PROVIDER)` (no Google Play Services dependency) → a confirmation sheet showing a static map → `SendLocation`.
+- Static map preview: OpenStreetMap tiles fetched directly (respecting the OSM tile usage policy: a cached single tile at z15 with attribution), **or** no map, just a styled coordinates card, if the policy is a concern **[DECIDE@M5]**. Tapping opens a `geo:lat,lng?q=lat,lng(label)` intent.
+
+### 7.12 Contacts and avatars
+
+- The core provides contacts and names. Avatars: `FetchAvatar` → `Avatar` event (image) → `zapfast-ffi` writes `cache/avatars/<jid>-<id>.png` → Coil loads the file; fallback initials on a tonal circle.
+- Hero-shape avatars use `Modifier.clip(MaterialShapes.Cookie9Sided.toShape())` (or similar), chosen deterministically per chat (§8.4).
+
+## 8. Design-system implementation (M3 Expressive)
+
+All M3E code lives in `core:designsystem`. Features never call experimental M3E APIs directly; they use the wrappers below (R-7).
+
+### 8.1 Theme
+
+```kotlin
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ZapTheme(prefs: ThemePrefs, content: @Composable () -> Unit) {
+    val dark = when (prefs.mode) { System -> isSystemInDarkTheme(); Light -> false; Dark -> true }
+    val ctx = LocalContext.current
+    val base = runCatching {
+        if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
+    }.getOrElse { if (dark) FallbackDark else FallbackLight }          // seed #00A884
+    val scheme = if (dark && prefs.amoled) base.toAmoled() else base
+    MaterialExpressiveTheme(
+        colorScheme = scheme,
+        typography = ZapTypography,          // Roboto Flex + emphasized styles
+        shapes = ZapShapes,
+        motionScheme = if (LocalReduceMotion.current) MotionScheme.standard() else MotionScheme.expressive(),
+    ) { CompositionLocalProvider(LocalZapExtras provides ZapExtras(scheme, dark)) { content() } }
+}
+```
+
+- `toAmoled()`: `background = surface = surfaceContainerLowest = Black`, with `surfaceContainerLow/…/Highest` remapped to `#0A0A0A, #121212, #1A1A1A, #222222` (tuned at M1 against screenshots).
+- Edge-to-edge: `enableEdgeToEdge()` with system bar contrast enforcement off; every screen handles `WindowInsets` explicitly.
+- `LocalReduceMotion`: read from `Settings.Global.ANIMATOR_DURATION_SCALE == 0f`.
+
+### 8.2 Typography (Roboto Flex)
+
+- `res/font/roboto_flex.ttf` (variable). Families are built with `Font(R.font.roboto_flex, variationSettings = FontVariation.Settings(FontVariation.weight(w), FontVariation.width(wd), FontVariation.Setting("opsz", size)))`.
+- `ZapTypography` = M3 baseline sizes with Roboto Flex, plus emphasized variants (higher weight). The custom `ZapType.screenTitle` uses `displaySmall` size, weight 700, width 125 (wide, like the reference "Library") and collapses into `titleLarge` on scroll.
+- `ZapType.pairingCode`: `displayLarge`, tabular figures (`fontFeatureSettings = "tnum"`), letterSpacing 0.1 em.
+
+### 8.3 Shapes
+
+- `ZapShapes`: M3E corner scale (extraSmall 4, small 8, medium 12, large 16, largeIncreased 20, extraLarge 28, extraLargeIncreased 32, extraExtraLarge 48, full).
+- `BubbleShape(position: Single|First|Middle|Last, outgoing)`: a `RoundedCornerShape` with 20/6 dp corner rules (PRD §10.4).
+- Morphs use `androidx.graphics.shapes` `Morph(start, end)` driven by an `animateFloatAsState` spring from `MotionScheme`, via a `MorphShape(progress)` `Shape` implementation.
+
+### 8.4 Hero shapes
+
+- `HeroShapes = listOf(Cookie9Sided, Clover4Leaf, Sunny, SoftBurst, Pill, Cookie6Sided)` from `MaterialShapes` **[VERIFY@M1: exact names in material3 1.5.0]**.
+- `heroShapeFor(chatId) = HeroShapes[abs(chatId.hashCode()) % size]`. Press morphs to `Circle`; in a call the shape scales 1.0–1.06 with the remote audio RMS (smoothed with a spring).
+
+### 8.5 Component map (M3E API → ZapFast usage)
+
+| M3E component | Status in 1.5.0 | ZapFast usage |
+|---|---|---|
+| `MaterialExpressiveTheme`, `MotionScheme.expressive()` | Stable | Root theme |
+| `LargeFlexibleTopAppBar` / `MediumFlexibleTopAppBar` + `TopAppBarScrollBehavior` | Stable | Top-level titles, chat info |
+| `ShortNavigationBar` (wrapped in a floating container) | Stable **[VERIFY@M1]** | Floating bottom nav |
+| `SearchBar` (slot-based) + `SearchBarState` | Stable | Chats search |
+| `ButtonGroup`, `ToggleButton`, connected button groups | Stable | Filters, call controls, link tabs |
+| `SplitButton` | Stable | Composer long-press send options (P2) |
+| `FloatingActionButtonMenu` | **[VERIFY@M1]** | Chats FAB menu |
+| `HorizontalFloatingToolbar` | Stable | Selection actions, media viewer |
+| `LoadingIndicator`, `ContainedLoadingIndicator` | Experimental | Sync, link, pull-to-refresh |
+| `WavyCircularProgressIndicator`, `WavyLinearProgressIndicator` | Stable | Upload/download, export |
+| `MaterialShapes`, `toShape` | Experimental | Hero avatars, illustrations |
+| Expressive `ListItem` (segmented) | Stable | Settings, chat info sections (not the chat list, per D-20) |
+| Expressive `TextField` (`roundedShape`) | Stable | Composer field base, forms |
+| `ModalBottomSheet` | Stable | Attach sheet, pickers |
+| `Slider` (stateful `SliderState`) | Stable | Base for `WaveformSeekBar` track customization |
+
+### 8.6 Custom components (in `core:designsystem`)
+
+| Component | Spec |
+|---|---|
+| `MessageBubble` | Slot API (content, quote, reactions, meta). `BubbleShape`; color by direction. Max width 80% (85% for media). Long-press and swipe-to-reply via `anchoredDraggable` with resistance and a haptic at 64 dp |
+| `ComposerPill` | A `Surface(shape = full)` floating with 12 dp insets; `BasicTextField` inside; leading emoji toggle, trailing attach and camera; `imePadding()` |
+| `MorphingActionButton` | 56 dp; `MorphShape(Cookie4Sided ↔ RoundedSquare)`; icon crossfade mic↔send; `HapticFeedback CONFIRM` |
+| `WaveformSeekBar` | Canvas bars (core waveform, normalized to 48 bars); played portion in `primary`, rest in `onSurfaceVariant` at 38%; drag to seek with SEGMENT_TICK haptics; a wavy-line style in the in-call/mini-player context to echo the reference |
+| `ReactionPill` | Overlaps the bubble's bottom edge; pop-in spring; counts |
+| `DoodleBackground` | Pre-rendered tile (`ImageBitmap` 512×512) from vector sources in `assets-src/`, tinted with `ColorFilter.tint(onSurface.copy(alpha = 0.06f))`; drawn with `drawWithCache` as a repeated `ImageShader`; parallax offset tied to the list scroll |
+| `ShapeAvatar` | A circle in lists; hero `MaterialShape` in headers; initials fallback |
+| `ConnectionBanner` | Animated slide under the app bar, with `ContainedLoadingIndicator` |
+| `ZapNavBar` | Floating container (28 dp radius, 12 dp margins, `surfaceContainer`, tonal elevation 3) holding `ShortNavigationBar`; hides on scroll via `NestedScrollConnection` |
+| `FloatingOngoingCard` | The active call or voice-note mini player above the nav bar (like the reference's mini player) |
+
+### 8.7 Motion and haptics implementation
+
+- Use `MaterialTheme.motionScheme.defaultSpatialSpec()`/`fastSpatialSpec()`/`defaultEffectsSpec()` everywhere. No hard-coded `tween` except for reduced-motion fallbacks.
+- Shared elements: `SharedTransitionLayout` at the `NavDisplay` level, with `Modifier.sharedElement(rememberSharedContentState("avatar-$chatId"))` and `"media-$messageId"`.
+- `ZapHaptics` wrapper over `View.performHapticFeedback` with the constants in PRD §10.5. No-op when the system haptics setting is off.
+
+### 8.8 Screenshot baselines
+
+Roborazzi golden images for each `XxxScreen` in light, dark and AMOLED × font scale 1.0 and 2.0. They're stored in `android/**/src/test/snapshots` and reviewed in PRs (D-26).
+
+## 9. Build system and developer environment (Windows + WSL2)
+
+### 9.1 One-time setup (Windows dev machine)
+
+1. **Android Studio** (latest stable) with Android SDK Platform 37, Build-Tools, Platform-Tools, an emulator image (x86_64, API 35+, Google APIs), and a physical device with USB debugging.
+2. **WSL2** with **Ubuntu 24.04**: `wsl --install -d Ubuntu-24.04`.
+3. Inside WSL:
+   ```bash
+   sudo apt install -y build-essential clang perl make pkg-config unzip git python3
+   curl https://sh.rustup.rs -sSf | sh -s -- -y --default-toolchain 1.98.0
+   rustup target add aarch64-linux-android x86_64-linux-android
+   cargo install cargo-ndk
+   # Android NDK (Linux build) — install via sdkmanager (cmdline-tools) into ~/Android/Sdk
+   sdkmanager "ndk;<pinned version>"    # pin the exact NDK version in scripts/build-core.sh
+   export ANDROID_NDK_HOME=~/Android/Sdk/ndk/<pinned version>
+   ```
+4. Clone the repo **on the Windows filesystem** (e.g. `C:\dev\zapfast-android`) for Android Studio performance, with submodules (`git clone --recurse-submodules`).
+5. Rust builds run in WSL with `CARGO_TARGET_DIR=~/.cache/zapfast-target`, on the Linux filesystem for speed. The sources are read from `/mnt/c/dev/zapfast-android`.
+
+### 9.2 Build commands
+
+| Task | Command (Windows PowerShell) |
+|---|---|
+| Build the core (arm64) and regenerate bindings | `.\scripts\wsl-build-core.ps1` (→ `wsl.exe -e bash -lc "cd /mnt/c/dev/zapfast-android && scripts/build-core.sh"`) |
+| Build the core incl. x86_64 for the emulator | `.\scripts\wsl-build-core.ps1 -WithX86` |
+| Debug APK | `.\gradlew :app:assembleDebug` (or Run in Android Studio) |
+| Unit and screenshot tests | `.\gradlew testDebugUnitTest verifyRoborazziDebug` |
+| Instrumented tests | `.\gradlew connectedDebugAndroidTest` |
+| Rust tests (WSL) | `cargo test -p zapfast-ffi && (cd core/zapfast && cargo test --no-default-features --features core)` |
+
+- A Gradle task `buildRustCore` (in the `build-logic` rust convention plugin) runs the PowerShell wrapper on Windows or the shell script on Linux. It's wired as `preBuild` **only** when `rust/**` or `core/zapfast/**` changed since the last build (input hashing), so Kotlin-only iterations never touch Rust.
+- If WSL isn't available, the `useCiCore=true` Gradle property downloads the latest `core-artifacts` (`.so` + bindings) from the CI run for the current submodule commit.
+
+### 9.3 Build variants
+
+| Variant | ABIs | Minify | Signing | Use |
+|---|---|---|---|---|
+| `debug` | arm64-v8a, x86_64 | No | Debug key | Daily development, emulator |
+| `benchmark` | arm64-v8a | Yes (R8) | Debug key | Macrobenchmark, Baseline Profile generation |
+| `release` | arm64-v8a | R8 full mode, resource shrinking | Release keystore (CI secret) | GitHub Releases |
+
+- R8 keep rules: UniFFI/JNA classes (`-keep class com.sun.jna.** { *; }`, `-keep class uniffi.** { *; }`, and the generated package).
+- The UniFFI Kotlin bindings use **JNA**: the `net.java.dev.jna:jna:<ver>@aar` dependency.
+- Versioning: `versionName = "MAJOR.MINOR.PATCH"` from the git tag; `versionCode = MAJOR*10000 + MINOR*100 + PATCH`. `BuildConfig.CORE_COMMIT` is the submodule SHA.
+
+## 10. Testing strategy (D-26: thorough)
+
+| Layer | Tooling | Scope | Runs in |
+|---|---|---|---|
+| Rust core (upstream tests) | `cargo test --features core` | Upstream test suite under the core feature | CI (Linux), WSL |
+| Rust FFI | `cargo test -p zapfast-ffi` | Command/Event mapping exhaustiveness, correlation and timeout logic, audio ring buffers, I420 conversions, key store contract | CI, WSL |
+| Kotlin unit | JUnit4, coroutines-test, Turbine, MockK | Repositories (event reduction, paging), ViewModels (state transitions), markup parser, notification policy, AppLockManager, CallStateMachine | CI (JVM) |
+| Screenshot | Roborazzi + Robolectric | Every `XxxScreen` × {light, dark, AMOLED} × {1.0, 2.0 font} + key components | CI (JVM) |
+| Instrumented UI | Compose UI test, Espresso, UIAutomator | Onboarding flow, send/receive with `FakeCoreBridge`, notifications (UIAutomator), share target, predictive back, app lock | CI emulator (x86_64, API 35) via `reactivecircus/android-emulator-runner` |
+| Integration (manual + scripted) | Real account on the reference devices | Link, history sync, media, calls, background soak | Developer, before each milestone exit |
+| Performance | Macrobenchmark | Startup, chat-list scroll, open chat, conversation scroll (NFR-1/2/3) | Physical device, before releases |
+
+- **`FakeCoreBridge`** (`core:testing`): implements the same interface as `CoreBridge`, backed by scripted fixtures (chats, messages, media files in test assets) and emitting realistic event sequences. All UI tests use it; no real WhatsApp traffic ever runs in CI.
+- The `CoreBridge` interface is extracted so that Hilt test modules swap in the fake.
+- Coverage target: ≥ 70% line coverage for `core:data` and ViewModels (Kover), with no target for UI code (screenshot tests cover it instead).
+
+## 11. CI/CD and release
+
+### 11.1 `ci.yml` (push and PR)
+
+1. **rust** (ubuntu-latest): checkout with submodules → rust-toolchain 1.98.0 + targets → `Swatinem/rust-cache` → `cargo fmt --check`, `cargo clippy -D warnings` (ffi crate), `cargo test` (ffi + core feature) → NDK setup (pinned) → `scripts/build-core.sh --with-x86` → verify that the checked-in bindings are unchanged → upload artifact `core-artifacts`.
+2. **android** (needs rust): download `core-artifacts` → JDK 21 → Gradle cache → `spotlessCheck detekt lint` → `testDebugUnitTest verifyRoborazziDebug koverVerify` → `assembleDebug`.
+3. **instrumented** (needs android): KVM-enabled ubuntu runner → `android-emulator-runner` (API 35, x86_64, google_apis) → `connectedDebugAndroidTest`.
+4. **size check**: build `release` unsigned and fail if the arm64 APK is over 45 MB (NFR-8).
+
+### 11.2 `release.yml` (tag `v*`)
+
+1. Build the core (arm64 only) → `assembleRelease` with R8.
+2. Sign with the keystore from secrets (`ZAPFAST_KEYSTORE_B64`, `ZAPFAST_KEYSTORE_PASSWORD`, `ZAPFAST_KEY_ALIAS`, `ZAPFAST_KEY_PASSWORD`) using `apksigner` (v2+v3 signatures).
+3. Generate `SHA256SUMS`, then create the GitHub Release (pre-release for `v0.*`), attaching `zapfast-<version>-arm64-v8a.apk`, the checksums and `mapping.txt` (as a release asset for de-obfuscation; private repo).
+4. **Obtainium** on the phones tracks `xenostar/zapfast-android` releases (a GitHub personal access token with read-only `contents` scope is configured in Obtainium because the repo is private), with the APK filter regex `arm64-v8a\.apk$`.
+
+### 11.3 Signing key custody
+
+- Generate the release keystore once (RSA 4096, 30-year validity) and store it offline in two places (password manager + an encrypted USB). Losing it means uninstalling and reinstalling, which means relinking and losing the local archive.
+
+## 12. Security and privacy implementation
+
+### 12.1 Data at rest
+
+| Data | Location | Protection |
+|---|---|---|
+| Archive (`archive.db`) | `filesDir/zapfast/accounts/<id>/` | SQLCipher, 256-bit key (§12.2) |
+| Session/device store (`session.db`, Signal keys) | same | App sandbox + file-based encryption (FBE, credential-encrypted storage). **[VERIFY@M1]** whether upstream encrypts it; if not, add it to the patch set only if upstream accepts the same approach, otherwise rely on FBE |
+| Media cache | `filesDir/zapfast/.../media` (not `cacheDir`, so the OS doesn't evict media mid-session); size-managed by the core | App sandbox + FBE |
+| App preferences | DataStore in `filesDir/datastore` | App sandbox; contains no secrets |
+| Wrapped archive key | `noBackupFilesDir/keys/archive.key.enc` | AES-256-GCM, key in Android Keystore |
+
+- `allowBackup=false`, and `data_extraction_rules.xml` excludes all domains for both cloud backup and device transfer.
+- The core's files are created with 0600/0700 permissions (upstream `ensure()` already does this).
+
+### 12.2 Keystore-backed `SecretStore`
+
+- On first start, Kotlin creates the Keystore key `zapfast_archive_wrap`: AES/GCM/NoPadding, 256-bit, `setIsStrongBoxBacked(true)` with a fallback to TEE, `setUserAuthenticationRequired(false)` (the service must start after boot without the user present), `setUnlockedDeviceRequired(false)`.
+- The `SecretStore.get/set/delete` callbacks are implemented by `KeystoreSecretStore`, which encrypts and decrypts blobs into `noBackupFilesDir/keys/<service>-<user>.enc`.
+- `zapfast-ffi` installs a `keyring_core` credential store that delegates to `SecretStore`, so `archive/encryption.rs::key_for()` works unchanged (32-byte key, `Zeroizing`).
+- If the Keystore key is invalidated (for example, the device is reset), the archive can't open. Show the "Archive key lost" screen: relink and start a fresh archive (the core's `StartOverArchive`).
+
+### 12.3 Runtime protections
+
+- `FLAG_SECURE` per PRD F-SEC-7. App lock per §7.8.
+- Exported components: only `MainActivity` (launcher, VIEW links) and `ShareActivity` (SEND). Everything else has `exported=false`. The `NotificationActionReceiver` uses explicit `PendingIntent`s with `FLAG_IMMUTABLE` (mutable only for the RemoteInput reply, which is explicit).
+- `FileProvider` paths are limited to `media/`, `outgoing/` and `export/` subtrees. Grants are read-only and temporary.
+- Network: all traffic goes through the core (rustls). Kotlin makes no network calls except Coil loading **local files only**, and optional OSM tiles (§7.11). The network security config sets `cleartextTrafficPermitted=false`.
+- Intent input from links and shares is validated (phone-number regex, invite-code charset) before reaching the core.
+
+### 12.4 Log redaction
+
+- Rust uses `android_logger` with the upstream `fastframe_log::redact` rules (or a local copy of the redaction function if fastframe-log is desktop-gated). Release builds default to Info, with no message bodies, numbers, JIDs, keys or QR/pairing payloads, mirroring the upstream "never log" rules (PRD F-SEC-8).
+- Kotlin uses a `ZapLog` wrapper: `BuildConfig.DEBUG`-gated verbose logging and a release ring buffer (last 5,000 lines) written to `filesDir/logs/` for diagnostics export (F-SET-10). A unit test runs a redaction regex suite (phone numbers, JIDs, base64 blobs) over sample logs.
+
+## 13. Performance engineering
+
+- **Baseline Profile:** generated by the `benchmark` module's `BaselineProfileRule` covering startup → chat list scroll → open chat → scroll messages → open media. It ships with `profileinstaller`.
+- **Startup path:** `Application.onCreate` does nothing heavy (Hilt graph lazy; core start happens in the service). `MainActivity` shows the chat list from the core's first `Chats` event. The core loads the chat list from the archive immediately on start, before connecting **[VERIFY@M1]**. The splash screen API keeps the splash until the first chats are rendered or 800 ms pass.
+- **Compose:** stable/immutable UI models; `LazyColumn` keys and contentTypes; `derivedStateOf` for scroll-dependent UI; avoid recomposition from the doodle parallax (`graphicsLayer` translation only); text layout precomputed off the main thread via `TextMeasurer` caching for long messages.
+- **FFI cost:** batch events (≤ 200 items), avoid per-message JNI calls in loops, and decode avatars to files once.
+- **Memory:** a Coil memory cache cap; at most 2 ExoPlayer instances; conversation window ≤ 2,000 items; `onTrimMemory` clears image caches and asks the core to trim (if supported).
+- **Battery:** no Kotlin polling except the call video poller (30 fps only while visible). The connection is held by the core's single WebSocket; no wake-lock leaks (StrictMode in debug, plus a `dumpsys` check in the soak).
+
+## 14. Logging, diagnostics and error handling
+
+- **Error taxonomy (UI):** transient (network, timeouts) → inline retry or snackbar; user-actionable (permission denied, battery restriction) → a card with a fix action; fatal core start failure → a full-screen error with "Export logs" and "Restart core"; account logged out → relink flow (F-ONB-8).
+- **Send failures:** `SendRefused`/`Error` events mark the bubble as failed with a retry; the core's own retry queue stays authoritative, and Kotlin never re-sends on its own.
+- **Crash handling:** a `Thread.setDefaultUncaughtExceptionHandler` writes `filesDir/logs/crash-<ts>.txt` (redacted). Rust panics surface as UniFFI exceptions (`InternalException`), are logged, and the core is restarted once. A repeat panic within 60 s shows the fatal screen.
+- **Diagnostics export (F-SET-10):** a zip of redacted Kotlin logs, the Rust log, device and app info, and core and whatsapp-rust revisions, shared via the share sheet. Never includes databases.
+
+## 15. Technical risks and spike plan
+
+| ID | Risk | Spike / mitigation | When |
+|---|---|---|---|
+| TR-1 | The `core` feature split hits unexpected desktop coupling | `cargo check --no-default-features --features core --target aarch64-linux-android`, iterating on gating until clean; record the final module list in §4.2 | M0 |
+| TR-2 | SQLCipher + vendored OpenSSL cross-compile | Build in WSL2 with the pinned NDK; if it fails, try `OPENSSL_DIR` with a prebuilt Android OpenSSL | M0 |
+| TR-3 | openh264 C build for Android | Build in M0; fallback: prebuilt Cisco libopenh264 for arm64, or MediaCodec encode/decode in Kotlin with H.264 Annex-B passed through the FFI | M0 / M6 |
+| TR-4 | UniFFI marshalling cost for large `Chats`/`Messages` events | Benchmark a 2,000-chat list and a 200-message page; if > 16 ms, switch to page-on-demand calls returning compact records | M1 |
+| TR-5 | Doze kills the WebSocket despite the exemption | 24 h soak; add the AlarmManager nudge (§7.2) | M4 |
+| TR-6 | Call audio echo or latency | Device echo matrix (speaker/earpiece/BT) with platform AEC vs core AEC; pick per-device defaults | M6 |
+| TR-7 | Lottie sticker compatibility | Test a sample of animated stickers; fall back to core rasterization | M5 |
+| TR-8 | M3E experimental APIs change in 1.6 | Wrappers in `core:designsystem`; pin the BOM; upgrade deliberately | Ongoing |
+| TR-9 | Same-phone setup: core and official app both linked, notification duplication | Document; the user can disable official-app notifications or ZapFast's per channel | M4 |
+
+### M0 spike definition of done
+
+1. `core/zapfast` (fork `android-core`) builds for `aarch64-linux-android` with `--features core`.
+2. `zapfast-ffi` builds; Kotlin bindings are generated.
+3. An empty Compose app (with `ZapTheme`) loads `libzapfast_ffi.so`, starts the core with Keystore-backed secrets, and shows `LinkStatus` plus a pairing code requested from a typed phone number.
+4. The CI `rust` and `android` jobs are green; the debug APK is an artifact.
+5. All `[VERIFY@M0]` items are resolved and noted in the changelog.
+
+## 16. Change control
+
+- Technical decisions (T-xx) change through a PR titled `TRD: …`, with a changelog line. If the change affects scope or behavior, update the PRD in the same PR.
+- Every `[VERIFY@Mx]`/`[DECIDE@Mx]` tag must be resolved, and removed from the text, by the end of its milestone.
+
+### Changelog
+
+| Date | Version | Change |
+|---|---|---|
+| 2026-11-29 | 1.0 | Initial locked TRD |

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Welcome</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/6d5e058dfe05b09fd9b656bb13005694">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<style>body{margin:0}</style>
+</helmet>
+<div class="board"><sc-for list="{{themes}}" as="t" hint-placeholder-count="2"><div class="ph {{t.cls}}">
+<div class="top"></div>
+<div style="position:relative;height:330px;margin:8px 0 0">
+<div class="sh-cookie9 breathe" style="position:absolute;left:84px;top:30px;width:230px;height:230px;background:var(--pc);display:flex;align-items:center;justify-content:center;color:var(--on-pc)"><i class="ms f" style="font-size:96px">bolt</i></div>
+<div class="sh-clover" style="position:absolute;left:24px;top:200px;width:104px;height:104px;background:var(--tc)"></div>
+<div style="position:absolute;right:22px;top:14px;width:120px;height:56px;border-radius:999px;background:var(--sc)"></div>
+<div style="position:absolute;right:46px;top:236px;width:62px;height:62px;border-radius:50%;background:var(--primary)"></div>
+<div class="sh-sunny" style="position:absolute;left:36px;top:24px;width:44px;height:44px;background:var(--tertiary)"></div>
+</div>
+<div style="padding:0 28px">
+<h1 class="disp-l">ZapFast</h1>
+<p class="tl v" style="margin-top:6px">WhatsApp, native and fast.</p>
+</div>
+<div class="card" style="margin:22px 20px 0;display:flex;gap:14px;background:var(--sc-high)">
+<i class="ms ter" style="margin-top:2px">info</i>
+<div><p class="ts">Unofficial client</p><p class="bm v" style="margin-top:4px">ZapFast links to your account as a companion device. Using an unofficial client may break WhatsApp’s terms and could get your number suspended.</p>
+<label class="rowc" style="gap:12px;margin-top:12px"><span class="cb on"><i class="ms s16">check</i></span><span class="ll">I understand the risk</span></label></div>
+</div>
+<div style="flex:1"></div>
+<div style="padding:0 20px 28px;display:flex;flex-direction:column;gap:12px">
+<button class="btn" style="width:100%;height:64px;border-radius:32px;font-size:18px">Get started <i class="ms">arrow_forward</i></button>
+<p class="bs v" style="text-align:center">Not affiliated with WhatsApp or Meta</p>
+</div>
+</div></sc-for></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":840,"height":884}}'>
+class Component extends DCLogic {
+  renderVals() { return { themes: [{ cls: 't-dark' }, { cls: 't-light' }] }; }
+}
+</script>
+</body>
+</html>

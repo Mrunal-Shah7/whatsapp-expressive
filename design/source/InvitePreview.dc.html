@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Join via invite link</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/6d5e058dfe05b09fd9b656bb13005694">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<style>body{margin:0}</style>
+</helmet>
+<div class="board"><sc-for list="{{themes}}" as="t" hint-placeholder-count="2"><div class="ph {{t.cls}}">
+<div class="top"></div>
+<div class="rowc" style="padding:4px 12px 4px 20px;gap:8px"><h1 class="disp grow">Chats</h1><button class="ib tonal lg" aria-label="Camera"><i class="ms">photo_camera</i></button></div>
+<div class="search"><i class="ms">search</i><span class="bl grow">Search chats and messages</span></div>
+<sc-for list="{{rows}}" as="c" hint-placeholder-count="4"><div class="row"><div class="av {{c.tone}}">{{c.ini}}</div><div class="grow"><p class="tm">{{c.name}}</p><p class="bm v">{{c.pre}}</p></div></div></sc-for>
+<div class="scrim"></div>
+<div class="sheet" style="padding-bottom:28px;text-align:center">
+<div class="handle"></div>
+<div class="sh-burst" style="width:112px;height:112px;margin:6px auto 0;background:var(--tertiary);color:var(--surface);display:flex;align-items:center;justify-content:center"><i class="ms f" style="font-size:52px">directions_bike</i></div>
+<p class="hs" style="margin-top:14px">City cycling club</p>
+<p class="bm v">Group · 48 members</p>
+<p class="bm" style="padding:12px 32px 0">Sunday morning rides, route ideas and bike maintenance tips. All levels welcome.</p>
+<div class="rowc" style="justify-content:center;margin-top:16px"><sc-for list="{{faces}}" as="f" hint-placeholder-count="3"><div class="av s32 {{f.tone}}" style="margin-left:-8px;box-shadow:0 0 0 3px var(--sc-low)">{{f.ini}}</div></sc-for></div>
+<p class="bs v" style="margin-top:8px">Tom Becker and 2 others you know are members</p>
+<div class="rowc" style="gap:10px;padding:20px 20px 0"><button class="btn out" style="flex:1">Cancel</button><button class="btn" style="flex:1.4">Join group</button></div>
+</div>
+</div></sc-for></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":840,"height":884}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const rows = [{ ini: 'MR', tone: 'tn1', name: 'Maya Rodriguez', pre: 'Sounds great' }, { ini: 'TB', tone: 'tn3', name: 'Tom Becker', pre: 'chat.whatsapp.com/Cy2…' }, { ini: 'D', tone: 'tn2', name: 'Dad', pre: 'Call me when you land' }, { ini: 'LF', tone: 'tn4', name: 'Lena Fischer', pre: 'Voice message' }];
+    const faces = [{ ini: 'TB', tone: 'tn3' }, { ini: 'AT', tone: 'tn2' }, { ini: 'BH', tone: 'tn1' }];
+    return { themes: [{ cls: 't-dark' }, { cls: 't-light' }], rows, faces };
+  }
+}
+</script>
+</body>
+</html>

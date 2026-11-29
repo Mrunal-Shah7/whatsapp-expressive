@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Message info</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/6d5e058dfe05b09fd9b656bb13005694">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<style>body{margin:0}</style>
+</helmet>
+<div class="board"><sc-for list="{{themes}}" as="t" hint-placeholder-count="2"><div class="ph {{t.cls}}">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button><p class="tl grow" style="padding-left:6px">Message info</p></div>
+<div style="margin:4px 16px 8px;border-radius:28px;overflow:hidden;position:relative;height:150px"><div class="chatbg"></div><div class="msgs" style="position:absolute;inset:0;justify-content:center;padding:12px 16px"><div class="b o" style="max-width:88%">Already packed them. I’ll also bring the first aid kit and extra water<span class="meta">12:26 <i class="ms pri">done_all</i></span></div></div></div>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<div class="rowc" style="gap:10px;padding:16px 32px 8px"><i class="ms s20 {{g.ic}}">{{g.i}}</i><p class="ts {{g.ic}} grow">{{g.t}}</p><span class="lm v">{{g.n}}</span></div>
+<div class="seg"><sc-for list="{{g.rows}}" as="r" hint-placeholder-count="2"><div class="it" style="min-height:60px"><div class="av s40 {{r.tone}}">{{r.ini}}</div><p class="tm grow">{{r.name}}</p><span class="bm v">{{r.when}}</span></div></sc-for></div>
+</sc-for>
+</div></sc-for></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":840,"height":884}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const r = (ini, tone, name, when) => ({ ini, tone, name, when });
+    const groups = [
+      { i: 'done_all', ic: 'pri', t: 'Read by', n: '3', rows: [r('NI','tn2','Nina','12:27'), r('JO','tn1','Jonas','12:31'), r('MR','tn3','Maya Rodriguez','12:40')] },
+      { i: 'done_all', ic: 'v', t: 'Delivered to', n: '1', rows: [r('SK','tn4','Sam Kowalski','12:26')] },
+      { i: 'schedule', ic: 'v', t: 'Waiting', n: '1', rows: [r('LP','tn1','Leo Park','—')] }
+    ];
+    return { themes: [{ cls: 't-dark' }, { cls: 't-light' }], groups };
+  }
+}
+</script>
+</body>
+</html>

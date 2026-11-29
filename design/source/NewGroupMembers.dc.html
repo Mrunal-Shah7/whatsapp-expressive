@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New group members</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/6d5e058dfe05b09fd9b656bb13005694">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<style>body{margin:0}</style>
+</helmet>
+<div class="board"><sc-for list="{{themes}}" as="t" hint-placeholder-count="2"><div class="ph {{t.cls}}">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button><div class="grow" style="padding-left:6px"><p class="tl">New group</p><p class="bs v">3 of 214 selected</p></div></div>
+<div class="chips" style="padding:6px 16px 4px;flex-wrap:wrap"><sc-for list="{{picked}}" as="p" hint-placeholder-count="3"><span class="chip on" style="height:40px;padding:0 6px 0 4px;gap:8px"><span class="av s32 {{p.tone}}">{{p.ini}}</span>{{p.name}}<i class="ms s18">close</i></span></sc-for></div>
+<div class="search" style="margin:8px 16px 4px;height:48px"><i class="ms s20">search</i><span class="bm">Search name or number</span></div>
+<sc-for list="{{people}}" as="c" hint-placeholder-count="7"><div class="row" style="height:64px"><div class="av s40 {{c.tone}}" style="width:46px;height:46px">{{c.ini}}</div><div class="grow"><p class="tm ell">{{c.name}}</p><p class="bs v ell">{{c.about}}</p></div><span class="cb {{c.on}}"><sc-if value="{{c.chk}}" hint-placeholder-val="{{ false }}"><i class="ms s16">check</i></sc-if></span></div></sc-for>
+<button class="fab" style="bottom:28px;width:72px;height:72px;border-radius:24px" aria-label="Next"><i class="ms s28">arrow_forward</i></button>
+</div></sc-for></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":840,"height":884}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const c = (ini, tone, name, about, on) => ({ ini, tone, name, about, on: on ? 'on' : '', chk: !!on });
+    const people = [c('AT','tn2','Aiko Tanaka','Designing quiet things',1), c('AB','tn3','Alex Brown','Available'), c('AM','tn4','Amara Mensah','At the gym',1), c('BH','tn1','Ben Hughes','Busy until Friday'), c('CL','tn2','Clara Lopez','Coffee first',1), c('D','tn3','Dad','Hey there!'), c('EP','tn4','Dr. Elena Park','Clinic hours 9–5')];
+    const picked = [{ ini: 'AT', tone: 'tn2', name: 'Aiko' }, { ini: 'AM', tone: 'tn4', name: 'Amara' }, { ini: 'CL', tone: 'tn2', name: 'Clara' }];
+    return { themes: [{ cls: 't-dark' }, { cls: 't-light' }], people, picked };
+  }
+}
+</script>
+</body>
+</html>

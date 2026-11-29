@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZapFast — In-chat search</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<link rel="stylesheet" href="zf.css">
+<style>body{margin:0;background:#E6E1E3;display:flex;justify-content:center;padding:24px}</style>
+</head>
+<body>
+<!-- Reference render of the "In-chat search" artboard. Left phone: dark theme, right phone: light theme.
+     Static snapshot: for implementation rules see DESIGN.md; never port this markup literally to Compose. -->
+
+
+<div class="board"><div class="ph t-dark">
+<div class="chatbg"></div>
+<div style="position:relative;z-index:2;background:var(--sc-mid);border-radius:0 0 28px 28px;padding:40px 0 10px">
+<div class="rowc" style="gap:4px;padding:0 4px"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button><div class="search" style="margin:0;flex:1;height:48px;background:var(--sc-highest)"><span class="bl grow" style="color:var(--on-surface)">cabin</span><button class="ib" style="width:40px;height:40px" aria-label="Clear"><i class="ms s20">close</i></button></div><button class="ib on" aria-label="Search by date"><i class="ms">calendar_month</i></button></div>
+</div>
+<div class="msgs" style="position:absolute;left:0;right:0;bottom:104px">
+<span class="date">Nov 12</span>
+<div class="b f">Found a <mark style="background:var(--tc);color:var(--on-tc);border-radius:4px;padding:0 2px">cabin</mark> with a sauna, look<span class="meta">20:14</span></div>
+<div class="b l">Sleeps six, dogs welcome<span class="meta">20:14</span></div>
+<div class="gap"></div>
+<div class="b o">Book it!<span class="meta">20:20 <i class="ms pri">done_all</i></span></div>
+<span class="date">Today</span>
+<div class="b f">Did you book the <mark style="background:var(--tertiary);color:var(--surface);border-radius:4px;padding:0 2px;box-shadow:0 0 0 2px var(--tertiary)">cabin</mark> for next month?<span class="meta">18:02</span></div>
+<div class="gap"></div>
+<div class="b o f">Yes! Booked Friday to Sunday<span class="meta">18:05 <i class="ms pri">done_all</i></span></div>
+<div class="b o l">The <mark style="background:var(--tc);color:var(--on-tc);border-radius:4px;padding:0 2px">cabin</mark> host sent the door code<span class="meta">18:05 <i class="ms pri">done_all</i></span></div>
+</div>
+<div class="ftb" style="align-items:center;gap:8px;padding:8px 8px 8px 20px"><span class="ll tabl">4 of 5</span><button class="ib" aria-label="Previous match"><i class="ms">keyboard_arrow_up</i></button><button class="ib hi" aria-label="Next match"><i class="ms">keyboard_arrow_down</i></button></div>
+</div><div class="ph t-light">
+<div class="chatbg"></div>
+<div style="position:relative;z-index:2;background:var(--sc-mid);border-radius:0 0 28px 28px;padding:40px 0 10px">
+<div class="rowc" style="gap:4px;padding:0 4px"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button><div class="search" style="margin:0;flex:1;height:48px;background:var(--sc-highest)"><span class="bl grow" style="color:var(--on-surface)">cabin</span><button class="ib" style="width:40px;height:40px" aria-label="Clear"><i class="ms s20">close</i></button></div><button class="ib on" aria-label="Search by date"><i class="ms">calendar_month</i></button></div>
+</div>
+<div class="msgs" style="position:absolute;left:0;right:0;bottom:104px">
+<span class="date">Nov 12</span>
+<div class="b f">Found a <mark style="background:var(--tc);color:var(--on-tc);border-radius:4px;padding:0 2px">cabin</mark> with a sauna, look<span class="meta">20:14</span></div>
+<div class="b l">Sleeps six, dogs welcome<span class="meta">20:14</span></div>
+<div class="gap"></div>
+<div class="b o">Book it!<span class="meta">20:20 <i class="ms pri">done_all</i></span></div>
+<span class="date">Today</span>
+<div class="b f">Did you book the <mark style="background:var(--tertiary);color:var(--surface);border-radius:4px;padding:0 2px;box-shadow:0 0 0 2px var(--tertiary)">cabin</mark> for next month?<span class="meta">18:02</span></div>
+<div class="gap"></div>
+<div class="b o f">Yes! Booked Friday to Sunday<span class="meta">18:05 <i class="ms pri">done_all</i></span></div>
+<div class="b o l">The <mark style="background:var(--tc);color:var(--on-tc);border-radius:4px;padding:0 2px">cabin</mark> host sent the door code<span class="meta">18:05 <i class="ms pri">done_all</i></span></div>
+</div>
+<div class="ftb" style="align-items:center;gap:8px;padding:8px 8px 8px 20px"><span class="ll tabl">4 of 5</span><button class="ib" aria-label="Previous match"><i class="ms">keyboard_arrow_up</i></button><button class="ib hi" aria-label="Next match"><i class="ms">keyboard_arrow_down</i></button></div>
+</div></div>
+
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZapFast — Chats — FAB menu open</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<link rel="stylesheet" href="zf.css">
+<style>body{margin:0;background:#E6E1E3;display:flex;justify-content:center;padding:24px}</style>
+</head>
+<body>
+<!-- Reference render of the "Chats — FAB menu open" artboard. Left phone: dark theme, right phone: light theme.
+     Static snapshot: for implementation rules see DESIGN.md; never port this markup literally to Compose. -->
+
+
+<div class="board"><div class="ph t-dark">
+<div class="top"></div>
+<div class="rowc" style="padding:4px 12px 4px 20px;gap:8px"><h1 class="disp grow">Chats</h1><button class="ib tonal lg" aria-label="Camera"><i class="ms">photo_camera</i></button><button class="ib tonal lg" aria-label="More options"><i class="ms">more_vert</i></button></div>
+<div class="search"><i class="ms">search</i><span class="bl grow">Search chats and messages</span><div class="av s40 tn2" style="font-size:14px">ME</div></div>
+<div class="chips" style="padding-top:14px"><div class="cg"><button class="on">All</button><button>Unread 3</button><button>Favorites</button><button>Groups</button></div></div>
+<div class="row"><div class="av tn1">MR</div><div class="grow"><div class="rowc"><p class="tm grow ell">Maya Rodriguez</p><span class="lm v">12:48</span></div><p class="bm v ell" style="margin-top:3px">Sounds great, see you at 7</p></div></div><div class="row"><div class="av tn3">WH</div><div class="grow"><div class="rowc"><p class="tm grow ell">Weekend hiking crew</p><span class="lm v">12:31</span></div><p class="bm v ell" style="margin-top:3px">Jonas: Photo</p></div></div><div class="row"><div class="av tn2">D</div><div class="grow"><div class="rowc"><p class="tm grow ell">Dad</p><span class="lm v">11:58</span></div><p class="bm v ell" style="margin-top:3px">Call me when you land</p></div></div><div class="row"><div class="av tn4">LF</div><div class="grow"><div class="rowc"><p class="tm grow ell">Lena Fischer</p><span class="lm v">11:20</span></div><p class="bm v ell" style="margin-top:3px">Voice message (0:42)</p></div></div><div class="row"><div class="av tn1">DC</div><div class="grow"><div class="rowc"><p class="tm grow ell">Design Club</p><span class="lm v">Yesterday</span></div><p class="bm v ell" style="margin-top:3px">You: Poll</p></div></div><div class="row"><div class="av tn3">TB</div><div class="grow"><div class="rowc"><p class="tm grow ell">Tom Becker</p><span class="lm v">Yesterday</span></div><p class="bm v ell" style="margin-top:3px">Draft: I’ll check</p></div></div>
+<div style="position:absolute;inset:0;background:var(--surface);opacity:.82;z-index:4"></div>
+<div style="position:absolute;right:16px;bottom:112px;z-index:5;display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+<button class="btn pc" style="height:56px;padding:0 24px 0 18px;font-size:16px;box-shadow:0 3px 10px rgba(0,0,0,.18)"><i class="ms">link</i>Join via invite link</button><button class="btn pc" style="height:56px;padding:0 24px 0 18px;font-size:16px;box-shadow:0 3px 10px rgba(0,0,0,.18)"><i class="ms">person_add</i>New contact</button><button class="btn pc" style="height:56px;padding:0 24px 0 18px;font-size:16px;box-shadow:0 3px 10px rgba(0,0,0,.18)"><i class="ms">group_add</i>New group</button><button class="btn pc" style="height:56px;padding:0 24px 0 18px;font-size:16px;box-shadow:0 3px 10px rgba(0,0,0,.18)"><i class="ms">chat</i>New chat</button>
+<button class="ib pri" style="width:64px;height:64px;border-radius:50%;margin-top:6px;box-shadow:0 6px 16px rgba(0,0,0,.25)" aria-label="Close menu"><i class="ms s28">close</i></button>
+</div>
+<nav class="nav" style="z-index:3"><button class="on"><span class="ind"><i class="ms f">chat</i></span>Chats</button><button><span class="ind"><i class="ms">donut_large</i></span>Updates</button><button><span class="ind"><i class="ms">call</i><span class="bdg">1</span></span>Calls</button><button><span class="ind"><i class="ms">settings</i></span>Settings</button></nav>
+</div><div class="ph t-light">
+<div class="top"></div>
+<div class="rowc" style="padding:4px 12px 4px 20px;gap:8px"><h1 class="disp grow">Chats</h1><button class="ib tonal lg" aria-label="Camera"><i class="ms">photo_camera</i></button><button class="ib tonal lg" aria-label="More options"><i class="ms">more_vert</i></button></div>
+<div class="search"><i class="ms">search</i><span class="bl grow">Search chats and messages</span><div class="av s40 tn2" style="font-size:14px">ME</div></div>
+<div class="chips" style="padding-top:14px"><div class="cg"><button class="on">All</button><button>Unread 3</button><button>Favorites</button><button>Groups</button></div></div>
+<div class="row"><div class="av tn1">MR</div><div class="grow"><div class="rowc"><p class="tm grow ell">Maya Rodriguez</p><span class="lm v">12:48</span></div><p class="bm v ell" style="margin-top:3px">Sounds great, see you at 7</p></div></div><div class="row"><div class="av tn3">WH</div><div class="grow"><div class="rowc"><p class="tm grow ell">Weekend hiking crew</p><span class="lm v">12:31</span></div><p class="bm v ell" style="margin-top:3px">Jonas: Photo</p></div></div><div class="row"><div class="av tn2">D</div><div class="grow"><div class="rowc"><p class="tm grow ell">Dad</p><span class="lm v">11:58</span></div><p class="bm v ell" style="margin-top:3px">Call me when you land</p></div></div><div class="row"><div class="av tn4">LF</div><div class="grow"><div class="rowc"><p class="tm grow ell">Lena Fischer</p><span class="lm v">11:20</span></div><p class="bm v ell" style="margin-top:3px">Voice message (0:42)</p></div></div><div class="row"><div class="av tn1">DC</div><div class="grow"><div class="rowc"><p class="tm grow ell">Design Club</p><span class="lm v">Yesterday</span></div><p class="bm v ell" style="margin-top:3px">You: Poll</p></div></div><div class="row"><div class="av tn3">TB</div><div class="grow"><div class="rowc"><p class="tm grow ell">Tom Becker</p><span class="lm v">Yesterday</span></div><p class="bm v ell" style="margin-top:3px">Draft: I’ll check</p></div></div>
+<div style="position:absolute;inset:0;background:var(--surface);opacity:.82;z-index:4"></div>
+<div style="position:absolute;right:16px;bottom:112px;z-index:5;display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+<button class="btn pc" style="height:56px;padding:0 24px 0 18px;font-size:16px;box-shadow:0 3px 10px rgba(0,0,0,.18)"><i class="ms">link</i>Join via invite link</button><button class="btn pc" style="height:56px;padding:0 24px 0 18px;font-size:16px;box-shadow:0 3px 10px rgba(0,0,0,.18)"><i class="ms">person_add</i>New contact</button><button class="btn pc" style="height:56px;padding:0 24px 0 18px;font-size:16px;box-shadow:0 3px 10px rgba(0,0,0,.18)"><i class="ms">group_add</i>New group</button><button class="btn pc" style="height:56px;padding:0 24px 0 18px;font-size:16px;box-shadow:0 3px 10px rgba(0,0,0,.18)"><i class="ms">chat</i>New chat</button>
+<button class="ib pri" style="width:64px;height:64px;border-radius:50%;margin-top:6px;box-shadow:0 6px 16px rgba(0,0,0,.25)" aria-label="Close menu"><i class="ms s28">close</i></button>
+</div>
+<nav class="nav" style="z-index:3"><button class="on"><span class="ind"><i class="ms f">chat</i></span>Chats</button><button><span class="ind"><i class="ms">donut_large</i></span>Updates</button><button><span class="ind"><i class="ms">call</i><span class="bdg">1</span></span>Calls</button><button><span class="ind"><i class="ms">settings</i></span>Settings</button></nav>
+</div></div>
+
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZapFast — Starred messages</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<link rel="stylesheet" href="zf.css">
+<style>body{margin:0;background:#E6E1E3;display:flex;justify-content:center;padding:24px}</style>
+</head>
+<body>
+<!-- Reference render of the "Starred messages" artboard. Left phone: dark theme, right phone: light theme.
+     Static snapshot: for implementation rules see DESIGN.md; never port this markup literally to Compose. -->
+
+
+<div class="board"><div class="ph t-dark">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button><span class="grow"></span><button class="ib on" aria-label="Search"><i class="ms">search</i></button></div>
+<h1 class="hl" style="padding:0 20px 8px;font-size:34px;line-height:40px">Starred</h1>
+<div style="display:flex;flex-direction:column;gap:10px;padding:0 12px">
+
+<div style="border-radius:24px;background:var(--sc-lowest);padding:12px 12px 10px;display:flex;flex-direction:column;gap:8px;box-shadow:inset 0 0 0 1px var(--ov)">
+<div class="rowc" style="gap:8px"><div class="av s24 tn1">MR</div><p class="ts grow ell">Maya Rodriguez <span class="v" style="font-weight:400">› You</span></p><span class="lm v">Today</span></div>
+<div class="b " style="max-width:92%">Parking code for the north lot is 4471<span class="meta"><i class="ms f" style="font-size:13px">star</i> 12:52</span></div>
+</div>
+
+<div style="border-radius:24px;background:var(--sc-lowest);padding:12px 12px 10px;display:flex;flex-direction:column;gap:8px;box-shadow:inset 0 0 0 1px var(--ov)">
+<div class="rowc" style="gap:8px"><div class="av s24 tn2">ME</div><p class="ts grow ell">You <span class="v" style="font-weight:400">› Weekend hiking crew</span></p><span class="lm v">Fri</span></div>
+<div class="b o" style="max-width:92%">Gear list: poles, headlamp, 2L water, layers, snacks<span class="meta"><i class="ms f" style="font-size:13px">star</i> 19:20</span></div>
+</div>
+
+<div style="border-radius:24px;background:var(--sc-lowest);padding:12px 12px 10px;display:flex;flex-direction:column;gap:8px;box-shadow:inset 0 0 0 1px var(--ov)">
+<div class="rowc" style="gap:8px"><div class="av s24 tn4">OS</div><p class="ts grow ell">Oak Street Apartments <span class="v" style="font-weight:400">› You</span></p><span class="lm v">Sun</span></div>
+<div class="b " style="max-width:92%"><div class="rowc" style="gap:10px;padding:4px 0 6px"><div class="icn" style="border-radius:12px;background:var(--sc-highest);color:var(--on-surface)"><i class="ms">picture_as_pdf</i></div><div><p class="ts">Rent receipt – November.pdf</p><p class="bs v">2 pages · 184 KB</p></div></div><span class="meta"><i class="ms f" style="font-size:13px">star</i> 09:02</span></div>
+</div>
+
+<div style="border-radius:24px;background:var(--sc-lowest);padding:12px 12px 10px;display:flex;flex-direction:column;gap:8px;box-shadow:inset 0 0 0 1px var(--ov)">
+<div class="rowc" style="gap:8px"><div class="av s24 tn2">D</div><p class="ts grow ell">Dad <span class="v" style="font-weight:400">› You</span></p><span class="lm v">Nov 18</span></div>
+<div class="b " style="max-width:92%">Wi-Fi at grandma’s: BlueHouse_5G / sunflower2019<span class="meta"><i class="ms f" style="font-size:13px">star</i> 21:15</span></div>
+</div>
+
+</div>
+</div><div class="ph t-light">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button><span class="grow"></span><button class="ib on" aria-label="Search"><i class="ms">search</i></button></div>
+<h1 class="hl" style="padding:0 20px 8px;font-size:34px;line-height:40px">Starred</h1>
+<div style="display:flex;flex-direction:column;gap:10px;padding:0 12px">
+
+<div style="border-radius:24px;background:var(--sc-lowest);padding:12px 12px 10px;display:flex;flex-direction:column;gap:8px;box-shadow:inset 0 0 0 1px var(--ov)">
+<div class="rowc" style="gap:8px"><div class="av s24 tn1">MR</div><p class="ts grow ell">Maya Rodriguez <span class="v" style="font-weight:400">› You</span></p><span class="lm v">Today</span></div>
+<div class="b " style="max-width:92%">Parking code for the north lot is 4471<span class="meta"><i class="ms f" style="font-size:13px">star</i> 12:52</span></div>
+</div>
+
+<div style="border-radius:24px;background:var(--sc-lowest);padding:12px 12px 10px;display:flex;flex-direction:column;gap:8px;box-shadow:inset 0 0 0 1px var(--ov)">
+<div class="rowc" style="gap:8px"><div class="av s24 tn2">ME</div><p class="ts grow ell">You <span class="v" style="font-weight:400">› Weekend hiking crew</span></p><span class="lm v">Fri</span></div>
+<div class="b o" style="max-width:92%">Gear list: poles, headlamp, 2L water, layers, snacks<span class="meta"><i class="ms f" style="font-size:13px">star</i> 19:20</span></div>
+</div>
+
+<div style="border-radius:24px;background:var(--sc-lowest);padding:12px 12px 10px;display:flex;flex-direction:column;gap:8px;box-shadow:inset 0 0 0 1px var(--ov)">
+<div class="rowc" style="gap:8px"><div class="av s24 tn4">OS</div><p class="ts grow ell">Oak Street Apartments <span class="v" style="font-weight:400">› You</span></p><span class="lm v">Sun</span></div>
+<div class="b " style="max-width:92%"><div class="rowc" style="gap:10px;padding:4px 0 6px"><div class="icn" style="border-radius:12px;background:var(--sc-highest);color:var(--on-surface)"><i class="ms">picture_as_pdf</i></div><div><p class="ts">Rent receipt – November.pdf</p><p class="bs v">2 pages · 184 KB</p></div></div><span class="meta"><i class="ms f" style="font-size:13px">star</i> 09:02</span></div>
+</div>
+
+<div style="border-radius:24px;background:var(--sc-lowest);padding:12px 12px 10px;display:flex;flex-direction:column;gap:8px;box-shadow:inset 0 0 0 1px var(--ov)">
+<div class="rowc" style="gap:8px"><div class="av s24 tn2">D</div><p class="ts grow ell">Dad <span class="v" style="font-weight:400">› You</span></p><span class="lm v">Nov 18</span></div>
+<div class="b " style="max-width:92%">Wi-Fi at grandma’s: BlueHouse_5G / sunflower2019<span class="meta"><i class="ms f" style="font-size:13px">star</i> 21:15</span></div>
+</div>
+
+</div>
+</div></div>
+
+</body>
+</html>

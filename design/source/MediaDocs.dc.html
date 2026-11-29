@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Media, links and docs</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/6d5e058dfe05b09fd9b656bb13005694">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<style>body{margin:0}</style>
+</helmet>
+<div class="board"><sc-for list="{{themes}}" as="t" hint-placeholder-count="2"><div class="ph {{t.cls}}">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button><p class="tl grow ell" style="padding-left:6px">Maya Rodriguez</p><button class="ib on" aria-label="Select"><i class="ms">checklist</i></button></div>
+<div class="cg" style="margin:6px 16px 4px"><button class="on" style="flex:1">Media</button><button style="flex:1">Links</button><button style="flex:1">Docs</button></div>
+<sc-for list="{{months}}" as="m" hint-placeholder-count="2">
+<p class="seclabel" style="padding:16px 20px 8px">{{m.name}}</p>
+<div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:4px;padding:0 12px"><sc-for list="{{m.tiles}}" as="x" hint-placeholder-count="6"><div style="aspect-ratio:1;border-radius:{{x.r}};background:{{x.bg}};position:relative;overflow:hidden;color:{{x.fg}}"><div class="{{x.sh}}" style="position:absolute;right:-14px;bottom:-14px;width:70px;height:70px;background:currentColor;opacity:.3"></div><sc-if value="{{x.dur}}" hint-placeholder-val="{{ false }}"><span class="lsm rowc" style="position:absolute;left:6px;bottom:6px;gap:2px;background:rgba(0,0,0,.5);color:#fff;border-radius:8px;padding:2px 6px"><i class="ms s16 f">play_arrow</i>{{x.dur}}</span></sc-if><sc-if value="{{x.star}}" hint-placeholder-val="{{ false }}"><i class="ms f s18" style="position:absolute;right:6px;top:6px;color:#fff">star</i></sc-if></div></sc-for></div>
+</sc-for>
+</div></sc-for></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":840,"height":884}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const P = [['var(--pc)','var(--on-pc)','sh-cookie9'],['var(--tc)','var(--on-tc)','sh-sunny'],['var(--sc)','var(--on-sc)','sh-clover'],['var(--sc-highest)','var(--on-surface)','sh-burst'],['var(--tertiary)','var(--surface)','sh-cookie6'],['var(--primary)','var(--on-primary)','sh-sunny']];
+    const tile = (k, i, n, dur, star) => { const [bg, fg, sh] = P[k % P.length]; const last = i === n - 1, first = i === 0; return { bg, fg, sh, dur: dur || '', star: !!star, r: first ? '20px 6px 6px 6px' : (i === 2 ? '6px 20px 6px 6px' : (last && n % 3 === 0 ? '6px 6px 20px 6px' : '6px')) }; };
+    const nov = [0,1,2,3,4,5,2,0,1].map((k, i) => tile(k, i, 9, i === 1 ? '0:34' : (i === 6 ? '2:15' : ''), i === 4));
+    const oct = [3,5,1,0,2,4].map((k, i) => tile(k, i, 6, i === 2 ? '1:02' : ''));
+    return { themes: [{ cls: 't-dark' }, { cls: 't-light' }], months: [{ name: 'November', tiles: nov }, { name: 'October', tiles: oct }] };
+  }
+}
+</script>
+</body>
+</html>

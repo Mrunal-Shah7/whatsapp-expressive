@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Privacy</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/6d5e058dfe05b09fd9b656bb13005694">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<style>body{margin:0}</style>
+</helmet>
+<div class="board"><sc-for list="{{themes}}" as="t" hint-placeholder-count="2"><div class="ph {{t.cls}}">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button></div>
+<h1 class="hl" style="padding:0 20px 2px;font-size:34px;line-height:40px">Privacy</h1>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<p class="seclabel">{{g.h}}</p>
+<div class="seg"><sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3"><div class="it" style="min-height:58px;padding:8px 16px"><div class="grow"><p class="tm">{{r.t}}</p><p class="bs v">{{r.s}}</p></div><sc-if value="{{r.sw}}" hint-placeholder-val="{{ false }}"><span class="sw {{r.on}}"></span></sc-if><sc-if value="{{r.chev}}" hint-placeholder-val="{{ true }}"><i class="ms v">chevron_right</i></sc-if></div></sc-for></div>
+</sc-for>
+</div></sc-for></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":840,"height":884}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const r = (t, s, sw, on) => ({ t, s, sw: !!sw, chev: !sw, on: on ? 'on' : '' });
+    const groups = [
+      { h: 'Who can see my personal info', rows: [r('Last seen and online','My contacts'), r('Profile photo','Everyone'), r('About','My contacts'), r('Groups','Who can add me: My contacts')] },
+      { h: 'Messages', rows: [r('Read receipts','If off, you won’t see others’ receipts either', 1, 1), r('Default message timer','Off')] },
+      { h: 'Contacts', rows: [r('Blocked contacts','3 contacts')] }
+    ];
+    return { themes: [{ cls: 't-dark' }, { cls: 't-light' }], groups };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Expression panel stickers</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/6d5e058dfe05b09fd9b656bb13005694">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<style>body{margin:0}</style>
+</helmet>
+<div class="board"><sc-for list="{{themes}}" as="t" hint-placeholder-count="2"><div class="ph {{t.cls}}">
+<div class="chatbg"></div>
+<div style="position:relative;z-index:2;background:var(--sc-mid);border-radius:0 0 28px 28px;padding-top:40px">
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button><div class="av s40 tn1">MR</div><div class="grow" style="padding-left:8px"><p class="tm ell">Maya Rodriguez</p><p class="bs pri">online</p></div><button class="ib on" aria-label="Video call"><i class="ms">videocam</i></button><button class="ib on" aria-label="Voice call"><i class="ms">call</i></button></div>
+</div>
+<div class="msgs" style="position:absolute;left:0;right:0;bottom:440px"><div class="b f">We made it to the summit!<span class="meta">13:02</span></div><div class="sh-cookie9" style="align-self:flex-end;width:120px;height:120px;background:var(--tc);color:var(--on-tc);display:flex;align-items:center;justify-content:center;transform:rotate(-6deg);margin-top:6px"><i class="ms f" style="font-size:64px">celebration</i></div></div>
+<div class="comp" style="bottom:372px"><div class="pill"><button class="ib" style="background:var(--sc);color:var(--on-sc)" aria-label="Show keyboard"><i class="ms">keyboard</i></button><span class="bl grow">Message</span></div><button class="mbtn sh-cookie4" aria-label="Record"><i class="ms f">mic</i></button></div>
+<div style="position:absolute;left:0;right:0;bottom:0;height:360px;background:var(--sc-low);border-radius:28px 28px 0 0;padding:12px 0 0;display:flex;flex-direction:column">
+<div class="rowc" style="gap:6px;padding:0 10px">
+<span style="width:40px;height:40px;border-radius:14px;background:var(--sc);color:var(--on-sc);display:flex;align-items:center;justify-content:center"><i class="ms s20">schedule</i></span>
+<span style="width:40px;height:40px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--on-sv)"><i class="ms s20">star</i></span>
+<sc-for list="{{packs}}" as="p" hint-placeholder-count="4"><span class="{{p.sh}}" style="width:36px;height:36px;background:{{p.bg}};margin:0 2px"></span></sc-for>
+<span class="grow"></span><button class="ib" aria-label="Add sticker pack"><i class="ms">add</i></button><button class="ib" aria-label="Manage stickers"><i class="ms">tune</i></button>
+</div>
+<p class="lm v" style="padding:10px 16px 4px">RECENT</p>
+<div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:10px;padding:4px 14px;flex:1;overflow:hidden"><sc-for list="{{st}}" as="s" hint-placeholder-count="8"><div class="{{s.sh}}" style="aspect-ratio:1;background:{{s.bg}};color:{{s.fg}};display:flex;align-items:center;justify-content:center;transform:rotate({{s.r}}deg)"><i class="ms f" style="font-size:38px">{{s.i}}</i></div></sc-for></div>
+<div class="rowc" style="justify-content:center;padding:6px 0 14px"><div class="cg"><button style="height:40px">Emoji</button><button style="height:40px">GIFs</button><button class="on" style="height:40px">Stickers</button></div></div>
+</div>
+</div></sc-for></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":840,"height":884}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const packs = [['sh-cookie9','var(--tc)'],['sh-clover','var(--pc)'],['sh-sunny','var(--sc)'],['sh-burst','var(--tertiary)']].map(([sh, bg]) => ({ sh, bg }));
+    const S = [['sentiment_very_satisfied','sh-cookie9','var(--pc)','var(--on-pc)',-6],['favorite','sh-clover','var(--ec)','var(--on-ec)',4],['thumb_up','sh-sunny','var(--tc)','var(--on-tc)',-3],['celebration','sh-burst','var(--sc)','var(--on-sc)',6],['local_cafe','sh-cookie6','var(--sc-highest)','var(--on-surface)',-8],['pets','sh-cookie9','var(--tertiary)','var(--surface)',3],['hiking','sh-clover','var(--primary)','var(--on-primary)',-4],['bedtime','sh-sunny','var(--pc)','var(--on-pc)',7]];
+    const st = S.map(([i, sh, bg, fg, r]) => ({ i, sh, bg, fg, r }));
+    return { themes: [{ cls: 't-dark' }, { cls: 't-light' }], packs, st };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Attach sheet</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/6d5e058dfe05b09fd9b656bb13005694">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<style>body{margin:0}</style>
+</helmet>
+<div class="board"><sc-for list="{{themes}}" as="t" hint-placeholder-count="2"><div class="ph {{t.cls}}">
+<div class="chatbg"></div>
+<div style="position:relative;z-index:2;background:var(--sc-mid);border-radius:0 0 28px 28px;padding-top:40px">
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button><div class="av s40 tn1">MR</div><div class="grow" style="padding-left:8px"><p class="tm ell">Maya Rodriguez</p><p class="bs pri">online</p></div><button class="ib on" aria-label="Video call"><i class="ms">videocam</i></button><button class="ib on" aria-label="Voice call"><i class="ms">call</i></button></div>
+</div>
+<div class="msgs" style="position:absolute;left:0;right:0;bottom:84px">
+<div class="b f">Send me the photos from Saturday?<span class="meta">19:40</span></div>
+</div>
+<div class="comp"><div class="pill"><button class="ib" aria-label="Emoji"><i class="ms">add_reaction</i></button><span class="bl grow">Message</span><button class="ib" style="background:var(--sc);color:var(--on-sc)" aria-label="Attach"><i class="ms" style="transform:rotate(-45deg)">attach_file</i></button><button class="ib" aria-label="Camera"><i class="ms">photo_camera</i></button></div><button class="mbtn sh-cookie4" aria-label="Record"><i class="ms f">mic</i></button></div>
+<div class="scrim"></div>
+<div class="sheet" style="padding-bottom:28px">
+<div class="handle"></div>
+<p class="tl" style="padding:0 24px 18px">Share</p>
+<div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));row-gap:20px;padding:0 12px">
+<sc-for list="{{items}}" as="a" hint-placeholder-count="7"><button style="background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--on-surface);font-family:inherit;padding:0"><span class="{{a.sh}}" style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;background:{{a.bg}};color:{{a.fg}};border-radius:{{a.r}}"><i class="ms s28">{{a.i}}</i></span><span class="lm">{{a.l}}</span></button></sc-for>
+</div>
+<div class="card rowc" style="margin:22px 16px 0;gap:12px;background:var(--sc-mid);padding:12px 16px"><i class="ms v">hd</i><p class="bm grow">Send photos in HD</p><span class="sw"></span></div>
+</div>
+</div></sc-for></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":840,"height":884}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const a = (i, l, sh, bg, fg, r) => ({ i, l, sh, bg, fg, r: r || '0' });
+    const items = [
+      a('photo_library','Gallery','sh-cookie9','var(--pc)','var(--on-pc)'),
+      a('photo_camera','Camera','sh-clover','var(--tc)','var(--on-tc)'),
+      a('description','Document','','var(--sc)','var(--on-sc)','24px'),
+      a('location_on','Location','sh-sunny','var(--primary)','var(--on-primary)'),
+      a('person','Contact','','var(--tertiary)','var(--surface)','50%'),
+      a('ballot','Poll','sh-cookie6','var(--sc-highest)','var(--on-surface)'),
+      a('sticky_note_2','Sticker','sh-burst','var(--pc)','var(--on-pc)')
+    ];
+    return { themes: [{ cls: 't-dark' }, { cls: 't-light' }], items };
+  }
+}
+</script>
+</body>
+</html>

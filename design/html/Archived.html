@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZapFast — Archived chats</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<link rel="stylesheet" href="zf.css">
+<style>body{margin:0;background:#E6E1E3;display:flex;justify-content:center;padding:24px}</style>
+</head>
+<body>
+<!-- Reference render of the "Archived chats" artboard. Left phone: dark theme, right phone: light theme.
+     Static snapshot: for implementation rules see DESIGN.md; never port this markup literally to Compose. -->
+
+
+<div class="board"><div class="ph t-dark">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button><span class="grow"></span><button class="ib on" aria-label="Search"><i class="ms">search</i></button></div>
+<h1 class="hl" style="padding:4px 20px 12px;font-size:32px;line-height:38px">Archived</h1>
+<div class="banner" style="background:var(--sc-high);color:var(--on-sv)"><i class="ms">info</i><p class="grow">These chats stay archived when new messages arrive.</p><button class="btn txt m" style="padding:0 6px">Change</button></div>
+
+<div class="row"><div class="av tn2">NL</div><div class="grow"><div class="rowc" style="gap:8px"><p class="tm ell grow">Neighborhood list</p><span class="lm v">10:02</span></div><div class="rowc" style="gap:6px;margin-top:3px"><p class="bm v ell grow">Grace: Lost cat near the park, grey tabby</p><span class="badge mut">12</span></div></div></div>
+
+<div class="row"><div class="av tn3">BC</div><div class="grow"><div class="rowc" style="gap:8px"><p class="tm ell grow">Book club 2025</p><span class="lm v">Tue</span></div><div class="rowc" style="gap:6px;margin-top:3px"><p class="bm v ell grow">Omar: Next pick is up for a vote</p></div></div></div>
+
+<div class="row"><div class="av tn4">RS</div><div class="grow"><div class="rowc" style="gap:8px"><p class="tm ell grow">Riverside Gym</p><span class="lm v">Mon</span></div><div class="rowc" style="gap:6px;margin-top:3px"><p class="bm v ell grow">Your membership renews on Dec 1</p></div></div></div>
+
+<div class="row"><div class="av tn1">PT</div><div class="grow"><div class="rowc" style="gap:8px"><p class="tm ell grow">Pete (old number)</p><span class="lm v">Nov 9</span></div><div class="rowc" style="gap:6px;margin-top:3px"><p class="bm v ell grow">You: Okay, talk soon</p></div></div></div>
+
+<div class="row"><div class="av tn2">SF</div><div class="grow"><div class="rowc" style="gap:8px"><p class="tm ell grow">Surprise party for Jo</p><span class="lm v">Oct 22</span></div><div class="rowc" style="gap:6px;margin-top:3px"><p class="bm v ell grow">Kim: Thank you all, it was perfect</p></div></div></div>
+
+<div class="row"><div class="av tn3">CS</div><div class="grow"><div class="rowc" style="gap:8px"><p class="tm ell grow">Courier Service</p><span class="lm v">Oct 3</span></div><div class="rowc" style="gap:6px;margin-top:3px"><p class="bm v ell grow">Your parcel was delivered</p></div></div></div>
+
+<div class="row"><div class="av tn4">WM</div><div class="grow"><div class="rowc" style="gap:8px"><p class="tm ell grow">Wedding — Mia &amp; Leo</p><span class="lm v">Sep 15</span></div><div class="rowc" style="gap:6px;margin-top:3px"><p class="bm v ell grow">Leo: Photos are on the shared album</p></div></div></div>
+
+</div><div class="ph t-light">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button><span class="grow"></span><button class="ib on" aria-label="Search"><i class="ms">search</i></button></div>
+<h1 class="hl" style="padding:4px 20px 12px;font-size:32px;line-height:38px">Archived</h1>
+<div class="banner" style="background:var(--sc-high);color:var(--on-sv)"><i class="ms">info</i><p class="grow">These chats stay archived when new messages arrive.</p><button class="btn txt m" style="padding:0 6px">Change</button></div>
+
+<div class="row"><div class="av tn2">NL</div><div class="grow"><div class="rowc" style="gap:8px"><p class="tm ell grow">Neighborhood list</p><span class="lm v">10:02</span></div><div class="rowc" style="gap:6px;margin-top:3px"><p class="bm v ell grow">Grace: Lost cat near the park, grey tabby</p><span class="badge mut">12</span></div></div></div>
+
+<div class="row"><div class="av tn3">BC</div><div class="grow"><div class="rowc" style="gap:8px"><p class="tm ell grow">Book club 2025</p><span class="lm v">Tue</span></div><div class="rowc" style="gap:6px;margin-top:3px"><p class="bm v ell grow">Omar: Next pick is up for a vote</p></div></div></div>
+
+<div class="row"><div class="av tn4">RS</div><div class="grow"><div class="rowc" style="gap:8px"><p class="tm ell grow">Riverside Gym</p><span class="lm v">Mon</span></div><div class="rowc" style="gap:6px;margin-top:3px"><p class="bm v ell grow">Your membership renews on Dec 1</p></div></div></div>
+
+<div class="row"><div class="av tn1">PT</div><div class="grow"><div class="rowc" style="gap:8px"><p class="tm ell grow">Pete (old number)</p><span class="lm v">Nov 9</span></div><div class="rowc" style="gap:6px;margin-top:3px"><p class="bm v ell grow">You: Okay, talk soon</p></div></div></div>
+
+<div class="row"><div class="av tn2">SF</div><div class="grow"><div class="rowc" style="gap:8px"><p class="tm ell grow">Surprise party for Jo</p><span class="lm v">Oct 22</span></div><div class="rowc" style="gap:6px;margin-top:3px"><p class="bm v ell grow">Kim: Thank you all, it was perfect</p></div></div></div>
+
+<div class="row"><div class="av tn3">CS</div><div class="grow"><div class="rowc" style="gap:8px"><p class="tm ell grow">Courier Service</p><span class="lm v">Oct 3</span></div><div class="rowc" style="gap:6px;margin-top:3px"><p class="bm v ell grow">Your parcel was delivered</p></div></div></div>
+
+<div class="row"><div class="av tn4">WM</div><div class="grow"><div class="rowc" style="gap:8px"><p class="tm ell grow">Wedding — Mia &amp; Leo</p><span class="lm v">Sep 15</span></div><div class="rowc" style="gap:6px;margin-top:3px"><p class="bm v ell grow">Leo: Photos are on the shared album</p></div></div></div>
+
+</div></div>
+
+</body>
+</html>

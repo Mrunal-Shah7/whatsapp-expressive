@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Link with QR code</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/6d5e058dfe05b09fd9b656bb13005694">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<style>body{margin:0}</style>
+</helmet>
+<div class="board"><sc-for list="{{themes}}" as="t" hint-placeholder-count="2"><div class="ph {{t.cls}}">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button><span class="grow"></span><span class="lm v" style="padding-right:16px">STEP 2 OF 2</span></div>
+<div style="padding:0 24px"><h1 class="disp" style="font-size:40px;line-height:44px">Link your<br>account</h1></div>
+<div class="cg" style="margin:18px 24px 0"><button style="flex:1"><i class="ms s20">pin</i>Pairing code</button><button class="on" style="flex:1"><i class="ms s20">qr_code_2</i>QR code</button></div>
+<div style="margin:22px auto 0;width:300px;height:300px;border-radius:36px;background:#FFFFFF;padding:24px;position:relative;box-shadow:0 0 0 6px var(--pc)">
+<div style="display:grid;grid-template-columns:repeat(21, minmax(0, 1fr));width:252px;height:252px">
+<sc-for list="{{qr}}" as="q" hint-placeholder-count="441"><span style="background:{{q.c}};border-radius:2px"></span></sc-for>
+</div>
+<div class="sh-cookie9" style="position:absolute;left:126px;top:126px;width:48px;height:48px;background:#8B4A62;display:flex;align-items:center;justify-content:center;color:#fff"><i class="ms f">bolt</i></div>
+</div>
+<div class="rowc" style="gap:8px;justify-content:center;margin-top:18px"><span class="chip" style="height:32px"><i class="ms s18">brightness_high</i>Brightness boosted</span><span class="chip" style="height:32px"><i class="ms s18 spin">autorenew</i>Refreshes in 0:14</span></div>
+<p class="bm v" style="text-align:center;padding:14px 36px 0">On your primary phone open WhatsApp › Settings › Linked devices › Link a device, then point it at this code.</p>
+<div style="flex:1"></div>
+<p class="bm v" style="text-align:center;margin-bottom:6px">WhatsApp is on this same phone?</p>
+<div style="padding:0 20px 28px"><button class="btn tonal" style="width:100%">Use a pairing code instead</button></div>
+</div></sc-for></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":840,"height":884}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const N = 21, qr = [];
+    const finder = (r, c) => { for (const [fr, fc] of [[0,0],[0,14],[14,0]]) { const y = r - fr, x = c - fc; if (y >= 0 && y < 7 && x >= 0 && x < 7) return (y === 0 || y === 6 || x === 0 || x === 6 || (y >= 2 && y <= 4 && x >= 2 && x <= 4)) ? 1 : 0; } return -1; };
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      let v = finder(r, c);
+      if (v === -1) { const inLogo = r >= 8 && r <= 12 && c >= 8 && c <= 12; v = inLogo ? 0 : (((r * 7 + c * 13 + r * c * 3) % 5) < 2 ? 1 : 0); }
+      qr.push({ c: v ? '#1E1416' : 'transparent' });
+    }
+    return { themes: [{ cls: 't-dark' }, { cls: 't-light' }], qr };
+  }
+}
+</script>
+</body>
+</html>

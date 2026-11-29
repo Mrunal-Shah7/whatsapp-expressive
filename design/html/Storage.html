@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZapFast — Storage &amp; data</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<link rel="stylesheet" href="zf.css">
+<style>body{margin:0;background:#E6E1E3;display:flex;justify-content:center;padding:24px}</style>
+</head>
+<body>
+<!-- Reference render of the "Storage &amp; data" artboard. Left phone: dark theme, right phone: light theme.
+     Static snapshot: for implementation rules see DESIGN.md; never port this markup literally to Compose. -->
+
+
+<div class="board"><div class="ph t-dark">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button></div>
+<h1 class="hl" style="padding:0 20px 2px;font-size:34px;line-height:40px">Storage &amp; data</h1>
+<div class="card" style="margin:14px 16px 0;background:var(--sc-mid);padding:18px 18px 16px">
+<div class="rowc" style="align-items:baseline;gap:8px"><span class="disp tabl" style="font-size:44px">2.4</span><span class="tl">GB</span><span class="grow"></span><button class="btn tonal m">Clear cache</button></div>
+<div class="rowc" style="gap:3px;margin-top:12px;height:16px"><span style="height:16px;flex:11;background:var(--primary);border-radius:8px 3px 3px 8px"></span><span style="height:16px;flex:7;background:var(--tertiary);border-radius:3px"></span><span style="height:16px;flex:2.5;background:var(--secondary);border-radius:3px"></span><span style="height:16px;flex:2;background:var(--pc);border-radius:3px"></span><span style="height:16px;flex:2;background:var(--sc-highest);border-radius:3px 8px 8px 3px"></span></div>
+<div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:8px 12px;margin-top:14px"><div class="rowc" style="gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:var(--primary)"></span><span class="bs grow">Photos</span><span class="bs v tabl">1.1 GB</span></div><div class="rowc" style="gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:var(--tertiary)"></span><span class="bs grow">Videos</span><span class="bs v tabl">720 MB</span></div><div class="rowc" style="gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:var(--secondary)"></span><span class="bs grow">Voice</span><span class="bs v tabl">210 MB</span></div><div class="rowc" style="gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:var(--pc)"></span><span class="bs grow">Documents</span><span class="bs v tabl">180 MB</span></div><div class="rowc" style="gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:var(--sc-highest)"></span><span class="bs grow">Archive &amp; other</span><span class="bs v tabl">190 MB</span></div></div>
+</div>
+<p class="seclabel">Auto-download media</p>
+<div class="seg"><div class="it" style="min-height:56px;padding:6px 16px"><i class="ms v">image</i><p class="tm grow">Photos</p><span class="bm v">Wi-Fi and mobile</span></div><div class="it" style="min-height:56px;padding:6px 16px"><i class="ms v">mic</i><p class="tm grow">Audio</p><span class="bm v">Wi-Fi and mobile</span></div><div class="it" style="min-height:56px;padding:6px 16px"><i class="ms v">movie</i><p class="tm grow">Videos</p><span class="bm v">Wi-Fi</span></div><div class="it" style="min-height:56px;padding:6px 16px"><i class="ms v">description</i><p class="tm grow">Documents</p><span class="bm v">Wi-Fi</span></div></div>
+<div class="seg" style="margin-top:14px"><div class="it" style="min-height:62px"><i class="ms v">history</i><div class="grow"><p class="tm">Fetch older history</p><p class="bs v">Ask your phone for older messages in the background</p></div><span class="sw on"></span></div></div>
+</div><div class="ph t-light">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button></div>
+<h1 class="hl" style="padding:0 20px 2px;font-size:34px;line-height:40px">Storage &amp; data</h1>
+<div class="card" style="margin:14px 16px 0;background:var(--sc-mid);padding:18px 18px 16px">
+<div class="rowc" style="align-items:baseline;gap:8px"><span class="disp tabl" style="font-size:44px">2.4</span><span class="tl">GB</span><span class="grow"></span><button class="btn tonal m">Clear cache</button></div>
+<div class="rowc" style="gap:3px;margin-top:12px;height:16px"><span style="height:16px;flex:11;background:var(--primary);border-radius:8px 3px 3px 8px"></span><span style="height:16px;flex:7;background:var(--tertiary);border-radius:3px"></span><span style="height:16px;flex:2.5;background:var(--secondary);border-radius:3px"></span><span style="height:16px;flex:2;background:var(--pc);border-radius:3px"></span><span style="height:16px;flex:2;background:var(--sc-highest);border-radius:3px 8px 8px 3px"></span></div>
+<div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:8px 12px;margin-top:14px"><div class="rowc" style="gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:var(--primary)"></span><span class="bs grow">Photos</span><span class="bs v tabl">1.1 GB</span></div><div class="rowc" style="gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:var(--tertiary)"></span><span class="bs grow">Videos</span><span class="bs v tabl">720 MB</span></div><div class="rowc" style="gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:var(--secondary)"></span><span class="bs grow">Voice</span><span class="bs v tabl">210 MB</span></div><div class="rowc" style="gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:var(--pc)"></span><span class="bs grow">Documents</span><span class="bs v tabl">180 MB</span></div><div class="rowc" style="gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:var(--sc-highest)"></span><span class="bs grow">Archive &amp; other</span><span class="bs v tabl">190 MB</span></div></div>
+</div>
+<p class="seclabel">Auto-download media</p>
+<div class="seg"><div class="it" style="min-height:56px;padding:6px 16px"><i class="ms v">image</i><p class="tm grow">Photos</p><span class="bm v">Wi-Fi and mobile</span></div><div class="it" style="min-height:56px;padding:6px 16px"><i class="ms v">mic</i><p class="tm grow">Audio</p><span class="bm v">Wi-Fi and mobile</span></div><div class="it" style="min-height:56px;padding:6px 16px"><i class="ms v">movie</i><p class="tm grow">Videos</p><span class="bm v">Wi-Fi</span></div><div class="it" style="min-height:56px;padding:6px 16px"><i class="ms v">description</i><p class="tm grow">Documents</p><span class="bm v">Wi-Fi</span></div></div>
+<div class="seg" style="margin-top:14px"><div class="it" style="min-height:62px"><i class="ms v">history</i><div class="grow"><p class="tm">Fetch older history</p><p class="bs v">Ask your phone for older messages in the background</p></div><span class="sw on"></span></div></div>
+</div></div>
+
+</body>
+</html>

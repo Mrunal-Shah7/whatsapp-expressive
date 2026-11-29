@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZapFast — Media viewer — photo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<link rel="stylesheet" href="zf.css">
+<style>body{margin:0;background:#E6E1E3;display:flex;justify-content:center;padding:24px}</style>
+</head>
+<body>
+<!-- Reference render of the "Media viewer — photo" artboard. Left phone: dark theme, right phone: light theme.
+     Static snapshot: for implementation rules see DESIGN.md; never port this markup literally to Compose. -->
+
+
+<div class="board"><div class="ph t-dark" style="background:#000;color:#fff">
+<div style="position:absolute;left:0;right:0;top:0;padding-top:40px;background:linear-gradient(rgba(0,0,0,.6),transparent);z-index:2">
+<div class="bar"><button class="ib" style="color:#fff" aria-label="Back"><i class="ms">arrow_back</i></button><div class="grow" style="padding-left:6px"><p class="tm">Maya Rodriguez</p><p class="bs" style="opacity:.75">Today, 12:41</p></div><button class="ib" style="color:#fff" aria-label="Star"><i class="ms">star</i></button><button class="ib" style="color:#fff" aria-label="More"><i class="ms">more_vert</i></button></div>
+</div>
+<div style="position:absolute;left:0;right:0;top:200px;height:390px;overflow:hidden;background:var(--sc)">
+<div class="sh-sunny" style="position:absolute;left:48px;top:50px;width:72px;height:72px;background:var(--tertiary)"></div>
+<div style="position:absolute;left:-30px;bottom:-40px;width:340px;height:300px;background:var(--on-sc);opacity:.3;clip-path:polygon(0 100%,48% 0,100% 100%)"></div>
+<div style="position:absolute;right:-60px;bottom:-40px;width:330px;height:240px;background:var(--on-sc);opacity:.55;clip-path:polygon(0 100%,55% 0,100% 100%)"></div>
+<div style="position:absolute;left:0;right:0;bottom:0;height:80px;background:var(--primary);opacity:.35"></div>
+</div>
+<div style="position:absolute;left:0;right:0;bottom:0;padding:0 0 22px;background:linear-gradient(transparent,rgba(0,0,0,.7));z-index:2">
+<p class="bl" style="padding:0 20px 14px">The view from last time</p>
+<div class="rowc" style="gap:6px;padding:0 16px 18px;justify-content:center"><div style="width:32px;height:44px;border-radius:12px;background:var(--tc);box-shadow:none"></div><div style="width:32px;height:44px;border-radius:12px;background:var(--pc);box-shadow:none"></div><div style="width:32px;height:44px;border-radius:12px;background:var(--sc-high);box-shadow:none"></div><div style="width:56px;height:44px;border-radius:12px;background:var(--sc);box-shadow:0 0 0 2px #fff"></div><div style="width:32px;height:44px;border-radius:12px;background:var(--tertiary);box-shadow:none"></div><div style="width:32px;height:44px;border-radius:12px;background:var(--pc);box-shadow:none"></div><div style="width:32px;height:44px;border-radius:12px;background:var(--sc-highest);box-shadow:none"></div></div>
+<div class="ftb" style="position:relative;left:auto;transform:none;bottom:auto;margin:0 auto;width:max-content"><button class="ib hi" aria-label="Reply"><i class="ms">reply</i></button><button class="ib" aria-label="Forward"><i class="ms">forward</i></button><button class="ib" aria-label="Share"><i class="ms">share</i></button><button class="ib" aria-label="Save to device"><i class="ms">download</i></button><button class="ib" aria-label="Delete"><i class="ms">delete</i></button></div>
+</div>
+</div><div class="ph t-light" style="background:#000;color:#fff">
+<div style="position:absolute;left:0;right:0;top:0;padding-top:40px;background:linear-gradient(rgba(0,0,0,.6),transparent);z-index:2">
+<div class="bar"><button class="ib" style="color:#fff" aria-label="Back"><i class="ms">arrow_back</i></button><div class="grow" style="padding-left:6px"><p class="tm">Maya Rodriguez</p><p class="bs" style="opacity:.75">Today, 12:41</p></div><button class="ib" style="color:#fff" aria-label="Star"><i class="ms">star</i></button><button class="ib" style="color:#fff" aria-label="More"><i class="ms">more_vert</i></button></div>
+</div>
+<div style="position:absolute;left:0;right:0;top:200px;height:390px;overflow:hidden;background:var(--sc)">
+<div class="sh-sunny" style="position:absolute;left:48px;top:50px;width:72px;height:72px;background:var(--tertiary)"></div>
+<div style="position:absolute;left:-30px;bottom:-40px;width:340px;height:300px;background:var(--on-sc);opacity:.3;clip-path:polygon(0 100%,48% 0,100% 100%)"></div>
+<div style="position:absolute;right:-60px;bottom:-40px;width:330px;height:240px;background:var(--on-sc);opacity:.55;clip-path:polygon(0 100%,55% 0,100% 100%)"></div>
+<div style="position:absolute;left:0;right:0;bottom:0;height:80px;background:var(--primary);opacity:.35"></div>
+</div>
+<div style="position:absolute;left:0;right:0;bottom:0;padding:0 0 22px;background:linear-gradient(transparent,rgba(0,0,0,.7));z-index:2">
+<p class="bl" style="padding:0 20px 14px">The view from last time</p>
+<div class="rowc" style="gap:6px;padding:0 16px 18px;justify-content:center"><div style="width:32px;height:44px;border-radius:12px;background:var(--tc);box-shadow:none"></div><div style="width:32px;height:44px;border-radius:12px;background:var(--pc);box-shadow:none"></div><div style="width:32px;height:44px;border-radius:12px;background:var(--sc-high);box-shadow:none"></div><div style="width:56px;height:44px;border-radius:12px;background:var(--sc);box-shadow:0 0 0 2px #fff"></div><div style="width:32px;height:44px;border-radius:12px;background:var(--tertiary);box-shadow:none"></div><div style="width:32px;height:44px;border-radius:12px;background:var(--pc);box-shadow:none"></div><div style="width:32px;height:44px;border-radius:12px;background:var(--sc-highest);box-shadow:none"></div></div>
+<div class="ftb" style="position:relative;left:auto;transform:none;bottom:auto;margin:0 auto;width:max-content"><button class="ib hi" aria-label="Reply"><i class="ms">reply</i></button><button class="ib" aria-label="Forward"><i class="ms">forward</i></button><button class="ib" aria-label="Share"><i class="ms">share</i></button><button class="ib" aria-label="Save to device"><i class="ms">download</i></button><button class="ib" aria-label="Delete"><i class="ms">delete</i></button></div>
+</div>
+</div></div>
+
+</body>
+</html>

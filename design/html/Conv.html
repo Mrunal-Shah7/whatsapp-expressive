@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZapFast — Conversation — 1:1 (live composer &amp; voice demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<link rel="stylesheet" href="zf.css">
+<style>body{margin:0;background:#E6E1E3;display:flex;justify-content:center;padding:24px}</style>
+</head>
+<body>
+<!-- Reference render of the "Conversation — 1:1 (live composer &amp; voice demo)" artboard. Left phone: dark theme, right phone: light theme.
+     Static snapshot: for implementation rules see DESIGN.md; never port this markup literally to Compose. -->
+
+
+<div class="board"><div class="ph t-dark">
+<div class="chatbg"></div>
+<div style="position:relative;z-index:2;background:var(--sc-mid);border-radius:0 0 28px 28px;padding-top:40px">
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button><div class="av s40 tn1">MR<span class="online" style="width:12px;height:12px;border-color:var(--sc-mid)"></span></div>
+<div class="grow" style="padding-left:8px"><p class="tm ell">Maya Rodriguez</p><p class="bs pri">online</p></div>
+<button class="ib on" aria-label="Video call"><i class="ms">videocam</i></button><button class="ib on" aria-label="Voice call"><i class="ms">call</i></button><button class="ib on" aria-label="More"><i class="ms">more_vert</i></button></div>
+</div>
+<div class="msgs" style="position:absolute;left:0;right:0;bottom:84px">
+<span class="date">Today</span>
+<div class="b f">Hey! Did you see the trail conditions update?<span class="meta">12:31</span></div>
+<div class="b l" style="width:260px"><div class="media" style="margin:-1px -8px 6px;background:var(--sc-highest);border-radius:14px"><div style="height:84px;background:var(--tc);position:relative;overflow:hidden"><div class="sh-sunny" style="position:absolute;right:28px;top:14px;width:34px;height:34px;background:var(--tertiary)"></div><div style="position:absolute;left:-20px;bottom:-40px;width:180px;height:110px;background:var(--on-tc);opacity:.35;clip-path:polygon(0 100%,50% 0,100% 100%)"></div><div style="position:absolute;left:90px;bottom:-40px;width:200px;height:96px;background:var(--on-tc);opacity:.55;clip-path:polygon(0 100%,50% 0,100% 100%)"></div></div><div style="padding:8px 10px"><p class="ts">Eagle Ridge Trail — conditions</p><p class="bs v">Dry and clear through Sunday. Parking opens 6:30.</p><p class="lsm pri" style="margin-top:4px">trails.example.org</p></div></div><span class="pri" style="font-size:14px">trails.example.org/eagle-ridge</span><span class="meta">12:31</span></div>
+<div class="gap"></div>
+<div class="b o f"><div class="q"><p class="qn pri">Maya Rodriguez</p><p class="ell">Did you see the trail conditions update?</p></div>Yes, dry all weekend. Perfect timing<span class="meta">12:40 <i class="ms pri">done_all</i></span></div>
+<span class="rx o">❤️ 1</span>
+<div class="b o l" style="padding:4px 4px 6px"><div class="media" style="margin:0 0 4px;height:150px;background:var(--sc);position:relative"><div class="sh-sunny" style="position:absolute;left:30px;top:22px;width:44px;height:44px;background:var(--tertiary)"></div><div style="position:absolute;left:40px;bottom:-30px;width:220px;height:140px;background:var(--on-sc);opacity:.35;clip-path:polygon(0 100%,45% 0,100% 100%)"></div><div style="position:absolute;right:-30px;bottom:-30px;width:200px;height:110px;background:var(--on-sc);opacity:.6;clip-path:polygon(0 100%,55% 0,100% 100%)"></div></div><span style="padding:0 8px">The view from last time</span><span class="meta" style="margin-right:6px">12:41 <i class="ms pri">done_all</i></span></div>
+<div class="gap"></div>
+<div class="b f" style="width:270px;padding:8px 10px"><div class="rowc" style="gap:10px"><button class="ib pri" style="width:44px;height:44px;border-radius:22px;transition:border-radius .35s" aria-label="Play voice message"><i class="ms f">play_arrow</i></button><div class="grow"><div class="wf" style="color:var(--primary)"><i class="" style="height:8px"></i><i class="" style="height:14px"></i><i class="" style="height:20px"></i><i class="" style="height:12px"></i><i class="" style="height:24px"></i><i class="" style="height:18px"></i><i class="" style="height:26px"></i><i class="" style="height:10px"></i><i class="" style="height:16px"></i><i class="" style="height:22px"></i><i class="" style="height:28px"></i><i class="" style="height:14px"></i><i class="" style="height:9px"></i><i class="" style="height:18px"></i><i class="" style="height:24px"></i><i class="" style="height:20px"></i><i class="" style="height:12px"></i><i class="" style="height:26px"></i><i class="" style="height:16px"></i><i class="" style="height:10px"></i><i class="" style="height:22px"></i><i class="" style="height:14px"></i><i class="" style="height:18px"></i><i class="" style="height:8px"></i><i class="" style="height:12px"></i><i class="" style="height:20px"></i><i class="" style="height:10px"></i><i class="" style="height:6px"></i></div><div class="rowc" style="justify-content:space-between;margin-top:2px"><span class="lsm v tabl">0:42</span><span class="lsm v">12:46</span></div></div><span class="chip" style="height:28px;padding:0 10px;font-size:12px">1.5×</span></div></div>
+<div class="b l">Sounds great, see you at 7 at the trailhead<span class="meta">12:48</span></div>
+</div>
+<div class="comp">
+<div class="pill"><button class="ib" aria-label="Emoji, stickers and GIFs"><i class="ms">add_reaction</i></button>
+
+<span class="bl grow">Message</span><button class="ib" aria-label="Attach"><i class="ms" style="transform:rotate(-45deg)">attach_file</i></button><button class="ib" aria-label="Camera"><i class="ms">photo_camera</i></button>
+</div>
+<button class="mbtn sh-cookie4" aria-label="Record voice message"><i class="ms f">mic</i></button>
+</div>
+</div><div class="ph t-light">
+<div class="chatbg"></div>
+<div style="position:relative;z-index:2;background:var(--sc-mid);border-radius:0 0 28px 28px;padding-top:40px">
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button><div class="av s40 tn1">MR<span class="online" style="width:12px;height:12px;border-color:var(--sc-mid)"></span></div>
+<div class="grow" style="padding-left:8px"><p class="tm ell">Maya Rodriguez</p><p class="bs pri">online</p></div>
+<button class="ib on" aria-label="Video call"><i class="ms">videocam</i></button><button class="ib on" aria-label="Voice call"><i class="ms">call</i></button><button class="ib on" aria-label="More"><i class="ms">more_vert</i></button></div>
+</div>
+<div class="msgs" style="position:absolute;left:0;right:0;bottom:84px">
+<span class="date">Today</span>
+<div class="b f">Hey! Did you see the trail conditions update?<span class="meta">12:31</span></div>
+<div class="b l" style="width:260px"><div class="media" style="margin:-1px -8px 6px;background:var(--sc-highest);border-radius:14px"><div style="height:84px;background:var(--tc);position:relative;overflow:hidden"><div class="sh-sunny" style="position:absolute;right:28px;top:14px;width:34px;height:34px;background:var(--tertiary)"></div><div style="position:absolute;left:-20px;bottom:-40px;width:180px;height:110px;background:var(--on-tc);opacity:.35;clip-path:polygon(0 100%,50% 0,100% 100%)"></div><div style="position:absolute;left:90px;bottom:-40px;width:200px;height:96px;background:var(--on-tc);opacity:.55;clip-path:polygon(0 100%,50% 0,100% 100%)"></div></div><div style="padding:8px 10px"><p class="ts">Eagle Ridge Trail — conditions</p><p class="bs v">Dry and clear through Sunday. Parking opens 6:30.</p><p class="lsm pri" style="margin-top:4px">trails.example.org</p></div></div><span class="pri" style="font-size:14px">trails.example.org/eagle-ridge</span><span class="meta">12:31</span></div>
+<div class="gap"></div>
+<div class="b o f"><div class="q"><p class="qn pri">Maya Rodriguez</p><p class="ell">Did you see the trail conditions update?</p></div>Yes, dry all weekend. Perfect timing<span class="meta">12:40 <i class="ms pri">done_all</i></span></div>
+<span class="rx o">❤️ 1</span>
+<div class="b o l" style="padding:4px 4px 6px"><div class="media" style="margin:0 0 4px;height:150px;background:var(--sc);position:relative"><div class="sh-sunny" style="position:absolute;left:30px;top:22px;width:44px;height:44px;background:var(--tertiary)"></div><div style="position:absolute;left:40px;bottom:-30px;width:220px;height:140px;background:var(--on-sc);opacity:.35;clip-path:polygon(0 100%,45% 0,100% 100%)"></div><div style="position:absolute;right:-30px;bottom:-30px;width:200px;height:110px;background:var(--on-sc);opacity:.6;clip-path:polygon(0 100%,55% 0,100% 100%)"></div></div><span style="padding:0 8px">The view from last time</span><span class="meta" style="margin-right:6px">12:41 <i class="ms pri">done_all</i></span></div>
+<div class="gap"></div>
+<div class="b f" style="width:270px;padding:8px 10px"><div class="rowc" style="gap:10px"><button class="ib pri" style="width:44px;height:44px;border-radius:22px;transition:border-radius .35s" aria-label="Play voice message"><i class="ms f">play_arrow</i></button><div class="grow"><div class="wf" style="color:var(--primary)"><i class="" style="height:8px"></i><i class="" style="height:14px"></i><i class="" style="height:20px"></i><i class="" style="height:12px"></i><i class="" style="height:24px"></i><i class="" style="height:18px"></i><i class="" style="height:26px"></i><i class="" style="height:10px"></i><i class="" style="height:16px"></i><i class="" style="height:22px"></i><i class="" style="height:28px"></i><i class="" style="height:14px"></i><i class="" style="height:9px"></i><i class="" style="height:18px"></i><i class="" style="height:24px"></i><i class="" style="height:20px"></i><i class="" style="height:12px"></i><i class="" style="height:26px"></i><i class="" style="height:16px"></i><i class="" style="height:10px"></i><i class="" style="height:22px"></i><i class="" style="height:14px"></i><i class="" style="height:18px"></i><i class="" style="height:8px"></i><i class="" style="height:12px"></i><i class="" style="height:20px"></i><i class="" style="height:10px"></i><i class="" style="height:6px"></i></div><div class="rowc" style="justify-content:space-between;margin-top:2px"><span class="lsm v tabl">0:42</span><span class="lsm v">12:46</span></div></div><span class="chip" style="height:28px;padding:0 10px;font-size:12px">1.5×</span></div></div>
+<div class="b l">Sounds great, see you at 7 at the trailhead<span class="meta">12:48</span></div>
+</div>
+<div class="comp">
+<div class="pill"><button class="ib" aria-label="Emoji, stickers and GIFs"><i class="ms">add_reaction</i></button>
+
+<span class="bl grow">Message</span><button class="ib" aria-label="Attach"><i class="ms" style="transform:rotate(-45deg)">attach_file</i></button><button class="ib" aria-label="Camera"><i class="ms">photo_camera</i></button>
+</div>
+<button class="mbtn sh-cookie4" aria-label="Record voice message"><i class="ms f">mic</i></button>
+</div>
+</div></div>
+
+</body>
+</html>

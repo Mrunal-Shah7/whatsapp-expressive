@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZapFast — Empty &amp; offline states</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<link rel="stylesheet" href="zf.css">
+<style>body{margin:0;background:#E6E1E3;display:flex;justify-content:center;padding:24px}</style>
+</head>
+<body>
+<!-- Reference render of the "Empty &amp; offline states" artboard. Left phone: dark theme, right phone: light theme.
+     Static snapshot: for implementation rules see DESIGN.md; never port this markup literally to Compose. -->
+
+
+<div class="board"><div class="ph t-dark">
+<div class="top"></div>
+<div class="rowc" style="padding:4px 12px 0 20px;gap:8px"><div class="grow"><h1 class="disp">Chats</h1><div class="rowc" style="gap:8px;margin-top:2px"><div class="cload" style="width:24px;height:24px"><span class="sh-cookie6" style="width:15px;height:15px"></span></div><p class="ll v">Waiting for network…</p></div></div><button class="ib tonal lg" aria-label="Camera"><i class="ms">photo_camera</i></button><button class="ib tonal lg" aria-label="More options"><i class="ms">more_vert</i></button></div>
+<div class="banner" style="margin-top:14px"><i class="ms">cloud_off</i><p class="grow">You’re offline. Messages you send will go out when you reconnect.</p></div>
+<div class="search" style="margin-top:6px"><i class="ms">search</i><span class="bl grow">Search chats and messages</span><div class="av s40 tn2" style="font-size:14px">ME</div></div>
+<div class="chips" style="padding-top:14px"><div class="cg"><button>All</button><button class="on">Unread</button><button>Favorites</button><button>Groups</button></div></div>
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:110px">
+<div style="position:relative;width:200px;height:170px">
+<div class="sh-cookie9" style="position:absolute;left:40px;top:10px;width:130px;height:130px;background:var(--sc);display:flex;align-items:center;justify-content:center;color:var(--on-sc)"><i class="ms s40" style="font-size:56px">done_all</i></div>
+<div class="sh-sunny" style="position:absolute;left:8px;top:110px;width:44px;height:44px;background:var(--tc)"></div>
+<div style="position:absolute;right:6px;top:0;width:56px;height:28px;border-radius:999px;background:var(--pc)"></div>
+</div>
+<p class="tl" style="margin-top:8px">All caught up</p>
+<p class="bm v" style="margin-top:4px">No unread chats right now</p>
+<button class="btn tonal m" style="margin-top:16px">Show all chats</button>
+</div>
+<nav class="nav"><button class="on"><span class="ind"><i class="ms f">chat</i></span>Chats</button><button><span class="ind"><i class="ms">donut_large</i></span>Updates</button><button><span class="ind"><i class="ms">call</i></span>Calls</button><button><span class="ind"><i class="ms">settings</i></span>Settings</button></nav>
+</div><div class="ph t-light">
+<div class="top"></div>
+<div class="rowc" style="padding:4px 12px 0 20px;gap:8px"><div class="grow"><h1 class="disp">Chats</h1><div class="rowc" style="gap:8px;margin-top:2px"><div class="cload" style="width:24px;height:24px"><span class="sh-cookie6" style="width:15px;height:15px"></span></div><p class="ll v">Waiting for network…</p></div></div><button class="ib tonal lg" aria-label="Camera"><i class="ms">photo_camera</i></button><button class="ib tonal lg" aria-label="More options"><i class="ms">more_vert</i></button></div>
+<div class="banner" style="margin-top:14px"><i class="ms">cloud_off</i><p class="grow">You’re offline. Messages you send will go out when you reconnect.</p></div>
+<div class="search" style="margin-top:6px"><i class="ms">search</i><span class="bl grow">Search chats and messages</span><div class="av s40 tn2" style="font-size:14px">ME</div></div>
+<div class="chips" style="padding-top:14px"><div class="cg"><button>All</button><button class="on">Unread</button><button>Favorites</button><button>Groups</button></div></div>
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:110px">
+<div style="position:relative;width:200px;height:170px">
+<div class="sh-cookie9" style="position:absolute;left:40px;top:10px;width:130px;height:130px;background:var(--sc);display:flex;align-items:center;justify-content:center;color:var(--on-sc)"><i class="ms s40" style="font-size:56px">done_all</i></div>
+<div class="sh-sunny" style="position:absolute;left:8px;top:110px;width:44px;height:44px;background:var(--tc)"></div>
+<div style="position:absolute;right:6px;top:0;width:56px;height:28px;border-radius:999px;background:var(--pc)"></div>
+</div>
+<p class="tl" style="margin-top:8px">All caught up</p>
+<p class="bm v" style="margin-top:4px">No unread chats right now</p>
+<button class="btn tonal m" style="margin-top:16px">Show all chats</button>
+</div>
+<nav class="nav"><button class="on"><span class="ind"><i class="ms f">chat</i></span>Chats</button><button><span class="ind"><i class="ms">donut_large</i></span>Updates</button><button><span class="ind"><i class="ms">call</i></span>Calls</button><button><span class="ind"><i class="ms">settings</i></span>Settings</button></nav>
+</div></div>
+
+</body>
+</html>

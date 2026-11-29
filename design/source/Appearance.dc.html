@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chats and appearance</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/6d5e058dfe05b09fd9b656bb13005694">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<style>body{margin:0}</style>
+</helmet>
+<div class="board"><sc-for list="{{themes}}" as="t" hint-placeholder-count="2"><div class="ph {{t.cls}}">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button></div>
+<h1 class="hl" style="padding:0 20px 2px;font-size:34px;line-height:40px">Chats &amp; appearance</h1>
+<p class="seclabel">Theme</p>
+<div style="display:flex;gap:10px;padding:0 16px">
+<sc-for list="{{t.modes}}" as="m" hint-placeholder-count="4"><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px"><div class="{{m.cls}}" style="width:100%;height:120px;border-radius:20px;background:var(--sc-lowest);box-shadow:{{m.ring}};padding:10px 8px;display:flex;flex-direction:column;gap:5px;overflow:hidden"><span style="align-self:flex-start;width:70%;height:14px;border-radius:7px;background:var(--sc-high)"></span><span style="align-self:flex-end;width:60%;height:14px;border-radius:7px;background:var(--pc)"></span><span style="align-self:flex-start;width:50%;height:14px;border-radius:7px;background:var(--sc-high)"></span><span style="margin-top:auto;height:16px;border-radius:8px;background:var(--sc-high)"></span></div><span class="lm {{m.lc}}">{{m.l}}</span></div></sc-for>
+</div>
+<p class="bs v" style="padding:8px 28px 0">Colors follow your wallpaper.</p>
+<p class="seclabel">Chats</p>
+<div class="seg">
+<div class="it" style="min-height:62px"><i class="ms v">wallpaper</i><div class="grow"><p class="tm">Doodle background</p><p class="bs v">Subtle pattern behind messages</p></div><span class="sw on"></span></div>
+<div class="it" style="min-height:62px"><i class="ms v">keyboard_return</i><div class="grow"><p class="tm">Enter key sends</p><p class="bs v">Use the send button instead</p></div><span class="sw"></span></div>
+<div class="it" style="min-height:62px"><i class="ms v">format_size</i><div class="grow"><p class="tm">Text size</p><p class="bs v">Follows your system font size</p></div><i class="ms v">open_in_new</i></div>
+<div class="it" style="min-height:62px"><i class="ms v">inventory_2</i><div class="grow"><p class="tm">Keep chats archived</p><p class="bs v">New messages don’t unarchive</p></div><span class="sw on"></span></div>
+</div>
+</div></sc-for></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":840,"height":884}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const modes = (sel) => [['t-light','Light'],['t-dark','Dark'],['t-dark t-amoled','AMOLED'],['t-light','System']].map(([cls, l], i) => ({ cls, l, ring: i === sel ? '0 0 0 3px var(--primary)' : '0 0 0 1px var(--ov)', lc: i === sel ? 'pri' : 'v' }));
+    return { themes: [{ cls: 't-dark', modes: modes(1) }, { cls: 't-light', modes: modes(0) }] };
+  }
+}
+</script>
+</body>
+</html>

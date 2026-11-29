@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New group details</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/6d5e058dfe05b09fd9b656bb13005694">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<style>body{margin:0}</style>
+</helmet>
+<div class="board"><sc-for list="{{themes}}" as="t" hint-placeholder-count="2"><div class="ph {{t.cls}}">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button><p class="tl grow" style="padding-left:6px">New group</p></div>
+<div class="sh-cookie9" style="width:140px;height:140px;margin:16px auto 0;background:var(--sc);color:var(--on-sc);display:flex;align-items:center;justify-content:center"><i class="ms" style="font-size:52px">add_a_photo</i></div>
+<p class="ll pri" style="text-align:center;margin-top:10px">Add group photo</p>
+<div style="padding:20px 20px 0"><div class="field" style="border-radius:20px;min-height:64px"><span class="lbl">Group name</span><div class="rowc"><span class="bl grow">Studio friends</span><i class="ms v">add_reaction</i></div></div><p class="bs v" style="text-align:right;padding:6px 8px 0">14 / 100</p></div>
+<div class="seg" style="margin-top:8px">
+<div class="it"><i class="ms v">timer</i><div class="grow"><p class="tm">Disappearing messages</p><p class="bs v">Off</p></div><i class="ms v">chevron_right</i></div>
+<div class="it"><i class="ms v">admin_panel_settings</i><div class="grow"><p class="tm">Group permissions</p><p class="bs v">Everyone can send and edit</p></div><i class="ms v">chevron_right</i></div>
+</div>
+<p class="seclabel">Members · 3</p>
+<div class="rowc" style="gap:18px;padding:0 24px"><sc-for list="{{m}}" as="p" hint-placeholder-count="3"><div class="col" style="align-items:center;gap:6px"><div class="av {{p.tone}}" style="width:56px;height:56px">{{p.ini}}</div><span class="lsm">{{p.name}}</span></div></sc-for></div>
+<div style="flex:1"></div>
+<div style="padding:0 20px 28px"><button class="btn" style="width:100%;height:64px;border-radius:32px;font-size:18px"><i class="ms">check</i>Create group</button></div>
+</div></sc-for></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":840,"height":884}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const m = [{ ini: 'AT', tone: 'tn2', name: 'Aiko' }, { ini: 'AM', tone: 'tn4', name: 'Amara' }, { ini: 'CL', tone: 'tn3', name: 'Clara' }];
+    return { themes: [{ cls: 't-dark' }, { cls: 't-light' }], m };
+  }
+}
+</script>
+</body>
+</html>

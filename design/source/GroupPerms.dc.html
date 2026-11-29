@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Group permissions</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/6d5e058dfe05b09fd9b656bb13005694">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<style>body{margin:0}</style>
+</helmet>
+<div class="board"><sc-for list="{{themes}}" as="t" hint-placeholder-count="2"><div class="ph {{t.cls}}">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button></div>
+<h1 class="hl" style="padding:0 20px 4px;font-size:32px;line-height:38px">Group permissions</h1>
+<p class="seclabel">Members can</p>
+<div class="seg"><sc-for list="{{perms}}" as="p" hint-placeholder-count="4"><div class="it"><i class="ms v">{{p.i}}</i><div class="grow"><p class="tm">{{p.t}}</p><p class="bs v">{{p.s}}</p></div><span class="sw {{p.on}}"></span></div></sc-for></div>
+<p class="seclabel">Admins</p>
+<div class="seg"><div class="it"><i class="ms v">how_to_reg</i><div class="grow"><p class="tm">Approve new members</p><p class="bs v">Admins approve people who join via link</p></div><span class="sw"></span></div></div>
+<p class="seclabel">Invite link</p>
+<div class="card" style="margin:0 16px;background:var(--sc-mid)"><div class="rowc" style="gap:12px"><div class="icn" style="background:var(--sc);color:var(--on-sc)"><i class="ms">link</i></div><p class="bm grow ell pri">chat.whatsapp.com/Hk2pQe8Lw9fX</p></div><div class="rowc" style="gap:8px;margin-top:12px"><button class="btn tonal m"><i class="ms s18">content_copy</i>Copy</button><button class="btn tonal m"><i class="ms s18">share</i>Share</button><span class="grow"></span><button class="btn txt m" style="color:var(--error)">Reset</button></div></div>
+</div></sc-for></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":840,"height":884}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = (i, t, s, on) => ({ i, t, s, on: on ? 'on' : '' });
+    const perms = [p('edit','Edit group settings','Name, picture, description, timer',1), p('chat','Send messages','Turn off to make an announcement group',1), p('group_add','Add other members','Only admins can add people',0), p('link','Invite via link or QR','Anyone in the group can share',1)];
+    return { themes: [{ cls: 't-dark' }, { cls: 't-light' }], perms };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,689 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-28T22:34:56Z"
+ },
+ "title": "ZapFast for Android \u2014 Screen Designs",
+ "launch": {
+  "view": "canvas",
+  "page": "chats"
+ },
+ "pages": [
+  {
+   "id": "foundations",
+   "name": "0 \u00b7 Foundations"
+  },
+  {
+   "id": "onboarding",
+   "name": "1 \u00b7 Onboarding & lock"
+  },
+  {
+   "id": "chats",
+   "name": "2 \u00b7 Chats"
+  },
+  {
+   "id": "conversation",
+   "name": "3 \u00b7 Conversation"
+  },
+  {
+   "id": "media",
+   "name": "4 \u00b7 Media"
+  },
+  {
+   "id": "info",
+   "name": "5 \u00b7 Chat info & groups"
+  },
+  {
+   "id": "calls",
+   "name": "6 \u00b7 Updates & calls"
+  },
+  {
+   "id": "settings",
+   "name": "7 \u00b7 Settings"
+  },
+  {
+   "id": "system",
+   "name": "8 \u00b7 System surfaces"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1760,
+   "h": 1000,
+   "title": "Design language \u2014 tokens, type, shapes, components",
+   "page": "foundations"
+  },
+  "Welcome.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 840,
+   "h": 884,
+   "title": "Welcome",
+   "page": "onboarding"
+  },
+  "Permissions.dc.html": {
+   "x": 920,
+   "y": 0,
+   "w": 840,
+   "h": 884,
+   "title": "Permissions",
+   "page": "onboarding"
+  },
+  "LinkCode.dc.html": {
+   "x": 1840,
+   "y": 0,
+   "w": 840,
+   "h": 884,
+   "title": "Link \u2014 pairing code",
+   "page": "onboarding"
+  },
+  "LinkQR.dc.html": {
+   "x": 0,
+   "y": 1004,
+   "w": 840,
+   "h": 884,
+   "title": "Link \u2014 QR code",
+   "page": "onboarding"
+  },
+  "Syncing.dc.html": {
+   "x": 920,
+   "y": 1004,
+   "w": 840,
+   "h": 884,
+   "title": "Linked \u2014 syncing history",
+   "page": "onboarding"
+  },
+  "Unlinked.dc.html": {
+   "x": 1840,
+   "y": 1004,
+   "w": 840,
+   "h": 884,
+   "title": "Device unlinked",
+   "page": "onboarding"
+  },
+  "AppLock.dc.html": {
+   "x": 0,
+   "y": 2008,
+   "w": 840,
+   "h": 884,
+   "title": "App lock",
+   "page": "onboarding"
+  },
+  "Chats.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 840,
+   "h": 884,
+   "title": "Chats (home) \u2014 live nav demo",
+   "page": "chats",
+   "is_interactive": true
+  },
+  "ChatsSearch.dc.html": {
+   "x": 920,
+   "y": 0,
+   "w": 840,
+   "h": 884,
+   "title": "Chats \u2014 search",
+   "page": "chats"
+  },
+  "ChatsSelect.dc.html": {
+   "x": 1840,
+   "y": 0,
+   "w": 840,
+   "h": 884,
+   "title": "Chats \u2014 selection mode",
+   "page": "chats"
+  },
+  "ChatsFab.dc.html": {
+   "x": 0,
+   "y": 1004,
+   "w": 840,
+   "h": 884,
+   "title": "Chats \u2014 FAB menu open",
+   "page": "chats"
+  },
+  "Archived.dc.html": {
+   "x": 920,
+   "y": 1004,
+   "w": 840,
+   "h": 884,
+   "title": "Archived chats",
+   "page": "chats"
+  },
+  "LockedChats.dc.html": {
+   "x": 1840,
+   "y": 1004,
+   "w": 840,
+   "h": 884,
+   "title": "Locked chats",
+   "page": "chats"
+  },
+  "NewChat.dc.html": {
+   "x": 0,
+   "y": 2008,
+   "w": 840,
+   "h": 884,
+   "title": "New chat \u2014 contact picker",
+   "page": "chats"
+  },
+  "NewContact.dc.html": {
+   "x": 920,
+   "y": 2008,
+   "w": 840,
+   "h": 884,
+   "title": "New contact",
+   "page": "chats"
+  },
+  "ChatsEmpty.dc.html": {
+   "x": 1840,
+   "y": 2008,
+   "w": 840,
+   "h": 884,
+   "title": "Empty & offline states",
+   "page": "chats"
+  },
+  "Conv.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 840,
+   "h": 884,
+   "title": "Conversation \u2014 1:1 (live composer & voice demo)",
+   "page": "conversation",
+   "is_interactive": true
+  },
+  "ConvGroup.dc.html": {
+   "x": 920,
+   "y": 0,
+   "w": 840,
+   "h": 884,
+   "title": "Conversation \u2014 group",
+   "page": "conversation"
+  },
+  "ConvSelect.dc.html": {
+   "x": 1840,
+   "y": 0,
+   "w": 840,
+   "h": 884,
+   "title": "Message selection + reactions",
+   "page": "conversation"
+  },
+  "ComposerReply.dc.html": {
+   "x": 0,
+   "y": 1004,
+   "w": 840,
+   "h": 884,
+   "title": "Composer \u2014 reply & mention",
+   "page": "conversation"
+  },
+  "VoiceRec.dc.html": {
+   "x": 920,
+   "y": 1004,
+   "w": 840,
+   "h": 884,
+   "title": "Voice note \u2014 locked recording",
+   "page": "conversation"
+  },
+  "AttachSheet.dc.html": {
+   "x": 1840,
+   "y": 1004,
+   "w": 840,
+   "h": 884,
+   "title": "Attach sheet",
+   "page": "conversation"
+  },
+  "EmojiPanel.dc.html": {
+   "x": 0,
+   "y": 2008,
+   "w": 840,
+   "h": 884,
+   "title": "Expression panel \u2014 emoji",
+   "page": "conversation"
+  },
+  "StickerPanel.dc.html": {
+   "x": 920,
+   "y": 2008,
+   "w": 840,
+   "h": 884,
+   "title": "Expression panel \u2014 stickers",
+   "page": "conversation"
+  },
+  "GifPanel.dc.html": {
+   "x": 1840,
+   "y": 2008,
+   "w": 840,
+   "h": 884,
+   "title": "Expression panel \u2014 GIFs",
+   "page": "conversation"
+  },
+  "CreatePoll.dc.html": {
+   "x": 0,
+   "y": 3012,
+   "w": 840,
+   "h": 884,
+   "title": "Create poll",
+   "page": "conversation"
+  },
+  "SendPreview.dc.html": {
+   "x": 920,
+   "y": 3012,
+   "w": 840,
+   "h": 884,
+   "title": "Media send preview",
+   "page": "conversation"
+  },
+  "MessageInfo.dc.html": {
+   "x": 1840,
+   "y": 3012,
+   "w": 840,
+   "h": 884,
+   "title": "Message info",
+   "page": "conversation"
+  },
+  "ChatSearch.dc.html": {
+   "x": 0,
+   "y": 4016,
+   "w": 840,
+   "h": 884,
+   "title": "In-chat search",
+   "page": "conversation"
+  },
+  "Forward.dc.html": {
+   "x": 920,
+   "y": 4016,
+   "w": 840,
+   "h": 884,
+   "title": "Forward to\u2026",
+   "page": "conversation"
+  },
+  "SendLocation.dc.html": {
+   "x": 1840,
+   "y": 4016,
+   "w": 840,
+   "h": 884,
+   "title": "Send location",
+   "page": "conversation"
+  },
+  "Viewer.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 840,
+   "h": 884,
+   "title": "Media viewer \u2014 photo",
+   "page": "media"
+  },
+  "VideoPlayer.dc.html": {
+   "x": 920,
+   "y": 0,
+   "w": 840,
+   "h": 884,
+   "title": "Video player",
+   "page": "media"
+  },
+  "MediaDocs.dc.html": {
+   "x": 1840,
+   "y": 0,
+   "w": 840,
+   "h": 884,
+   "title": "Media, links & docs",
+   "page": "media"
+  },
+  "ContactInfo.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 840,
+   "h": 884,
+   "title": "Contact info",
+   "page": "info"
+  },
+  "GroupInfo.dc.html": {
+   "x": 920,
+   "y": 0,
+   "w": 840,
+   "h": 884,
+   "title": "Group info",
+   "page": "info"
+  },
+  "GroupPerms.dc.html": {
+   "x": 1840,
+   "y": 0,
+   "w": 840,
+   "h": 884,
+   "title": "Group permissions",
+   "page": "info"
+  },
+  "NewGroupMembers.dc.html": {
+   "x": 0,
+   "y": 1004,
+   "w": 840,
+   "h": 884,
+   "title": "New group \u2014 members",
+   "page": "info"
+  },
+  "NewGroupDetails.dc.html": {
+   "x": 920,
+   "y": 1004,
+   "w": 840,
+   "h": 884,
+   "title": "New group \u2014 details",
+   "page": "info"
+  },
+  "InvitePreview.dc.html": {
+   "x": 1840,
+   "y": 1004,
+   "w": 840,
+   "h": 884,
+   "title": "Join via invite link",
+   "page": "info"
+  },
+  "Disappearing.dc.html": {
+   "x": 0,
+   "y": 2008,
+   "w": 840,
+   "h": 884,
+   "title": "Disappearing messages",
+   "page": "info"
+  },
+  "ExportChat.dc.html": {
+   "x": 920,
+   "y": 2008,
+   "w": 840,
+   "h": 884,
+   "title": "Export chat",
+   "page": "info"
+  },
+  "Updates.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 840,
+   "h": 884,
+   "title": "Updates \u2014 channels",
+   "page": "calls"
+  },
+  "Channel.dc.html": {
+   "x": 920,
+   "y": 0,
+   "w": 840,
+   "h": 884,
+   "title": "Channel feed",
+   "page": "calls"
+  },
+  "Calls.dc.html": {
+   "x": 1840,
+   "y": 0,
+   "w": 840,
+   "h": 884,
+   "title": "Calls \u2014 log",
+   "page": "calls"
+  },
+  "VoiceCall.dc.html": {
+   "x": 0,
+   "y": 1004,
+   "w": 840,
+   "h": 884,
+   "title": "In call \u2014 voice",
+   "page": "calls"
+  },
+  "IncomingCall.dc.html": {
+   "x": 920,
+   "y": 1004,
+   "w": 840,
+   "h": 884,
+   "title": "Incoming call (lock screen)",
+   "page": "calls"
+  },
+  "VideoCall.dc.html": {
+   "x": 1840,
+   "y": 1004,
+   "w": 840,
+   "h": 884,
+   "title": "In call \u2014 video",
+   "page": "calls"
+  },
+  "Settings.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 840,
+   "h": 884,
+   "title": "Settings",
+   "page": "settings"
+  },
+  "Profile.dc.html": {
+   "x": 920,
+   "y": 0,
+   "w": 840,
+   "h": 884,
+   "title": "Profile",
+   "page": "settings"
+  },
+  "Privacy.dc.html": {
+   "x": 1840,
+   "y": 0,
+   "w": 840,
+   "h": 884,
+   "title": "Privacy",
+   "page": "settings"
+  },
+  "Appearance.dc.html": {
+   "x": 0,
+   "y": 1004,
+   "w": 840,
+   "h": 884,
+   "title": "Chats & appearance",
+   "page": "settings"
+  },
+  "Notifications.dc.html": {
+   "x": 920,
+   "y": 1004,
+   "w": 840,
+   "h": 884,
+   "title": "Notifications",
+   "page": "settings"
+  },
+  "Storage.dc.html": {
+   "x": 1840,
+   "y": 1004,
+   "w": 840,
+   "h": 884,
+   "title": "Storage & data",
+   "page": "settings"
+  },
+  "AppLockSettings.dc.html": {
+   "x": 0,
+   "y": 2008,
+   "w": 840,
+   "h": 884,
+   "title": "App lock settings",
+   "page": "settings"
+  },
+  "LinkedDevice.dc.html": {
+   "x": 920,
+   "y": 2008,
+   "w": 840,
+   "h": 884,
+   "title": "Linked device",
+   "page": "settings"
+  },
+  "About.dc.html": {
+   "x": 1840,
+   "y": 2008,
+   "w": 840,
+   "h": 884,
+   "title": "About & diagnostics",
+   "page": "settings"
+  },
+  "Starred.dc.html": {
+   "x": 0,
+   "y": 3012,
+   "w": 840,
+   "h": 884,
+   "title": "Starred messages",
+   "page": "settings"
+  },
+  "Labels.dc.html": {
+   "x": 920,
+   "y": 3012,
+   "w": 840,
+   "h": 884,
+   "title": "Labels",
+   "page": "settings"
+  },
+  "ShareTarget.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 840,
+   "h": 884,
+   "title": "Share into ZapFast",
+   "page": "system"
+  },
+  "SystemNotifs.dc.html": {
+   "x": 920,
+   "y": 0,
+   "w": 840,
+   "h": 884,
+   "title": "Notifications, call & service",
+   "page": "system"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Welcome.dc.html",
+  "Permissions.dc.html",
+  "LinkCode.dc.html",
+  "LinkQR.dc.html",
+  "Syncing.dc.html",
+  "Unlinked.dc.html",
+  "AppLock.dc.html",
+  "Chats.dc.html",
+  "ChatsSearch.dc.html",
+  "ChatsSelect.dc.html",
+  "ChatsFab.dc.html",
+  "Archived.dc.html",
+  "LockedChats.dc.html",
+  "NewChat.dc.html",
+  "NewContact.dc.html",
+  "ChatsEmpty.dc.html",
+  "Conv.dc.html",
+  "ConvGroup.dc.html",
+  "ConvSelect.dc.html",
+  "ComposerReply.dc.html",
+  "VoiceRec.dc.html",
+  "AttachSheet.dc.html",
+  "EmojiPanel.dc.html",
+  "StickerPanel.dc.html",
+  "GifPanel.dc.html",
+  "CreatePoll.dc.html",
+  "SendPreview.dc.html",
+  "MessageInfo.dc.html",
+  "ChatSearch.dc.html",
+  "Forward.dc.html",
+  "SendLocation.dc.html",
+  "Viewer.dc.html",
+  "VideoPlayer.dc.html",
+  "MediaDocs.dc.html",
+  "ContactInfo.dc.html",
+  "GroupInfo.dc.html",
+  "GroupPerms.dc.html",
+  "NewGroupMembers.dc.html",
+  "NewGroupDetails.dc.html",
+  "InvitePreview.dc.html",
+  "Disappearing.dc.html",
+  "ExportChat.dc.html",
+  "Updates.dc.html",
+  "Channel.dc.html",
+  "Calls.dc.html",
+  "VoiceCall.dc.html",
+  "IncomingCall.dc.html",
+  "VideoCall.dc.html",
+  "Settings.dc.html",
+  "Profile.dc.html",
+  "Privacy.dc.html",
+  "Appearance.dc.html",
+  "Notifications.dc.html",
+  "Storage.dc.html",
+  "AppLockSettings.dc.html",
+  "LinkedDevice.dc.html",
+  "About.dc.html",
+  "Starred.dc.html",
+  "Labels.dc.html",
+  "ShareTarget.dc.html",
+  "SystemNotifs.dc.html"
+ ],
+ "notes": {
+  "title_foundations": {
+   "x": 0,
+   "y": -320,
+   "text": "0 \u00b7 Foundations",
+   "kind": "title1",
+   "maxW": 2680,
+   "page": "foundations"
+  },
+  "title_onboarding": {
+   "x": 0,
+   "y": -320,
+   "text": "1 \u00b7 Onboarding & lock  \u2014  left: dark \u00b7 right: light",
+   "kind": "title1",
+   "maxW": 2680,
+   "page": "onboarding"
+  },
+  "title_chats": {
+   "x": 0,
+   "y": -320,
+   "text": "2 \u00b7 Chats  \u2014  left: dark \u00b7 right: light",
+   "kind": "title1",
+   "maxW": 2680,
+   "page": "chats"
+  },
+  "title_conversation": {
+   "x": 0,
+   "y": -320,
+   "text": "3 \u00b7 Conversation  \u2014  left: dark \u00b7 right: light",
+   "kind": "title1",
+   "maxW": 2680,
+   "page": "conversation"
+  },
+  "title_media": {
+   "x": 0,
+   "y": -320,
+   "text": "4 \u00b7 Media  \u2014  left: dark \u00b7 right: light",
+   "kind": "title1",
+   "maxW": 2680,
+   "page": "media"
+  },
+  "title_info": {
+   "x": 0,
+   "y": -320,
+   "text": "5 \u00b7 Chat info & groups  \u2014  left: dark \u00b7 right: light",
+   "kind": "title1",
+   "maxW": 2680,
+   "page": "info"
+  },
+  "title_calls": {
+   "x": 0,
+   "y": -320,
+   "text": "6 \u00b7 Updates & calls  \u2014  left: dark \u00b7 right: light",
+   "kind": "title1",
+   "maxW": 2680,
+   "page": "calls"
+  },
+  "title_settings": {
+   "x": 0,
+   "y": -320,
+   "text": "7 \u00b7 Settings  \u2014  left: dark \u00b7 right: light",
+   "kind": "title1",
+   "maxW": 2680,
+   "page": "settings"
+  },
+  "title_system": {
+   "x": 0,
+   "y": -320,
+   "text": "8 \u00b7 System surfaces  \u2014  left: dark \u00b7 right: light",
+   "kind": "title1",
+   "maxW": 2680,
+   "page": "system"
+  }
+ },
+ "designSystems": []
+}

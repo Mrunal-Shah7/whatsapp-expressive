@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZapFast — App lock settings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<link rel="stylesheet" href="zf.css">
+<style>body{margin:0;background:#E6E1E3;display:flex;justify-content:center;padding:24px}</style>
+</head>
+<body>
+<!-- Reference render of the "App lock settings" artboard. Left phone: dark theme, right phone: light theme.
+     Static snapshot: for implementation rules see DESIGN.md; never port this markup literally to Compose. -->
+
+
+<div class="board"><div class="ph t-dark">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button></div>
+<div class="sh-cookie4" style="width:120px;height:120px;margin:0 auto;background:var(--sc);color:var(--on-sc);display:flex;align-items:center;justify-content:center"><i class="ms f" style="font-size:54px">fingerprint</i></div>
+<h1 class="hl" style="text-align:center;margin-top:16px;font-size:32px;line-height:38px">App lock</h1>
+<p class="bm v" style="text-align:center;padding:6px 36px 0">Unlock with your fingerprint or screen lock. Chats are hidden in Recents while locked.</p>
+<div class="rowc" style="gap:16px;margin:20px 16px 0;padding:18px 20px;border-radius:28px;background:var(--pc);color:var(--on-pc)"><p class="tl grow">Use app lock</p><span class="sw on"></span></div>
+<p class="seclabel">Lock automatically</p>
+<div class="seg"><label class="it" style="min-height:56px"><span class="rd "></span><p class="tm grow">Immediately</p></label><label class="it" style="min-height:56px"><span class="rd on"></span><p class="tm grow">After 1 minute</p></label><label class="it" style="min-height:56px"><span class="rd "></span><p class="tm grow">After 5 minutes</p></label><label class="it" style="min-height:56px"><span class="rd "></span><p class="tm grow">After 30 minutes</p></label></div>
+</div><div class="ph t-light">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button></div>
+<div class="sh-cookie4" style="width:120px;height:120px;margin:0 auto;background:var(--sc);color:var(--on-sc);display:flex;align-items:center;justify-content:center"><i class="ms f" style="font-size:54px">fingerprint</i></div>
+<h1 class="hl" style="text-align:center;margin-top:16px;font-size:32px;line-height:38px">App lock</h1>
+<p class="bm v" style="text-align:center;padding:6px 36px 0">Unlock with your fingerprint or screen lock. Chats are hidden in Recents while locked.</p>
+<div class="rowc" style="gap:16px;margin:20px 16px 0;padding:18px 20px;border-radius:28px;background:var(--pc);color:var(--on-pc)"><p class="tl grow">Use app lock</p><span class="sw on"></span></div>
+<p class="seclabel">Lock automatically</p>
+<div class="seg"><label class="it" style="min-height:56px"><span class="rd "></span><p class="tm grow">Immediately</p></label><label class="it" style="min-height:56px"><span class="rd on"></span><p class="tm grow">After 1 minute</p></label><label class="it" style="min-height:56px"><span class="rd "></span><p class="tm grow">After 5 minutes</p></label><label class="it" style="min-height:56px"><span class="rd "></span><p class="tm grow">After 30 minutes</p></label></div>
+</div></div>
+
+</body>
+</html>

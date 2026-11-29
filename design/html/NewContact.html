@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZapFast — New contact</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<link rel="stylesheet" href="zf.css">
+<style>body{margin:0;background:#E6E1E3;display:flex;justify-content:center;padding:24px}</style>
+</head>
+<body>
+<!-- Reference render of the "New contact" artboard. Left phone: dark theme, right phone: light theme.
+     Static snapshot: for implementation rules see DESIGN.md; never port this markup literally to Compose. -->
+
+
+<div class="board"><div class="ph t-dark">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Close"><i class="ms">close</i></button><p class="tl grow" style="padding-left:6px">New contact</p></div>
+<div class="sh-clover" style="width:132px;height:132px;margin:18px auto 22px;background:var(--tc);color:var(--on-tc);display:flex;align-items:center;justify-content:center"><i class="ms" style="font-size:60px">person</i></div>
+<div style="display:flex;flex-direction:column;gap:12px;padding:0 20px">
+<div class="field"><span class="lbl">First name</span><span class="bl">Nora</span></div>
+<div class="field"><span class="lbl">Last name</span><span class="bl">Lindqvist</span></div>
+<div class="rowc" style="gap:8px"><div class="field" style="width:100px"><span class="lbl">Country</span><span class="bl rowc">+46 <i class="ms s20 v">arrow_drop_down</i></span></div><div class="field grow"><span class="lbl">Phone</span><span class="bl tabl">70 123 45 67</span></div></div>
+<div class="rowc" style="gap:10px;padding:4px 6px"><span class="sh-cookie6" style="width:28px;height:28px;background:var(--tertiary);color:var(--surface);display:flex;align-items:center;justify-content:center"><i class="ms s18" style="font-variation-settings:'wght' 700">check</i></span><p class="bm">This number is on WhatsApp</p></div>
+</div>
+<div class="card" style="margin:16px 20px 0;background:var(--sc-mid);display:flex;gap:12px"><i class="ms v">sync</i><p class="bm v">Saved to your WhatsApp contacts and synced with your phone.</p></div>
+<div style="flex:1"></div>
+<div style="padding:0 20px 28px"><button class="btn" style="width:100%;height:64px;border-radius:32px;font-size:18px">Save contact</button></div>
+</div><div class="ph t-light">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Close"><i class="ms">close</i></button><p class="tl grow" style="padding-left:6px">New contact</p></div>
+<div class="sh-clover" style="width:132px;height:132px;margin:18px auto 22px;background:var(--tc);color:var(--on-tc);display:flex;align-items:center;justify-content:center"><i class="ms" style="font-size:60px">person</i></div>
+<div style="display:flex;flex-direction:column;gap:12px;padding:0 20px">
+<div class="field"><span class="lbl">First name</span><span class="bl">Nora</span></div>
+<div class="field"><span class="lbl">Last name</span><span class="bl">Lindqvist</span></div>
+<div class="rowc" style="gap:8px"><div class="field" style="width:100px"><span class="lbl">Country</span><span class="bl rowc">+46 <i class="ms s20 v">arrow_drop_down</i></span></div><div class="field grow"><span class="lbl">Phone</span><span class="bl tabl">70 123 45 67</span></div></div>
+<div class="rowc" style="gap:10px;padding:4px 6px"><span class="sh-cookie6" style="width:28px;height:28px;background:var(--tertiary);color:var(--surface);display:flex;align-items:center;justify-content:center"><i class="ms s18" style="font-variation-settings:'wght' 700">check</i></span><p class="bm">This number is on WhatsApp</p></div>
+</div>
+<div class="card" style="margin:16px 20px 0;background:var(--sc-mid);display:flex;gap:12px"><i class="ms v">sync</i><p class="bm v">Saved to your WhatsApp contacts and synced with your phone.</p></div>
+<div style="flex:1"></div>
+<div style="padding:0 20px 28px"><button class="btn" style="width:100%;height:64px;border-radius:32px;font-size:18px">Save contact</button></div>
+</div></div>
+
+</body>
+</html>

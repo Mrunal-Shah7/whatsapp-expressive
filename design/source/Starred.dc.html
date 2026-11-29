@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Starred messages</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/6d5e058dfe05b09fd9b656bb13005694">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<style>body{margin:0}</style>
+</helmet>
+<div class="board"><sc-for list="{{themes}}" as="t" hint-placeholder-count="2"><div class="ph {{t.cls}}">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button><span class="grow"></span><button class="ib on" aria-label="Search"><i class="ms">search</i></button></div>
+<h1 class="hl" style="padding:0 20px 8px;font-size:34px;line-height:40px">Starred</h1>
+<div style="display:flex;flex-direction:column;gap:10px;padding:0 12px">
+<sc-for list="{{items}}" as="s" hint-placeholder-count="4">
+<div style="border-radius:24px;background:var(--sc-lowest);padding:12px 12px 10px;display:flex;flex-direction:column;gap:8px;box-shadow:inset 0 0 0 1px var(--ov)">
+<div class="rowc" style="gap:8px"><div class="av s24 {{s.tone}}">{{s.ini}}</div><p class="ts grow ell">{{s.from}} <span class="v" style="font-weight:400">› {{s.to}}</span></p><span class="lm v">{{s.date}}</span></div>
+<div class="b {{s.side}}" style="max-width:92%"><sc-if value="{{s.doc}}" hint-placeholder-val="{{ false }}"><div class="rowc" style="gap:10px;padding:4px 0 6px"><div class="icn" style="border-radius:12px;background:var(--sc-highest);color:var(--on-surface)"><i class="ms">picture_as_pdf</i></div><div><p class="ts">{{s.doc}}</p><p class="bs v">2 pages · 184 KB</p></div></div></sc-if>{{s.text}}<span class="meta"><i class="ms f" style="font-size:13px">star</i> {{s.time}}</span></div>
+</div>
+</sc-for>
+</div>
+</div></sc-for></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":840,"height":884}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = (ini, tone, from, to, date, side, text, time, doc) => ({ ini, tone, from, to, date, side, text, time, doc: doc || '' });
+    const items = [
+      s('MR','tn1','Maya Rodriguez','You','Today','','Parking code for the north lot is 4471','12:52'),
+      s('ME','tn2','You','Weekend hiking crew','Fri','o','Gear list: poles, headlamp, 2L water, layers, snacks','19:20'),
+      s('OS','tn4','Oak Street Apartments','You','Sun','','','09:02','Rent receipt – November.pdf'),
+      s('D','tn2','Dad','You','Nov 18','','Wi-Fi at grandma’s: BlueHouse_5G / sunflower2019','21:15')
+    ];
+    return { themes: [{ cls: 't-dark' }, { cls: 't-light' }], items };
+  }
+}
+</script>
+</body>
+</html>

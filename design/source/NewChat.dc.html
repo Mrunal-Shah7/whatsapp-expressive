@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New chat</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/6d5e058dfe05b09fd9b656bb13005694">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<style>body{margin:0}</style>
+</helmet>
+<div class="board"><sc-for list="{{themes}}" as="t" hint-placeholder-count="2"><div class="ph {{t.cls}}">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button><div class="grow" style="padding-left:6px"><p class="tl">New chat</p><p class="bs v">214 contacts</p></div><button class="ib on" aria-label="Search"><i class="ms">search</i></button></div>
+<div class="seg" style="margin-top:8px">
+<div class="it" style="min-height:60px"><div class="icn" style="background:var(--primary);color:var(--on-primary)"><i class="ms">group_add</i></div><p class="tm">New group</p></div>
+<div class="it" style="min-height:60px"><div class="icn" style="background:var(--primary);color:var(--on-primary)"><i class="ms">person_add</i></div><p class="tm grow">New contact</p></div>
+<div class="it" style="min-height:60px"><div class="icn" style="background:var(--primary);color:var(--on-primary)"><i class="ms">link</i></div><p class="tm">Join via invite link</p></div>
+</div>
+<p class="seclabel">Contacts on WhatsApp</p>
+<sc-for list="{{people}}" as="p" hint-placeholder-count="7">
+<div class="row" style="height:68px"><div class="av s40 {{p.tone}}" style="width:48px;height:48px">{{p.ini}}</div><div class="grow"><p class="tm ell">{{p.name}}</p><p class="bm v ell">{{p.about}}</p></div></div>
+</sc-for>
+<div style="position:absolute;right:6px;top:310px;display:flex;flex-direction:column;gap:3px;align-items:center" aria-hidden="true"><sc-for list="{{az}}" as="l" hint-placeholder-count="12"><span class="lsm v">{{l}}</span></sc-for></div>
+</div></sc-for></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":840,"height":884}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = (ini, tone, name, about) => ({ ini, tone, name, about });
+    const people = [p('AT','tn2','Aiko Tanaka','Designing quiet things'),p('AB','tn3','Alex Brown','Available'),p('AM','tn4','Amara Mensah','At the gym'),p('BH','tn1','Ben Hughes','Busy until Friday'),p('CL','tn2','Clara Lopez','Coffee first'),p('D','tn3','Dad','Hey there! I am using WhatsApp.'),p('EP','tn4','Dr. Elena Park','Clinic hours 9–5')];
+    return { themes: [{ cls: 't-dark' }, { cls: 't-light' }], people, az: 'ABCDEFGHJKLMNOPRSTW'.split('') };
+  }
+}
+</script>
+</body>
+</html>

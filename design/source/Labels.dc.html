@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Labels</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/6d5e058dfe05b09fd9b656bb13005694">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<style>body{margin:0}</style>
+</helmet>
+<div class="board"><sc-for list="{{themes}}" as="t" hint-placeholder-count="2"><div class="ph {{t.cls}}">
+<div class="top"></div>
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button></div>
+<h1 class="hl" style="padding:0 20px 12px;font-size:34px;line-height:40px">Labels</h1>
+<div class="seg"><sc-for list="{{labels}}" as="l" hint-placeholder-count="4"><div class="it" style="min-height:60px"><div class="sh-cookie6" style="width:40px;height:40px;background:{{l.c}};display:flex;align-items:center;justify-content:center;color:#fff;flex:none"><i class="ms f s20">label</i></div><p class="tm grow">{{l.n}}</p><span class="bm v">{{l.k}} chats</span></div></sc-for></div>
+<button class="btn tonal" style="margin:14px 16px 0;align-self:flex-start"><i class="ms">add</i>New label</button>
+<div class="scrim"></div>
+<div class="sheet" style="padding:10px 20px 28px">
+<div class="handle"></div>
+<p class="tl">Edit label</p>
+<div class="field" style="margin-top:16px"><span class="lbl">Name</span><span class="bl">Family</span></div>
+<p class="lm v" style="margin:16px 0 10px">COLOR</p>
+<div class="rowc" style="gap:12px"><sc-for list="{{colors}}" as="c" hint-placeholder-count="7"><span style="width:36px;height:36px;border-radius:50%;background:{{c.c}};box-shadow:{{c.ring}};display:flex;align-items:center;justify-content:center;color:#fff"><sc-if value="{{c.sel}}" hint-placeholder-val="{{ false }}"><i class="ms s20">check</i></sc-if></span></sc-for></div>
+<div class="rowc" style="gap:10px;margin-top:22px"><button class="btn txt" style="color:var(--error);padding:0 8px">Delete</button><span class="grow"></span><button class="btn txt">Cancel</button><button class="btn">Save</button></div>
+</div>
+</div></sc-for></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":840,"height":884}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const C = ['#B3261E','#C25E1E','#8A6D00','#2E7D32','#00696E','#3F5AA9','#7D4E9E'];
+    const labels = [['Family',C[3],5],['Work',C[5],12],['Hiking',C[1],4],['Bills',C[6],3]].map(([n, c, k]) => ({ n, c, k }));
+    const colors = C.map((c, i) => ({ c, sel: i === 3, ring: i === 3 ? '0 0 0 3px var(--sc-low), 0 0 0 5px ' + c : 'none' }));
+    return { themes: [{ cls: 't-dark' }, { cls: 't-light' }], labels, colors };
+  }
+}
+</script>
+</body>
+</html>

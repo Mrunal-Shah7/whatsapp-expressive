@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZapFast — Design language — tokens, type, shapes, components</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<link rel="stylesheet" href="zf.css">
+<style>body{margin:0;background:#E6E1E3;display:flex;justify-content:center;padding:24px}</style>
+</head>
+<body>
+<!-- Reference render of the "Design language — tokens, type, shapes, components" artboard. Left phone: dark theme, right phone: light theme.
+     Static snapshot: for implementation rules see DESIGN.md; never port this markup literally to Compose. -->
+
+
+<div class="t-dark" style="width:1760px;height:1000px;box-sizing:border-box;padding:56px 64px;background:var(--surface);color:var(--on-surface);font-family:'Roboto Flex',sans-serif;display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:48px">
+<div style="display:flex;flex-direction:column;gap:20px">
+<p class="lm pri" style="margin:0">ZAPFAST FOR ANDROID · MATERIAL 3 EXPRESSIVE</p>
+<h1 class="disp-l" style="margin:0">Design<br>language</h1>
+<p class="bl v" style="margin:0">Dynamic color shown with a mauve wallpaper sample. Every screen on the canvas is drawn in dark (left) and light (right). Type: Roboto Flex. Icons: Material Symbols Rounded.</p>
+<p class="tm" style="margin:12px 0 0">Dark scheme</p>
+<div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:8px">
+<div class="t-dark" style="height:64px;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--primary);color:var(--on-primary);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)"><span class="lsm">Primary</span></div><div class="t-dark" style="height:64px;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--pc);color:var(--on-pc);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)"><span class="lsm">Primary container</span></div><div class="t-dark" style="height:64px;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--sc);color:var(--on-sc);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)"><span class="lsm">Secondary container</span></div><div class="t-dark" style="height:64px;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--tc);color:var(--on-tc);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)"><span class="lsm">Tertiary container</span></div><div class="t-dark" style="height:64px;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--surface);color:var(--on-surface);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)"><span class="lsm">Surface</span></div><div class="t-dark" style="height:64px;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--sc-low);color:var(--on-surface);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)"><span class="lsm">Container low</span></div><div class="t-dark" style="height:64px;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--sc-high);color:var(--on-surface);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)"><span class="lsm">Container high</span></div><div class="t-dark" style="height:64px;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--sc-highest);color:var(--on-surface);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)"><span class="lsm">Container highest</span></div><div class="t-dark" style="height:64px;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--tertiary);color:var(--surface);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)"><span class="lsm">Tertiary</span></div><div class="t-dark" style="height:64px;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--secondary);color:var(--surface);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)"><span class="lsm">Secondary</span></div><div class="t-dark" style="height:64px;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--error);color:var(--on-error);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)"><span class="lsm">Error</span></div><div class="t-dark" style="height:64px;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--outline);color:var(--surface);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)"><span class="lsm">Outline</span></div>
+</div>
+<p class="tm" style="margin:12px 0 0">Light scheme</p>
+<div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:8px">
+<div class="t-light" style="height:64px;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--primary);color:var(--on-primary);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)"><span class="lsm">Primary</span></div><div class="t-light" style="height:64px;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--pc);color:var(--on-pc);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)"><span class="lsm">Primary container</span></div><div class="t-light" style="height:64px;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--sc);color:var(--on-sc);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)"><span class="lsm">Secondary container</span></div><div class="t-light" style="height:64px;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--tc);color:var(--on-tc);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)"><span class="lsm">Tertiary container</span></div><div class="t-light" style="height:64px;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--surface);color:var(--on-surface);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)"><span class="lsm">Surface</span></div><div class="t-light" style="height:64px;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--sc-low);color:var(--on-surface);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)"><span class="lsm">Container low</span></div><div class="t-light" style="height:64px;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--sc-high);color:var(--on-surface);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)"><span class="lsm">Container high</span></div><div class="t-light" style="height:64px;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--sc-highest);color:var(--on-surface);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)"><span class="lsm">Container highest</span></div><div class="t-light" style="height:64px;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--tertiary);color:var(--surface);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)"><span class="lsm">Tertiary</span></div><div class="t-light" style="height:64px;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--secondary);color:var(--surface);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)"><span class="lsm">Secondary</span></div><div class="t-light" style="height:64px;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--error);color:var(--on-error);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)"><span class="lsm">Error</span></div><div class="t-light" style="height:64px;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--outline);color:var(--surface);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)"><span class="lsm">Outline</span></div>
+</div>
+<p class="bs v" style="margin:0">AMOLED option: surface and lowest container become #000, other containers step #0A0A0A → #232323.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<p class="tm" style="margin:0 0 6px">Type — Roboto Flex (wdth / wght / opsz axes)</p>
+<div><p class="disp" style="margin:0">Chats</p><p class="lsm v" style="margin:4px 0 0">Screen title · 44/48 · 760 · wdth 128</p></div>
+<div><p class="hl" style="margin:0">Maya Rodriguez</p><p class="lsm v" style="margin:4px 0 0">Headline · 28/34 · 650 · wdth 115</p></div>
+<div><p class="tl" style="margin:0">Linked devices</p><p class="lsm v" style="margin:4px 0 0">Title L · 22/28 · 560</p></div>
+<div><p class="tm" style="margin:0">Weekend hiking crew</p><p class="lsm v" style="margin:4px 0 0">Title M · 16/22 · 560 — chat names</p></div>
+<div><p class="bl" style="margin:0">Sounds great, see you at 7 at the trailhead.</p><p class="lsm v" style="margin:4px 0 0">Body L · 16/23 — message text (15.5 in bubbles)</p></div>
+<div><p class="bm v" style="margin:0">Jonas: Photo · Can you bring the map?</p><p class="lsm v" style="margin:4px 0 0">Body M · 14/20 — previews</p></div>
+<div><p class="lm" style="margin:0">12:48 · DELIVERED</p><p class="lsm v" style="margin:4px 0 0">Label · 12/16 · 600 — metadata</p></div>
+<div><p class="disp tabl" style="margin:0;letter-spacing:6px">K7QX-29MD</p><p class="lsm v" style="margin:4px 0 0">Pairing code · tabular figures, tracked</p></div>
+<p class="tm" style="margin:16px 0 0">Motion</p>
+<p class="bm v" style="margin:0">MotionScheme.expressive(): spatial springs (bouncy) for position and size, effect springs for color and opacity. Shape morphs on press and selection. Haptics on send, thresholds and long-press.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:16px">
+<p class="tm" style="margin:0">Shapes — MaterialShapes for hero moments</p>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<div class="sh-cookie9" style="width:72px;height:72px;background:var(--pc)"></div>
+<div class="sh-cookie6" style="width:72px;height:72px;background:var(--sc)"></div>
+<div class="sh-clover" style="width:72px;height:72px;background:var(--tc)"></div>
+<div class="sh-sunny" style="width:72px;height:72px;background:var(--primary)"></div>
+<div class="sh-burst" style="width:72px;height:72px;background:var(--tertiary)"></div>
+<div class="sh-cookie4" style="width:72px;height:72px;background:var(--sc-highest)"></div>
+<div style="width:120px;height:56px;border-radius:999px;background:var(--pc)"></div>
+</div>
+<p class="bs v" style="margin:0">Cookie 9 · Cookie 6 · Clover · Sunny · Soft burst · Cookie 4 (mic) · Pill. Each chat gets one hero shape, chosen from its ID; it morphs to a circle on press.</p>
+<p class="tm" style="margin:8px 0 0">Components</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+<button class="btn">Get started</button><button class="btn tonal">Relink</button><button class="btn out">Cancel</button><button class="ib pri lg" aria-label="Send"><i class="ms">send</i></button><button class="ib tonal" aria-label="Settings"><i class="ms">settings</i></button>
+</div>
+<div class="cg"><button class="on">All</button><button>Unread</button><button>Favorites</button><button>Groups</button></div>
+<div class="rowc" style="gap:16px"><span class="sw on"></span><span class="sw"></span><span class="rd on"></span><span class="cb on"><i class="ms s16">check</i></span><span class="badge">3</span><div class="cload"><span class="sh-cookie6"></span></div></div>
+<div style="display:flex;flex-direction:column;gap:3px;background:var(--sc-lowest);border-radius:20px;padding:14px">
+<div class="b f">Are we still on for Saturday?<span class="meta">9:12</span></div>
+<div class="b l">The forecast looks clear<span class="meta">9:12</span></div>
+<div class="gap"></div>
+<div class="b o f">Yes! Leaving at 7<span class="meta">9:14 <i class="ms pri">done_all</i></span></div>
+<div class="b o l">I'll bring snacks<span class="meta">9:14 <i class="ms pri">done_all</i></span></div>
+</div>
+<svg width="300" height="16" viewBox="0 0 300 16" aria-hidden="true"><path class="wave" d="M0 8 Q6 2 12 8 T24 8 T36 8 T48 8 T60 8 T72 8 T84 8 T96 8 T108 8 T120 8 T132 8 T144 8 T156 8 T168 8 T180 8" stroke="var(--primary)" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="12 0"></path><path d="M192 8H300" stroke="var(--sc-highest)" stroke-width="4" stroke-linecap="round"></path></svg>
+<p class="bs v" style="margin:0">Wavy progress · uploads, downloads, export, voice-note scrubbing</p>
+</div>
+</div>
+
+</body>
+</html>

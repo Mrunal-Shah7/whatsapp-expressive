@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZapFast — Attach sheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+<link rel="stylesheet" href="zf.css">
+<style>body{margin:0;background:#E6E1E3;display:flex;justify-content:center;padding:24px}</style>
+</head>
+<body>
+<!-- Reference render of the "Attach sheet" artboard. Left phone: dark theme, right phone: light theme.
+     Static snapshot: for implementation rules see DESIGN.md; never port this markup literally to Compose. -->
+
+
+<div class="board"><div class="ph t-dark">
+<div class="chatbg"></div>
+<div style="position:relative;z-index:2;background:var(--sc-mid);border-radius:0 0 28px 28px;padding-top:40px">
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button><div class="av s40 tn1">MR</div><div class="grow" style="padding-left:8px"><p class="tm ell">Maya Rodriguez</p><p class="bs pri">online</p></div><button class="ib on" aria-label="Video call"><i class="ms">videocam</i></button><button class="ib on" aria-label="Voice call"><i class="ms">call</i></button></div>
+</div>
+<div class="msgs" style="position:absolute;left:0;right:0;bottom:84px">
+<div class="b f">Send me the photos from Saturday?<span class="meta">19:40</span></div>
+</div>
+<div class="comp"><div class="pill"><button class="ib" aria-label="Emoji"><i class="ms">add_reaction</i></button><span class="bl grow">Message</span><button class="ib" style="background:var(--sc);color:var(--on-sc)" aria-label="Attach"><i class="ms" style="transform:rotate(-45deg)">attach_file</i></button><button class="ib" aria-label="Camera"><i class="ms">photo_camera</i></button></div><button class="mbtn sh-cookie4" aria-label="Record"><i class="ms f">mic</i></button></div>
+<div class="scrim"></div>
+<div class="sheet" style="padding-bottom:28px">
+<div class="handle"></div>
+<p class="tl" style="padding:0 24px 18px">Share</p>
+<div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));row-gap:20px;padding:0 12px">
+<button style="background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--on-surface);font-family:inherit;padding:0"><span class="sh-cookie9" style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;background:var(--pc);color:var(--on-pc);border-radius:0"><i class="ms s28">photo_library</i></span><span class="lm">Gallery</span></button><button style="background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--on-surface);font-family:inherit;padding:0"><span class="sh-clover" style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;background:var(--tc);color:var(--on-tc);border-radius:0"><i class="ms s28">photo_camera</i></span><span class="lm">Camera</span></button><button style="background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--on-surface);font-family:inherit;padding:0"><span class="" style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;background:var(--sc);color:var(--on-sc);border-radius:24px"><i class="ms s28">description</i></span><span class="lm">Document</span></button><button style="background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--on-surface);font-family:inherit;padding:0"><span class="sh-sunny" style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;background:var(--primary);color:var(--on-primary);border-radius:0"><i class="ms s28">location_on</i></span><span class="lm">Location</span></button><button style="background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--on-surface);font-family:inherit;padding:0"><span class="" style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;background:var(--tertiary);color:var(--surface);border-radius:50%"><i class="ms s28">person</i></span><span class="lm">Contact</span></button><button style="background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--on-surface);font-family:inherit;padding:0"><span class="sh-cookie6" style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;background:var(--sc-highest);color:var(--on-surface);border-radius:0"><i class="ms s28">ballot</i></span><span class="lm">Poll</span></button><button style="background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--on-surface);font-family:inherit;padding:0"><span class="sh-burst" style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;background:var(--pc);color:var(--on-pc);border-radius:0"><i class="ms s28">sticky_note_2</i></span><span class="lm">Sticker</span></button>
+</div>
+<div class="card rowc" style="margin:22px 16px 0;gap:12px;background:var(--sc-mid);padding:12px 16px"><i class="ms v">hd</i><p class="bm grow">Send photos in HD</p><span class="sw"></span></div>
+</div>
+</div><div class="ph t-light">
+<div class="chatbg"></div>
+<div style="position:relative;z-index:2;background:var(--sc-mid);border-radius:0 0 28px 28px;padding-top:40px">
+<div class="bar"><button class="ib on" aria-label="Back"><i class="ms">arrow_back</i></button><div class="av s40 tn1">MR</div><div class="grow" style="padding-left:8px"><p class="tm ell">Maya Rodriguez</p><p class="bs pri">online</p></div><button class="ib on" aria-label="Video call"><i class="ms">videocam</i></button><button class="ib on" aria-label="Voice call"><i class="ms">call</i></button></div>
+</div>
+<div class="msgs" style="position:absolute;left:0;right:0;bottom:84px">
+<div class="b f">Send me the photos from Saturday?<span class="meta">19:40</span></div>
+</div>
+<div class="comp"><div class="pill"><button class="ib" aria-label="Emoji"><i class="ms">add_reaction</i></button><span class="bl grow">Message</span><button class="ib" style="background:var(--sc);color:var(--on-sc)" aria-label="Attach"><i class="ms" style="transform:rotate(-45deg)">attach_file</i></button><button class="ib" aria-label="Camera"><i class="ms">photo_camera</i></button></div><button class="mbtn sh-cookie4" aria-label="Record"><i class="ms f">mic</i></button></div>
+<div class="scrim"></div>
+<div class="sheet" style="padding-bottom:28px">
+<div class="handle"></div>
+<p class="tl" style="padding:0 24px 18px">Share</p>
+<div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));row-gap:20px;padding:0 12px">
+<button style="background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--on-surface);font-family:inherit;padding:0"><span class="sh-cookie9" style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;background:var(--pc);color:var(--on-pc);border-radius:0"><i class="ms s28">photo_library</i></span><span class="lm">Gallery</span></button><button style="background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--on-surface);font-family:inherit;padding:0"><span class="sh-clover" style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;background:var(--tc);color:var(--on-tc);border-radius:0"><i class="ms s28">photo_camera</i></span><span class="lm">Camera</span></button><button style="background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--on-surface);font-family:inherit;padding:0"><span class="" style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;background:var(--sc);color:var(--on-sc);border-radius:24px"><i class="ms s28">description</i></span><span class="lm">Document</span></button><button style="background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--on-surface);font-family:inherit;padding:0"><span class="sh-sunny" style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;background:var(--primary);color:var(--on-primary);border-radius:0"><i class="ms s28">location_on</i></span><span class="lm">Location</span></button><button style="background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--on-surface);font-family:inherit;padding:0"><span class="" style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;background:var(--tertiary);color:var(--surface);border-radius:50%"><i class="ms s28">person</i></span><span class="lm">Contact</span></button><button style="background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--on-surface);font-family:inherit;padding:0"><span class="sh-cookie6" style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;background:var(--sc-highest);color:var(--on-surface);border-radius:0"><i class="ms s28">ballot</i></span><span class="lm">Poll</span></button><button style="background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--on-surface);font-family:inherit;padding:0"><span class="sh-burst" style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;background:var(--pc);color:var(--on-pc);border-radius:0"><i class="ms s28">sticky_note_2</i></span><span class="lm">Sticker</span></button>
+</div>
+<div class="card rowc" style="margin:22px 16px 0;gap:12px;background:var(--sc-mid);padding:12px 16px"><i class="ms v">hd</i><p class="bm grow">Send photos in HD</p><span class="sw"></span></div>
+</div>
+</div></div>
+
+</body>
+</html>
