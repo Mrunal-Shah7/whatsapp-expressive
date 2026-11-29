@@ -47,7 +47,7 @@ Checked 2026-11-29 with the commands shown. Tools live on D: (C: has about 20 GB
 - Creating the GitHub repository and its secrets; pushing; tagging releases (`v*` tags start `release.yml`).
 - The release keystore: generating it, storing it offline, putting it in CI secrets (TRD §11.3).
 - Installing and updating through Obtainium on the phones; the 7-day soak; call tests between devices.
-- The `xenostar/zapfast` core fork and its `android-core` branch (TRD §4.5).
+- The `Mrunal-Shah7/zapfast` core fork and its `android-core` branch (TRD §4.5).
 
 ## The parts
 
@@ -55,7 +55,7 @@ All planned (TRD §2, §3). None exists yet.
 
 | Part | Folder | What it does |
 |---|---|---|
-| Core (fork) | `core/zapfast/` (git submodule, `xenostar/zapfast` @ `android-core`) | Upstream ZapFast Rust core built with feature `core`: protocol, archive, worker, calls, voice |
+| Core (fork) | `core/zapfast/` (git submodule, `Mrunal-Shah7/zapfast` @ `android-core`) | Upstream ZapFast Rust core built with feature `core`: protocol, archive, worker, calls, voice |
 | FFI bridge | `rust/zapfast-ffi/` | UniFFI `ZapCore` object, mirror `FfiCommand`/`FfiEvent` types, audio/video pumps, Keystore-backed secret store, redacting logger |
 | App shell | `android/app/` | Application, single `MainActivity`, Navigation 3 graph, DI root, manifest |
 | Core modules | `android/core/{bridge,model,data,designsystem,media,notifications,security,testing}` | Generated bindings and `CoreBridge`; domain models; repositories; M3E theme and wrappers; Media3/Coil; notifications; Keystore and app lock; `FakeCoreBridge` |
@@ -154,7 +154,7 @@ Everything the cycle assumes, since there is no code. Each item is a "Later work
 
 - The repository scaffold, its build, lint and test commands (build-order item 1).
 - Branch protection on `main` and CI secrets for the remote `Mrunal-Shah7/whatsapp-expressive` (TRD §3).
-- The core fork `xenostar/zapfast` with branch `android-core`.
+- The core fork `Mrunal-Shah7/zapfast` with branch `android-core`.
 - A release keystore and a rollback story.
 - A smoke checklist and any run log (left for the first change with screens).
 

@@ -2,7 +2,7 @@
 
 A personal, unofficial WhatsApp client for the owner's own Android phones, linked to their account as a companion
 device. **No code exists yet**: the repository holds the product documents and the development cycle. Planned
-layout (TRD §3): `core/zapfast/` (Rust core, git submodule of the `xenostar/zapfast` fork), `rust/zapfast-ffi/`
+layout (TRD §3): `core/zapfast/` (Rust core, git submodule of the `Mrunal-Shah7/zapfast` fork), `rust/zapfast-ffi/`
 (UniFFI bridge, Rust), `android/` (Kotlin, Jetpack Compose, Material 3 Expressive, Gradle multi-module).
 
 Start with [docs/system-map.md](docs/system-map.md), then [docs/handover.md](docs/handover.md) for where the work

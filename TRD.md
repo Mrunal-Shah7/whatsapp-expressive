@@ -112,7 +112,7 @@ whatsapp-expressive/
 ├── PRD.md
 ├── TRD.md
 ├── core/
-│   └── zapfast/                 # git submodule → github.com/xenostar/zapfast @ branch android-core
+│   └── zapfast/                 # git submodule → github.com/Mrunal-Shah7/zapfast @ branch android-core
 ├── rust/
 │   ├── Cargo.toml               # workspace: zapfast-ffi (path dep on ../core/zapfast)
 │   ├── rust-toolchain.toml      # 1.98.0 + aarch64-linux-android, x86_64-linux-android
@@ -213,7 +213,7 @@ whatsapp-expressive/
 
 ### 4.5 Upstream sync process
 
-- `xenostar/zapfast`: `main` mirrors `crmne/zapfast` `main`; `android-core` = `main` + patch commits (target ≤ 15 commits).
+- `Mrunal-Shah7/zapfast`: `main` mirrors `crmne/zapfast` `main`; `android-core` = `main` + patch commits (target ≤ 15 commits).
 - `scripts/sync-upstream.sh`: fetch upstream, rebase `android-core`, run `cargo test --no-default-features --features core` on the host and `cargo ndk check`, then push. Afterwards bump the submodule pointer in `whatsapp-expressive` in a PR.
 - Cadence: monthly, or immediately when WhatsApp breaks login or messaging (upstream fixes land fast).
 - About screen (F-SET-11) shows the submodule commit, embedded at build time through `BuildConfig`.
@@ -796,4 +796,4 @@ Roborazzi golden images for each `XxxScreen` in light, dark and AMOLED × font s
 | 2026-11-29 | 1.0 | Initial locked TRD |
 | 2026-11-29 | 1.0.1 | EGM review fixes F1–F20, approved by the owner (`docs/egm/TRD/goldfish_review_report.md`): lossless event delivery; voice via WAV file; rejected options on T-02/03/10/11/12/14; §5.4 correlated requests removed; batching removed; locked-chat shortcuts; outgoing staging in `filesDir`; `panic = "abort"`; VERIFY tags for channels and unlocated commands; `floorMod`; TEE instead of StrongBox; `ndk-context` removed; call FGS types and full-screen intent; camera permission; TR-4 frame cost; separate audio threads; jump-to-message; build and test fixes; `session.db` accepted risk; wording fixes |
 | 2026-11-29 | 1.0.2 | Owner's answers to the setup questions: compileSdk decided by the scaffold (T-18); fixes stay in the fork, nothing upstream (§4.2); nothing generated checked in, `useCiCore` and the bindings check removed (§5.6, §9.2, §11.1); layering rule 2 names its two exceptions (§6.2); GIF previews and OSM tiles through the proxy, [DECIDE@M5] resolved (§7.6, §7.11, §12.3); FLAG_SECURE only on PRD F-SEC-7 screens (§7.8); visual values point to DESIGN.md (§8.1–§8.6); path-independent WSL wrapper (§9.1, §9.2); TR-9 notification owner. TRD §3's full module layout kept |
-| 2026-11-29 | 1.0.3 | The repository is `Mrunal-Shah7/whatsapp-expressive` (§3, §4.5, §11.2; owner, permanent) |
+| 2026-11-29 | 1.0.3 | The repository is `Mrunal-Shah7/whatsapp-expressive` and the core fork `Mrunal-Shah7/zapfast` (§3, §4.5, §11.2; owner, permanent) |

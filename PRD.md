@@ -121,7 +121,7 @@ ZapFast on the primary phone itself is not a target. Because the official compan
 | D-03 | Form factor | **Phones only**; portrait-first, landscape supported for media viewer and video calls | Owner's choice |
 | D-04 | Min / target SDK | **minSdk 31 (Android 12)**, compile/target the latest stable SDK (see TRD) | Native dynamic color, modern FGS and notification rules |
 | D-05 | Architecture | **Rust core (ZapFast) + Kotlin/Jetpack Compose UI**, bridged with UniFFI | Native IME, accessibility and M3E; reuses the proven core. Rejected: porting the desktop egui UI (no native IME, accessibility or M3E) |
-| D-06 | Repo setup | Private repo `Mrunal-Shah7/whatsapp-expressive`; the core comes from the owner's fork `xenostar/zapfast` (branch `android-core`) as a git submodule | A small core patch set is needed (see TRD §4); the fork keeps upstream sync simple |
+| D-06 | Repo setup | Private repo `Mrunal-Shah7/whatsapp-expressive`; the core comes from the owner's fork `Mrunal-Shah7/zapfast` (branch `android-core`) as a git submodule | A small core patch set is needed (see TRD §4); the fork keeps upstream sync simple |
 | D-07 | Device topology | ZapFast runs on a second phone that also has the official app linked as a companion (§4.2); pairing code is the default link path, QR the alternative | Owner's setup (2026-11-29). Both apps on one phone need a single notification and call owner (F-NOT-11) |
 | D-08 | Feature scope (v1) | **Everything the ZapFast core supports**, single account | Owner: "all features … or what ZapFast could offer" |
 | D-09 | Extra v1 features | Voice and video calls, app lock and locked chats, chat export | Owner selected |
@@ -692,7 +692,7 @@ Pre-releases are tagged `v0.<milestone>.<n>`, for example `v0.3.2` during M3, an
 | 2026-11-29 | 1.0 | Initial locked PRD |
 | 2026-11-29 | 1.0.1 | EGM review fixes F1–F15, approved by the owner (`docs/egm/PRD/goldfish_review_report.md`): rejected options in D-05/D-12; P0 blocks v1.0.0; design acceptance via DESIGN.md §13; F-UPD-3 removed (moved to §16); NFR-1/5 provisional, NFR-7/9/11 tightened; scope of "everything the core supports"; glossary; locked-chat shortcuts; "visible" defined; F-SEC-1 boundary; R-10; M5 exit; wording fixes |
 | 2026-11-29 | 1.0.2 | Owner's answers to the setup questions (TR-003 to TR-020): DESIGN.md named a source of truth and owner of all visual values (§10–§11 now point to it); in-call background is the rotating SoftBurst; topology is a second phone that also runs the official app as a companion (§4.2, D-07, new F-NOT-11); principle 2 loosened (received-link previews, trending GIFs, OSM tiles, all through the proxy); F-CHL-5 Favorite and Labels in overflow; D-25 allows `ShareActivity` and `IncomingCallActivity`; R-8 hand-written mirrors; reference devices; priorities aligned to P0 (F-ORG-3/5, F-CON-2, F-GRP-5, F-CNV-10, F-SET-9, F-NOT-9, F-SEC-7); new P1 rows F-CHL-12–14, F-MED-12, F-UPD-5, F-CAL-11–13, F-SEC-9, F-SET-12–13, F-CON-4; [VERIFY@M0] on F-ACT-3 and F-CON-1; §11.5 Status placeholder removed |
-| 2026-11-29 | 1.0.3 | D-06: the repository is `Mrunal-Shah7/whatsapp-expressive` (owner, permanent) |
+| 2026-11-29 | 1.0.3 | D-06: the repository is `Mrunal-Shah7/whatsapp-expressive` (owner, permanent); the core fork is `Mrunal-Shah7/zapfast` (D-06, glossary) |
 
 ## 18. Glossary
 
@@ -701,7 +701,7 @@ Pre-releases are tagged `v0.<milestone>.<n>`, for example `v0.3.2` during M3, an
 | Core | The ZapFast Rust library (backend worker, archive, model, calls) compiled without its desktop UI |
 | ZapFast desktop | The upstream desktop client `crmne/zapfast` (Rust, MIT), whose core this app reuses |
 | `whatsapp-rust` | The WhatsApp protocol library ZapFast desktop is built on; fixes reach this app through an upstream ZapFast release and a fork rebase (TRD §4.5) |
-| Fork | `xenostar/zapfast`, branch `android-core`: upstream `main` plus the Android patch set |
+| Fork | `Mrunal-Shah7/zapfast`, branch `android-core`: upstream `main` plus the Android patch set |
 | Companion / linked device | A secondary WhatsApp client linked to the primary phone's account |
 | Primary | The phone where the official WhatsApp app owns the account |
 | M3E | Material 3 Expressive |
