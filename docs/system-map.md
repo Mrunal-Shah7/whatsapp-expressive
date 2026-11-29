@@ -95,36 +95,41 @@ Planned (TRD §12.1, T-05, T-19):
 
 ### Once
 
-Not built yet. The TRD plans (§9.1): Android Studio with SDK Platform 37; WSL2 Ubuntu 24.04 with build-essential,
-clang, perl, make; Rust 1.98.0 with `aarch64-linux-android` and `x86_64-linux-android`; `cargo-ndk`; a pinned
-Linux NDK; clone with `--recurse-submodules`.
+The toolchain is installed on this machine (see "This machine"). On another Windows machine: TRD §9.1, plus
+`org.gradle.java.installations.paths=<JDK 21 folder>` in `GRADLE_USER_HOME/gradle.properties`, because
+`android/gradle/gradle-daemon-jvm.properties` asks for a JDK 21 daemon.
 
 ### Each time
 
-Not built yet. Planned (TRD §9.2), from Windows PowerShell:
+Copied from a terminal on 2026-11-30 (TR-002), Windows PowerShell:
 
 ```
-.\scripts\wsl-build-core.ps1            # core (arm64) + bindings, in WSL2
-.\scripts\wsl-build-core.ps1 -WithX86   # also x86_64 for the emulator
-.\gradlew :app:assembleDebug
+.\scripts\wsl-build-core.ps1 -WithX86       # repository root: libzapfast_ffi.so for arm64-v8a and x86_64
+cd android
+.\gradlew :app:assembleDebug                 # app/build/outputs/apk/debug/app-debug.apk
 ```
+
+To run it: start the emulator (`D:\AppData\AndroidStudio\Sdk\emulator\emulator.exe -avd zapfast_api35`), then
+`adb install -r app\build\outputs\apk\debug\app-debug.apk` with the SDK's `adb` (see [testing.md](testing.md)).
 
 ### Local test data
 
-Not built yet. Planned: `FakeCoreBridge` fixtures in `android/core/testing`, reusing the sample names and texts
-from the design mocks so screenshot tests match the PNGs (DESIGN §12). Hands-on checks run on the owner's real
-account (owner's choice, 2026-11-29), limited by the safety rules in `CLAUDE.md`.
+None yet. Planned: `FakeCoreBridge` fixtures in `android/core/testing`, reusing the sample names and texts from the
+design mocks so screenshot tests match the PNGs (DESIGN §12). Hands-on checks run on the owner's real account
+(owner's choice, 2026-11-29), limited by the safety rules in `CLAUDE.md`.
 
 ## How it is tested
 
-| Check | Command | State (2026-11-29) |
+| Check | Command | State (2026-11-30) |
 |---|---|---|
-| Rust tests | `cargo test -p zapfast-ffi` and `cargo test --no-default-features --features core` (WSL) | not built yet |
-| Lint and format | `.\gradlew spotlessCheck detekt lint`; `cargo fmt --check`, `cargo clippy -D warnings` | not built yet |
-| Unit and screenshot tests | `.\gradlew testDebugUnitTest verifyRoborazziDebug koverVerify` | not built yet |
-| Instrumented tests | `.\gradlew connectedDebugAndroidTest` (x86_64 emulator, API 35) | not built yet |
-| Benchmarks | Macrobenchmark on a physical device | not built yet |
-| Hands-on | By checklist, see [testing.md](testing.md) | not built yet |
+| Rust tests | `cargo test` in `rust/` (WSL); the core's own tests arrive with item 2 | 1 passed |
+| Lint and format | `.\gradlew spotlessCheck detekt lint`; `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings` | pass; lint 1 warning (`MissingApplicationIcon`) |
+| Unit tests | `.\gradlew test` | 2 tests, 0 failures (`ApplicationIdTest`, `ProductTest`) |
+| Screenshot tests | `.\gradlew verifyRoborazziDebug` | not set up (item 4) |
+| Instrumented tests | `.\gradlew connectedDebugAndroidTest` (x86_64 emulator, API 35) | not set up (item 3) |
+| Benchmarks | Macrobenchmark on a physical device | module exists, no benchmarks (item 30) |
+| CI | `.github/workflows/ci.yml`: docs, rust, android jobs on every pull request and push to `main` | first run on the scaffold's pull request |
+| Hands-on | By checklist, see [testing.md](testing.md) | scaffold launched on the emulator; no checklist yet |
 
 ## How it deploys
 
@@ -152,7 +157,6 @@ practised.
 Everything the cycle assumes, since there is no code. Each item is a "Later work" line in the
 [index](README.md#later-work-agreed-not-scheduled):
 
-- The repository scaffold, its build, lint and test commands (build-order item 1).
 - Branch protection on `main` and CI secrets for the remote `Mrunal-Shah7/whatsapp-expressive` (TRD §3).
 - The core fork `Mrunal-Shah7/zapfast` with branch `android-core`.
 - A release keystore and a rollback story.

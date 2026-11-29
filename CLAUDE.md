@@ -1,32 +1,36 @@
 # ZapFast for Android
 
 A personal, unofficial WhatsApp client for the owner's own Android phones, linked to their account as a companion
-device. **No code exists yet**: the repository holds the product documents and the development cycle. Planned
-layout (TRD §3): `core/zapfast/` (Rust core, git submodule of the `Mrunal-Shah7/zapfast` fork), `rust/zapfast-ffi/`
-(UniFFI bridge, Rust), `android/` (Kotlin, Jetpack Compose, Material 3 Expressive, Gradle multi-module).
+device. The repository has the scaffold (TR-002): the layout and build work, but no product feature yet. Layout
+(TRD §3): `rust/zapfast-ffi/` (bridge crate, Rust), `android/` (Kotlin, Jetpack Compose, Material 3 Expressive,
+Gradle multi-module), `scripts/` (core build). `core/zapfast/` (the Rust core, a git submodule of the
+`Mrunal-Shah7/zapfast` fork) arrives in build-order item 2.
 
 Start with [docs/system-map.md](docs/system-map.md), then [docs/handover.md](docs/handover.md) for where the work
 stopped. How work moves and every document's format: [SDLC-GUIDE.md](SDLC-GUIDE.md).
 
 ## Commands
 
-None of these exist yet; the scaffold (TR-002) replaces this table with the real commands and their output.
-Planned in TRD §9.2, run from the repository root in PowerShell (Rust lines run in WSL2). Each exits non-zero on
-failure.
+Gradle runs from `android/`; the core build and the docs check from the repository root; Rust checks inside WSL2
+from `rust/`. Each exits non-zero on failure. Output as seen on 2026-11-30 (TR-002).
 
 | Check | Command | Healthy output |
 |---|---|---|
-| Build the core | `.\scripts\wsl-build-core.ps1` (add `-WithX86` for the emulator) | not built yet |
-| Build | `.\gradlew :app:assembleDebug` | not built yet |
-| Lint | `.\gradlew spotlessCheck detekt lint` | not built yet |
-| Unit and screenshot tests | `.\gradlew testDebugUnitTest verifyRoborazziDebug` | not built yet |
-| Instrumented tests | `.\gradlew connectedDebugAndroidTest` | not built yet |
-| Rust tests (WSL) | `cargo test -p zapfast-ffi` | not built yet |
+| Build the core (both ABIs) | `.\scripts\wsl-build-core.ps1 -WithX86` | `Built:` then `arm64-v8a/libzapfast_ffi.so` and `x86_64/libzapfast_ffi.so` |
+| Build | `.\gradlew :app:assembleDebug` | `BUILD SUCCESSFUL`; `app/build/outputs/apk/debug/app-debug.apk` |
+| Lint and format | `.\gradlew spotlessCheck detekt lint` | `BUILD SUCCESSFUL`; lint's only warning is `MissingApplicationIcon` (until item 4) |
+| Fix formatting | `.\gradlew spotlessApply` | `BUILD SUCCESSFUL` |
+| Unit tests | `.\gradlew test` (not `testDebugUnitTest`, which skips `core:model`) | `BUILD SUCCESSFUL`; `ApplicationIdTest` and `ProductTest`, 1 test each, 0 failures |
+| Rust checks (WSL, `rust/`) | `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` | no output; no warnings; `1 passed` |
+| Screenshot tests | `.\gradlew verifyRoborazziDebug` | not set up yet (build-order item 4) |
+| Instrumented tests | `.\gradlew connectedDebugAndroidTest` | not set up yet (build-order item 3) |
 | Docs check | `node scripts/check-docs.mjs` | `docs: no findings` |
 
 ## Conventions
 
-- Planned, from TRD §6.2 (no example file yet; the first change in each area names one): `feature:*` modules
+- New module: copy `android/feature/chats/build.gradle.kts` (convention plugins only; shared settings live in
+  `android/build-logic`). Versions only in `android/gradle/libs.versions.toml`.
+- From TRD §6.2 (screens have no example file yet; the first screen names one): `feature:*` modules
   depend only on `core:designsystem`, `core:model`, `core:data`, never on `core:bridge`; repositories expose
   `core:model` types, never UniFFI types; screens are `XxxRoute` (state) + stateless `XxxScreen` (previewed,
   screenshot-tested); experimental M3E APIs only through `core:designsystem` wrappers (DESIGN §1.3).

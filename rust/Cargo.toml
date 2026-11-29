@@ -1,0 +1,19 @@
+# Rust workspace for the Android bridge (TRD §3, §5).
+# The core fork (core/zapfast, Mrunal-Shah7/zapfast @ android-core) joins as a path dependency in build-order item 2;
+# UniFFI and the uniffi-bindgen crate arrive with the bridge in item 3.
+[workspace]
+resolver = "3"
+members = ["zapfast-ffi"]
+
+[workspace.package]
+edition = "2024"
+license = "MIT"
+publish = false
+
+# Release profile for the shipped library (TRD §4.3). panic = "abort" per TRD §4.3 and §14.
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
