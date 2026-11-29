@@ -1,6 +1,6 @@
 # Build note: repository scaffold (TR-002)
 
-Branch `chore/scaffold`, from `main`. Built 2026-11-30.
+Branch `chore/scaffold`, from `main`. Built 2026-11-30. Merged as PR 2 (merge `26c7d22`); CI green on its first run.
 
 ## Problem
 

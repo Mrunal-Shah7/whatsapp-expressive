@@ -54,7 +54,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 
 | # | Feature | From | Modules | Needs | Triage | State |
 |---|---|---|---|---|---|---|
-| 1 | Scaffold: repository layout, Gradle modules and build-logic, Rust workspace, lint, format and test commands, one passing test, CI skeleton | TRD §3, §6.1, §9, §11.1 | 10 | — | TR-002 | built (`chore/scaffold`) |
+| 1 | Scaffold: repository layout, Gradle modules and build-logic, Rust workspace, lint, format and test commands, one passing test, CI skeleton | TRD §3, §6.1, §9, §11.1 | 10 | — | TR-002 | merged (PR 2) |
 | 2 | Core fork `android-core`: feature `core`, module and command gating, seams, builds for aarch64-linux-android | PRD D-06, §13 M0; TRD §4, §15 TR-1–3 | 10 | 1 | — | not started |
 | 3 | FFI bridge minimum: `ZapCore` start and shutdown, `EventSink`, Keystore `SecretStore`, bindings generation, `CoreBridge`; the app shows `LinkStatus` | PRD §13 M0; TRD §5, §6.3, §12.2, §15 M0 done list | 10 | 2 | — | not started |
 | 4 | Design-system foundation: `ZapTheme`, dynamic colour and AMOLED, Roboto Flex, shapes and morphs, motion, haptics, floating nav bar, Roborazzi set-up | PRD §10; TRD §8; DESIGN §2–§9, `00-Design-language` | 10 | 1 | — | not started |
@@ -91,7 +91,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 _One line per change folder, newest first: number, title, triage IDs, path, status. Added when the folder is
 created._
 
-- [001-scaffold](changes/001-scaffold/build.md): repository scaffold. TR-002. Light. Built (`chore/scaffold`).
+- [001-scaffold](changes/001-scaffold/build.md): repository scaffold. TR-002. Light. Merged (PR 2).
 
 ## System review (`system-review/`)
 

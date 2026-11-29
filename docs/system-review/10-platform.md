@@ -8,7 +8,7 @@ still plans. Marks: see [README.md](README.md)._
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| Build order #1 | light | Scaffold: repository layout, Gradle modules, Rust workspace, lint and test commands, CI skeleton | TR-002 | built (`chore/scaffold`) |
+| Build order #1 | light | Scaffold: repository layout, Gradle modules, Rust workspace, lint and test commands, CI skeleton | TR-002 | merged (PR 2) |
 | Build order #2 | full | Core fork `android-core`: feature `core`, builds for aarch64-linux-android (TRD §4) | — | not started |
 | Build order #3 | full | FFI bridge minimum: `ZapCore`, events, Keystore secret store, bindings, app loads the library (TRD §5, §12.2) | — | not started |
 | Build order #4 | full | Design-system foundation: theme, AMOLED, Roboto Flex, shapes and morphs, motion, haptics, nav bar (TRD §8) | — | not started |
@@ -45,7 +45,7 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   `buildRustCore` call it from Windows. Nothing generated is checked in. [observed]
 - **App:** `MainActivity` (Hilt entry point) shows the app name edge to edge; the debug APK carries the library
   for arm64-v8a and x86_64. [observed]
-- **CI:** `docs`, `rust` and `android` jobs on pull requests and pushes to `main`. [code] Not yet run.
+- **CI:** `docs`, `rust` and `android` jobs on pull requests and pushes to `main`; all three passed on PR 2. [observed]
 
 ## Rules it enforces
 
@@ -80,6 +80,5 @@ The commands in `CLAUDE.md` ("Commands"); hands-on, install the debug APK on the
 
 ## Not yet checked
 
-- CI on GitHub's runners (first run is the scaffold's pull request).
 - The app on a physical phone.
 - Everything after the scaffold: the core, the bridge, the data layer, the design system, releases.
