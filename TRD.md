@@ -105,10 +105,10 @@ Data flow:
 
 ## 3. Repository layout
 
-The private GitHub repo is `xenostar/zapfast-android`.
+The private GitHub repo is `Mrunal-Shah7/whatsapp-expressive`.
 
 ```
-zapfast-android/
+whatsapp-expressive/
 ├── PRD.md
 ├── TRD.md
 ├── core/
@@ -214,7 +214,7 @@ zapfast-android/
 ### 4.5 Upstream sync process
 
 - `xenostar/zapfast`: `main` mirrors `crmne/zapfast` `main`; `android-core` = `main` + patch commits (target ≤ 15 commits).
-- `scripts/sync-upstream.sh`: fetch upstream, rebase `android-core`, run `cargo test --no-default-features --features core` on the host and `cargo ndk check`, then push. Afterwards bump the submodule pointer in `zapfast-android` in a PR.
+- `scripts/sync-upstream.sh`: fetch upstream, rebase `android-core`, run `cargo test --no-default-features --features core` on the host and `cargo ndk check`, then push. Afterwards bump the submodule pointer in `whatsapp-expressive` in a PR.
 - Cadence: monthly, or immediately when WhatsApp breaks login or messaging (upstream fixes land fast).
 - About screen (F-SET-11) shows the submodule commit, embedded at build time through `BuildConfig`.
 
@@ -704,7 +704,7 @@ Roborazzi golden images for each `XxxScreen` in light, dark and AMOLED × font s
 1. Build the core (arm64 only) → `assembleRelease` with R8.
 2. Sign with the keystore from secrets (`ZAPFAST_KEYSTORE_B64`, `ZAPFAST_KEYSTORE_PASSWORD`, `ZAPFAST_KEY_ALIAS`, `ZAPFAST_KEY_PASSWORD`) using `apksigner` (v2+v3 signatures).
 3. Generate `SHA256SUMS`, then create the GitHub Release (pre-release for `v0.*`), attaching `zapfast-<version>-arm64-v8a.apk`, the checksums and `mapping.txt` (as a release asset for de-obfuscation; private repo).
-4. **Obtainium** on the phones tracks `xenostar/zapfast-android` releases (a GitHub personal access token with read-only `contents` scope is configured in Obtainium because the repo is private), with the APK filter regex `arm64-v8a\.apk$`.
+4. **Obtainium** on the phones tracks `Mrunal-Shah7/whatsapp-expressive` releases (a GitHub personal access token with read-only `contents` scope is configured in Obtainium because the repo is private), with the APK filter regex `arm64-v8a\.apk$`.
 
 ### 11.3 Signing key custody
 
@@ -796,3 +796,4 @@ Roborazzi golden images for each `XxxScreen` in light, dark and AMOLED × font s
 | 2026-11-29 | 1.0 | Initial locked TRD |
 | 2026-11-29 | 1.0.1 | EGM review fixes F1–F20, approved by the owner (`docs/egm/TRD/goldfish_review_report.md`): lossless event delivery; voice via WAV file; rejected options on T-02/03/10/11/12/14; §5.4 correlated requests removed; batching removed; locked-chat shortcuts; outgoing staging in `filesDir`; `panic = "abort"`; VERIFY tags for channels and unlocated commands; `floorMod`; TEE instead of StrongBox; `ndk-context` removed; call FGS types and full-screen intent; camera permission; TR-4 frame cost; separate audio threads; jump-to-message; build and test fixes; `session.db` accepted risk; wording fixes |
 | 2026-11-29 | 1.0.2 | Owner's answers to the setup questions: compileSdk decided by the scaffold (T-18); fixes stay in the fork, nothing upstream (§4.2); nothing generated checked in, `useCiCore` and the bindings check removed (§5.6, §9.2, §11.1); layering rule 2 names its two exceptions (§6.2); GIF previews and OSM tiles through the proxy, [DECIDE@M5] resolved (§7.6, §7.11, §12.3); FLAG_SECURE only on PRD F-SEC-7 screens (§7.8); visual values point to DESIGN.md (§8.1–§8.6); path-independent WSL wrapper (§9.1, §9.2); TR-9 notification owner. TRD §3's full module layout kept |
+| 2026-11-29 | 1.0.3 | The repository is `Mrunal-Shah7/whatsapp-expressive` (§3, §4.5, §11.2; owner, permanent) |

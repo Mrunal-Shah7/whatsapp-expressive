@@ -9,8 +9,8 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `chore/setup-cycle` (TR-001): the cycle set-up and the amended PRD, TRD and DESIGN.md, committed; left: push to
-  the GitHub remote once it exists (`LW-002`) and merge into `main` by pull request.
+- `chore/setup-cycle` (TR-001, TR-021): the cycle set-up, the amended PRD, TRD and DESIGN.md, and the toolchain
+  notes; pushed to `Mrunal-Shah7/whatsapp-expressive`. Left: the owner opens and merges its pull request into `main`.
 
 ## 2026-11-29 - set up the development cycle for a new project (TR-001)
 
@@ -24,14 +24,16 @@ removed after it merges._
 - **Also done:** the owner answered all 18 setup questions (TR-003 to TR-020, now closed). The answers are written
   into the PRD and TRD (both v1.0.2, with changelog lines) and into DESIGN.md §11 and §14.
 - **Left for the owner:** whether to commit this setup; redraw the Settings and Appearance PNGs, which predate the
-  answers (DESIGN.md §14); `LW-001` toolchain install, `LW-002` GitHub remote, `LW-003` core fork, `LW-004` release
-  keystore.
-- **Next:** the scaffold, build-order item 1 (TR-002, light path). It needs `LW-001` first (WSL2 Ubuntu, Rust,
-  JDK 21, SDK Platform 37). It follows the full TRD §3 module layout, adds the `.gitattributes` (`*.sh text eol=lf`)
+  answers (DESIGN.md §14); `LW-002` protect `main`, `LW-003` core fork, `LW-004` release keystore. (`LW-001`, the toolchain, was
+  done later the same day: TR-021.)
+- **Next:** the scaffold, build-order item 1 (TR-002, light path); the toolchain it needs is installed (TR-021). It
+  follows the full TRD §3 module layout, adds the `.gitattributes` (`*.sh text eol=lf`)
   that TRD §9.1 names, git-ignores the generated bindings and `.so` files, and sets compileSdk (TRD T-18
   [DECIDE@M0]). Then build-order item 2, the core fork.
 - **Still running:** nothing.
-- **Settings changed and not put back:** none (renaming `master` to `main` was the owner's choice).
+- **Settings changed and not put back:** on purpose, to keep tools off C: (TR-021): the user variable
+  `ANDROID_AVD_HOME` = `D:\AppData\Android\avd`; the AVD's `disk.dataPartition.path=<temp>` line removed. Renaming
+  `master` to `main` was the owner's choice.
 - **Slowed down by:**
   - Inline scripts in the Bash tool broke twice: a heredoc on apostrophes, then `node -e` on backticks, which the
     shell ran as commands (all failed harmlessly). Rule added to `CLAUDE.md`, "Things Claude gets wrong".

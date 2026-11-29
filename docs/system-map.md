@@ -19,16 +19,27 @@ when it is wrong; it is read before everything else._
 
 ### This machine
 
-Checked 2026-11-29 with the commands shown:
+Checked 2026-11-29 with the commands shown. Tools live on D: (C: has about 20 GB free; owner's rule).
 
-- Windows 10 Home 10.0.19045. Git 2.51.2 (`git --version`), Node 24.21.0 (`node -v`).
-- JDK 17.0.12 on PATH (`java -version`). The TRD wants JDK 21 (Android Studio's JBR; TRD §6.1).
-- Android SDK at `D:\AppData\AndroidStudio\Sdk` (`ANDROID_HOME`): platform `android-36` only (the TRD needs 37),
-  NDK 27.0.12077973 and 27.1.12297006 (Windows builds; the TRD builds Rust with a Linux NDK inside WSL),
-  `adb` 1.0.41.
-- WSL2 has only the `docker-desktop` distribution (`wsl -l -v`). The TRD needs Ubuntu 24.04 in WSL2 (TRD §9.1).
-- No Rust toolchain (`cargo`, `rustc` not found). No GitHub CLI in this shell.
-- Cannot be done here today: any Rust build, any Android build at compileSdk 37, CI.
+- Windows 10 Home 10.0.19045. Git 2.51.2 (`git --version`), Node 24.21.0 (`node -v`). No GitHub CLI in this shell.
+- **JDK:** 17.0.12 on PATH and `JAVA_HOME` (left as is for other projects); **JDK 21** (Temurin 21.0.13.1) at
+  `D:\ProgramData\jdk-21.0.13.1+2`, for this project (TRD §6.1). The scaffold points Gradle at it.
+- **Android SDK** at `D:\AppData\AndroidStudio\Sdk` (`ANDROID_HOME`): platforms `android-36`, `android-37.0`,
+  `android-37.1`; build-tools 35.0.0, 36.0.0, 37.0.0; platform-tools 37.0.3 (`adb`); emulator 37.3.10; system image
+  `android-35;google_apis;x86_64`; Windows NDKs 27.0 (its `package.xml` is corrupt; SDK tools warn) and 27.1.
+  Command-line tools 23.0 are in `cmdline-tools\latest-2` (the old 22.0 in `latest` cannot read Google's current
+  image index and could not be renamed while in use). Its `sdkmanager.bat` splits package names at `;`; use
+  `cmdline-tools\latest-2\bin\android.exe --sdk=<sdk> sdk install "<package>"` instead.
+- **Emulator:** AVD `zapfast_api35` (Pixel 7, API 35, x86_64) in `D:\AppData\Android\avd` (`ANDROID_AVD_HOME`, user
+  variable); its data partition stays in that folder.
+- **Gradle cache:** `D:\AppData\Gradle` (`GRADLE_USER_HOME`).
+- **WSL2:** distribution `Ubuntu-24.04`, disk at `D:\WSL\Ubuntu-24.04\ext4.vhdx`, default user root. Inside it:
+  build-essential, clang 18, perl, make, git, python3; Rust 1.98.0 (rustup, with rustfmt, clippy and the
+  `aarch64-linux-android` and `x86_64-linux-android` targets); `cargo-ndk` 4.1.2; Linux NDK r30
+  (30.0.16248370) at `~/Android/Sdk/ndk/30.0.16248370`, `ANDROID_NDK_HOME` set in `~/.profile`. Checked by
+  cross-compiling an empty `cdylib` for `arm64-v8a` (an ARM aarch64 `.so` came out).
+- Remote: `origin` = `https://github.com/Mrunal-Shah7/whatsapp-expressive.git` (private). No GitHub CLI, so pull requests
+  are opened in the browser. CI does not exist yet (the scaffold adds it).
 
 ### What only the owner can run
 
@@ -142,9 +153,7 @@ Everything the cycle assumes, since there is no code. Each item is a "Later work
 [index](README.md#later-work-agreed-not-scheduled):
 
 - The repository scaffold, its build, lint and test commands (build-order item 1).
-- On this machine: WSL2 Ubuntu 24.04, Rust 1.98.0 with Android targets, `cargo-ndk`, a Linux NDK, JDK 21, SDK
-  Platform 37.
-- A GitHub remote (`xenostar/zapfast-android` per TRD §3), branch protection on `main`, CI secrets.
+- Branch protection on `main` and CI secrets for the remote `Mrunal-Shah7/whatsapp-expressive` (TRD §3).
 - The core fork `xenostar/zapfast` with branch `android-core`.
 - A release keystore and a rollback story.
 - A smoke checklist and any run log (left for the first change with screens).

@@ -124,8 +124,8 @@ IDs are `LW-nnn`, not the guide's `T-nnn`, which would clash with the TRD's `T-0
 
 | ID | What | Why |
 |---|---|---|
-| LW-001 | Install the toolchain on this machine: WSL2 Ubuntu 24.04, Rust 1.98.0 with Android targets, `cargo-ndk`, a Linux NDK, JDK 21, SDK Platform 37, an x86_64 emulator image | Only the Windows SDK (platform 36) and JDK 17 are here today ([system map](system-map.md#this-machine)) |
-| LW-002 | Create the GitHub repository and push `main`; protect `main` (pull requests only) | No remote; the cycle assumes pull requests |
+| ~~LW-001~~ | ~~Install the toolchain on this machine: WSL2 Ubuntu 24.04, Rust 1.98.0 with Android targets, `cargo-ndk`, a Linux NDK, JDK 21, SDK Platform 37, an x86_64 emulator image~~ | Done 2026-11-29 (TR-021): see the [system map](system-map.md#this-machine) |
+| LW-002 | Protect `main` on `Mrunal-Shah7/whatsapp-expressive` (pull requests only) | The remote exists and `main` is pushed (2026-11-29); the cycle assumes nothing reaches `main` without a pull request |
 | LW-003 | Create the core fork `xenostar/zapfast` with branch `android-core` | Build-order item 2 needs it (TRD §4.5) |
 | LW-004 | Generate the release keystore, store it offline, add the CI secrets | Build-order item 8 needs it (TRD §11.3) |
 | LW-005 | A rollback story for releases | Android blocks downgrades without an uninstall, and an uninstall loses the archive ([system map](system-map.md#how-it-deploys)) |

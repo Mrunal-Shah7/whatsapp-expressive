@@ -27,9 +27,10 @@ primary phone, hold a phone to the ear, judge call audio, or feel haptics.
 
 ## Set up once
 
-Not built yet. Needed before the first hands-on run (also in the [system map](system-map.md#what-is-missing)):
-SDK Platform 37 and an x86_64 emulator image (API 35+) in `D:\AppData\AndroidStudio\Sdk`; USB debugging on the
-phone; for real-account checks, the debug build linked by the owner (pairing code or QR).
+Installed 2026-11-29 (TR-021): SDK Platforms 37.0 and 37.1 and the emulator in `D:\AppData\AndroidStudio\Sdk`, and
+the AVD `zapfast_api35` (API 35, x86_64) in `D:\AppData\Android\avd`; start it with
+`D:\AppData\AndroidStudio\Sdk\emulator\emulator.exe -avd zapfast_api35`. Still needed: USB debugging on the
+OnePlus; for real-account checks, the debug build linked by the owner (pairing code or QR).
 
 ## Before each run
 
