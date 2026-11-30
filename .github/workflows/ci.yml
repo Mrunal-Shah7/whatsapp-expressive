@@ -46,7 +46,8 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
-      - run: cargo install cargo-ndk --locked
+      # The same cargo-ndk as core.yml.
+      - run: cargo install cargo-ndk --version 4.1.2 --locked
       - name: Build the bridge for arm64-v8a and x86_64
         working-directory: .
         run: CARGO_TARGET_DIR="$GITHUB_WORKSPACE/rust/target" scripts/build-core.sh --with-x86

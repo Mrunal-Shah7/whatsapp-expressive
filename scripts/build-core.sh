@@ -22,7 +22,8 @@ for arg in "$@"; do
 done
 
 : "${ANDROID_NDK_HOME:?ANDROID_NDK_HOME must point to a Linux Android NDK}"
-ndk_found="$(sed -n 's/^Pkg.Revision *= *//p' "$ANDROID_NDK_HOME/source.properties" 2>/dev/null | tr -d '\r')"
+# A missing source.properties reads as no version, so the message below names the problem.
+ndk_found="$( (sed -n 's/^Pkg.Revision *= *//p' "$ANDROID_NDK_HOME/source.properties" 2>/dev/null || true) | tr -d '\r')"
 if [[ "$ndk_found" != "$NDK_VERSION" ]]; then
   echo "ANDROID_NDK_HOME is NDK '${ndk_found:-unknown}'; this build is pinned to $NDK_VERSION (TRD §9.1)" >&2
   exit 1

@@ -8,7 +8,7 @@
 | Owner | XENOSTAR (Mrunal Shah) |
 | Status | Locked; items tagged [VERIFY]/[DECIDE] stay open until their milestone (§16) |
 | Date | 2026-11-29 |
-| Upstream core | `crmne/zapfast` v0.21.3 (`main` as of 2026-11-27), Rust 1.98.0, MIT |
+| Upstream core | `crmne/zapfast` `main` at `3f16d3f` (2026-11-30, 72 commits after v0.21.3; the owner chose current `main` over the tag, change 003), Rust 1.98.0, MIT |
 
 > The TRD owns **how**. When it conflicts with the PRD on **what**, the PRD wins and the TRD is fixed. Technical decisions have IDs `T-xx`. Items marked **[VERIFY@M0]** are assumptions to confirm during the M0 spike; record the result in the changelog (§16). `R-*` risks, priorities `P0`–`P2` and milestones `M0`–`M8` are PRD IDs; PRD §1 and §4.3 explain the product and the linked-device model.
 
@@ -172,13 +172,13 @@ whatsapp-expressive/
 
 | Desktop coupling found in core paths | Count | Android replacement |
 |---|---|---|
-| `rfd::FileDialog` (the `Pick*` commands) | 13 sites | Not used. Kotlin pickers supply paths through `SendFiles` and similar; `Pick*` commands are compiled out under `core` |
-| `fastframe_shell::Waker` (pulls `eframe`) | backend | `core::Waker` = `Arc<dyn Fn() + Send + Sync>` (no-op or FFI notify) |
-| `fastframe_audio::*` (cpal devices) in `call_audio`, `audio` | ~30 sites | A `CallAudioIo` trait: desktop impl = fastframe-audio; Android impl = FFI frame pumps (§7.10) |
+| `rfd::FileDialog` (the 10 `Pick*` commands, `SaveAttachmentAs`, `SaveAttachments`, `ExportChat`) | 13 sites | Not used. Kotlin pickers supply paths through `SendFiles` and similar; the 13 commands are compiled out under `core` (change 003); chat export passes a destination instead (item 27) |
+| `fastframe_shell::Waker` (pulls `eframe`) | backend | Under `core`, `core_waker::Waker`: an optional `Arc<dyn Fn() + Send + Sync>` the embedder supplies (no-op without one; change 003) |
+| `fastframe_audio::*` (cpal devices) in `call_audio`, `audio` | ~30 sites | Stays in the `core` build: fastframe-audio, rodio and cpal build for Android (change 003). The app does not use it until items 14 and 25, which choose between it and a `CallAudioIo` trait (Android impl = FFI frame pumps, §7.10) |
 | `egui::ColorImage` in events (avatars, call video, previews) | 6 sites | Keep the pure-Rust `egui` crate (no windowing) as a data-types dependency; `zapfast-ffi` converts to PNG files or I420 buffers |
-| `directories::ProjectDirs` in `paths::AppDirs::discover` | 1 | Use the existing `AppDirs::under(root)` with Android's `filesDir`/`cacheDir` (supplied by Kotlin) |
-| `keyring-core` platform stores (`archive/encryption.rs::platform_store`) | 1 | `cfg(target_os = "android")` → a store installed by `zapfast-ffi` (§12.2) |
-| Camera (`camera.rs`: linuxvideo/nokhwa) | 1 module | Compiled out; frames arrive from Kotlin (§7.10) |
+| `directories::ProjectDirs` in `paths::AppDirs::discover` | 1 | Use the existing `AppDirs::under(root)` with Android's `filesDir`/`cacheDir` (supplied by Kotlin); `directories` itself stays (through `fastframe-fonts`) and builds for Android (change 003) |
+| `keyring-core` platform stores (`archive/encryption.rs::platform_store`) | 1 | Under `core`, `platform_store()` returns the store `zapfast-ffi` installs with `keyring_core::set_default_store` (§12.2); with none installed the archive does not open and no key is made (change 003) |
+| Camera (`camera.rs`: linuxvideo/nokhwa) | 1 module | An Android branch in `camera.rs` lists and opens no camera (change 003); frames arrive from Kotlin with item 26 (§7.10) |
 | `media_pause`, `autostart`, `single_instance`, `opener`, `clipboard`, `notify`, `updates` | modules | Compiled out; Android-native equivalents in Kotlin |
 
 ### 4.2 Patch design (kept minimal and rebase-friendly)
@@ -191,23 +191,23 @@ whatsapp-expressive/
    core = []   # protocol + archive + model + calls + voice, no UI
    ```
    Desktop-only dependencies become `optional = true` and are listed under `desktop`.
-2. **Module gating** in `src/lib.rs`: `#[cfg(feature = "desktop")]` on `ui`, `app`, `theme`, `demo`, `macos`, `autostart`, `single_instance`, `clipboard`, `opener`, `notify`, `updates`, `media_pause`, `camera`, `backdrop`, `appearance`, `wallpaper`, `a11y`, `announcer` **[VERIFY@M0: exact list via `cargo check --no-default-features --features core --target aarch64-linux-android`]**.
-3. **Command gating:** `Pick*`, `CheckForUpdates`/`DownloadUpdate`/`InstallUpdate`, and `OpenLog` variants get `#[cfg(feature = "desktop")]`, along with their worker arms.
-4. **Seams (traits) instead of forks of logic:** `Waker`, `CallAudioIo`, `CameraSource`, `CredentialStoreProvider`. Desktop behaviour stays unchanged, checked by the upstream tests under the `desktop` feature.
-5. **`[[bin]]`** gets `required-features = ["desktop"]`.
+2. **Module gating** in `src/lib.rs`: `#[cfg(feature = "desktop")]` on `ui`, `app`, `account`, `demo`, `macos`, `autostart`, `single_instance`, `clipboard`, `opener`, `notify`, `updates`, `media_pause`, `backdrop`, `appearance`, `a11y`, `announcer` (found by `cargo check --no-default-features --features core --target aarch64-linux-android`, change 003). `theme`, `camera` and `wallpaper` stay: `settings` and `markup` need `theme`'s types (its title-bar parts are gated), `calls` needs `camera` (an Android branch lists none). The items the backend shared with the window (`PAGE`, `AttachmentId`, `ComposerMention`, the view-once photo check) moved to `shared.rs`; a core-only stand-in `app` re-exports them, so the backend's paths are unchanged.
+3. **Command gating:** the 13 file-dialog commands (`Pick*`, `SaveAttachmentAs`, `SaveAttachments`, `ExportChat`), `CheckForUpdates`/`InspectUpdate`/`DownloadUpdate`/`InstallUpdate`, `OpenLog`, and the events `UpdateAvailable`/`UpdateSupport`/`UpdateProgress`/`UpdateDownloaded`/`UpdateInstalling` get `#[cfg(feature = "desktop")]`, along with their worker arms.
+4. **Seams instead of forks of logic:** `Waker` (change 003); the archive key's store through `keyring-core`'s installable default store, so no `CredentialStoreProvider` trait (change 003); `CameraSource` with item 26, and `CallAudioIo` with items 14 and 25 if they choose it. Desktop behaviour stays unchanged, checked by the upstream tests under the `desktop` feature.
+5. **`[[bin]]`** gets `required-features = ["desktop"]`, as do the tests that need the binary, macOS packaging or the window (`update_flags`, `packaging_macos`, `macos_menu`).
 6. No behavior changes to protocol, archive or worker logic. Any bug fix goes into a separate commit labeled `fix:` in the fork. Nothing is proposed upstream for now (PRD D-01).
 
 ### 4.3 Toolchain constraints
 
 - Rust **1.98.0**, pinned by upstream's `rust-toolchain.toml`. Targets: `aarch64-linux-android` and `x86_64-linux-android` (test builds).
 - `rusqlite` with feature `bundled-sqlcipher-vendored-openssl`: OpenSSL is built by `openssl-src` with the NDK clang. This needs `perl` and `make` on the host, which is why Rust builds run in WSL2/Linux only (T-17).
-- `openh264-sys2` builds from source with the NDK toolchain **[VERIFY@M0]**. Fallback: `default-features = false` with prebuilt libopenh264 for Android, or a MediaCodec path (§15).
+- `openh264-sys2` builds from source with the NDK toolchain (verified at M0 with NDK r30, change 003). Fallback, not needed: `default-features = false` with prebuilt libopenh264 for Android, or a MediaCodec path (§15).
 - `whatsapp-rust` features stay as upstream: `sqlite-storage`, `tokio-transport`, `tokio-runtime`, `ureq-client`, `tokio-native`, `voip`.
 - Release profile for `zapfast-ffi`: `opt-level = 3`, `lto = "thin"`, `codegen-units = 1`, `strip = "symbols"` (debug info is kept separately for symbolication), `panic = "abort"` (a panic on any thread, including the tokio and dispatcher threads, ends the process, which `START_STICKY` restarts; §14).
 
 ### 4.4 Android-specific runtime needs
 
-- **[VERIFY@M0]** no dependency needs the JavaVM or an Android Context. (UniFFI loads the library through JNA, so `JNI_OnLoad` never runs.) If one does, add an explicit `init_android(context)` export.
+- **[VERIFY@M0]** no dependency needs the JavaVM or an Android Context. Known since change 003: cpal's Android backend, compiled into the `core` build, needs the JavaVM when it opens or lists audio devices; nothing reaches it before items 14 and 25. (UniFFI loads the library through JNA, so `JNI_OnLoad` never runs.) If one does, add an explicit `init_android(context)` export.
 - TLS: `rustls` with `webpki-roots` (bundled), so the system CA store isn't required. Confirm that `ureq`/`reqwest` features select webpki roots on Android **[VERIFY@M0]**.
 - DNS and sockets work through the NDK's libc; the manifest declares `INTERNET` and `ACCESS_NETWORK_STATE`.
 
@@ -635,7 +635,9 @@ Roborazzi golden images for each `XxxScreen` in light, dark and AMOLED × font s
 2. **WSL2** with **Ubuntu 24.04**: `wsl --install -d Ubuntu-24.04`.
 3. Inside WSL:
    ```bash
-   sudo apt install -y build-essential clang perl make pkg-config unzip git python3
+   sudo apt install -y build-essential clang perl make pkg-config unzip git python3 cmake
+   # For Linux builds of the core (its tests; the desktop build): cpal's ALSA and PipeWire backends.
+   sudo apt install -y libclang-dev libasound2-dev libpipewire-0.3-dev
    curl https://sh.rustup.rs -sSf | sh -s -- -y --default-toolchain 1.98.0
    rustup target add aarch64-linux-android x86_64-linux-android
    cargo install cargo-ndk
@@ -657,7 +659,8 @@ Roborazzi golden images for each `XxxScreen` in light, dark and AMOLED × font s
 | Debug APK | `.\gradlew :app:assembleDebug` (or Run in Android Studio) |
 | Unit and screenshot tests | `.\gradlew testDebugUnitTest verifyRoborazziDebug` |
 | Instrumented tests | `.\gradlew connectedDebugAndroidTest` |
-| Rust tests (WSL) | `cargo test -p zapfast-ffi && (cd core/zapfast && cargo test --no-default-features --features core)` |
+| Rust tests (WSL) | `cargo test -p zapfast-ffi && (cd core/zapfast && cargo test --no-default-features --features core)` (the second half from item 3; until then the fork's CI runs it) |
+| Check the core builds for Android (both ABIs) | `.\scripts\wsl-build-core.ps1 -CheckCore -WithX86` (`scripts/check-core.sh`, change 003) |
 
 - A Gradle task `buildRustCore` (in the `build-logic` rust convention plugin) runs the PowerShell wrapper on Windows or the shell script on Linux. It's wired as `preBuild` **only** when `rust/**` or `core/zapfast/**` changed since the last build (input hashing), so Kotlin-only iterations never touch Rust.
 
@@ -742,7 +745,7 @@ Roborazzi golden images for each `XxxScreen` in light, dark and AMOLED × font s
 
 ### 12.4 Log redaction
 
-- Rust uses `android_logger` with the upstream `fastframe_log::redact` rules (or a local copy of the redaction function if fastframe-log is desktop-gated **[VERIFY@M0]**). Release builds default to Info, with no message bodies, numbers, JIDs, keys or QR/pairing payloads, mirroring the upstream "never log" rules (PRD F-SEC-8).
+- Rust uses `android_logger` with the upstream `fastframe_log::redact` rules (`fastframe-log` stays in the `core` build, verified at M0, change 003). Release builds default to Info, with no message bodies, numbers, JIDs, keys or QR/pairing payloads, mirroring the upstream "never log" rules (PRD F-SEC-8).
 - Kotlin uses a `ZapLog` wrapper: `BuildConfig.DEBUG`-gated verbose logging and a release ring buffer (last 5,000 lines) written to `filesDir/logs/` for diagnostics export (F-SET-10). A unit test runs a redaction regex suite (phone numbers, JIDs, base64 blobs) over sample logs.
 
 ## 13. Performance engineering
@@ -765,9 +768,9 @@ Roborazzi golden images for each `XxxScreen` in light, dark and AMOLED × font s
 
 | ID | Risk | Spike / mitigation | When |
 |---|---|---|---|
-| TR-1 | The `core` feature split hits unexpected desktop coupling | `cargo check --no-default-features --features core --target aarch64-linux-android`, iterating on gating until clean; record the final module list in §4.2 | M0 |
-| TR-2 | SQLCipher + vendored OpenSSL cross-compile | Build in WSL2 with the pinned NDK; if it fails, try `OPENSSL_DIR` with a prebuilt Android OpenSSL | M0 |
-| TR-3 | openh264 C build for Android | Build in M0; fallback: prebuilt Cisco libopenh264 for arm64, or MediaCodec encode/decode in Kotlin with H.264 Annex-B passed through the FFI | M0 / M6 |
+| TR-1 | The `core` feature split hits unexpected desktop coupling | `cargo check --no-default-features --features core --target aarch64-linux-android`, iterating on gating until clean; record the final module list in §4.2. **Closed by change 003** (AC-2, AC-3; list in §4.2) | M0 |
+| TR-2 | SQLCipher + vendored OpenSSL cross-compile | Build in WSL2 with the pinned NDK; if it fails, try `OPENSSL_DIR` with a prebuilt Android OpenSSL. **Closed by change 003** (AC-2, AC-3) | M0 |
+| TR-3 | openh264 C build for Android | Build in M0; fallback: prebuilt Cisco libopenh264 for arm64, or MediaCodec encode/decode in Kotlin with H.264 Annex-B passed through the FFI. **Closed by change 003** (AC-2, AC-3) | M0 / M6 |
 | TR-4 | UniFFI marshalling cost for large `Chats`/`Messages` events and call video frames | Benchmark a 2,000-chat list and a 200-message page; if > 16 ms, switch to page-on-demand calls returning compact records. At M6, measure pushing and pulling 640×480 I420 frames at 24 fps | M1 / M6 |
 | TR-5 | Doze kills the WebSocket despite the exemption | 24 h soak; add the AlarmManager nudge (§7.2) | M4 |
 | TR-6 | Call audio echo or latency | Device echo matrix (speaker/earpiece/BT) with platform AEC vs core AEC; pick per-device defaults | M6 |
@@ -798,3 +801,4 @@ Roborazzi golden images for each `XxxScreen` in light, dark and AMOLED × font s
 | 2026-11-29 | 1.0.2 | Owner's answers to the setup questions: compileSdk decided by the scaffold (T-18); fixes stay in the fork, nothing upstream (§4.2); nothing generated checked in, `useCiCore` and the bindings check removed (§5.6, §9.2, §11.1); layering rule 2 names its two exceptions (§6.2); GIF previews and OSM tiles through the proxy, [DECIDE@M5] resolved (§7.6, §7.11, §12.3); FLAG_SECURE only on PRD F-SEC-7 screens (§7.8); visual values point to DESIGN.md (§8.1–§8.6); path-independent WSL wrapper (§9.1, §9.2); TR-9 notification owner. TRD §3's full module layout kept |
 | 2026-11-29 | 1.0.3 | The repository is `Mrunal-Shah7/whatsapp-expressive` and the core fork `Mrunal-Shah7/zapfast` (§3, §4.5, §11.2; owner, permanent) |
 | 2026-11-30 | 1.0.4 | T-18: compileSdk is 37.1, decided by the scaffold (TR-002) |
+| 2026-11-30 | 1.0.5 | The core fork (change 003, TR-024; owner's go-ahead, spec Question 1): base is `main` at `3f16d3f`, not v0.21.3; §4.1 replacements as built (audio stays, Android camera branch, key store through `keyring-core`, `directories` stays); §4.2 final module list, commands and seams; §4.3 openh264 builds; §4.4 cpal needs the JavaVM only when used; §9.1 packages (`cmake`; `libclang-dev`, `libasound2-dev`, `libpipewire-0.3-dev` for Linux builds); §9.2 core check; §12.4 `fastframe-log` stays; §15 TRD TR-1 to TRD TR-3 closed |

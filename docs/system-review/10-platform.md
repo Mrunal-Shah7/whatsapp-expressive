@@ -1,7 +1,8 @@
 # 10. Platform
 
 _2026-11-30. Made from the product documents and, for the scaffold (change 001, TR-002), from the code and a
-run on the emulator; corrected after the drift check of the same day (change 002, TR-023). Only the scaffold exists: the core, the bridge, the data layer and the design system are
+run on the emulator; corrected after the drift check of the same day (change 002, TR-023); the core fork added
+by change 003 (TR-024). The scaffold and the core fork exist: the bridge, the data layer and the design system are
 still plans. Marks: see [README.md](README.md)._
 
 ## Planned changes
@@ -9,7 +10,7 @@ still plans. Marks: see [README.md](README.md)._
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
 | Build order #1 | light | Scaffold: repository layout, Gradle modules, Rust workspace, lint and test commands, CI skeleton | TR-002 | merged (PR 2) |
-| Build order #2 | full | Core fork `android-core`: feature `core`, builds for aarch64-linux-android (TRD §4) | — | not started |
+| Build order #2 | full | Core fork `android-core`: feature `core`, builds for aarch64-linux-android (TRD §4) | TR-024 | building |
 | Build order #3 | full | FFI bridge minimum: `ZapCore`, events, Keystore secret store, bindings, app loads the library (TRD §5, §12.2) | — | not started |
 | Build order #4 | full | Design-system foundation: theme, AMOLED, Roboto Flex, shapes and morphs, motion, haptics, nav bar (TRD §8) | — | not started |
 | Build order #8 | full | Release pipeline: signed arm64 APK on tag, checksums, Obtainium (TRD §11.2) | — | not started |
@@ -35,8 +36,16 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 - **Layout:** the TRD §3 tree exists: `rust/` (workspace with the placeholder crate `zapfast-ffi`), `scripts/`,
   `android/` (Gradle 9.9.3; `build-logic` with five convention plugins; `app`; `core:model`, which holds
   `Product.APPLICATION_ID` and its test; and 19 empty modules: 7 more `core:*`, 10 `feature:*`, `service`,
-  `benchmark`), `.github/workflows/ci.yml`. `core/zapfast` (the fork) arrives in item 2.
-  [observed]
+  `benchmark`), `.github/workflows/ci.yml` and `core.yml`, and `core/zapfast`, a submodule of the fork. [observed]
+- **Core fork:** `Mrunal-Shah7/zapfast`, branch `android-core` = upstream `main` (`3f16d3f`, 2026-11-30) plus 11
+  commits, merged by two pull requests inside the fork ([change 003](../changes/003-core-fork/build.md)). The
+  default (`desktop`) build is upstream's; `--no-default-features --features core` builds the library without
+  the window, tray, title bar, dialogs, updater or the other desktop crates, for arm64-v8a and x86_64. The
+  submodule pins a commit, never a branch tip. [code]
+- **Core-only seams:** a `Waker` the embedder supplies (`core_waker.rs`); the folders are the embedder's
+  (`AppDirs::under`); the archive key's store is whatever the embedder installed through `keyring-core`; the
+  camera lists none on Android; the audio code stays (cpal, unused by the app until items 14 and 25). Items the
+  backend shared with the window live in `shared.rs`, with a stand-in `app` for the core-only build. [code]
 - **Versions:** all in `android/gradle/libs.versions.toml` (AGP 9.5.3, Kotlin 2.4.21, Compose BOM 2026.11.01, Hilt
   2.60.1); Rust 1.98.0 in `rust/rust-toolchain.toml`; NDK r30 pinned in `scripts/build-core.sh` and CI. [code]
 - **SDK levels:** compileSdk 37.1, targetSdk 37, minSdk 31, set in `build-logic` (`ZapFastSdk`) for every module
@@ -53,7 +62,11 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 - **JDK:** `android/gradle/gradle-daemon-jvm.properties` makes the Gradle daemon run on JDK 21. [code]
 - **Rust placeholder:** `zapfast-ffi` exposes `bridge_version()` (the crate version) with one test; the real API
   arrives in item 3. [code]
-- **CI:** `docs`, `rust` and `android` jobs on pull requests and pushes to `main`; all three passed on PR 2. [observed]
+- **CI:** `docs`, `rust` and `android` jobs on pull requests and pushes to `main`; all three passed on PR 2.
+  [observed] `core.yml` (`scripts/check-core.sh`) builds the core-only library for both ABIs on pull requests
+  touching `core/`, `.gitmodules`, `rust/`, `scripts/` or itself, and on every push to `main`; a stopgap folded
+  into the `rust` job in item 3. In the fork, upstream's `ci` and `policy` and the fork's `android-core.yml` run on
+  pull requests into `android-core`; the six publishing and housekeeping workflows are disabled. [code]
 
 ## Rules it enforces
 
@@ -62,7 +75,12 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   ProductTest]
 - No backup and no device transfer of anything (PRD F-SEC-1): `allowBackup=false`, and
   `data_extraction_rules.xml` excludes every domain, device-protected ones included. [code]
-- The native build refuses any NDK other than 30.0.16248370 (TRD §9.1). [code]
+- The native build refuses any NDK other than 30.0.16248370 (TRD §9.1); `check-core.sh` reads the same pin from
+  `build-core.sh`. [code]
+- The core-only build has no command or event that opens a file dialog, opens the log or updates the app: sending
+  one does not compile (change 003, AC-5). [code]
+- With no secret store installed, the core-only build does not open the archive and makes no key (spec 003,
+  "Rules"). [tested: without_an_installed_store_no_archive_opens_and_no_key_is_made, in the fork]
 - Feature modules depend only on `core:designsystem`, `core:model` and `core:data` (TRD §6.2); only `core:data`,
   `service` and `core:media` depend on `core:bridge`. [code]
 
@@ -89,4 +107,5 @@ The commands in `CLAUDE.md` ("Commands"); hands-on, install the debug APK on the
 ## Not yet checked
 
 - The app on a physical phone.
-- Everything after the scaffold: the core, the bridge, the data layer, the design system, releases.
+- The core linked into an app (item 3) and running on a phone; the real Keystore store is item 3's.
+- Everything after the core fork: the bridge, the data layer, the design system, releases.

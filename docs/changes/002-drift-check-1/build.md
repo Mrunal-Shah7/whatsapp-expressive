@@ -1,6 +1,6 @@
 # Build note: corrections from the first drift check (TR-023)
 
-Branch `chore/drift-check-fixes`, from `main`. Built 2026-11-30.
+Branch `chore/drift-check-fixes`, from `main`. Built 2026-11-30. Merged as PR 4 (merge `6daec6c`).
 
 ## Problem
 
