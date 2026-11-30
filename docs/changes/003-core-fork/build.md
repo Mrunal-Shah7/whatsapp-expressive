@@ -70,9 +70,9 @@ Every command in WSL (Rust 1.98.0, NDK r30 30.0.16248370, cargo-ndk 4.1.2), on `
 | AC-7 | `cargo test --locked --no-default-features --features core`: 1,402 library tests and `tests/presence.rs` (2) passed, 13 ignored; 1,403 with the second pull request's new test |
 | AC-8 | `git log --no-merges 3f16d3f..android-core`: 11 commits (9, then 2 after the review); one `fix:`, its own commit; each merged by a fork pull request with CI green |
 | AC-9 | [Mrunal-Shah7/zapfast#1](https://github.com/Mrunal-Shah7/zapfast/pull/1): upstream's `ci` (`quality`, `test (ubuntu-latest)`, `Dependency advisories`, `Nix package`) and `policy`, and the fork's `core-only build (arm64-v8a, x86_64)` and `core-only clippy and tests`: 7 passed; `compile (Debian 12)` and `compile (Windows arm64)` skipped (upstream runs them only off pull requests). No release, packaging, docs or issue workflow ran; the Actions page lists those six as Disabled. Merged with a merge commit, `82c77cf` |
-| AC-10 | _pending_ |
-| AC-11 | _pending_ |
-| AC-12 | _pending_ |
+| AC-10 | `git clone --recurse-submodules -b feature/core-fork` from GitHub into a temporary folder: `git submodule status` shows `core/zapfast` at `a5542465…`, which is `android-core`'s tip (`git merge-base --is-ancestor`) |
+| AC-11 | [Mrunal-Shah7/whatsapp-expressive#5](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/5): `core` passed (1,190 s, cold cache: "Core-only build OK: arm64-v8a, x86_64"), and `docs`, `rust` and `android` passed. The push to `main` after the merge: recorded in the next change's pull request |
+| AC-12 | after the merge: the next pull request touching only `docs/` shows no `core` run; recorded there |
 | AC-13 | the TRD diff: changelog 1.0.5 |
 
 Also run, upstream's own CI commands on `core-split`: `cargo fmt --all --check`; `cargo clippy --locked
