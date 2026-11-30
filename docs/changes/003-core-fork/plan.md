@@ -1,6 +1,6 @@
 # Plan: the ZapFast core builds for Android, in our fork
 
-**Status:** Building (agreed: engineer, 2026-11-30)
+**Status:** Built (agreed: engineer, 2026-11-30)
 **Triage:** [TR-024](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/core-fork` from `main`
 (this repository); `android-core` from upstream `main`, with one feature branch `core-split` (in
 `Mrunal-Shah7/zapfast`)
@@ -220,4 +220,17 @@ core). The way back: the submodule is removed by reverting the merge; the fork b
 
 ## Decided while building
 
-None.
+- **`scripts/build-core.sh` fixed too** (2026-11-30): it and `check-core.sh` died silently with exit 2 when the NDK
+  folder had no `source.properties`; both now print the pin message and exit 1. Not in the file list above; the
+  same three lines in each script, and a bug in code this change copies.
+- **Fork commits made by script** (`wsl-fork-commits.sh`, kept in the session's scratchpad): each commit took its
+  files from the spike's final tree, with `lib.rs` and `backend.rs` built up across commits 2 to 5; after the
+  ninth no file differed from the spike's. Each of the nine was checked as it was made (`cargo check --locked
+  --all-targets`, and the core-only `cargo check --lib` from the eighth), so the history can be bisected.
+- **The `desktop` cfg sits below existing cfgs**, not above them (`demo`'s in `lib.rs`, and on
+  `attach_demo_window` and `preview_titlebar`): attribute order does not change what compiles.
+- **`android-core.yml`** runs `apt-get update` before installing packages, and names cargo-ndk's version in an
+  `env` entry.
+- **A second fork pull request** (`core-fixes`), after the code review: two commits, `fix: keep upstream's doc
+  comments on their items` (four comments had landed on the wrong item) and `test: the core-only build opens no
+  archive without a secret store`. That makes 11 non-merge commits, within the 15.
