@@ -45,8 +45,9 @@ Probes on upstream `main` `3f16d3f`, in WSL2 with Rust 1.98.0 and NDK r30; nothi
     `AppDirs::under(root)` (`src/paths.rs`) already takes a given root instead.
   - Audio devices (voice notes and call audio) go through `fastframe-audio`, built on cpal; the camera through
     `linuxvideo` (Linux) and `nokhwa` (macOS, Windows).
-  - 11 commands open file dialogs (`Pick*`); the self-update commands and events (`Update*`) and opening the log
-    file are desktop-only too. `appearance`, `clipboard` and `macos` are already compiled only on their own
+  - 13 commands open a file dialog inside the core: the 10 `Pick*` commands, `SaveAttachmentAs`,
+    `SaveAttachments` and `ExportChat`. The self-update commands and events (`Update*`) and opening the log file
+    are desktop-only too. `appearance`, `clipboard` and `macos` are already compiled only on their own
     platforms.
   - `bindgen` (so `libclang`) is in the tree only for the Linux desktop build, through cpal's PipeWire backend
     (`libspa-sys`, `pipewire-sys`); nothing in the Android build needs it (`cargo tree -i bindgen`).
@@ -61,18 +62,22 @@ Probes on upstream `main` `3f16d3f`, in WSL2 with Rust 1.98.0 and NDK r30; nothi
     including the desktop app binary.
   - **Core only** (`--no-default-features --features core`, TRD T-01): the library with no desktop UI or
     integration code (the crates in AC-4), and without the desktop binary.
-- **Commands and events that only make sense on a desktop** do not exist in the core-only build: the file-dialog
-  commands (`Pick*`), the self-update commands and events (`Update*`) and opening the log file. Code that sends one
-  of them does not compile in that build, rather than failing at run time.
+- **Commands and events that only make sense on a desktop** do not exist in the core-only build: the 13 commands
+  that open a file dialog (the 10 `Pick*`, `SaveAttachmentAs`, `SaveAttachments`, `ExportChat`), the self-update
+  commands and events (`Update*`) and opening the log file (`OpenLog`). Code that sends one of them does not
+  compile in that build, rather than failing at run time. The chat export itself (the archive's side) stays; the
+  Android export (item 27) passes a destination instead of opening a dialog.
 - **What the core-only build needs from whoever embeds it** (TRD §4.2's seams, decided here):
   - a `Waker`, to wake the caller when events are ready (a new seam);
   - the folders it may write to (the existing `AppDirs::under(root)`);
   - the store for the archive key: `platform_store()` gains a core-only branch that uses the store the embedder
     installed through `keyring-core`. No `CredentialStoreProvider` trait.
 
-  Desktop builds keep finding these themselves, as today. Audio devices (voice notes, call audio) and the camera
-  are compiled out of the core-only build; their seams, `CallAudioIo` and `CameraSource`, arrive with the items
-  that use them (build-order items 14, 25 and 26). What the Android app supplies arrives with the bridge (item 3).
+  Desktop builds keep finding these themselves, as today. The audio code (voice notes, call audio, through
+  `fastframe-audio`, rodio and cpal) stays in the core-only build, because it builds for Android; the Android app
+  does not use it, and items 14 and 25 decide whether it or the `CallAudioIo` seam carries Android audio. The
+  camera module gains an Android branch that reports no cameras; `CameraSource` arrives with item 26. What the
+  Android app supplies arrives with the bridge (item 3).
 - **The fork's CI:** Actions are switched on in the fork. Upstream's `ci.yml`, unchanged, already runs the desktop
   build and tests on every pull request, including those into `android-core`. The core-only Android build for
   arm64 and x86_64 runs from a workflow file of the fork's own (a file upstream does not have, so rebases do not
@@ -90,8 +95,8 @@ Probes on upstream `main` `3f16d3f`, in WSL2 with Rust 1.98.0 and NDK r30; nothi
 ## What will not change
 
 - **The app:** no behaviour change; the APK does not contain the core yet (item 3 links it).
-- **The core's logic:** protocol, archive and worker logic behave as upstream's (TRD §4.2); voice and call audio
-  and the camera are absent from the core-only build until items 14, 25 and 26.
+- **The core's logic:** protocol, archive and worker logic behave as upstream's (TRD §4.2). In the core-only build
+  on Android, a call finds no camera until item 26.
 - **The desktop app** built from `android-core`: builds and passes upstream's tests as before.
 - **Upstream:** nothing is proposed to `crmne/zapfast` (PRD D-01). The fork's `main` only ever mirrors upstream.
 - **The bridge crate** `zapfast-ffi`: still the placeholder; it does not depend on the core until item 3.
@@ -141,9 +146,14 @@ Probes on upstream `main` `3f16d3f`, in WSL2 with Rust 1.98.0 and NDK r30; nothi
   change, at the next rebase.
 - **CI time:** the native parts alone took up to 204 s cold in WSL (arm64); the whole core is not yet measured. It
   runs only when the paths in Question 2 change and on pushes to `main`; the measured time goes in `build.md`.
-- **The build machine needs `cmake`** (for `whatsapp-rust`'s libopus, Android and desktop) **and, for the desktop
-  build on Linux only, `libclang` and the PipeWire headers** (`bindgen` through cpal's PipeWire backend). `cmake`
-  was installed in WSL on 2026-11-30; documented in `CLAUDE.md` and the system map.
+- **The build machine needs `cmake`** (for `whatsapp-rust`'s libopus, Android and desktop) **and, for any build on
+  Linux (the desktop build and the core-only host tests), `libclang`, the ALSA headers and the PipeWire headers**
+  (cpal's Linux backends; `bindgen` through PipeWire). The Android build needs none of the three. All were
+  installed in WSL on 2026-11-30; documented in `CLAUDE.md` and the system map.
+- **Unused audio code on Android:** cpal's Android backend is compiled in but nothing calls it. It needs the
+  Android JavaVM when it opens or lists audio devices, so until items 14 and 25 decide, the bridge (item 3) must
+  not expose a command that reaches audio devices (`calls::devices`, voice recording or playback). Item 3's TRD
+  §4.4 check covers it.
 
 ## Acceptance criteria
 
@@ -152,8 +162,8 @@ Probes on upstream `main` `3f16d3f`, in WSL2 with Rust 1.98.0 and NDK r30; nothi
 | AC-1 | The fork is listed | It has `android-core`, based on upstream `main` at the start of the build, with the base commit in `build.md` | `git ls-remote`, `git merge-base` |
 | AC-2 | `cargo ndk -t arm64-v8a -P 31 build --release --lib --no-default-features --features core` runs in WSL | It succeeds | Command output in `build.md` |
 | AC-3 | `cargo ndk -t x86_64 -P 31 build --release --lib --no-default-features --features core` runs in WSL | It succeeds | Command output in `build.md` |
-| AC-4 | The core-only build's dependency tree for Android is listed | It contains none of `eframe`, `winit`, `android-activity`, `rfd`, `arboard`, `open`, `directories`, `fastframe-audio`, `cpal`, or the desktop `fastframe-*` crates (`shell`, `tray`, `titlebar`, `dock`, `desktop`, `instance`, `autostart`, `notifications`, `power`, `update`). (The OS keyring stores, `linuxvideo` and `nokhwa` are already limited to desktop targets.) | `cargo tree` output in `build.md` |
-| AC-5 | The core-only build's command and event lists are read | They have no `Pick*`, self-update, `Update*` or open-log-file variant | The `cfg` lines on those variants, quoted in `build.md` |
+| AC-4 | The core-only build's dependency tree for Android is listed | It contains none of `eframe`, `winit`, `android-activity`, `rfd`, `arboard`, `open`, or the desktop `fastframe-*` crates (`shell`, `tray`, `titlebar`, `dock`, `desktop`, `instance`, `autostart`, `notifications`, `power`, `update`). (The OS keyring stores, `linuxvideo` and `nokhwa` are already limited to desktop targets.) | `cargo tree` output in `build.md` |
+| AC-5 | The core-only build's command and event lists are read | They have none of the 13 file-dialog commands, the four self-update commands, the five `Update*` events or `OpenLog` | The `cfg` lines on those variants, quoted in `build.md` |
 | AC-6 | The desktop build (default) and upstream's tests run on Linux | Both pass, and the list of passing test names equals upstream `main`'s before the patches | The two lists and their diff in `build.md` |
 | AC-7 | `cargo test --no-default-features --features core` runs on Linux | The tests run with a test waker, temporary folders and a test secret store, and pass; the number run is recorded in `build.md` | Command output in `build.md` |
 | AC-8 | `android-core`'s commits since its base are listed | 15 or fewer non-merge commits, or more with the owner's agreement recorded in `build.md`; fixes titled `fix:`; each merged by a fork pull request with CI green | `git log`, the fork's PR list |
@@ -189,4 +199,16 @@ Probes on upstream `main` `3f16d3f`, in WSL2 with Rust 1.98.0 and NDK r30; nothi
 
 ## Revisions
 
-None.
+- **2026-11-30 (owner, while planning):** a local spike showed the audio stack (`fastframe-audio`, rodio, cpal)
+  builds for Android arm64, and that the camera module has no Android backend. The owner chose to keep the audio
+  code in the core-only build (saving about 20 gated sites in `calls.rs`, `video.rs`, `archive.rs` and
+  `call_tones.rs`) and to give the camera an Android branch that reports no cameras (one file instead of 9 sites
+  in `calls.rs`). Changed: the embedder bullet, "The core's logic", AC-4 (no longer lists `fastframe-audio` and
+  `cpal`), the build-machine risk, and a new risk on unused audio code.
+- **2026-11-30 (while planning, a correction of fact):** the spike found 13 commands that open a file dialog, not
+  11: the 10 `Pick*` plus `SaveAttachmentAs`, `SaveAttachments` and `ExportChat`. "What was found", the commands
+  bullet and AC-5 now name them; the rule (desktop-only commands do not exist in the core-only build) is
+  unchanged.
+- **2026-11-30 (owner, while planning):** `directories` stays in the core-only build: `fastframe-fonts`, which the
+  core keeps for its fonts and emoji, depends on it, and it is a path-lookup crate with no desktop UI. AC-4 no
+  longer lists it. The embedder still passes the folders (`AppDirs::under`).

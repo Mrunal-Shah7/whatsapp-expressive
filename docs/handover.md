@@ -9,7 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `feature/core-fork` (TR-024, change 003): build-order item 2, the core fork. Left: plan, build (intent and spec accepted).
+- `feature/core-fork` (TR-024, change 003): build-order item 2, the core fork. Left: build (plan agreed 2026-11-30); fork branch `android-core` with `core-split`.
 
 ## 2026-11-30 - toolchain on D:, GitHub remote, and the repository scaffold (TR-021, TR-002, PR 1, PR 2)
 
