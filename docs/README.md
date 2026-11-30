@@ -91,7 +91,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 _One line per change folder, newest first: number, title, triage IDs, path, status. Added when the folder is
 created._
 
-- [003-core-fork](changes/003-core-fork/intent.md): core fork `android-core`, build-order item 2. TR-024. Full. Intent: Accepted; spec next.
+- [003-core-fork](changes/003-core-fork/spec.md): core fork `android-core`, build-order item 2. TR-024. Full. Intent and spec: Accepted; plan next.
 - [002-drift-check-1](changes/002-drift-check-1/build.md): corrections from the first drift check. TR-023. Light. Merged (PR 4).
 - [001-scaffold](changes/001-scaffold/build.md): repository scaffold. TR-002. Light. Merged (PR 2).
 
@@ -115,8 +115,7 @@ created._
 _Every open question, grouped by topic, each pointing at the document that holds the details. When answered:
 write the answer into that document and remove the line here._
 
-None open. The 18 setup questions (TR-003 to TR-020) were answered by the owner on 2026-11-29 and written into
-the PRD, TRD and DESIGN.md (changelogs 1.0.2); see their triage lines.
+The 18 setup questions (TR-003 to TR-020) were answered on 2026-11-29 and written into the PRD, TRD and DESIGN.md.
 
 ## Later work (agreed, not scheduled)
 

@@ -9,7 +9,7 @@ still plans. Marks: see [README.md](README.md)._
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
 | Build order #1 | light | Scaffold: repository layout, Gradle modules, Rust workspace, lint and test commands, CI skeleton | TR-002 | merged (PR 2) |
-| Build order #2 | full | Core fork `android-core`: feature `core`, builds for aarch64-linux-android (TRD §4) | TR-024 | intent |
+| Build order #2 | full | Core fork `android-core`: feature `core`, builds for aarch64-linux-android (TRD §4) | TR-024 | spec accepted; plan next |
 | Build order #3 | full | FFI bridge minimum: `ZapCore`, events, Keystore secret store, bindings, app loads the library (TRD §5, §12.2) | — | not started |
 | Build order #4 | full | Design-system foundation: theme, AMOLED, Roboto Flex, shapes and morphs, motion, haptics, nav bar (TRD §8) | — | not started |
 | Build order #8 | full | Release pipeline: signed arm64 APK on tag, checksums, Obtainium (TRD §11.2) | — | not started |
