@@ -1,9 +1,9 @@
 # Rust workspace for the Android bridge (TRD §3, §5).
-# The core fork (core/zapfast, Mrunal-Shah7/zapfast @ android-core, a submodule since build-order item 2) joins
-# zapfast-ffi as a path dependency in item 3, with UniFFI and the uniffi-bindgen crate.
+# zapfast-ffi depends on the core fork (core/zapfast, Mrunal-Shah7/zapfast @ android-core, a submodule) built
+# core-only; uniffi-bindgen generates the Kotlin bindings (TRD §5.6).
 [workspace]
 resolver = "3"
-members = ["zapfast-ffi"]
+members = ["zapfast-ffi", "uniffi-bindgen"]
 
 [workspace.package]
 edition = "2024"
@@ -17,3 +17,30 @@ lto = "thin"
 codegen-units = 1
 strip = "symbols"
 panic = "abort"
+
+# The core's own dev profiles (core/zapfast/Cargo.toml). Cargo reads profiles only from the workspace root, so
+# they are repeated here; keep them matching the core's.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.build-override]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2
+
+# The core's patches (core/zapfast/Cargo.toml): Cargo applies [patch] only from the workspace root, so they are
+# repeated here and must match the core's revisions. eframe, egui-winit and winit are not used by the core-only
+# build; Cargo warns that those patches are unused.
+[patch.crates-io]
+ecolor = { git = "https://github.com/crmne/egui", rev = "62561cc7cda5c6e81142de95b89be02149fc74fa" }
+eframe = { git = "https://github.com/crmne/egui", rev = "62561cc7cda5c6e81142de95b89be02149fc74fa" }
+egui = { git = "https://github.com/crmne/egui", rev = "62561cc7cda5c6e81142de95b89be02149fc74fa" }
+egui-wgpu = { git = "https://github.com/crmne/egui", rev = "62561cc7cda5c6e81142de95b89be02149fc74fa" }
+egui-winit = { git = "https://github.com/crmne/egui", rev = "62561cc7cda5c6e81142de95b89be02149fc74fa" }
+egui_extras = { git = "https://github.com/crmne/egui", rev = "62561cc7cda5c6e81142de95b89be02149fc74fa" }
+egui_glow = { git = "https://github.com/crmne/egui", rev = "62561cc7cda5c6e81142de95b89be02149fc74fa" }
+emath = { git = "https://github.com/crmne/egui", rev = "62561cc7cda5c6e81142de95b89be02149fc74fa" }
+epaint = { git = "https://github.com/crmne/egui", rev = "62561cc7cda5c6e81142de95b89be02149fc74fa" }
+epaint_default_fonts = { git = "https://github.com/crmne/egui", rev = "62561cc7cda5c6e81142de95b89be02149fc74fa" }
+winit = { git = "https://github.com/crmne/winit", rev = "e85070917e34c420b6273785820a9e29ca10dae1" }

@@ -15,7 +15,8 @@ spotless {
     val ktlintVersion = libs.versions.ktlint.get()
     kotlin {
         target("**/*.kt")
-        targetExclude("**/build/**")
+        // Generated UniFFI bindings (TRD §5.6) are not ours to format.
+        targetExclude("**/build/**", "**/src/main/uniffi/**")
         ktlint(ktlintVersion)
     }
     kotlinGradle {

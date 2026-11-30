@@ -33,7 +33,7 @@ Facts this plan rests on, read on 2026-11-30 in the core at `a554246` and in thi
   `keyring_core::set_default_store(Arc<CredentialStore>)` installs a store for the process.
 - rustls: `ureq` (WhatsApp) brings its own `ring` provider; `reqwest` gets one from the core's `https_ready()`. The
   bridge installs nothing.
-- Versions on 2026-11-30: UniFFI 0.33.0, `android_logger` 0.15.1, JNA 5.17.0, kotlinx-coroutines 1.10.2, AndroidX
+- Versions on 2026-11-30: UniFFI 0.33.0, `android_logger` 0.15.1, JNA 5.19.1, kotlinx-coroutines 1.11.0, AndroidX
   Test runner 1.7.0 and ext-junit 1.3.0, `hilt-lifecycle-viewmodel-compose` 1.4.0; Kotlin 2.4.21 and lifecycle
   2.11.1 from `android/gradle/libs.versions.toml`.
 - In this repository: `.gitignore` ignores `android/core/bridge/src/main/jniLibs/` and `.../uniffi/`; `core:data`
@@ -52,8 +52,8 @@ Kotlin paths below are under `src/main/kotlin/com/xenostar/zapfast/` of the modu
 | `rust/Cargo.lock` | replaced. Seeded from `core/zapfast/Cargo.lock`, then resolved by the first build: every crate both use keeps the core's version; step 1 lists any difference, and a difference stops the step for the owner's decision. |
 | `rust/zapfast-ffi/Cargo.toml` | edited. `zapfast = { path = "../../core/zapfast", default-features = false, features = ["core"] }`, `uniffi = "0.33"`, `log = "0.4"`, `keyring-core = "1"`, `thiserror = "2"`; `[target.'cfg(target_os = "android")'.dependencies] android_logger = "0.15"`. `crate-type = ["cdylib", "lib"]` unchanged. |
 | `rust/zapfast-ffi/src/lib.rs` | rewritten. `uniffi::setup_scaffolding!();`, `mod api; mod core; mod logging; mod map; mod store;`, `#[cfg(test)] mod tests;`, `bridge_version()` kept. |
-| `rust/zapfast-ffi/src/api.rs` | new. `CoreConfig { files_dir: String, cache_dir: String, log_level: LogLevel }` (no `device_name`, spec Concerns); `LogLevel { Error, Warn, Info, Debug }`; callback interfaces `EventSink { fn on_event(&self, event: FfiEvent) }` and `SecretStore { fn get(&self, service: String, user: String) -> Option<Vec<u8>>; fn set(&self, service: String, user: String, secret: Vec<u8>) -> Result<(), FfiError>; fn delete(&self, service: String, user: String) -> Result<(), FfiError> }`; object `ZapCore` (constructor `start(config, sink: Box<dyn EventSink>, secrets: Box<dyn SecretStore>) -> Result<Arc<ZapCore>, FfiError>`, `send(&self, command: FfiCommand)`, `shutdown(&self, deadline_ms: u32) -> bool`); `FfiCommand { PairWithPhone { number: String } }`; `FfiEvent { Link { status: FfiLinkStatus }, Error { message: String } }`; `FfiLinkStatus { Starting, Unlinked { pair_code: Option<String> }, Connecting, Connected, Disconnected { reason: String }, LoggedOut, Failed { reason: String } }`; `FfiError` (`thiserror`, `uniffi::Error`): `Io`, `Crypto`, `NotLinked`, `Protocol`, `Timeout`, `Invalid`, `Internal`, each `{ message: String }`; `impl From<uniffi::UnexpectedUniFFICallbackError> for FfiError` → `Internal { message: <its reason> }`. |
-| `rust/zapfast-ffi/src/core.rs` | new. A process-wide `RUNNING: AtomicBool`. `start`: initialise logging once (`OnceLock`); if `RUNNING` is set, `Err(Invalid { message: "The core is already running in this process" })`; set it; create the folders; install the key store (`set_default_store`); `let dirs = AppDirs { config: <files>/config, state: <files>/state, cache: <cache>, runtime: <files>/run }.account(&AccountId::first())`; `Backend::spawn(dirs, Waker::new(move || { let _ = wake_tx.send(()); }))`; `backend.take_startup()` and `send(())`; log "core started" at Info; start the dispatcher thread `zapfast-ffi-events`. Any error before `spawn` clears `RUNNING`. `spawn` panics only if threads cannot be created (abort, accepted). The backend sits in `Mutex<Option<Backend>>`. **Dispatcher:** waits on the wake channel; locks, collects `backend.poll()` into a `Vec`, unlocks; maps each event and calls `sink.on_event` with no lock held; exits when `stopping` is set after its last drain. **`send`:** maps the command; locks; `backend.send`; unlocks. **`shutdown(ms)`:** if a previous shutdown returned false, return false; lock; `request_shutdown`; `wait_for_shutdown(now + ms)`; unlock; set `stopping`; wake the dispatcher through a sender `ZapCore` keeps; join it. True: clear `RUNNING`. False: keep `RUNNING` (a new start refuses until the process restarts) and remember the result. |
+| `rust/zapfast-ffi/src/api.rs` | new. `CoreConfig { files_dir: String, cache_dir: String, log_level: LogLevel }` (no `device_name`, spec Concerns); `LogLevel { Error, Warn, Info, Debug }`; callback interfaces `EventSink { fn on_event(&self, event: FfiEvent) }` and `SecretStore { fn get(&self, service: String, user: String) -> Option<Vec<u8>>; fn set(&self, service: String, user: String, secret: Vec<u8>) -> Result<(), FfiError>; fn delete(&self, service: String, user: String) -> Result<(), FfiError> }`; object `ZapCore` (constructor `start(config, sink: Box<dyn EventSink>, secrets: Box<dyn SecretStore>) -> Result<Arc<ZapCore>, FfiError>`, `send(&self, command: FfiCommand)`, `shutdown(&self, deadline_ms: u32) -> bool`); `FfiCommand { PairWithPhone { number: String } }`; `FfiEvent { Link { status: FfiLinkStatus }, Error { message: String } }`; `FfiLinkStatus { Starting, Unlinked { pair_code: Option<String> }, Connecting, Connected, Disconnected { reason: String }, LoggedOut, Failed { reason: String } }`; `FfiError` (`thiserror`, `uniffi::Error`): `Io`, `Crypto`, `NotLinked`, `Protocol`, `Timeout`, `Invalid`, `Internal`, each `{ reason: String }`; `impl From<uniffi::UnexpectedUniFFICallbackError> for FfiError` → `Internal { reason: <its reason> }`. |
+| `rust/zapfast-ffi/src/core.rs` | new. A process-wide `RUNNING: AtomicBool`. `start`: initialise logging once (`OnceLock`); if `RUNNING` is set, `Err(Invalid { reason: "The core is already running in this process" })`; set it; create the folders; install the key store (`set_default_store`); `let dirs = AppDirs { config: <files>/config, state: <files>/state, cache: <cache>, runtime: <files>/run }.account(&AccountId::first())`; `Backend::spawn(dirs, Waker::new(move || { let _ = wake_tx.send(()); }))`; `backend.take_startup()` and `send(())`; log "core started" at Info; start the dispatcher thread `zapfast-ffi-events`. Any error before `spawn` clears `RUNNING`. `spawn` panics only if threads cannot be created (abort, accepted). The backend sits in `Mutex<Option<Backend>>`. **Dispatcher:** waits on the wake channel; locks, collects `backend.poll()` into a `Vec`, unlocks; maps each event and calls `sink.on_event` with no lock held; exits when `stopping` is set after its last drain. **`send`:** maps the command; locks; `backend.send`; unlocks. **`shutdown(ms)`:** if a previous shutdown returned false, return false; lock; `request_shutdown`; `wait_for_shutdown(now + ms)`; unlock; set `stopping`; wake the dispatcher through a sender `ZapCore` keeps; join it. True: clear `RUNNING`. False: keep `RUNNING` (a new start refuses until the process restarts) and remember the result. |
 | `rust/zapfast-ffi/src/store.rs` | new. `BridgeStore` (`CredentialStoreApi`, vendor `zapfast-android`, id `secret-store`, `build` returns an `Entry` of `BridgeCredential { service, user, store }`) and `BridgeCredential` (`CredentialApi`): `get_secret`: the app's `Some(bytes)` → `Ok(bytes)`, `None` → `Err(Error::NoEntry)`; `set_secret`/`delete_credential` → `Ok`, or `Err(Error::PlatformFailure(<the message, boxed>))`; `get_credential` → itself; `get_specifiers` → `(service, user)`. |
 | `rust/zapfast-ffi/src/map.rs` | new, `#![deny(clippy::wildcard_enum_match_arm)]`. `command(FfiCommand) -> Command` (`PairWithPhone { number }` → `Command::PairWithPhone(number)`); `fn exposed(command: &Command) -> bool`, an exhaustive `match` with `PairWithPhone(_) => true` and every other core-only `Command` variant in one arm returning `false` (patterns `X`, `X(..)`, `X { .. }`), so a new core command stops the build; `event(Event) -> Option<FfiEvent>`: `Link(status)` → `Link` (`Unlinked` keeps only `pair_code`), `Error(message)` → `Error`, and the other 86 core-only variants in one arm returning `None`. |
 | `rust/zapfast-ffi/src/logging.rs` | new. Android only: `android_logger::init_once(Config::default().with_tag("zapfast").with_max_level(LevelFilter::Trace).with_filter(<filter>).format(<redacting formatter>))`. Filter: release (`LogLevel::Info`) `warn,zapfast=info,zapfast_ffi=info,Client=info`; debug (`LogLevel::Debug`) `info,zapfast=debug,zapfast_ffi=debug,whatsapp_rust=debug,wacore=debug`. Formatter: when `is_protocol_target(record.target())` or `is_protocol_target(record.module_path().unwrap_or_default())`, write `protocol_summary(message)`; otherwise the message. |
@@ -64,7 +64,7 @@ Kotlin paths below are under `src/main/kotlin/com/xenostar/zapfast/` of the modu
 
 | File | Change |
 |---|---|
-| `scripts/build-core.sh` | edited. After `cargo ndk`: `cargo build -p zapfast-ffi` (host, debug: unstripped, with UniFFI's metadata; our release profile strips it); clear `android/core/bridge/src/main/uniffi`; `cargo run -p uniffi-bindgen -- generate --library "$CARGO_TARGET_DIR/debug/libzapfast_ffi.so" --language kotlin --out-dir android/core/bridge/src/main/uniffi`; print the generated file under `Built:`. |
+| `scripts/build-core.sh` | edited. `cargo ndk` gains `--link-libcxx-shared` (Decided while building). After `cargo ndk`: `cargo build -p zapfast-ffi` (host, debug: unstripped, with UniFFI's metadata; our release profile strips it); clear `android/core/bridge/src/main/uniffi`; `cargo run -p uniffi-bindgen -- generate --library "$CARGO_TARGET_DIR/debug/libzapfast_ffi.so" --language kotlin --out-dir android/core/bridge/src/main/uniffi`; print the generated file under `Built:`. |
 | `scripts/check-core.sh` | deleted (the core builds inside `build-core.sh`). |
 | `scripts/wsl-build-core.ps1` | edited. The `-CheckCore` switch and its help line removed. |
 | `.github/workflows/core.yml` | deleted (spec). |
@@ -82,7 +82,7 @@ then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=false" >> "$GITHUB_OUTP
 
 | File | Change |
 |---|---|
-| `gradle/libs.versions.toml` | edited. Versions `jna = "5.17.0"`, `coroutines = "1.10.2"`, `androidxTestRunner = "1.7.0"`, `androidxTestExtJunit = "1.3.0"`, `hiltLifecycleViewmodelCompose = "1.4.0"`. Libraries `jna` (`net.java.dev.jna:jna`), `kotlinx-coroutines-android`, `kotlinx-coroutines-test` (`org.jetbrains.kotlinx:…`, `coroutines`), `androidx-test-runner` (`androidx.test:runner`), `androidx-test-ext-junit` (`androidx.test.ext:junit`), `androidx-hilt-lifecycle-viewmodel-compose` (`androidx.hilt:hilt-lifecycle-viewmodel-compose`), `androidx-lifecycle-viewmodel-compose` and `androidx-lifecycle-runtime-compose` (`androidx.lifecycle:…`, `version.ref = "lifecycle"`). |
+| `gradle/libs.versions.toml` | edited. Versions `jna = "5.19.1"`, `coroutines = "1.11.0"`, `androidxTestRunner = "1.7.0"`, `androidxTestExtJunit = "1.3.0"`, `hiltLifecycleViewmodelCompose = "1.4.0"`. Libraries `jna` (`net.java.dev.jna:jna`), `kotlinx-coroutines-android`, `kotlinx-coroutines-test` (`org.jetbrains.kotlinx:…`, `coroutines`), `androidx-test-runner` (`androidx.test:runner`), `androidx-test-ext-junit` (`androidx.test.ext:junit`), `androidx-hilt-lifecycle-viewmodel-compose` (`androidx.hilt:hilt-lifecycle-viewmodel-compose`), `androidx-lifecycle-viewmodel-compose` and `androidx-lifecycle-runtime-compose` (`androidx.lifecycle:…`, `version.ref = "lifecycle"`). |
 | `build-logic/convention/src/main/kotlin/ZapFastAndroid.kt` | edited. `defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"`. |
 | `build-logic/convention/src/main/kotlin/RustConventionPlugin.kt` | edited. Registers `checkCoreBuilt`, and `preBuild` depends on it: it fails with "The core is not built. Run .\\scripts\\wsl-build-core.ps1 -WithX86 (WSL) first." when `src/main/uniffi` or `src/main/jniLibs` holds no file. `buildRustCore` stays manual (Rejected alternatives); the comment updated. |
 | `build.gradle.kts` (root) | edited. Spotless's Kotlin `targetExclude` adds `**/src/main/uniffi/**` (detekt already reads only `src/*/kotlin`). |
@@ -147,7 +147,7 @@ Rust steps end with `cargo fmt --all --check`, `cargo clippy --all-targets -- -D
 - **Lock drift:** the bridge's lock and the core's can disagree after a submodule bump; step 1's comparison catches
   it now, TRD §4.5's re-seed at each bump afterwards. Riskiest step: 1.
 - **UniFFI 0.33 with Kotlin 2.4.21:** the generated code may warn or need a newer JNA; Spotless skips it, detekt
-  never reads it, and lint findings in it are baselined if any appear.
+  never reads it, and lint's `NewApi` is ignored for it in `core/bridge/lint.xml` (Decided while building).
 - **The emulator in CI:** KVM, boot time, flakiness; `timeout-minutes: 45` and the path filter limit the cost; a
   flaky run is re-run once by hand and noted.
 - **The `rust` job grows:** it builds the core for the host twice (bridge tests, core tests) and for Android;
@@ -193,4 +193,34 @@ rotation, logcat. The way back: uninstall the debug app (its archive and key go 
 
 ## Decided while building
 
-None.
+- **`FfiError`'s field is `reason`, not `message`** (step 4): UniFFI makes each variant a Kotlin exception, and a
+  field named `message` clashes with `Throwable.message` (the bridge did not compile). `FfiEvent::Error { message }`
+  keeps its name: it is a data class, not an exception.
+- **`cargo ndk … --link-libcxx-shared`** in `scripts/build-core.sh` (step 6): the core's H.264 codec
+  (`openh264-sys2`) is C++, so `libzapfast_ffi.so` needs the NDK's `libc++_shared.so` at run time. Without it every
+  instrumented test failed with `dlopen failed: library "libc++_shared.so" not found`; the flag copies it into each
+  ABI's `jniLibs` folder (about 9 MB unstripped per ABI). Linking libc++ statically instead was not tried: it would
+  need the codec's build settings changed in the fork.
+- **CI, beyond the plan's row** (step 7): the `rust` job also passes `--locked` to `clippy` and `test`, and caches
+  `core/zapfast` beside `rust` (the core's tests build in its own target folder). The `instrumented` job also turns
+  Wi-Fi and mobile data off and waits 5 s after airplane mode, as the local run did, so `SmokeTest`'s "no active
+  network" check does not race the radio.
+- **`uniffi-bindgen … --no-format`** in `scripts/build-core.sh` (step 3): without it UniFFI runs `ktlint`, which WSL
+  does not have, and warns; Spotless skips the generated file anyway.
+- **One extra crate in the bridge's lock, `env_filter` 0.1.4** (step 1): `android_logger` 0.15 needs it; the core's
+  `env_filter` 2.0.0 is unchanged. Every other crate the two locks share has the same version (652 crates).
+- **`logging::filter` and `logging::redacted` carry `#[cfg_attr(not(target_os = "android"), allow(dead_code))]`**
+  (step 2): only the Android `init` calls them, and the host build's clippy runs with `-D warnings`; the unit tests
+  still exercise both.
+- **Lint ignores `NewApi` in the generated bindings** (`core/bridge/lint.xml`, step 5), instead of a baseline: the
+  generated cleaner calls `java.lang.ref.Cleaner` (API 33) only after `Class.forName` finds it, and falls back to
+  JNA's cleaner on API 31 and 32. An ignore by path survives every regeneration; a baseline keyed to line numbers
+  would not.
+- **detekt ignores `UnusedPrivateMember` on `@Preview` functions** (`android/config/detekt/detekt.yml`, step 5): the
+  link screen's previews are private, as Compose previews usually are.
+- **`KeystoreSecretStore` keeps the original exception as the cause** (`initCause`) of the `FfiException.Io` it
+  throws (detekt `SwallowedException`). The message still names only the exception's class.
+- **JNA 5.19.1 and kotlinx-coroutines 1.11.0**, not 5.17.0 and 1.10.2 (step 5): lint's `NewerVersionAvailable`
+  reported both, and CLAUDE.md expects `MissingApplicationIcon` as lint's only warning.
+- **`core:data` exposes `core:model` with `api(...)`** rather than `implementation(...)`: `LinkRepository`'s
+  signatures use `CoreState`, so its callers need the type.

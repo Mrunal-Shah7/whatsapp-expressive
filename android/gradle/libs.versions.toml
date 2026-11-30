@@ -10,6 +10,12 @@ coreKtx = "1.19.1"
 activityCompose = "1.13.0"
 lifecycle = "2.11.1"
 junit4 = "4.13.2"
+# The bridge (change 004, TR-025): UniFFI's Kotlin bindings load the library through JNA (TRD §5).
+jna = "5.19.1"
+coroutines = "1.11.0"
+androidxTestRunner = "1.7.0"
+androidxTestExtJunit = "1.3.0"
+hiltLifecycleViewmodelCompose = "1.4.0"
 spotless = "8.12.0"
 ktlint = "1.8.0"
 detekt = "1.23.8"
@@ -28,6 +34,14 @@ androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
 hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hilt" }
 junit4 = { module = "junit:junit", version.ref = "junit4" }
+jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
+kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
+androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "androidxTestExtJunit" }
+androidx-hilt-lifecycle-viewmodel-compose = { module = "androidx.hilt:hilt-lifecycle-viewmodel-compose", version.ref = "hiltLifecycleViewmodelCompose" }
+androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 
 # Gradle plugins, as libraries for build-logic (compileOnly).
 android-gradle-plugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }

@@ -6,3 +6,6 @@ naming:
 style:
   MaxLineLength:
     maxLineLength: 120
+  UnusedPrivateMember:
+    # Compose previews are private and used only by the IDE and screenshot tests.
+    ignoreAnnotated: ['Preview']

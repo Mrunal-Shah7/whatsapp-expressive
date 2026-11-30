@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- UniFFI's generated cleaner uses java.lang.ref.Cleaner only after checking at runtime that the class exists
+         (API 33+), and falls back to JNA's cleaner below that. -->
+    <issue id="NewApi">
+        <ignore path="src/main/uniffi/**" />
+    </issue>
+</lint>
