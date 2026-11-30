@@ -183,7 +183,7 @@ After each commit, `cargo check --locked --all-targets` (desktop) passes, and fr
 | AC-5 | the `cfg` lines on the gated variants, quoted from `backend.rs` (step 6) |
 | AC-6 | `~/core-tests-before.txt` (step 1) and `~/core-tests-after.txt` (step 11), and their `diff` |
 | AC-7 | `cargo test --locked --no-default-features --features core` output and count (step 11) |
-| AC-8 | `git log --no-merges --oneline <base>..android-core` (9 commits) and the fork's pull request |
+| AC-8 | `git log --no-merges --oneline <base>..android-core` (9 commits; 11 after the review's second pull request) and the fork's pull requests |
 | AC-9 | the fork pull request's checks list (step 11) and the Actions page showing the six workflows disabled |
 | AC-10 | `git clone --recurse-submodules` into a temporary folder, `git submodule status` (step 15) |
 | AC-11 | this repository's pull request checks, and the `main` push run (step 15) |

@@ -3,8 +3,9 @@
 A personal, unofficial WhatsApp client for the owner's own Android phones, linked to their account as a companion
 device. The repository has the scaffold (TR-002): the layout and build work, but no product feature yet. Layout
 (TRD §3): `rust/zapfast-ffi/` (bridge crate, Rust), `android/` (Kotlin, Jetpack Compose, Material 3 Expressive,
-Gradle multi-module), `scripts/` (core build). `core/zapfast/` (the Rust core, a git submodule of the
-`Mrunal-Shah7/zapfast` fork) arrives in build-order item 2.
+Gradle multi-module), `scripts/` (core build), `core/zapfast/` (the Rust core: a git submodule of the
+`Mrunal-Shah7/zapfast` fork, branch `android-core`, built core-only with `--no-default-features --features core`;
+clone with `--recurse-submodules`, or run `git submodule update --init`).
 
 Start with [docs/system-map.md](docs/system-map.md), then [docs/handover.md](docs/handover.md) for where the work
 stopped. How work moves and every document's format: [SDLC-GUIDE.md](SDLC-GUIDE.md).
@@ -12,11 +13,12 @@ stopped. How work moves and every document's format: [SDLC-GUIDE.md](SDLC-GUIDE.
 ## Commands
 
 Gradle runs from `android/`; the core build and the docs check from the repository root; Rust checks inside WSL2
-from `rust/`. Each exits non-zero on failure. Output as seen on 2026-11-30 (TR-002).
+from `rust/`. Each exits non-zero on failure. Output as seen on 2026-11-30 (TR-002; the core check, TR-024).
 
 | Check | Command | Healthy output |
 |---|---|---|
 | Build the core (both ABIs) | `.\scripts\wsl-build-core.ps1 -WithX86` | `Built:` then `arm64-v8a/libzapfast_ffi.so` and `x86_64/libzapfast_ffi.so` |
+| Check the core fork builds for Android (both ABIs) | `.\scripts\wsl-build-core.ps1 -CheckCore -WithX86` (needs the submodule; WSL packages `cmake`, and for Linux builds of the core `libclang-dev`, `libasound2-dev`, `libpipewire-0.3-dev`) | `Core-only build OK: arm64-v8a, x86_64` |
 | Build | `.\gradlew :app:assembleDebug` | `BUILD SUCCESSFUL`; `app/build/outputs/apk/debug/app-debug.apk` |
 | Lint and format | `.\gradlew spotlessCheck detekt lint` | `BUILD SUCCESSFUL`; lint's only warning is `MissingApplicationIcon` (until item 4) |
 | Fix formatting | `.\gradlew spotlessApply` | `BUILD SUCCESSFUL` |
@@ -37,6 +39,9 @@ from `rust/`. Each exits non-zero on failure. Output as seen on 2026-11-30 (TR-0
 - UI looks follow [docs/design/](docs/design/DESIGN.md): behaviour from the PRD, looks from `screens/*.png`, tokens
   from DESIGN.md (DESIGN §1.2). Never port the HTML mocks; never hard-code colours.
 - Rust is built only in WSL2 or Linux CI, never native Windows (PRD D-24, TRD T-17).
+- Run git for `core/zapfast` from Windows, not WSL: the checkout is CRLF (`core.autocrlf=true`), so WSL's git
+  shows every file as modified. Changes to the core go in the fork's clone (`~/src/zapfast-fork` in WSL) by pull
+  request inside the fork, then this repository moves its submodule pointer by pull request.
 - IDs: triage `TR-nnn`, later work `LW-nnn`. Write the TRD's own IDs with their document, `TRD T-05`, `TRD TR-3`,
   so they are not mistaken for ours (owner, 2026-11-29).
 - Branches `feature/…`, `fix/…`, `hotfix/…`, `chore/…` from `main`; Conventional Commits with the triage ID.

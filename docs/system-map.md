@@ -36,10 +36,14 @@ Checked 2026-11-29 with the commands shown. Tools live on D: (C: has about 20 GB
 - **WSL2:** distribution `Ubuntu-24.04`, disk at `D:\WSL\Ubuntu-24.04\ext4.vhdx`, default user root. Inside it:
   build-essential, clang 18, perl, make, git, python3; Rust 1.98.0 (rustup, with rustfmt, clippy and the
   `aarch64-linux-android` and `x86_64-linux-android` targets); `cargo-ndk` 4.1.2; Linux NDK r30
-  (30.0.16248370) at `~/Android/Sdk/ndk/30.0.16248370`, `ANDROID_NDK_HOME` set in `~/.profile`. Checked by
-  cross-compiling an empty `cdylib` for `arm64-v8a` (an ARM aarch64 `.so` came out).
+  (30.0.16248370) at `~/Android/Sdk/ndk/30.0.16248370`, `ANDROID_NDK_HOME` set in `~/.profile` (a login shell;
+  CMake's Android support needs it, so non-login scripts export it). Checked by cross-compiling an empty `cdylib`
+  for `arm64-v8a` (an ARM aarch64 `.so` came out). Added 2026-11-30 for the core (change 003): `cmake` (libopus),
+  and for Linux builds of the core `libclang-dev`, `libasound2-dev`, `libpipewire-0.3-dev`. The fork is cloned at
+  `~/src/zapfast-fork` (remote `upstream` = `crmne/zapfast`; its own git config uses Git for Windows' credential
+  manager to push).
 - Remote: `origin` = `https://github.com/Mrunal-Shah7/whatsapp-expressive.git` (private). No GitHub CLI, so pull requests
-  are opened in the browser. CI does not exist yet (the scaffold adds it).
+  are opened in the browser. CI: see "How it is tested".
 
 ### What only the owner can run
 
@@ -47,23 +51,24 @@ Checked 2026-11-29 with the commands shown. Tools live on D: (C: has about 20 GB
 - Creating the GitHub repository and its secrets; pushing; tagging releases (`v*` tags start `release.yml`).
 - The release keystore: generating it, storing it offline, putting it in CI secrets (TRD §11.3).
 - Installing and updating through Obtainium on the phones; the 7-day soak; call tests between devices.
-- The `Mrunal-Shah7/zapfast` core fork and its `android-core` branch (TRD §4.5).
+- Approving changes to the `Mrunal-Shah7/zapfast` core fork: pushes and merges into `android-core`, and its
+  Actions settings (TRD §4.5).
 
 ## The parts
 
-All planned (TRD §2, §3). None exists yet.
+Planned in TRD §2, §3. The scaffold (item 1) and the core fork (item 2) exist; the rest are to come.
 
 | Part | Folder | What it does |
 |---|---|---|
-| Core (fork) | `core/zapfast/` (git submodule, `Mrunal-Shah7/zapfast` @ `android-core`) | Upstream ZapFast Rust core built with feature `core`: protocol, archive, worker, calls, voice |
+| Core (fork) | `core/zapfast/` (git submodule, `Mrunal-Shah7/zapfast` @ `android-core`, pinned to a commit) | Upstream ZapFast Rust core, built core-only (`--no-default-features --features core`): protocol, archive, worker, calls, voice, without the window, tray, dialogs or updater. The fork's own workflow (`android-core.yml`) checks that build on its pull requests; upstream's `ci.yml` checks the desktop build |
 | FFI bridge | `rust/zapfast-ffi/` | UniFFI `ZapCore` object, mirror `FfiCommand`/`FfiEvent` types, audio/video pumps, Keystore-backed secret store, redacting logger |
 | App shell | `android/app/` | Application, single `MainActivity`, Navigation 3 graph, DI root, manifest |
 | Core modules | `android/core/{bridge,model,data,designsystem,media,notifications,security,testing}` | Generated bindings and `CoreBridge`; domain models; repositories; M3E theme and wrappers; Media3/Coil; notifications; Keystore and app lock; `FakeCoreBridge` |
 | Features | `android/feature/{onboarding,chats,conversation,chatinfo,mediaviewer,updates,calls,settings,share,lock}` | One Compose feature module per area (`XxxRoute` + stateless `XxxScreen`) |
 | Services | `android/service/` | `ConnectionService` (FGS), `CallService`, `BootReceiver`, `NetworkMonitor` |
 | Benchmarks | `android/benchmark/` | Macrobenchmark and Baseline Profile generator |
-| Build scripts | `scripts/build-core.sh`, `scripts/wsl-build-core.ps1`, `scripts/sync-upstream.sh` | Build the core in WSL2, regenerate bindings, rebase the fork. (`scripts/check-docs.mjs` and `scripts/egm-root.mjs` are the cycle's, already here) |
-| CI | `.github/workflows/{ci,release}.yml` | Rust, Android, instrumented and size jobs; signed release on tag |
+| Build scripts | `scripts/build-core.sh`, `scripts/check-core.sh`, `scripts/wsl-build-core.ps1`, `scripts/sync-upstream.sh` (planned) | Build the bridge in WSL2, check the core builds for Android, regenerate bindings, rebase the fork. (`scripts/check-docs.mjs` and `scripts/egm-root.mjs` are the cycle's) |
+| CI | `.github/workflows/{ci,core,release}.yml` (`release` planned) | Docs, Rust and Android jobs; the core check (path-filtered, until item 3); signed release on tag |
 | Design | [docs/design/](design/DESIGN.md) | Design tokens and per-screen specs, reference PNGs (dark and light), HTML renders, canvas source |
 
 ## The data
@@ -122,13 +127,14 @@ design mocks so screenshot tests match the PNGs (DESIGN §12). Hands-on checks r
 
 | Check | Command | State (2026-11-30) |
 |---|---|---|
-| Rust tests | `cargo test` in `rust/` (WSL); the core's own tests arrive with item 2 | 1 passed |
+| Rust tests | `cargo test` in `rust/` (WSL); the core's own tests run in the fork's CI until item 3 brings them here | 1 passed |
+| Core check | `.\scripts\wsl-build-core.ps1 -CheckCore -WithX86` (WSL); CI `core.yml` | see `build.md` of change 003 |
 | Lint and format | `.\gradlew spotlessCheck detekt lint`; `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings` | pass; lint 1 warning (`MissingApplicationIcon`) |
 | Unit tests | `.\gradlew test` | 2 tests, 0 failures (`ApplicationIdTest`, `ProductTest`) |
 | Screenshot tests | `.\gradlew verifyRoborazziDebug` | not set up (item 4) |
 | Instrumented tests | `.\gradlew connectedDebugAndroidTest` (x86_64 emulator, API 35) | not set up (item 3) |
 | Benchmarks | Macrobenchmark on a physical device | module exists, no benchmarks (item 30) |
-| CI | `.github/workflows/ci.yml`: docs, rust, android jobs on every pull request and push to `main` | first run on the scaffold's pull request |
+| CI | `.github/workflows/ci.yml`: docs, rust, android jobs on every pull request and push to `main`; `core.yml`: the core check on pull requests touching `core/`, `.gitmodules`, `rust/`, `scripts/` or itself, and every push to `main` | `ci.yml` green since the scaffold; `core.yml` from change 003 |
 | Hands-on | By checklist, see [testing.md](testing.md) | scaffold launched on the emulator; no checklist yet |
 
 ## How it deploys
@@ -158,7 +164,6 @@ Everything the cycle assumes, since there is no code. Each item is a "Later work
 [index](README.md#later-work-agreed-not-scheduled):
 
 - Branch protection on `main` and CI secrets for the remote `Mrunal-Shah7/whatsapp-expressive` (TRD §3).
-- The core fork `Mrunal-Shah7/zapfast` with branch `android-core`.
 - A release keystore and a rollback story.
 - A smoke checklist and any run log (left for the first change with screens).
 

@@ -1,6 +1,6 @@
 # Rust workspace for the Android bridge (TRD §3, §5).
-# The core fork (core/zapfast, Mrunal-Shah7/zapfast @ android-core) joins as a path dependency in build-order item 2;
-# UniFFI and the uniffi-bindgen crate arrive with the bridge in item 3.
+# The core fork (core/zapfast, Mrunal-Shah7/zapfast @ android-core, a submodule since build-order item 2) joins
+# zapfast-ffi as a path dependency in item 3, with UniFFI and the uniffi-bindgen crate.
 [workspace]
 resolver = "3"
 members = ["zapfast-ffi"]
