@@ -1,6 +1,6 @@
 # Plan: the ZapFast core builds for Android, in our fork
 
-**Status:** Built (agreed: engineer, 2026-11-30)
+**Status:** Merged (PR 5)
 **Triage:** [TR-024](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/core-fork` from `main`
 (this repository); `android-core` from upstream `main`, with one feature branch `core-split` (in
 `Mrunal-Shah7/zapfast`)
