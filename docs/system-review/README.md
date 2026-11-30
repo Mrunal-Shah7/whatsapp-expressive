@@ -19,18 +19,20 @@ from `docs/README.md`.
 
 ## Modules
 
+The Android folders exist since the scaffold (TR-002); all but `app` and `core:model` are still empty.
+
 | # | Module | Code it covers |
 |---|---|---|
-| 01 | [Onboarding and linking](01-onboarding-and-linking.md) | Planned: `android/feature/onboarding` |
-| 02 | [Chat list and organization](02-chat-list-and-organization.md) | Planned: `android/feature/chats` |
-| 03 | [Conversation and messaging](03-conversation-and-messaging.md) | Planned: `android/feature/conversation` |
-| 04 | [Media, voice and expressions](04-media-voice-and-expressions.md) | Planned: `android/feature/mediaviewer`, `android/core/media`, media and voice parts of `feature/conversation` |
-| 05 | [Chat info, groups and contacts](05-chat-info-groups-and-contacts.md) | Planned: `android/feature/chatinfo` |
-| 06 | [Calls](06-calls.md) | Planned: `android/feature/calls`, `CallService` in `android/service` |
-| 07 | [Updates (channels)](07-updates.md) | Planned: `android/feature/updates` |
-| 08 | [Notifications and system integration](08-notifications-and-system.md) | Planned: `android/core/notifications`, `android/service`, `android/feature/share` |
-| 09 | [Settings, privacy and security](09-settings-privacy-and-security.md) | Planned: `android/feature/settings`, `android/feature/lock`, `android/core/security` |
-| 10 | [Platform](10-platform.md) | Planned: `core/zapfast`, `rust/zapfast-ffi`, `android/app`, `android/core/{bridge,model,data,designsystem,testing}`, `android/benchmark`, `scripts/`, `.github/workflows` |
+| 01 | [Onboarding and linking](01-onboarding-and-linking.md) | `android/feature/onboarding` |
+| 02 | [Chat list and organization](02-chat-list-and-organization.md) | `android/feature/chats` |
+| 03 | [Conversation and messaging](03-conversation-and-messaging.md) | `android/feature/conversation` |
+| 04 | [Media, voice and expressions](04-media-voice-and-expressions.md) | `android/feature/mediaviewer`, `android/core/media`, media and voice parts of `feature/conversation` |
+| 05 | [Chat info, groups and contacts](05-chat-info-groups-and-contacts.md) | `android/feature/chatinfo` |
+| 06 | [Calls](06-calls.md) | `android/feature/calls`, `CallService` in `android/service` |
+| 07 | [Updates (channels)](07-updates.md) | `android/feature/updates` |
+| 08 | [Notifications and system integration](08-notifications-and-system.md) | `android/core/notifications`, `android/service`, `android/feature/share` |
+| 09 | [Settings, privacy and security](09-settings-privacy-and-security.md) | `android/feature/settings`, `android/feature/lock`, `android/core/security` |
+| 10 | [Platform](10-platform.md) | `rust/zapfast-ffi`, `core/zapfast` (item 2), `android/app`, `android/core/{bridge,model,data,designsystem,testing}`, `android/benchmark`, `scripts/`, `.github/workflows` |
 
 Something that cuts across modules is described in the module that owns each part, with one line here saying
 where its code lives.

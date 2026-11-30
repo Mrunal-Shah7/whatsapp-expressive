@@ -1,7 +1,7 @@
 # 10. Platform
 
 _2026-11-30. Made from the product documents and, for the scaffold (change 001, TR-002), from the code and a
-run on the emulator. Only the scaffold exists: the core, the bridge, the data layer and the design system are
+run on the emulator; corrected after the drift check of the same day (change 002, TR-023). Only the scaffold exists: the core, the bridge, the data layer and the design system are
 still plans. Marks: see [README.md](README.md)._
 
 ## Planned changes
@@ -33,18 +33,26 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 ## How it works
 
 - **Layout:** the TRD §3 tree exists: `rust/` (workspace with the placeholder crate `zapfast-ffi`), `scripts/`,
-  `android/` (Gradle 9.9.3; `build-logic` with five convention plugins; `app` plus 20 empty modules: 8 `core:*`,
-  10 `feature:*`, `service`, `benchmark`), `.github/workflows/ci.yml`. `core/zapfast` (the fork) arrives in item 2.
+  `android/` (Gradle 9.9.3; `build-logic` with five convention plugins; `app`; `core:model`, which holds
+  `Product.APPLICATION_ID` and its test; and 19 empty modules: 7 more `core:*`, 10 `feature:*`, `service`,
+  `benchmark`), `.github/workflows/ci.yml`. `core/zapfast` (the fork) arrives in item 2.
   [observed]
 - **Versions:** all in `android/gradle/libs.versions.toml` (AGP 9.5.3, Kotlin 2.4.21, Compose BOM 2026.11.01, Hilt
   2.60.1); Rust 1.98.0 in `rust/rust-toolchain.toml`; NDK r30 pinned in `scripts/build-core.sh` and CI. [code]
-- **SDK levels:** compileSdk 37.1, targetSdk 37, minSdk 31, set once in `build-logic` (`ZapFastSdk`). Compose 1.13
-  refuses compileSdk 37.0. [observed]
+- **SDK levels:** compileSdk 37.1, targetSdk 37, minSdk 31, set in `build-logic` (`ZapFastSdk`) for every module
+  that uses the convention plugins; `benchmark` (a `com.android.test` module) repeats the same three values in its
+  own build file. Compose 1.13 refuses compileSdk 37.0. [observed]
 - **Native library:** `scripts/build-core.sh` (WSL or Linux) builds `libzapfast_ffi.so` with cargo-ndk into
   `core/bridge/src/main/jniLibs/<abi>/`, after clearing that folder; `wsl-build-core.ps1` and the Gradle task
   `buildRustCore` call it from Windows. Nothing generated is checked in. [observed]
 - **App:** `MainActivity` (Hilt entry point) shows the app name edge to edge; the debug APK carries the library
   for arm64-v8a and x86_64. [observed]
+- **Format and static analysis:** Spotless with ktlint 1.8.0 (`android/build.gradle.kts`, rules in
+  `android/.editorconfig`), detekt 1.23.8 on every module (`android/config/detekt/detekt.yml`; it runs its own Kotlin
+  2.0.21, pinned in `android/build.gradle.kts`), Android lint. [code]
+- **JDK:** `android/gradle/gradle-daemon-jvm.properties` makes the Gradle daemon run on JDK 21. [code]
+- **Rust placeholder:** `zapfast-ffi` exposes `bridge_version()` (the crate version) with one test; the real API
+  arrives in item 3. [code]
 - **CI:** `docs`, `rust` and `android` jobs on pull requests and pushes to `main`; all three passed on PR 2. [observed]
 
 ## Rules it enforces
