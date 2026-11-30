@@ -9,8 +9,8 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `chore/record-scaffold-merge` (TR-002, change 001): records PR 2's merge and this session's handover entry. Left:
-  its pull request and merge.
+- `chore/drift-check-fixes` (TR-023, change 002): corrections from the first drift check. Left: pull request, CI,
+  merge.
 
 ## 2026-11-30 - toolchain on D:, GitHub remote, and the repository scaffold (TR-021, TR-002, PR 1, PR 2)
 

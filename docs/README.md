@@ -91,6 +91,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 _One line per change folder, newest first: number, title, triage IDs, path, status. Added when the folder is
 created._
 
+- [002-drift-check-1](changes/002-drift-check-1/build.md): corrections from the first drift check. TR-023. Light. Built (`chore/drift-check-fixes`).
 - [001-scaffold](changes/001-scaffold/build.md): repository scaffold. TR-002. Light. Merged (PR 2).
 
 ## System review (`system-review/`)
@@ -138,7 +139,7 @@ themselves are in `drift/`, which git ignores._
 
 | Date | Modules | Divergences | Triage |
 |---|---|---|---|
-| — | | | |
+| 2026-11-30 | 01–10 | 4, all in the reviews (09, 10); 01–08 none; corrected | TR-023 |
 
 ## Runs (`runs/`)
 

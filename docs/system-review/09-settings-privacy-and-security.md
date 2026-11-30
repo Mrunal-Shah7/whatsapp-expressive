@@ -28,7 +28,9 @@ Not built yet.
 
 ## Rules it enforces
 
-Not built yet.
+- No backup and no device-to-device transfer of anything (PRD F-SEC-1) is already in force: `allowBackup="false"`
+  and `data_extraction_rules.xml` in the app module, described in [10 Platform](10-platform.md). [code]
+- Everything else in this module: not built yet.
 
 ## Problems found
 
