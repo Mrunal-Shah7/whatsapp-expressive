@@ -55,7 +55,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 | # | Feature | From | Modules | Needs | Triage | State |
 |---|---|---|---|---|---|---|
 | 1 | Scaffold: repository layout, Gradle modules and build-logic, Rust workspace, lint, format and test commands, one passing test, CI skeleton | TRD §3, §6.1, §9, §11.1 | 10 | — | TR-002 | merged (PR 2) |
-| 2 | Core fork `android-core`: feature `core`, module and command gating, seams, builds for aarch64-linux-android | PRD D-06, §13 M0; TRD §4, §15 TR-1–3 | 10 | 1 | TR-024 | building |
+| 2 | Core fork `android-core`: feature `core`, module and command gating, seams, builds for aarch64-linux-android | PRD D-06, §13 M0; TRD §4, §15 TR-1–3 | 10 | 1 | TR-024 | merged (PR 5) |
 | 3 | FFI bridge minimum: `ZapCore` start and shutdown, `EventSink`, Keystore `SecretStore`, bindings generation, `CoreBridge`; the app shows `LinkStatus` | PRD §13 M0; TRD §5, §6.3, §12.2, §15 M0 done list | 10 | 2 | — | not started |
 | 4 | Design-system foundation: `ZapTheme`, dynamic colour and AMOLED, Roboto Flex, shapes and morphs, motion, haptics, floating nav bar, Roborazzi set-up | PRD §10; TRD §8; DESIGN §2–§9, `00-Design-language` | 10 | 1 | — | not started |
 | 5 | Connection foreground service: start on boot and update, network monitor, reconnect, watchdog, minimal notification | PRD F-NOT-1/2, D-12; TRD §6.3, §7.2 | 08 | 3 | — | not started |
@@ -91,7 +91,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 _One line per change folder, newest first: number, title, triage IDs, path, status. Added when the folder is
 created._
 
-- [003-core-fork](changes/003-core-fork/build.md): core fork `android-core`, build-order item 2. TR-024. Full. Built; fork PRs merged (Mrunal-Shah7/zapfast#1, #2), this PR open.
+- [003-core-fork](changes/003-core-fork/build.md): core fork `android-core`, build-order item 2. TR-024. Full. Merged (PR 5).
 - [002-drift-check-1](changes/002-drift-check-1/build.md): corrections from the first drift check. TR-023. Light. Merged (PR 4).
 - [001-scaffold](changes/001-scaffold/build.md): repository scaffold. TR-002. Light. Merged (PR 2).
 
@@ -127,7 +127,6 @@ IDs are `LW-nnn`, not the guide's `T-nnn`, which would clash with the TRD's `T-0
 |---|---|---|
 | ~~LW-001~~ | ~~Install the toolchain on this machine: WSL2 Ubuntu 24.04, Rust 1.98.0 with Android targets, `cargo-ndk`, a Linux NDK, JDK 21, SDK Platform 37, an x86_64 emulator image~~ | Done 2026-11-29 (TR-021): see the [system map](system-map.md#this-machine) |
 | LW-002 | Protect `main` on `Mrunal-Shah7/whatsapp-expressive` (pull requests only) | The remote exists and `main` is pushed (2026-11-29); the cycle assumes nothing reaches `main` without a pull request |
-| LW-003 | Create the core fork `Mrunal-Shah7/zapfast` with branch `android-core` | Build-order item 2 needs it (TRD §4.5) |
 | LW-004 | Generate the release keystore, store it offline, add the CI secrets | Build-order item 8 needs it (TRD §11.3) |
 | LW-005 | A rollback story for releases | Android blocks downgrades without an uninstall, and an uninstall loses the archive ([system map](system-map.md#how-it-deploys)) |
 | LW-006 | The smoke checklist `system-review/checklists/00-smoke.md` and its first run | Left for the first change with screens (build-order item 6 or 7) |

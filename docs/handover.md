@@ -9,7 +9,39 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `feature/core-fork` (TR-024, change 003): build-order item 2, the core fork. Left: merge this pull request (fork PRs Mrunal-Shah7/zapfast#1 and #2 merged; the submodule pins `a554246`).
+None.
+
+## 2026-11-30 - the core fork builds for Android (TR-024, change 003, PR 5)
+
+- **Done:** build-order item 2 on the full path. Intent, spec and plan accepted, the spec and the plan each through
+  an EGM review (spec: 30 fixes; plan: 17). A local spike in WSL turned up three spec revisions (audio kept,
+  Android camera branch, `directories` kept) and 13 file-dialog commands, not 11. The fork `Mrunal-Shah7/zapfast`
+  has `android-core` = upstream `3f16d3f` + 11 commits (Mrunal-Shah7/zapfast#1, #2), Actions on, six publishing
+  workflows disabled. Here: `core/zapfast` submodule at `a554246`, `scripts/check-core.sh`, `core.yml`, TRD 1.0.5,
+  a `build-core.sh` fix. Reviewed by the `reviewer` agent (0 Important, 5 nits, all fixed). Merged as PR 5
+  ([build.md](changes/003-core-fork/build.md)).
+- **Left for the owner:** the repository is public while PRD D-06 says private; your uncommitted
+  `.claude/settings.json`; whether TRD §9.2 and §11.1 should say `test`; `LW-004` release keystore; redraw the
+  Settings and Appearance PNGs. The fork's branches `core-split` and `core-fixes` are merged and can be deleted.
+  The app declined binding PR 5 to this session (`bind_pr`); CI was watched through GitHub's API instead.
+- **Next:** build-order item 3, the FFI bridge minimum (full path). It joins `zapfast-ffi` to the core, adds the
+  core tests to the `rust` job and retires `core.yml` (TRD §11.1); it must keep audio devices out of reach until
+  items 14 and 25 (cpal needs the JavaVM; spec 003, Risks).
+- **Still running:** nothing.
+- **Settings changed and not put back:** on purpose: WSL packages `cmake`, `libclang-dev`, `libasound2-dev`,
+  `libpipewire-0.3-dev`; the fork clone `~/src/zapfast-fork` (its own git config uses Git for Windows' credential
+  manager). Can be deleted: the spike worktree (`git -C ~/src/zapfast worktree remove --force ~/spike/zapfast-core`,
+  then `rm -rf ~/spike`) and the build caches `~/.cache/zapfast-fork-target`, `~/.cache/zapfast-core-target`.
+- **Slowed down by:**
+  - CI cycles: each fork pull request took about 40 minutes (upstream's Nix and test jobs); the second one came from
+    the code review. Review before the first fork pull request next time.
+  - CMake's Android support needs `ANDROID_NDK_HOME`, which only WSL's login shell sets; non-login scripts export it.
+  - Claude in Chrome reported "not connected" until the session picked the browser (`select_browser`).
+  - PowerShell expands `$HOME` and `$?` inside `wsl -- bash -c "..."`; scripts in files avoided it (CLAUDE.md
+    already says to).
+  - A `pipefail` trap in my own check script (`cargo | grep && exit || true` ignores failures); caught before use.
+  - `cargo ndk` panics when `-p` names a crate the selected features leave out; a throwaway crate worked.
+  - An interrupted `dpkg` in WSL needed `dpkg --configure -a`.
 
 ## 2026-11-30 - toolchain on D:, GitHub remote, and the repository scaffold (TR-021, TR-002, PR 1, PR 2)
 
