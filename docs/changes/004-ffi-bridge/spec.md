@@ -56,7 +56,7 @@ Read in the core at `a554246` (`core/zapfast`), whatsapp-rust at `719f294`, and 
   main thread and does nothing if the core is already running. Its state (`Stopped`, `Starting`,
   `Running(<link status>)`, `Failed(<reason>)`) collects the core's events from before the core starts and keeps the
   latest, so a rotated, reopened or returning screen shows the current status, never a stale one. Events reach it in
-  order and none are dropped: a slow consumer slows the core down (TRD §5.5). The screen reads that state as the
+  order and none are dropped: while the app is slow they wait in the core's own queue (TRD §5.5). The screen reads that state as the
   app's own types through `core:data`, never the generated ones. While the process lives, reopening, rotating or
   returning to the app starts no second core.
 - **Where the data lives.** The core's files are in the app's private `files/zapfast` and `cache/zapfast` (TRD
@@ -213,4 +213,6 @@ Read in the core at `a554246` (`core/zapfast`), whatsapp-rust at `719f294`, and 
 
 ## Revisions
 
-None.
+- **2026-11-30 (owner, while planning):** TRD §5.5 says a slow consumer slows the core down. The core's event
+  queue has no limit, so a slow app makes events wait in memory instead; none is dropped either way. "One owner of
+  the core" now says so; bounding the queue would need a fork change for no gain here.
