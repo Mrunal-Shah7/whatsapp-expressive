@@ -1,0 +1,4 @@
+[submodule "core/zapfast"]
+	path = core/zapfast
+	url = https://github.com/Mrunal-Shah7/zapfast.git
+	branch = android-core
