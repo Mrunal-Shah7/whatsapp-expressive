@@ -9,7 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `feature/ffi-bridge` (TR-025, change 004): build-order item 3, the bridge. Left: build (plan agreed 2026-11-30).
+- `feature/ffi-bridge` (TR-025, change 004): build-order item 3, the bridge. Built, PR 7 open as a draft. Left: the review, then the merge and its record.
 
 ## 2026-11-30 - the core fork builds for Android (TR-024, change 003, PR 5)
 

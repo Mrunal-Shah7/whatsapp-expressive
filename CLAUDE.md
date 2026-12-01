@@ -13,19 +13,18 @@ stopped. How work moves and every document's format: [SDLC-GUIDE.md](SDLC-GUIDE.
 ## Commands
 
 Gradle runs from `android/`; the core build and the docs check from the repository root; Rust checks inside WSL2
-from `rust/`. Each exits non-zero on failure. Output as seen on 2026-11-30 (TR-002; the core check, TR-024).
+from `rust/`. Each exits non-zero on failure. Output as seen on 2026-12-01 (TR-025).
 
 | Check | Command | Healthy output |
 |---|---|---|
-| Build the core (both ABIs) | `.\scripts\wsl-build-core.ps1 -WithX86` | `Built:` then `arm64-v8a/libzapfast_ffi.so` and `x86_64/libzapfast_ffi.so` |
-| Check the core fork builds for Android (both ABIs) | `.\scripts\wsl-build-core.ps1 -CheckCore -WithX86` (needs the submodule; WSL packages `cmake`, and for Linux builds of the core `libclang-dev`, `libasound2-dev`, `libpipewire-0.3-dev`) | `Core-only build OK: arm64-v8a, x86_64` |
-| Build | `.\gradlew :app:assembleDebug` | `BUILD SUCCESSFUL`; `app/build/outputs/apk/debug/app-debug.apk` |
+| Build the core and its Kotlin bindings (both ABIs; needs the submodule and the WSL packages `cmake`, `clang`, `libclang-dev`, `libasound2-dev`, `libpipewire-0.3-dev`) | `.\scripts\wsl-build-core.ps1 -WithX86` | `Built:` then `libc++_shared.so` and `libzapfast_ffi.so` for `arm64-v8a` and `x86_64`, and `uniffi/uniffi/zapfast_ffi/zapfast_ffi.kt` |
+| Build (build the core first; `checkCoreBuilt` fails and names the command otherwise) | `.\gradlew :app:assembleDebug` | `BUILD SUCCESSFUL`; `app/build/outputs/apk/debug/app-debug.apk` |
 | Lint and format | `.\gradlew spotlessCheck detekt lint` | `BUILD SUCCESSFUL`; lint's only warning is `MissingApplicationIcon` (until item 4) |
 | Fix formatting | `.\gradlew spotlessApply` | `BUILD SUCCESSFUL` |
-| Unit tests | `.\gradlew test` (not `testDebugUnitTest`, which skips `core:model`) | `BUILD SUCCESSFUL`; `ApplicationIdTest` and `ProductTest`, 1 test each, 0 failures |
-| Rust checks (WSL, `rust/`) | `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` | no output; no warnings; `1 passed` |
+| Unit tests | `.\gradlew test` (not `testDebugUnitTest`, which skips `core:model`) | `BUILD SUCCESSFUL`; 14 tests, 0 failures (`ApplicationIdTest`, `ProductTest`, `LinkRepositoryTest`, `StatusLineTest`, `PhoneDigitsTest`, `LinkViewModelTest`) |
+| Rust checks (WSL, `rust/`; they build the core too) | `cargo fmt --all --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`; the core's own tests in `core/zapfast`: `cargo test --locked --no-default-features --features core` | no output; no warnings (cargo's "patch was not used" notes are expected); `9 passed` |
 | Screenshot tests | `.\gradlew verifyRoborazziDebug` | not set up yet (build-order item 4) |
-| Instrumented tests | `.\gradlew connectedDebugAndroidTest` | not set up yet (build-order item 3) |
+| Instrumented tests (emulator `zapfast_api35` running in airplane mode, Wi-Fi and data off; set `$env:ANDROID_SERIAL = 'emulator-5554'` when the phone is also attached) | `.\gradlew :core:bridge:connectedDebugAndroidTest` | `BUILD SUCCESSFUL`; 5 tests: `KeystoreSecretStoreTest` 3, `LostKeyTest` 1, `SmokeTest` 1 |
 | Docs check | `node scripts/check-docs.mjs` | `docs: no findings` |
 
 ## Conventions

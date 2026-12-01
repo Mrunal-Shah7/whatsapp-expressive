@@ -2,8 +2,9 @@
 
 _2026-11-30. Made from the product documents and, for the scaffold (change 001, TR-002), from the code and a
 run on the emulator; corrected after the drift check of the same day (change 002, TR-023); the core fork added
-by change 003 (TR-024). The scaffold and the core fork exist: the bridge, the data layer and the design system are
-still plans. Marks: see [README.md](README.md)._
+by change 003 (TR-024); the bridge minimum by change 004 (TR-025, 2026-12-01). The scaffold, the core fork and the
+bridge minimum exist: the rest of the bridge, the data layer and the design system are still plans. Marks: see
+[README.md](README.md)._
 
 ## Planned changes
 
@@ -11,7 +12,7 @@ still plans. Marks: see [README.md](README.md)._
 |---|---|---|---|---|
 | Build order #1 | light | Scaffold: repository layout, Gradle modules, Rust workspace, lint and test commands, CI skeleton | TR-002 | merged (PR 2) |
 | Build order #2 | full | Core fork `android-core`: feature `core`, builds for aarch64-linux-android (TRD §4) | TR-024 | merged (PR 5) |
-| Build order #3 | full | FFI bridge minimum: `ZapCore`, events, Keystore secret store, bindings, app loads the library (TRD §5, §12.2) | TR-025 | building |
+| Build order #3 | full | FFI bridge minimum: `ZapCore`, events, Keystore secret store, bindings, the app shows the link status and requests a pairing code; core tests and an offline emulator job in CI (TRD §5, §12.2) | TR-025 | in review (PR 7) |
 | Build order #4 | full | Design-system foundation: theme, AMOLED, Roboto Flex, shapes and morphs, motion, haptics, nav bar (TRD §8) | — | not started |
 | Build order #8 | full | Release pipeline: signed arm64 APK on tag, checksums, Obtainium (TRD §11.2) | — | not started |
 | Build order #29 | full | Empty, error and offline states, accessibility audit, motion polish (PRD §10.8, §10.9) | — | not started |
@@ -33,10 +34,11 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 
 ## How it works
 
-- **Layout:** the TRD §3 tree exists: `rust/` (workspace with the placeholder crate `zapfast-ffi`), `scripts/`,
+- **Layout:** the TRD §3 tree exists: `rust/` (workspace: `zapfast-ffi` and `uniffi-bindgen`), `scripts/`,
   `android/` (Gradle 9.9.3; `build-logic` with five convention plugins; `app`; `core:model`, which holds
-  `Product.APPLICATION_ID` and its test; and 19 empty modules: 7 more `core:*`, 10 `feature:*`, `service`,
-  `benchmark`), `.github/workflows/ci.yml` and `core.yml`, and `core/zapfast`, a submodule of the fork. [observed]
+  `Product.APPLICATION_ID`, `CoreState` and `LinkStatus`; `core:bridge`; `core:data`; and 17 empty modules: 5 more
+  `core:*`, 10 `feature:*`, `service`, `benchmark`), `.github/workflows/ci.yml`, and `core/zapfast`, a submodule of
+  the fork. [observed]
 - **Core fork:** `Mrunal-Shah7/zapfast`, branch `android-core` = upstream `main` (`3f16d3f`, 2026-11-30) plus 11
   commits, merged by two pull requests inside the fork ([change 003](../changes/003-core-fork/build.md)). The
   default (`desktop`) build is upstream's; `--no-default-features --features core` builds the library without
@@ -51,21 +53,39 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 - **SDK levels:** compileSdk 37.1, targetSdk 37, minSdk 31, set in `build-logic` (`ZapFastSdk`) for every module
   that uses the convention plugins; `benchmark` (a `com.android.test` module) repeats the same three values in its
   own build file. Compose 1.13 refuses compileSdk 37.0. [observed]
-- **Native library:** `scripts/build-core.sh` (WSL or Linux) builds `libzapfast_ffi.so` with cargo-ndk into
-  `core/bridge/src/main/jniLibs/<abi>/`, after clearing that folder; `wsl-build-core.ps1` and the Gradle task
-  `buildRustCore` call it from Windows. Nothing generated is checked in. [observed]
-- **App:** `MainActivity` (Hilt entry point) shows the app name edge to edge; the debug APK carries the library
+- **Native library:** `scripts/build-core.sh` (WSL or Linux) builds `libzapfast_ffi.so` with the core in it, with
+  cargo-ndk, into `core/bridge/src/main/jniLibs/<abi>/` (cleared first) with the NDK's `libc++_shared.so` beside it
+  (the core's H.264 codec is C++). It then builds the host library and generates the Kotlin bindings from it into
+  `core/bridge/src/main/uniffi` (the release library has UniFFI's metadata stripped). `wsl-build-core.ps1` and the
+  Gradle task `buildRustCore` call it from Windows; `checkCoreBuilt` stops a Gradle build when either folder is
+  empty. Nothing generated is checked in. `rust/Cargo.lock` is seeded from the core's (one extra crate,
+  `env_filter` 0.1.4). [observed]
+- **Bridge:** `ZapCore.start(config, sink, secrets)` refuses a second start in the process, creates the folders,
+  installs a `keyring-core` store that calls Kotlin's `SecretStore`, and spawns the core; one dispatcher thread
+  (`zapfast-ffi-events`) drains the core's queue and calls `EventSink.onEvent` in order. `send` maps
+  `FfiCommand` to the core's `Command` (only `PairWithPhone` so far); `map.rs` matches every core command and event
+  exhaustively, so a new upstream variant breaks the build. `shutdown(ms)` asks the core to stop and waits. [code]
+- **CoreBridge and the key store:** `RealCoreBridge` (Hilt singleton, the only owner of the core) starts it on an
+  IO thread with `files/zapfast` and `cache/zapfast`, Debug logging in debuggable builds, Info otherwise, and turns
+  events into `state: StateFlow<CoreState>` and `errors: SharedFlow<String>`. `KeystoreSecretStore` wraps each
+  secret with the Keystore key `zapfast_archive_wrap` (AES-256-GCM) into `noBackupFilesDir/keys/<service>-<user>.enc`.
+  The archive is at `files/zapfast/state/accounts/1/`. [code; observed on the OnePlus]
+- **Logging:** Rust logs to logcat under the tag `zapfast`; lines from the core's protocol stack are replaced by the
+  core's own summaries (`zapfast::diagnostics`). [code; observed]
+- **App:** `ZapFastApplication` starts the core through `LinkRepository` (until the service, item 5);
+  `MainActivity` shows a plain Material 3 link screen: the status line, a number field and "Request pairing code",
+  then the code with "Test only: do not enter this code on your phone." The debug APK (159 MB) carries the library
   for arm64-v8a and x86_64. [observed]
 - **Format and static analysis:** Spotless with ktlint 1.8.0 (`android/build.gradle.kts`, rules in
   `android/.editorconfig`), detekt 1.23.8 on every module (`android/config/detekt/detekt.yml`; it runs its own Kotlin
   2.0.21, pinned in `android/build.gradle.kts`), Android lint. [code]
 - **JDK:** `android/gradle/gradle-daemon-jvm.properties` makes the Gradle daemon run on JDK 21. [code]
-- **Rust placeholder:** `zapfast-ffi` exposes `bridge_version()` (the crate version) with one test; the real API
-  arrives in item 3. [code]
-- **CI:** `docs`, `rust` and `android` jobs on pull requests and pushes to `main`; all three passed on PR 2.
-  [observed] `core.yml` (`scripts/check-core.sh`) builds the core-only library for both ABIs on pull requests
-  touching `core/`, `.gitmodules`, `rust/`, `scripts/` or itself, and on every push to `main`; a stopgap folded
-  into the `rust` job in item 3. In the fork, upstream's `ci` and `policy` and the fork's `android-core.yml` run on
+- **Rust tests:** nine in `zapfast-ffi` (mapping, the store, redaction, the log filter); the core's own tests run in
+  CI's `rust` job. [code]
+- **CI:** `docs`, `rust` (with the core's tests and the Android build of the bridge), `android`, `changes` and
+  `instrumented` (the bridge's tests on an API 35 emulator in airplane mode, for pull requests touching the core,
+  the bridge, the app or the build, and every push to `main`); all five passed on PR 7. `core.yml` and
+  `check-core.sh` are gone. [observed] In the fork, upstream's `ci` and `policy` and the fork's `android-core.yml` run on
   pull requests into `android-core`; the six publishing and housekeeping workflows are disabled. [code]
 
 ## Rules it enforces
@@ -75,8 +95,16 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   ProductTest]
 - No backup and no device transfer of anything (PRD F-SEC-1): `allowBackup=false`, and
   `data_extraction_rules.xml` excludes every domain, device-protected ones included. [code]
-- The native build refuses any NDK other than 30.0.16248370 (TRD §9.1); `check-core.sh` reads the same pin from
-  `build-core.sh`. [code]
+- The native build refuses any NDK other than 30.0.16248370 (TRD §9.1). [code]
+- One core per process: a second `ZapCore.start` fails with "The core is already running in this process", and
+  `RealCoreBridge.start` does nothing unless the state is `Stopped`. [code; observed: one start across rotation and
+  reopening, change 004 AC-10]
+- A missing or unreadable key never replaces the archive's key: `get` answers nothing, and the core then refuses to
+  open the archive and writes nothing. [tested: LostKeyTest]
+- The secret is never stored in plain form. [tested: KeystoreSecretStoreTest]
+- The bridge's logs carry no number, pairing code or QR payload (PRD F-SEC-8). [tested: the redaction test in
+  `tests.rs`; observed: logcat after the hands-on run, change 004 AC-9]
+- CI never talks to WhatsApp: `SmokeTest` fails if the emulator has an active network. [tested: SmokeTest]
 - The core-only build has no command or event that opens a file dialog, opens the log or updates the app: sending
   one does not compile (change 003, AC-5). [code]
 - With no secret store installed, the core-only build does not open the archive and makes no key (spec 003,
@@ -89,6 +117,8 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 | # | Problem | Status |
 |---|---|---|
 | 1 | detekt 1.23.8 uses Gradle APIs removed in Gradle 10 and 11 and needs its own Kotlin 2.0.21 | Open, TR-022 |
+| 2 | The debug APK is 159 MB: two unstripped core libraries, `libc++_shared.so` twice, and JNA's libraries for six ABIs (mips, armeabi among them) | Open; the release size is item 8's, ABI filters with it |
+| 3 | When the connection drops before linking (WhatsApp ends an unlinked session after its QR codes; the phone sleeps), the status stays "Not linked" and a pairing request fails at once with "Could not link by phone number" | Open; item 6 (linking) owns the link states (change 004, `build.md`) |
 
 ## Questions
 
@@ -106,6 +136,6 @@ The commands in `CLAUDE.md` ("Commands"); hands-on, install the debug APK on the
 
 ## Not yet checked
 
-- The app on a physical phone.
-- The core linked into an app (item 3) and running on a phone; the real Keystore store is item 3's.
-- Everything after the core fork: the bridge, the data layer, the design system, releases.
+- Linking for real: the pairing code was shown but never entered (change 004, by design).
+- The Moto Edge 40 Neo; a release build; the core after a device reboot or a Keystore reset.
+- Everything after the bridge minimum: the other commands and events, the data layer, the design system, releases.
