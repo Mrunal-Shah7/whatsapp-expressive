@@ -45,7 +45,11 @@ class KeystoreSecretStore(private val keysDir: File, private val keyAlias: Strin
             keysDir.mkdirs()
             val target = fileFor(service, user)
             val temporary = File(keysDir, "${target.name}.tmp")
-            temporary.writeBytes(sealed)
+            // On disk before the rename: this file is the only copy of the archive key.
+            java.io.FileOutputStream(temporary).use { out ->
+                out.write(sealed)
+                out.fd.sync()
+            }
             if (!temporary.renameTo(target)) {
                 temporary.delete()
                 throw java.io.IOException("could not replace the stored secret")

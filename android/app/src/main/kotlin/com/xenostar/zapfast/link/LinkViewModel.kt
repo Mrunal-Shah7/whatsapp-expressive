@@ -66,6 +66,8 @@ constructor(private val links: LinkRepository) : ViewModel() {
         if (!canRequest(digits.value, pending.value)) return
         pending.value = true
         error.value = null
+        // A new request replaces the shown code (spec 004): the old one is spent once the core asks again.
+        code.value = null
         links.requestPairingCode(digits.value)
     }
 }

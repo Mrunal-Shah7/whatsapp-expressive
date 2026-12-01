@@ -205,6 +205,14 @@ rotation, logcat. The way back: uninstall the debug app (its archive and key go 
   `core/zapfast` beside `rust` (the core's tests build in its own target folder). The `instrumented` job also turns
   Wi-Fi and mobile data off and waits 5 s after airplane mode, as the local run did, so `SmokeTest`'s "no active
   network" check does not race the radio.
+- **One `TestStores.kt`** in `core:bridge`'s androidTest instead of separate `TempFileSecretStore.kt` and
+  `RecordingSecretStore.kt`; it also holds `CollectingSink` and `assertOffline`.
+- **`BridgeCredential::get_credential` returns `Ok(None)`**, not itself: `keyring-core` reads `None` as "this
+  credential is its own wrapper", and no caller needs more.
+- **From the code review** (`reviewer` agent, 2026-12-01): every instrumented test that starts the real core checks
+  the network is off in `@Before` (`assertOffline`), not only `SmokeTest`; `KeystoreSecretStore.set` syncs the file
+  to disk before the rename; a new pairing request clears the shown code at once (the spec's "a new request replaces
+  it"), where the plan kept it until a newer code arrived; the stale `#[allow(dead_code)]` on `map::exposed` removed.
 - **`uniffi-bindgen … --no-format`** in `scripts/build-core.sh` (step 3): without it UniFFI runs `ktlint`, which WSL
   does not have, and warns; Spotless skips the generated file anyway.
 - **One extra crate in the bridge's lock, `env_filter` 0.1.4** (step 1): `android_logger` 0.15 needs it; the core's

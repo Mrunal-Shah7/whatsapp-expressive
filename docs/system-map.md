@@ -78,7 +78,8 @@ TRD §12.1, T-05, T-19. The archive, session store and key exist since change 00
 - **Archive:** `filesDir/zapfast/state/accounts/<id>/archive.db` (the first account is `1`), SQLCipher, owned by the core. The only message store;
   Kotlin keeps no message database.
 - **Session store:** `session.db` (Signal keys), same folder, app sandbox plus file-based encryption.
-- **Media cache:** under `filesDir/zapfast/.../media`, size managed by the core.
+- **Media cache:** under `filesDir/zapfast/.../media`, size managed by the core. Today the core's cache root is
+  `cacheDir/zapfast`, where the core would keep media; the item that brings media decides (TRD §12.1).
 - **Archive key:** 32 random bytes wrapped by Keystore key `zapfast_archive_wrap`, at
   `noBackupFilesDir/keys/<service>-<user>.enc` (12-byte IV, then the ciphertext). Deleted with the app.
 - **App preferences:** Proto DataStore in `filesDir/datastore`; no secrets.
@@ -132,7 +133,7 @@ design mocks so screenshot tests match the PNGs (DESIGN §12). Hands-on checks r
 |---|---|---|
 | Rust tests | `cargo test --locked` in `rust/` (WSL); the core's own: `cargo test --locked --no-default-features --features core` in `core/zapfast` | 9 passed; the core's pass in CI |
 | Lint and format | `.\gradlew spotlessCheck detekt lint`; `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings` | pass; lint 1 warning (`MissingApplicationIcon`) |
-| Unit tests | `.\gradlew test` | 14 tests, 0 failures |
+| Unit tests | `.\gradlew test` | 15 tests, 0 failures |
 | Screenshot tests | `.\gradlew verifyRoborazziDebug` | not set up (item 4) |
 | Instrumented tests | `.\gradlew :core:bridge:connectedDebugAndroidTest` (x86_64 emulator, API 35, airplane mode) | 5 tests, 0 failures (smoke, Keystore, lost key) |
 | Benchmarks | Macrobenchmark on a physical device | module exists, no benchmarks (item 30) |

@@ -305,7 +305,7 @@ Removed (EGM review, 2026-11-29): there are no correlated futures. Queries (`Loa
 ### 5.5 Threading
 
 - `Backend::spawn` runs the tokio runtime on its own thread (upstream behavior).
-- The event dispatcher is one Rust thread. It drains the backend's event channel and calls `EventSink.on_event` sequentially, so ordering is preserved. `on_event` may block, since the dispatcher is its own thread: it calls `runBlocking { events.emit(event) }` on a `MutableSharedFlow` that never drops. The core's event channel has no limit, so while a consumer is slow its events wait there in memory; none is lost (change 004, spec Revisions). The repositories that hold state are app-scoped and subscribe before `ZapCore.start`. `on_event` catches and logs any Kotlin exception.
+- The event dispatcher is one Rust thread. It drains the backend's event channel and calls `EventSink.on_event` sequentially, so ordering is preserved. `on_event` may block, since the dispatcher is its own thread: it calls `runBlocking { events.emit(event) }` on a `MutableSharedFlow` that never drops. The core's event channel has no limit, so while a consumer is slow its events wait there in memory; none is lost (change 004, spec Revisions). As built in change 004: the link status goes to `CoreBridge.state`, a `StateFlow` (the latest status is what matters), and errors to a `SharedFlow` without replay, so an error raised while no screen collects is dropped; the repositories that must not lose events (messages, chats) subscribe before `ZapCore.start` when they arrive. The repositories that hold state are app-scoped and subscribe before `ZapCore.start`. `on_event` catches and logs any Kotlin exception.
 - Audio pumps use lock-free ring buffers (`rtrb`, already in the tree). `call_push_mic`/`call_pull_speaker` never block longer than 1 ms.
 
 ### 5.6 Binding generation
@@ -703,7 +703,7 @@ Roborazzi golden images for each `XxxScreen` in light, dark and AMOLED × font s
 1. **rust** (ubuntu-latest): checkout with submodules → rust-toolchain 1.98.0 + targets → `Swatinem/rust-cache` → `cargo fmt --check`, `cargo clippy -D warnings` (ffi crate), `cargo test -p zapfast-ffi` and `cargo test --no-default-features --features core` (core) → NDK setup (pinned) → `scripts/build-core.sh --with-x86` → upload artifact `core-artifacts` (`.so` files and bindings, used by the jobs below).
 2. **android** (needs rust): download `core-artifacts` → JDK 21 → Gradle cache → `spotlessCheck detekt lint` → `testDebugUnitTest verifyRoborazziDebug koverVerify` → `assembleDebug`.
 3. **changes**: decides whether the emulator runs: on a pull request, only when it touches `rust/`, `core/`, `scripts/`, `.gitmodules`, the workflows, `android/gradle/`, `android/build-logic/`, `android/core/bridge/` or `android/app/`; on every push to `main`.
-4. **instrumented** (needs rust and changes, 45-minute limit): KVM-enabled ubuntu runner → download `core-artifacts` → `android-emulator-runner` (API 35, x86_64, google_apis) → airplane mode, Wi-Fi and data off → `:core:bridge:connectedDebugAndroidTest`. No WhatsApp traffic: `SmokeTest` checks there is no active network before it starts the real core (§10).
+4. **instrumented** (needs rust and changes, 45-minute limit): KVM-enabled ubuntu runner → download `core-artifacts` → `android-emulator-runner` (API 35, x86_64, google_apis) → airplane mode, Wi-Fi and data off → `:core:bridge:connectedDebugAndroidTest`. No WhatsApp traffic: every instrumented test that starts the real core first checks there is no active network (`assertOffline`, §10).
 5. **size check** (item 8): build `release` unsigned and fail if the arm64 APK is over 45 MB (NFR-8).
 
 ### 11.2 `release.yml` (tag `v*`)
@@ -725,7 +725,7 @@ Roborazzi golden images for each `XxxScreen` in light, dark and AMOLED × font s
 |---|---|---|
 | Archive (`archive.db`) | `filesDir/zapfast/state/accounts/<id>/` (the core's state folder; the first account is `1`) | SQLCipher, 256-bit key (§12.2) |
 | Session/device store (`session.db`, Signal keys) | same | App sandbox + file-based encryption (FBE, credential-encrypted storage): accepted risk (PRD F-SEC-1). **[VERIFY@M1]** whether upstream encrypts it |
-| Media cache | `filesDir/zapfast/.../media` (not `cacheDir`, so the OS doesn't evict media mid-session); size-managed by the core | App sandbox + FBE |
+| Media cache | `filesDir/zapfast/.../media` (not `cacheDir`, so the OS doesn't evict media mid-session); size-managed by the core. As built (change 004), `CoreConfig.cache_dir` is `cacheDir/zapfast`, and the core keeps media, avatars and stickers under its cache root (`core/zapfast/src/paths.rs`): the item that brings media decides which one changes | App sandbox + FBE |
 | App preferences | DataStore in `filesDir/datastore` | App sandbox; contains no secrets |
 | Wrapped archive key | `noBackupFilesDir/keys/<service>-<user>.enc` (characters outside `[A-Za-z0-9._-]` replaced; 12-byte IV, then the ciphertext) | AES-256-GCM, key in Android Keystore |
 

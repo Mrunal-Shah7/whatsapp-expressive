@@ -79,6 +79,24 @@ class LinkViewModelTest {
     }
 
     @Test
+    fun aNewRequestClearsTheOldCodeAndAFailureShowsNone() = runTest {
+        val viewModel = LinkViewModel(links)
+        links.state.value = CoreState.Running(LinkStatus.Unlinked("ABCD1234"))
+        viewModel.onNumberChanged("15550001111")
+
+        viewModel.onRequestCode()
+        assertNull(viewModel.uiState.value.code)
+        links.errors.emit("Could not link by phone number: bad-request")
+        assertNull(viewModel.uiState.value.code)
+        assertFalse(viewModel.uiState.value.pending)
+
+        viewModel.onRequestCode()
+        links.state.value = CoreState.Running(LinkStatus.Unlinked("EFGH5678"))
+        assertEquals("EFGH5678", viewModel.uiState.value.code)
+        assertFalse(viewModel.uiState.value.pending)
+    }
+
+    @Test
     fun tooFewDigitsSendNothing() = runTest {
         val viewModel = LinkViewModel(links)
         viewModel.onNumberChanged("1234567")

@@ -104,7 +104,9 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 - The secret is never stored in plain form. [tested: KeystoreSecretStoreTest]
 - The bridge's logs carry no number, pairing code or QR payload (PRD F-SEC-8). [tested: the redaction test in
   `tests.rs`; observed: logcat after the hands-on run, change 004 AC-9]
-- CI never talks to WhatsApp: `SmokeTest` fails if the emulator has an active network. [tested: SmokeTest]
+- No test talks to WhatsApp: every instrumented test that starts the real core first fails if the device has an
+  active network (`assertOffline` in `@Before`), so neither CI nor a phone attached by mistake reaches it. [tested:
+  SmokeTest, LostKeyTest]
 - The core-only build has no command or event that opens a file dialog, opens the log or updates the app: sending
   one does not compile (change 003, AC-5). [code]
 - With no secret store installed, the core-only build does not open the archive and makes no key (spec 003,
@@ -119,6 +121,8 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 | 1 | detekt 1.23.8 uses Gradle APIs removed in Gradle 10 and 11 and needs its own Kotlin 2.0.21 | Open, TR-022 |
 | 2 | The debug APK is 159 MB: two unstripped core libraries, `libc++_shared.so` twice, and JNA's libraries for six ABIs (mips, armeabi among them) | Open; the release size is item 8's, ABI filters with it |
 | 3 | When the connection drops before linking (WhatsApp ends an unlinked session after its QR codes; the phone sleeps), the status stays "Not linked" and a pairing request fails at once with "Could not link by phone number" | Open; item 6 (linking) owns the link states (change 004, `build.md`) |
+| 4 | Shutdown, not used by the app yet: events the core queues while stopping are dropped; after a shutdown that returns false, `CoreBridge.state` keeps its last `Running` value; `shutdown` on the main thread while the sink waits in `runBlocking` to emit an error would deadlock (`core.rs`, `RealCoreBridge.kt`) | Open; item 5 (the service) is the first caller (change 004 review) |
+| 5 | The core's cache root is `cacheDir/zapfast`, where the core keeps media, while TRD §12.1 wants media in `filesDir` | Open; the item that brings media decides |
 
 ## Questions
 

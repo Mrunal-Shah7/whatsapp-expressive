@@ -51,13 +51,14 @@ instrumented tests existed; the core's tests ran only in the fork's CI.
   - `scripts/build-core.sh --with-x86`: `libc++_shared.so` (9,485,032 and 9,091,400 bytes) and `libzapfast_ffi.so`
     (32,145,312 and 36,048,376 bytes) for arm64-v8a and x86_64, and `zapfast_ffi.kt`; `git status` shows no
     generated file (`.gitignore` covers both folders). **AC-2.**
-  - `.\gradlew spotlessCheck detekt lint test :app:assembleDebug`: `BUILD SUCCESSFUL`; 14 unit tests, 0 failures
+  - `.\gradlew spotlessCheck detekt lint test :app:assembleDebug`: `BUILD SUCCESSFUL`; 15 unit tests, 0 failures
     (`ApplicationIdTest` 1, `ProductTest` 1, `LinkRepositoryTest` 4, `StatusLineTest` 1, `PhoneDigitsTest` 3,
-    `LinkViewModelTest` 4); lint's only warning `MissingApplicationIcon`. Only `core:data`, `core:media` and
+    `LinkViewModelTest` 5); lint's only warning `MissingApplicationIcon`. Only `core:data`, `core:media` and
     `service` name `core:bridge` in their build files. **AC-11, AC-12.**
   - `.\gradlew :core:bridge:connectedDebugAndroidTest` on the emulator `zapfast_api35` (API 35, x86_64) in airplane
     mode, Wi-Fi and data off (`ping` "Network is unreachable"): 5 passed (`KeystoreSecretStoreTest` 3, `LostKeyTest`
-    1, `SmokeTest` 1). **AC-4, AC-5.**
+    1, `SmokeTest` 1); again after the review's fixes (logcat: "run finished: 5 tests, 0 failed", three real-core
+    starts). **AC-4, AC-5.**
   - CI on PR 7 (`c158cd0`): `docs`, `rust`, `android`, `changes`, `instrumented` all green. The `rust` job took
     80 minutes on its first run with a cold cache (clippy 11.5, bridge tests 14.4, core tests 19.7, Android build
     31.9); `instrumented` 3.1 minutes. **AC-3.**
@@ -86,6 +87,16 @@ instrumented tests existed; the core's tests ran only in the fork's CI.
     owner's go-ahead).
   - **Awkward data:** spaces, `+` and dashes in the number field are covered by `PhoneDigitsTest` only; on the phone
     the owner's own number only.
+- **Code review:** the `reviewer` agent on `main...feature/ffi-bridge` (`6daf483`): 1 Important, 5 Nits.
+  - Important: `LostKeyTest` started the real core before any test had checked the network (the runner orders classes
+    alphabetically, `SmokeTest` last); on a phone attached by mistake it would have reached WhatsApp. Fixed:
+    `assertOffline` in the `@Before` of both tests that start the core.
+  - Fixed: the key file is synced to disk before its rename; a new request clears the shown code (the spec's wording);
+    the stale `allow(dead_code)` in `map.rs`; TRD §5.5 and §11.1, the platform review and `ci.yml` now say what the
+    code does; two small plan departures recorded.
+  - Recorded, not fixed: the shutdown edges (platform review, Problems #4, for item 5); the media cache root (Problems
+    #5, TRD §12.1); the instrumented job's path filter, which leaves out `android/core/model/` and the root Gradle
+    files but matches the spec (see "Not checked").
 - **Run log:** none (no checklist yet, LW-006).
 - Test data: the instrumented tests' Keystore alias `zapfast_test_wrap` and temporary folders are deleted by the
   tests. The OnePlus keeps the debug app with an unlinked archive and its key, and WhatsApp may still list the
@@ -107,6 +118,9 @@ instrumented tests existed; the core's tests ran only in the fork's CI.
   (item 6 owns the link states).
 - **The debug APK is 159 MB** (159,487,690 bytes): two unstripped core libraries, `libc++_shared.so` twice, and JNA's
   library for six ABIs. Platform review, Problems #2; the release size is item 8's.
+- **A test could have reached WhatsApp** from a phone attached by mistake: found by the review, fixed (above).
+- **Errors raised while no screen collects are dropped** (`CoreBridge.errors` has no replay); fine for one screen,
+  recorded in TRD §5.5 for the repositories to come.
 - **The OnePlus stays attached over wireless adb**: Gradle and `adb` act on every attached device unless
   `ANDROID_SERIAL` names one. Recorded in `CLAUDE.md` and the system map.
 
@@ -120,6 +134,10 @@ instrumented tests existed; the core's tests ran only in the fork's CI.
 - The core after a device reboot, and a real Keystore reset (`LostKeyTest` simulates an unreadable key).
 - The landscape layout's looks (no screenshot after typing; plain Material 3 until item 4).
 - Whether the `instrumented` job's run time stays near 3 minutes, and the `rust` job's with a warm cache.
+- AC-9 by the values themselves: the log was searched with patterns, so the number and the code were never written
+  anywhere; a search for the exact values would need them typed into the search.
+- A pull request that touches only `android/core/model/` or the root Gradle files skips the emulator job (the spec's
+  path list); such a break would show on the push to `main`.
 
 ## Way back
 

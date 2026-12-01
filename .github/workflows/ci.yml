@@ -134,7 +134,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      # SmokeTest checks that the emulator has no active network before it starts the real core.
+      # Every test that starts the real core first checks that the emulator has no active network (assertOffline).
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35

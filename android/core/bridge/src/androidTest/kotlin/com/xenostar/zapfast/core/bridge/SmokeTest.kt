@@ -1,12 +1,10 @@
 package com.xenostar.zapfast.core.bridge
 
-import android.net.ConnectivityManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -23,7 +21,8 @@ class SmokeTest {
     private lateinit var root: File
 
     @Before
-    fun folders() {
+    fun offlineAndFolders() {
+        assertOffline(context)
         root = File(context.cacheDir, "smoke-${System.nanoTime()}").apply { mkdirs() }
     }
 
@@ -34,9 +33,6 @@ class SmokeTest {
 
     @Test
     fun theRealCoreStartsOfflineReportsConnectingAndShutsDown() {
-        val connectivity = context.getSystemService(ConnectivityManager::class.java)
-        assertNull("networking must be off (airplane mode) so nothing reaches WhatsApp", connectivity.activeNetwork)
-
         val sink = CollectingSink()
         val core =
             ZapCore.start(

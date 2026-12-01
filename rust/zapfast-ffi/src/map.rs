@@ -14,7 +14,6 @@ pub(crate) fn command(command: FfiCommand) -> Command {
 }
 
 /// Whether the app may send this core command. Only `PairWithPhone` in change 004.
-#[allow(dead_code)]
 pub(crate) fn exposed(command: &Command) -> bool {
     match command {
         Command::PairWithPhone(..) => true,

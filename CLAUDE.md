@@ -21,7 +21,7 @@ from `rust/`. Each exits non-zero on failure. Output as seen on 2026-12-01 (TR-0
 | Build (build the core first; `checkCoreBuilt` fails and names the command otherwise) | `.\gradlew :app:assembleDebug` | `BUILD SUCCESSFUL`; `app/build/outputs/apk/debug/app-debug.apk` |
 | Lint and format | `.\gradlew spotlessCheck detekt lint` | `BUILD SUCCESSFUL`; lint's only warning is `MissingApplicationIcon` (until item 4) |
 | Fix formatting | `.\gradlew spotlessApply` | `BUILD SUCCESSFUL` |
-| Unit tests | `.\gradlew test` (not `testDebugUnitTest`, which skips `core:model`) | `BUILD SUCCESSFUL`; 14 tests, 0 failures (`ApplicationIdTest`, `ProductTest`, `LinkRepositoryTest`, `StatusLineTest`, `PhoneDigitsTest`, `LinkViewModelTest`) |
+| Unit tests | `.\gradlew test` (not `testDebugUnitTest`, which skips `core:model`) | `BUILD SUCCESSFUL`; 15 tests, 0 failures (`ApplicationIdTest`, `ProductTest`, `LinkRepositoryTest`, `StatusLineTest`, `PhoneDigitsTest`, `LinkViewModelTest`) |
 | Rust checks (WSL, `rust/`; they build the core too) | `cargo fmt --all --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`; the core's own tests in `core/zapfast`: `cargo test --locked --no-default-features --features core` | no output; no warnings (cargo's "patch was not used" notes are expected); `9 passed` |
 | Screenshot tests | `.\gradlew verifyRoborazziDebug` | not set up yet (build-order item 4) |
 | Instrumented tests (emulator `zapfast_api35` running in airplane mode, Wi-Fi and data off; set `$env:ANDROID_SERIAL = 'emulator-5554'` when the phone is also attached) | `.\gradlew :core:bridge:connectedDebugAndroidTest` | `BUILD SUCCESSFUL`; 5 tests: `KeystoreSecretStoreTest` 3, `LostKeyTest` 1, `SmokeTest` 1 |

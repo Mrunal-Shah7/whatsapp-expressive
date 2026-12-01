@@ -24,7 +24,8 @@ class LostKeyTest {
     private lateinit var root: File
 
     @Before
-    fun folders() {
+    fun offlineAndFolders() {
+        assertOffline(context)
         root = File(context.cacheDir, "lostkey-${System.nanoTime()}").apply { mkdirs() }
     }
 
