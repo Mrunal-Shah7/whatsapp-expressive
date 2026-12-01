@@ -1,7 +1,7 @@
 # Build note: the app starts the core and shows its link status (TR-025)
 
-Branch `feature/ffi-bridge`, from `main`. Built 2026-12-01. Pull request
-[PR 7](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/7).
+Branch `feature/ffi-bridge`, from `main`. Built 2026-12-01. Merged as
+[PR 7](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/7) (merge `e608c5a`).
 
 ## Problem
 
@@ -61,7 +61,9 @@ instrumented tests existed; the core's tests ran only in the fork's CI.
     starts). **AC-4, AC-5.**
   - CI on PR 7 (`c158cd0`): `docs`, `rust`, `android`, `changes`, `instrumented` all green. The `rust` job took
     80 minutes on its first run with a cold cache (clippy 11.5, bridge tests 14.4, core tests 19.7, Android build
-    31.9); `instrumented` 3.1 minutes. **AC-3.**
+    31.9); `instrumented` 3.1 minutes. After the review the first run's `instrumented` job failed (its log names no
+    test; most likely the earlier offline check racing the radio); with `assertOffline` waiting for the radio, all
+    five passed on `63e527e` (`rust` 17 minutes with a warm cache). **AC-3.**
   - `node scripts/check-docs.mjs`: `docs: no findings`.
 - **Hands-on** (debug build `c158cd0`, OnePlus CPH2613 on Android 17 over wireless adb, WhatsApp's real servers,
   the owner's account, not linked). No number or code is written down here.
