@@ -1,6 +1,6 @@
 # Plan: the app starts the core and shows its link status
 
-**Status:** Built (agreed: engineer, 2026-11-30; built 2026-12-01)
+**Status:** Merged (PR 7)
 **Triage:** [TR-025](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/ffi-bridge` from `main`
 **EGM review:** plan 2026-11-30: 2 blocker, 16 major, 14 nit; 32 fixed, 0 contested, 0 escalated, 0 declined
 
