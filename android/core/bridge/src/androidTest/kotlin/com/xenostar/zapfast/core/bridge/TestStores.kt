@@ -12,13 +12,20 @@ import uniffi.zapfast_ffi.FfiLinkStatus
 import uniffi.zapfast_ffi.SecretStore
 
 /**
- * Fails the test unless the device has no active network. Every test that starts the real core calls it first, so
- * no test can reach WhatsApp from CI or from a phone attached by mistake (TRD §10).
+ * Fails the test unless the device has no active network, waiting up to [seconds] for the radio to go down after
+ * airplane mode is switched on. Every test that starts the real core calls it first, so no test can reach WhatsApp
+ * from CI or from a phone attached by mistake (TRD §10).
  */
-fun assertOffline(context: Context) {
+fun assertOffline(context: Context, seconds: Long = 15) {
     val connectivity = context.getSystemService(ConnectivityManager::class.java)
+    val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds)
+    while (connectivity.activeNetwork != null && System.nanoTime() < deadline) {
+        Thread.sleep(POLL_MS)
+    }
     assertNull("networking must be off (airplane mode) so nothing reaches WhatsApp", connectivity.activeNetwork)
 }
+
+private const val POLL_MS = 250L
 
 /** A test key store keeping secrets as plain files in a temporary folder. Never used by the app. */
 class TempFileSecretStore(private val dir: File) : SecretStore {

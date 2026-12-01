@@ -144,4 +144,4 @@ jobs:
           working-directory: android
           script: |
             adb shell cmd connectivity airplane-mode enable && adb shell svc wifi disable && adb shell svc data disable && sleep 5
-            ./gradlew :core:bridge:connectedDebugAndroidTest
+            ./gradlew :core:bridge:connectedDebugAndroidTest || { cat core/bridge/build/outputs/androidTest-results/connected/debug/*.xml; exit 1; }
