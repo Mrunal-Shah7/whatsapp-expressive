@@ -207,14 +207,15 @@ whatsapp-expressive/
 
 ### 4.4 Android-specific runtime needs
 
-- **[VERIFY@M0]** no dependency needs the JavaVM or an Android Context. Known since change 003: cpal's Android backend, compiled into the `core` build, needs the JavaVM when it opens or lists audio devices; nothing reaches it before items 14 and 25. (UniFFI loads the library through JNA, so `JNI_OnLoad` never runs.) If one does, add an explicit `init_android(context)` export.
-- TLS: `rustls` with `webpki-roots` (bundled), so the system CA store isn't required. Confirm that `ureq`/`reqwest` features select webpki roots on Android **[VERIFY@M0]**.
-- DNS and sockets work through the NDK's libc; the manifest declares `INTERNET` and `ACCESS_NETWORK_STATE`.
+- The JavaVM and an Android Context (checked at M0, change 004): two dependencies need them, and nothing reaches either yet. cpal's Android backend, compiled into the `core` build, needs the JavaVM when it opens or lists audio devices (items 14 and 25); `reqwest`'s platform certificate verifier needs both (see TLS below). The core starts, connects and requests a pairing code on a device without them (change 004, AC-4 and AC-6). UniFFI loads the library through JNA, so `JNI_OnLoad` never runs; the first item that needs one adds an explicit `init_android(context)` export.
+- TLS (checked at M0, change 004): `rustls` with the `ring` provider. `ureq` (the WhatsApp version check and downloads) uses bundled `webpki-roots`, so the WhatsApp connection needs no system CA store; it works on a device (change 004, AC-6). `reqwest` (link previews) verifies through the platform (`rustls-platform-verifier`), which on Android needs the JavaVM and an app context; the item that brings link previews initialises it, or changes the fork to bundled roots.
+- DNS and sockets work through the NDK's libc; `core:bridge`'s manifest declares `INTERNET` and `ACCESS_NETWORK_STATE`. A process started behind the lock screen gets no network until the device wakes (the version check fails and retries; change 004); the foreground service (item 5) is what keeps it reachable.
+- The core's H.264 codec (`openh264-sys2`) is C++: `libzapfast_ffi.so` needs the NDK's `libc++_shared.so`, which `scripts/build-core.sh` copies beside it (`cargo ndk --link-libcxx-shared`).
 
 ### 4.5 Upstream sync process
 
 - `Mrunal-Shah7/zapfast`: `main` mirrors `crmne/zapfast` `main`; `android-core` = `main` + patch commits (target ≤ 15 commits).
-- `scripts/sync-upstream.sh`: fetch upstream, rebase `android-core`, run `cargo test --no-default-features --features core` on the host and `cargo ndk check`, then push. Afterwards bump the submodule pointer in `whatsapp-expressive` in a PR.
+- `scripts/sync-upstream.sh`: fetch upstream, rebase `android-core`, run `cargo test --no-default-features --features core` on the host and `cargo ndk check`, then push. Afterwards bump the submodule pointer in `whatsapp-expressive` in a PR, and in the same PR re-seed `rust/Cargo.lock` from the core's lock (copy it, then let cargo add the bridge's own crates), so both build the same versions.
 - Cadence: monthly, or immediately when WhatsApp breaks login or messaging (upstream fixes land fast).
 - About screen (F-SET-11) shows the submodule commit, embedded at build time through `BuildConfig`.
 
@@ -222,14 +223,13 @@ whatsapp-expressive/
 
 ### 5.1 Object model
 
-Excerpt: the main object and its bulk-data functions. Commands and events are listed in §5.3.
+Excerpt: the main object and its bulk-data functions. Commands and events are listed in §5.3. Built so far (change 004): `CoreConfig` without `device_name` (the core names the device itself), `EventSink`, `SecretStore`, and `ZapCore.start`, `send` and `shutdown`, with `FfiCommand::PairWithPhone` and `FfiEvent::{Link, Error}`; `version()` and the bulk-data functions come with the items that need them. `FfiError`'s variants carry `{ reason: String }`: a field named `message` clashes with Kotlin's `Throwable.message`.
 
 ```rust
 #[derive(uniffi::Record)]
 pub struct CoreConfig {
     pub files_dir: String,        // Context.filesDir/zapfast
     pub cache_dir: String,        // Context.cacheDir/zapfast
-    pub device_name: String,      // shown on the phone's Linked devices list, e.g. "ZapFast (Android)"
     pub log_level: LogLevel,
 }
 
@@ -305,20 +305,22 @@ Removed (EGM review, 2026-11-29): there are no correlated futures. Queries (`Loa
 ### 5.5 Threading
 
 - `Backend::spawn` runs the tokio runtime on its own thread (upstream behavior).
-- The event dispatcher is one Rust thread. It drains the backend's event channel and calls `EventSink.on_event` sequentially, so ordering is preserved. `on_event` may block, since the dispatcher is its own thread: it calls `runBlocking { events.emit(event) }` on a `MutableSharedFlow` that never drops, so a slow consumer pushes back into the core's channel instead of losing events. The repositories that hold state are app-scoped and subscribe before `ZapCore.start`. `on_event` catches and logs any Kotlin exception.
+- The event dispatcher is one Rust thread. It drains the backend's event channel and calls `EventSink.on_event` sequentially, so ordering is preserved. `on_event` may block, since the dispatcher is its own thread: it calls `runBlocking { events.emit(event) }` on a `MutableSharedFlow` that never drops. The core's event channel has no limit, so while a consumer is slow its events wait there in memory; none is lost (change 004, spec Revisions). As built in change 004: the link status goes to `CoreBridge.state`, a `StateFlow` (the latest status is what matters), and errors to a `SharedFlow` without replay, so an error raised while no screen collects is dropped; the repositories that must not lose events (messages, chats) subscribe before `ZapCore.start` when they arrive. The repositories that hold state are app-scoped and subscribe before `ZapCore.start`. `on_event` catches and logs any Kotlin exception.
 - Audio pumps use lock-free ring buffers (`rtrb`, already in the tree). `call_push_mic`/`call_pull_speaker` never block longer than 1 ms.
 
 ### 5.6 Binding generation
 
-`scripts/build-core.sh`:
+`scripts/build-core.sh` (as built in change 004):
 
 ```bash
-cargo ndk -t arm64-v8a ${WITH_X86:+-t x86_64} -P 31 -o "$OUT/jniLibs" build --release -p zapfast-ffi
-cargo run -p uniffi-bindgen -- generate --library "$TARGET/aarch64-linux-android/release/libzapfast_ffi.so" \
-      --language kotlin --out-dir "$OUT/kotlin"
+cargo ndk -t arm64-v8a ${WITH_X86:+-t x86_64} -P 31 -o android/core/bridge/src/main/jniLibs \
+      --link-libcxx-shared build --release --locked -p zapfast-ffi
+cargo build --locked -p zapfast-ffi                       # host, debug: unstripped
+cargo run --locked -p uniffi-bindgen -- generate --library "$CARGO_TARGET_DIR/debug/libzapfast_ffi.so" \
+      --language kotlin --no-format --out-dir android/core/bridge/src/main/uniffi
 ```
 
-The outputs are copied into `android/core/bridge/src/main/{jniLibs,kotlin}`. Bindings are generated from the unstripped library, which is then stripped (`uniffi-bindgen --library` reads metadata symbols that `strip` removes). Nothing generated is checked in: the bindings and `.so` files are always built in WSL (locally) or on Linux CI, so there is one build path. Both output folders are git-ignored.
+The Kotlin bindings come from the host library: the release profile strips UniFFI's metadata symbols, and the host build is needed for the tests anyway. `--no-format` skips ktlint, which the build hosts do not have. `core:bridge` adds `src/main/uniffi` as a source folder; Spotless and detekt skip it, and lint ignores `NewApi` in it (`core/bridge/lint.xml`: the generated cleaner checks for `java.lang.ref.Cleaner` at run time). Nothing generated is checked in: the bindings and `.so` files are always built in WSL (locally) or on Linux CI, so there is one build path. Both output folders are git-ignored, and `checkCoreBuilt` fails the Gradle build with the command to run when either is empty.
 
 ## 6. Android app architecture
 
@@ -372,6 +374,7 @@ User unlinks/wipes → CoreBridge.shutdown(); service stops itself if not linked
 
 - If the user hasn't linked yet, the service runs only while onboarding is visible. After linking, it runs always (D-12).
 - `CoreBridge.state: StateFlow<CoreState>` (Stopped, Starting, Running(link), Failed(error)) drives the connection UI (F-CHL-9).
+- Until the service exists (item 5), `ZapFastApplication.onCreate` starts the core through `LinkRepository.start()` (change 004).
 
 ### 6.4 State management for messages (paging)
 
@@ -699,8 +702,9 @@ Roborazzi golden images for each `XxxScreen` in light, dark and AMOLED × font s
 
 1. **rust** (ubuntu-latest): checkout with submodules → rust-toolchain 1.98.0 + targets → `Swatinem/rust-cache` → `cargo fmt --check`, `cargo clippy -D warnings` (ffi crate), `cargo test -p zapfast-ffi` and `cargo test --no-default-features --features core` (core) → NDK setup (pinned) → `scripts/build-core.sh --with-x86` → upload artifact `core-artifacts` (`.so` files and bindings, used by the jobs below).
 2. **android** (needs rust): download `core-artifacts` → JDK 21 → Gradle cache → `spotlessCheck detekt lint` → `testDebugUnitTest verifyRoborazziDebug koverVerify` → `assembleDebug`.
-3. **instrumented** (needs android): KVM-enabled ubuntu runner → `android-emulator-runner` (API 35, x86_64, google_apis) → `connectedDebugAndroidTest`.
-4. **size check**: build `release` unsigned and fail if the arm64 APK is over 45 MB (NFR-8).
+3. **changes**: decides whether the emulator runs: on a pull request, only when it touches `rust/`, `core/`, `scripts/`, `.gitmodules`, the workflows, `android/gradle/`, `android/build-logic/`, `android/core/bridge/` or `android/app/`; on every push to `main`.
+4. **instrumented** (needs rust and changes, 45-minute limit): KVM-enabled ubuntu runner → download `core-artifacts` → `android-emulator-runner` (API 35, x86_64, google_apis) → airplane mode, Wi-Fi and data off → `:core:bridge:connectedDebugAndroidTest`. No WhatsApp traffic: every instrumented test that starts the real core first checks there is no active network (`assertOffline`, §10).
+5. **size check** (item 8): build `release` unsigned and fail if the arm64 APK is over 45 MB (NFR-8).
 
 ### 11.2 `release.yml` (tag `v*`)
 
@@ -719,11 +723,11 @@ Roborazzi golden images for each `XxxScreen` in light, dark and AMOLED × font s
 
 | Data | Location | Protection |
 |---|---|---|
-| Archive (`archive.db`) | `filesDir/zapfast/accounts/<id>/` | SQLCipher, 256-bit key (§12.2) |
+| Archive (`archive.db`) | `filesDir/zapfast/state/accounts/<id>/` (the core's state folder; the first account is `1`) | SQLCipher, 256-bit key (§12.2) |
 | Session/device store (`session.db`, Signal keys) | same | App sandbox + file-based encryption (FBE, credential-encrypted storage): accepted risk (PRD F-SEC-1). **[VERIFY@M1]** whether upstream encrypts it |
-| Media cache | `filesDir/zapfast/.../media` (not `cacheDir`, so the OS doesn't evict media mid-session); size-managed by the core | App sandbox + FBE |
+| Media cache | `filesDir/zapfast/.../media` (not `cacheDir`, so the OS doesn't evict media mid-session); size-managed by the core. As built (change 004), `CoreConfig.cache_dir` is `cacheDir/zapfast`, and the core keeps media, avatars and stickers under its cache root (`core/zapfast/src/paths.rs`): the item that brings media decides which one changes | App sandbox + FBE |
 | App preferences | DataStore in `filesDir/datastore` | App sandbox; contains no secrets |
-| Wrapped archive key | `noBackupFilesDir/keys/archive.key.enc` | AES-256-GCM, key in Android Keystore |
+| Wrapped archive key | `noBackupFilesDir/keys/<service>-<user>.enc` (characters outside `[A-Za-z0-9._-]` replaced; 12-byte IV, then the ciphertext) | AES-256-GCM, key in Android Keystore |
 
 - `allowBackup=false`, and `data_extraction_rules.xml` excludes all domains for both cloud backup and device transfer.
 - The core's files are created with 0600/0700 permissions (upstream `ensure()` already does this).
@@ -745,7 +749,7 @@ Roborazzi golden images for each `XxxScreen` in light, dark and AMOLED × font s
 
 ### 12.4 Log redaction
 
-- Rust uses `android_logger` with the upstream `fastframe_log::redact` rules (`fastframe-log` stays in the `core` build, verified at M0, change 003). Release builds default to Info, with no message bodies, numbers, JIDs, keys or QR/pairing payloads, mirroring the upstream "never log" rules (PRD F-SEC-8).
+- Rust uses `android_logger` (tag `zapfast`). As built in change 004: a line whose target or module is one of the core's protocol targets (`zapfast::diagnostics::is_protocol_target`) is replaced by the core's own summary (`protocol_summary`), or by "protocol diagnostic (private details omitted)"; the filter is `warn,zapfast=info,zapfast_ffi=info,Client=info` in release and `info` plus `debug` for the core, the bridge and `whatsapp_rust`/`wacore` in debug builds. A hands-on run found no number, pairing code or QR payload in the device log (change 004, AC-9). Release builds default to Info, with no message bodies, numbers, JIDs, keys or QR/pairing payloads, mirroring the upstream "never log" rules (PRD F-SEC-8).
 - Kotlin uses a `ZapLog` wrapper: `BuildConfig.DEBUG`-gated verbose logging and a release ring buffer (last 5,000 lines) written to `filesDir/logs/` for diagnostics export (F-SET-10). A unit test runs a redaction regex suite (phone numbers, JIDs, base64 blobs) over sample logs.
 
 ## 13. Performance engineering
@@ -787,6 +791,8 @@ Roborazzi golden images for each `XxxScreen` in light, dark and AMOLED × font s
 5. All `[VERIFY@M0]` items are resolved and noted in the changelog.
 6. The release APK size is recorded (NFR-8).
 
+Status after change 004: 1 and 2 are met; 3 is met except `ZapTheme` (item 4), with plain Material 3; 4 is met, and the emulator job runs too (path-filtered, §11.1); 5 is met for §4.4, while the `[VERIFY@M0]` items in §5.3 and §5.4 wait for the items that use those commands; 6 waits for the release pipeline (item 8), and the debug size is recorded in change 004's `build.md`.
+
 ## 16. Change control
 
 - Technical decisions (T-xx) change through a PR titled `TRD: …`, with a changelog line. If the change affects scope or behavior, update the PRD in the same PR.
@@ -802,3 +808,4 @@ Roborazzi golden images for each `XxxScreen` in light, dark and AMOLED × font s
 | 2026-11-29 | 1.0.3 | The repository is `Mrunal-Shah7/whatsapp-expressive` and the core fork `Mrunal-Shah7/zapfast` (§3, §4.5, §11.2; owner, permanent) |
 | 2026-11-30 | 1.0.4 | T-18: compileSdk is 37.1, decided by the scaffold (TR-002) |
 | 2026-11-30 | 1.0.5 | The core fork (change 003, TR-024; owner's go-ahead, spec Question 1): base is `main` at `3f16d3f`, not v0.21.3; §4.1 replacements as built (audio stays, Android camera branch, key store through `keyring-core`, `directories` stays); §4.2 final module list, commands and seams; §4.3 openh264 builds; §4.4 cpal needs the JavaVM only when used; §9.1 packages (`cmake`; `libclang-dev`, `libasound2-dev`, `libpipewire-0.3-dev` for Linux builds); §9.2 core check; §12.4 `fastframe-log` stays; §15 TRD TR-1 to TRD TR-3 closed |
+| 2026-12-01 | 1.0.6 | The bridge minimum (change 004, TR-025): §4.4's two `[VERIFY@M0]` answered (JavaVM: cpal and `reqwest`'s verifier, neither reached yet; TLS: bundled roots for `ureq`, platform verifier for `reqwest`), the lock-screen network note and `libc++_shared.so`; §4.5 lock re-seed; §5.1 the surface as built, `CoreConfig` without `device_name`, `FfiError` fields named `reason`; §5.5 events wait in the core's unbounded queue; §5.6 bindings from the host library; §6.3 the app starts the core until item 5; §11.1 `changes` and `instrumented` jobs; §12.1 the real archive and key paths; §12.4 redaction as built; §15 M0 status |

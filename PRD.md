@@ -304,7 +304,7 @@ Message actions come from a long-press. Long-press enters selection mode, and a 
 |---|---|---|
 | F-ACT-1 | P0 | React with the quick bar (6 defaults plus a "+" that opens the full emoji picker). |
 | F-ACT-2 | P0 | Reply, Copy (with text selection inside a bubble), Forward (multi-chat picker, honoring the forward limit), Star, Pin (duration options), Delete for me, Delete for everyone (within the window), Edit, Info (receipts per member, core `WatchReceipts`). |
-| F-ACT-3 | P0 | Multi-select across messages: copy combined text with sender and time, matching ZapFast desktop's format **[VERIFY@M0: read the format from upstream and write it here]**. |
+| F-ACT-3 | P0 | Multi-select across messages: copy combined text with sender and time, matching ZapFast desktop's format: one line per message, in chat order (not selection order), joined by newlines: `[H:MM, M/D/YYYY] Name: text`, 24-hour time without a leading zero on the hour, the date month first, unpadded (`[9:05, 8/18/2026] Ada: hello`). The name is as F-CON-1 gives it; our own messages carry our profile name, or `You` without one. Before the text, where they apply: a reply as `(replying to Name: "…")` (its first 48 characters, then `…`) and a marker such as `[photo]`, `[video]`, `[GIF]`, `[voice message, 0:12]`, `[audio]`, `[document: name.pdf]`, `[sticker]`, `[location]`, `[contact: Name]`, `[poll: question]`; after it, reactions as ` (❤️ Name, 👍 Name)`. Mentions read as `@Name`; formatting marks are dropped (upstream `src/ui/conversation.rs` `selected_text`, `src/util.rs` `copy_stamp`; read for change 004). |
 | F-ACT-4 | P1 | "Save to device" for media (MediaStore, Pictures/ZapFast, Movies/ZapFast or Downloads/ZapFast) and Share via the system share sheet. |
 | F-ACT-5 | P1 | Report/block from an unknown-number chat banner. |
 
@@ -474,7 +474,7 @@ Message actions come from a long-press. Long-press enters selection mode, and a 
 
 | ID | Pri | Requirement |
 |---|---|---|
-| F-CON-1 | P0 | The contact list comes from WhatsApp (core contacts/address-book names), with address-book names taking priority as on desktop **[VERIFY@M0: read the name order from upstream and write it here]**. Reading the device contacts is **not required** in v1. |
+| F-CON-1 | P0 | The contact list comes from WhatsApp (core contacts/address-book names), with address-book names taking priority as on desktop. A person's name, in this order: the name saved in the phone's address book; else their WhatsApp profile name with a `~` before it (`~Ada`); else the chat's own name, unless it is only digits; else their number, formatted; else `Unknown`. Our own account reads `You` (upstream `src/app.rs` `person_name_of`; read for change 004). Reading the device contacts is **not required** in v1. |
 | F-CON-2 | P0 | New contact: enter a number with its country code and a name; the core checks whether it's on WhatsApp (core `NewContact`, `SaveContact`). |
 | F-CON-3 | P0 | Contact info: photo (opens a full view in a cookie shape), about, phone, shared media, groups in common, block, mute, disappearing, export, lock. |
 | F-CON-4 | P1 | Contact pickers (New chat, New group, New call) have an A–Z fast scroller. |
@@ -693,6 +693,7 @@ Pre-releases are tagged `v0.<milestone>.<n>`, for example `v0.3.2` during M3, an
 | 2026-11-29 | 1.0.1 | EGM review fixes F1–F15, approved by the owner (`docs/egm/PRD/goldfish_review_report.md`): rejected options in D-05/D-12; P0 blocks v1.0.0; design acceptance via DESIGN.md §13; F-UPD-3 removed (moved to §16); NFR-1/5 provisional, NFR-7/9/11 tightened; scope of "everything the core supports"; glossary; locked-chat shortcuts; "visible" defined; F-SEC-1 boundary; R-10; M5 exit; wording fixes |
 | 2026-11-29 | 1.0.2 | Owner's answers to the setup questions (TR-003 to TR-020): DESIGN.md named a source of truth and owner of all visual values (§10–§11 now point to it); in-call background is the rotating SoftBurst; topology is a second phone that also runs the official app as a companion (§4.2, D-07, new F-NOT-11); principle 2 loosened (received-link previews, trending GIFs, OSM tiles, all through the proxy); F-CHL-5 Favorite and Labels in overflow; D-25 allows `ShareActivity` and `IncomingCallActivity`; R-8 hand-written mirrors; reference devices; priorities aligned to P0 (F-ORG-3/5, F-CON-2, F-GRP-5, F-CNV-10, F-SET-9, F-NOT-9, F-SEC-7); new P1 rows F-CHL-12–14, F-MED-12, F-UPD-5, F-CAL-11–13, F-SEC-9, F-SET-12–13, F-CON-4; [VERIFY@M0] on F-ACT-3 and F-CON-1; §11.5 Status placeholder removed |
 | 2026-11-29 | 1.0.3 | D-06: the repository is `Mrunal-Shah7/whatsapp-expressive` (owner, permanent); the core fork is `Mrunal-Shah7/zapfast` (D-06, glossary) |
+| 2026-12-01 | 1.0.4 | F-ACT-3's copied-text format and F-CON-1's name order written in as the core has them, replacing their `[VERIFY@M0]` notes (change 004, TR-025; owner's answer to spec 004 Question 2) |
 
 ## 18. Glossary
 

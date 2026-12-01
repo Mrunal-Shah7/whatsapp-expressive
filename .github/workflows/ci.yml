@@ -1,4 +1,4 @@
-# CI skeleton (TRD §11.1, TR-002). Later items add: the instrumented emulator job, Roborazzi, Kover, the size check.
+# CI (TRD §11.1). Later items add: Roborazzi, Kover, the size check.
 name: ci
 
 on:
@@ -33,28 +33,44 @@ jobs:
       NDK_VERSION: 30.0.16248370
     steps:
       - uses: actions/checkout@v4
-      # rust/rust-toolchain.toml pins 1.98.0, its components and the Android targets.
+        with:
+          submodules: true
+      # The core's host build needs its audio headers and bindgen's libclang; its Android build needs cmake.
+      - name: Install the core's build packages
+        working-directory: .
+        run: |
+          sudo apt-get update > /dev/null
+          sudo apt-get install -y libasound2-dev libpipewire-0.3-dev clang libclang-dev cmake > /dev/null
+      # rust/rust-toolchain.toml pins 1.98.0, its components and the Android targets; the core pins the same.
       - run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: rust
+          workspaces: |
+            rust
+            core/zapfast
       - run: cargo fmt --all --check
-      - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo test
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      # The core's own tests, core-only (TRD §11.1; formerly core.yml).
+      - name: Test the core
+        working-directory: core/zapfast
+        run: cargo test --locked --no-default-features --features core
       - name: Install the Android NDK
         working-directory: .
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
-      # The same cargo-ndk as core.yml.
       - run: cargo install cargo-ndk --version 4.1.2 --locked
-      - name: Build the bridge for arm64-v8a and x86_64
+      - name: Build the bridge for arm64-v8a and x86_64, and its Kotlin bindings
         working-directory: .
         run: CARGO_TARGET_DIR="$GITHUB_WORKSPACE/rust/target" scripts/build-core.sh --with-x86
+      # Both folders sit under android/core/bridge/src/main, which becomes the artifact's root.
       - uses: actions/upload-artifact@v4
         with:
           name: core-artifacts
-          path: android/core/bridge/src/main/jniLibs
+          path: |
+            android/core/bridge/src/main/jniLibs
+            android/core/bridge/src/main/uniffi
 
   android:
     runs-on: ubuntu-latest
@@ -67,7 +83,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: core-artifacts
-          path: android/core/bridge/src/main/jniLibs
+          path: android/core/bridge/src/main
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -77,3 +93,55 @@ jobs:
       # `test` runs core:model's JVM tests too; `testDebugUnitTest` exists only in the Android modules.
       - run: ./gradlew test
       - run: ./gradlew :app:assembleDebug
+
+  # Whether the instrumented job is worth its emulator: pull requests that touch the core, the bridge or the build;
+  # every push to main.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.filter.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: filter
+        run: |
+          if [[ "${{ github.event_name }}" != "pull_request" ]]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if git diff --name-only "${{ github.event.pull_request.base.sha }}"...HEAD \
+            | grep -qE '^(rust/|core/|scripts/|\.gitmodules|\.github/workflows/|android/gradle/|android/build-logic/|android/core/bridge/|android/app/)'
+          then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=false" >> "$GITHUB_OUTPUT"; fi
+
+  # The bridge's smoke and Keystore tests on an emulator with no network: no WhatsApp traffic from CI (TRD §10).
+  instrumented:
+    runs-on: ubuntu-latest
+    needs: [rust, changes]
+    if: needs.changes.outputs.run == 'true'
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-artifacts
+          path: android/core/bridge/src/main
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      # Every test that starts the real core first checks that the emulator has no active network (assertOffline).
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-snapshot -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect
+          working-directory: android
+          script: |
+            adb shell cmd connectivity airplane-mode enable && adb shell svc wifi disable && adb shell svc data disable && sleep 5
+            ./gradlew :core:bridge:connectedDebugAndroidTest || { cat core/bridge/build/outputs/androidTest-results/connected/debug/*.xml; exit 1; }

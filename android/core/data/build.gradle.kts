@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.zapfast.android.library)
+    alias(libs.plugins.zapfast.android.hilt)
 }
 
 android {
@@ -8,5 +9,9 @@ android {
 
 dependencies {
     implementation(project(":core:bridge"))
-    implementation(project(":core:model"))
+    api(project(":core:model"))
+    implementation(libs.kotlinx.coroutines.android)
+
+    testImplementation(libs.junit4)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

@@ -1,0 +1,320 @@
+//! Maps between the core's commands and events and the bridge's (TRD §5.2). Every core variant is named: a new
+//! one in the core stops the build here until it is mapped or listed as not exposed.
+#![deny(clippy::wildcard_enum_match_arm)]
+
+use zapfast::backend::{Command, Event, LinkStatus};
+
+use crate::api::{FfiCommand, FfiEvent, FfiLinkStatus};
+
+/// The core command for a bridge command.
+pub(crate) fn command(command: FfiCommand) -> Command {
+    match command {
+        FfiCommand::PairWithPhone { number } => Command::PairWithPhone(number),
+    }
+}
+
+/// Whether the app may send this core command. Only `PairWithPhone` in change 004.
+pub(crate) fn exposed(command: &Command) -> bool {
+    match command {
+        Command::PairWithPhone(..) => true,
+        Command::FetchBlocklist
+        | Command::SetBlocked { .. }
+        | Command::BlocklistFetched { .. }
+        | Command::BlockedSet { .. }
+        | Command::RefreshPoll { .. }
+        | Command::PollHistoryFailed { .. }
+        | Command::CreatePoll { .. }
+        | Command::PollCreated { .. }
+        | Command::VotePoll { .. }
+        | Command::PollVoted { .. }
+        | Command::PollDecoded { .. }
+        | Command::SendText { .. }
+        | Command::FetchLinkPreview { .. }
+        | Command::SendLocation { .. }
+        | Command::ReplyInteractive { .. }
+        | Command::Forward { .. }
+        | Command::ForwardLimit { .. }
+        | Command::Composing { .. }
+        | Command::SetChatExportAllowed(..)
+        | Command::CancelChatExport
+        | Command::ChatExportTarget { .. }
+        | Command::ChatExportProgress { .. }
+        | Command::ChatExportFinished { .. }
+        | Command::SaveDraft { .. }
+        | Command::MarkRead { .. }
+        | Command::MarkUnread(..)
+        | Command::WatchReceipts(..)
+        | Command::ReadSyncFinished { .. }
+        | Command::UnreadSyncFinished { .. }
+        | Command::LoadChat { .. }
+        | Command::LoadPins(..)
+        | Command::FetchOlder { .. }
+        | Command::ReloadHistory { .. }
+        | Command::SetHistoryPrefetch { .. }
+        | Command::LoadChatMedia { .. }
+        | Command::Download { .. }
+        | Command::DownloadMotion { .. }
+        | Command::FetchAvatar { .. }
+        | Command::LoadUntil { .. }
+        | Command::SearchMessages { .. }
+        | Command::SearchChatMessages { .. }
+        | Command::SetStar { .. }
+        | Command::LoadStarred
+        | Command::Starred { .. }
+        | Command::ListChatShared { .. }
+        | Command::EnsureChat { .. }
+        | Command::OlderSent { .. }
+        | Command::OlderFailed { .. }
+        | Command::GroupInfoFailed { .. }
+        | Command::EditText { .. }
+        | Command::EditSent { .. }
+        | Command::EditSettled { .. }
+        | Command::Revoke { .. }
+        | Command::RevokeAccepted { .. }
+        | Command::RevokeFailed { .. }
+        | Command::DeleteLocal { .. }
+        | Command::MessageDeletedForMe { .. }
+        | Command::SendFiles { .. }
+        | Command::SendImage { .. }
+        | Command::SetMuted(..)
+        | Command::SetLocked(..)
+        | Command::CreateLabel { .. }
+        | Command::UpdateLabel { .. }
+        | Command::DeleteLabel(..)
+        | Command::SetChatLabels { .. }
+        | Command::SendVoice { .. }
+        | Command::StartCall { .. }
+        | Command::JoinCallLink { .. }
+        | Command::AnswerCall
+        | Command::DeclineCall
+        | Command::HangupCall
+        | Command::SetCallMuted(..)
+        | Command::SetCallCamera(..)
+        | Command::SetCallMicrophone(..)
+        | Command::SetCallSpeaker(..)
+        | Command::SetCallCameraDevice(..)
+        | Command::RefreshCallDevices
+        | Command::LoadCallLog
+        | Command::MarkPlayed { .. }
+        | Command::SendSticker { .. }
+        | Command::SaveSticker { .. }
+        | Command::FavoritePushed { .. }
+        | Command::FavoritesPushed
+        | Command::FavoritesRecovered { .. }
+        | Command::FirstNamesRecovered { .. }
+        | Command::StarsRecovered { .. }
+        | Command::FavoriteFetched { .. }
+        | Command::RemoveRecentSticker { .. }
+        | Command::ForgetSticker { .. }
+        | Command::ImportStickerUrl { .. }
+        | Command::SetChatSound { .. }
+        | Command::SetChatVoiceSpeed { .. }
+        | Command::SetDisappearingTimer { .. }
+        | Command::TimerSet { .. }
+        | Command::RemoveWallpaperImage
+        | Command::SetProfile { .. }
+        | Command::SetProfilePicture(..)
+        | Command::SetGroupName { .. }
+        | Command::SetGroupDescription { .. }
+        | Command::SetGroupPicture { .. }
+        | Command::CreateGroup { .. }
+        | Command::GroupCreated { .. }
+        | Command::GroupInviteLink { .. }
+        | Command::AddGroupMembers { .. }
+        | Command::SetGroupPermission { .. }
+        | Command::ChangeGroupMember { .. }
+        | Command::GroupManaged { .. }
+        | Command::GroupEdited { .. }
+        | Command::ProfileSaved { .. }
+        | Command::SetDownloadFolder(..)
+        | Command::SetKeepChatsArchived(..)
+        | Command::Resumed
+        | Command::AttachmentMissing { .. }
+        | Command::PrepareClipboardImage(..)
+        | Command::DeleteStickerPack { .. }
+        | Command::StickerPackImported { .. }
+        | Command::ViewStickerPack { .. }
+        | Command::StickerPackViewed { .. }
+        | Command::AddStickerPack { .. }
+        | Command::SendStickerPack { .. }
+        | Command::StickerPicturePicked { .. }
+        | Command::MakeSticker { .. }
+        | Command::StickerMade { .. }
+        | Command::PreparePicturePreview { .. }
+        | Command::PicturePreviewReady { .. }
+        | Command::InspectPicture { .. }
+        | Command::PictureInspected { .. }
+        | Command::ApplyPictureEdit { .. }
+        | Command::PictureEdited { .. }
+        | Command::CreateStickerPack { .. }
+        | Command::SetStickerPack { .. }
+        | Command::SaveContact { .. }
+        | Command::ContactSaved { .. }
+        | Command::NewContact { .. }
+        | Command::ContactChecked { .. }
+        | Command::SendGif { .. }
+        | Command::SearchGifs { .. }
+        | Command::FetchGifAnimation { .. }
+        | Command::RecentStickers
+        | Command::React { .. }
+        | Command::SetArchived(..)
+        | Command::Archived { .. }
+        | Command::LeaveGroup { .. }
+        | Command::DeleteChat(..)
+        | Command::ChatDeleted { .. }
+        | Command::ClearChat(..)
+        | Command::ChatCleared { .. }
+        | Command::SetPinned(..)
+        | Command::SetMessagePinned { .. }
+        | Command::MessagePinned { .. }
+        | Command::SetFavorite(..)
+        | Command::FavoritesSent { .. }
+        | Command::Unlink
+        | Command::RemoveAccount
+        | Command::Reconnect
+        | Command::Relink
+        | Command::SetProxy(..)
+        | Command::StartOverArchive
+        | Command::SetOnline(..)
+        | Command::Shutdown
+        | Command::Sent { .. }
+        | Command::Downloaded { .. }
+        | Command::MotionDownloaded { .. }
+        | Command::StickerFetched { .. }
+        | Command::AvatarFetched { .. }
+        | Command::AvatarFailed { .. }
+        | Command::MeInfo { .. }
+        | Command::GifResults { .. }
+        | Command::GifAnimated { .. }
+        | Command::LoadStorageStats { .. }
+        | Command::ClearMediaCache { .. }
+        | Command::StorageMeasured { .. }
+        | Command::Picked { .. }
+        | Command::Outbound { .. }
+        | Command::LearnNumbers(..)
+        | Command::GroupRecipients { .. }
+        | Command::GroupInfo { .. }
+        | Command::PairCode { .. }
+        | Command::ReceiptsPrivacy { .. }
+        | Command::AccountPrivacy { .. }
+        | Command::FetchAccountPrivacy
+        | Command::SetAccountPrivacy { .. }
+        | Command::AccountPrivacySaved { .. }
+        | Command::AccountPrivacyFailed { .. }
+        | Command::ChannelMutes(..)
+        | Command::ChannelNames { .. }
+        | Command::ChannelPictures(..)
+        | Command::PreviewInvite(..)
+        | Command::JoinInvite(..)
+        | Command::InviteJoined { .. } => false,
+    }
+}
+
+/// The bridge event for a core event, or `None` for the events the app does not hear yet.
+pub(crate) fn event(event: Event) -> Option<FfiEvent> {
+    match event {
+        Event::Link(status) => Some(FfiEvent::Link {
+            status: link(status),
+        }),
+        Event::Error(message) => Some(FfiEvent::Error { message }),
+        Event::Blocklist { .. }
+        | Event::BlocklistMapped { .. }
+        | Event::LinkPreviewsDisabled(..)
+        | Event::LinkPreview { .. }
+        | Event::InteractiveReplyState { .. }
+        | Event::PollCreated { .. }
+        | Event::ForwardLimit { .. }
+        | Event::PollVoted { .. }
+        | Event::Me { .. }
+        | Event::Chats(..)
+        | Event::Labels(..)
+        | Event::Drafts(..)
+        | Event::Stars { .. }
+        | Event::StarChanged { .. }
+        | Event::StarredList(..)
+        | Event::ChatHits { .. }
+        | Event::ChatShared { .. }
+        | Event::ChatSharedChanged(..)
+        | Event::ChatMedia { .. }
+        | Event::ChatUpdated(..)
+        | Event::Pins { .. }
+        | Event::PinChanged { .. }
+        | Event::Messages { .. }
+        | Event::HistoryUnavailable { .. }
+        | Event::MessageUpdated(..)
+        | Event::ChatExportProgress { .. }
+        | Event::ChatExportFinished { .. }
+        | Event::StorageStats { .. }
+        | Event::Picked { .. }
+        | Event::Incoming { .. }
+        | Event::Contacts(..)
+        | Event::SearchHits { .. }
+        | Event::Typing { .. }
+        | Event::Presence { .. }
+        | Event::Avatar { .. }
+        | Event::MessageDeleted { .. }
+        | Event::ChatRemoved { .. }
+        | Event::ChatCleared { .. }
+        | Event::Gifs { .. }
+        | Event::GifAnimated { .. }
+        | Event::StickerPicture { .. }
+        | Event::PicturePreviewReady { .. }
+        | Event::PictureInspected { .. }
+        | Event::PictureEdited { .. }
+        | Event::StickerPackPreview(..)
+        | Event::Stickers { .. }
+        | Event::Media { .. }
+        | Event::DownloadProgress { .. }
+        | Event::UploadProgress { .. }
+        | Event::UploadEnded { .. }
+        | Event::Motion { .. }
+        | Event::Syncing(..)
+        | Event::SyncProgress(..)
+        | Event::OlderFetched { .. }
+        | Event::ReceiptsPrivacy { .. }
+        | Event::AccountPrivacy { .. }
+        | Event::AccountPrivacySaved { .. }
+        | Event::AccountPrivacyFailed { .. }
+        | Event::PinLimit(..)
+        | Event::Receipts(..)
+        | Event::ChatSoundPicked { .. }
+        | Event::DownloadFolderPicked(..)
+        | Event::WallpaperImagePicked(..)
+        | Event::NotificationSoundPicked { .. }
+        | Event::InvitePreview { .. }
+        | Event::InviteJoined { .. }
+        | Event::NewGroupPicture(..)
+        | Event::GroupInviteLink { .. }
+        | Event::GroupMembersAdded { .. }
+        | Event::GroupPermissionSaved { .. }
+        | Event::GroupMemberChanged { .. }
+        | Event::GroupCreated { .. }
+        | Event::ContactFailed { .. }
+        | Event::ContactReady { .. }
+        | Event::Call(..)
+        | Event::PhoneOnlyCall(..)
+        | Event::CallDevices(..)
+        | Event::CallLog(..)
+        | Event::CallVideo { .. }
+        | Event::Info(..)
+        | Event::ClipboardImage(..)
+        | Event::SendRefused { .. }
+        | Event::AccountRemoved
+        | Event::ArchiveFailed { .. }
+        | Event::GroupSaving { .. }
+        | Event::TimerSaving { .. } => None,
+    }
+}
+
+/// The core's link status, without the QR and the typed number.
+pub(crate) fn link(status: LinkStatus) -> FfiLinkStatus {
+    match status {
+        LinkStatus::Starting => FfiLinkStatus::Starting,
+        LinkStatus::Unlinked { pair_code, .. } => FfiLinkStatus::Unlinked { pair_code },
+        LinkStatus::Connecting => FfiLinkStatus::Connecting,
+        LinkStatus::Connected => FfiLinkStatus::Connected,
+        LinkStatus::Disconnected { reason } => FfiLinkStatus::Disconnected { reason },
+        LinkStatus::LoggedOut => FfiLinkStatus::LoggedOut,
+        LinkStatus::Failed(reason) => FfiLinkStatus::Failed { reason },
+    }
+}

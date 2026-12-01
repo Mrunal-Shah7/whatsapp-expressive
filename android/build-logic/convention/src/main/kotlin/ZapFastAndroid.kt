@@ -15,6 +15,7 @@ internal fun CommonExtension.configureAndroidCommon() {
         version = release(ZapFastSdk.COMPILE_SDK) { minorApiLevel = ZapFastSdk.COMPILE_SDK_MINOR }
     }
     defaultConfig.minSdk = ZapFastSdk.MIN_SDK
+    defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     compileOptions.sourceCompatibility = JavaVersion.VERSION_17
     compileOptions.targetCompatibility = JavaVersion.VERSION_17
 }

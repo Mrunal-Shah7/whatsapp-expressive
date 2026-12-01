@@ -56,31 +56,32 @@ Checked 2026-11-29 with the commands shown. Tools live on D: (C: has about 20 GB
 
 ## The parts
 
-Planned in TRD §2, §3. The scaffold (item 1) and the core fork (item 2) exist; the rest are to come.
+Planned in TRD §2, §3. The scaffold (item 1), the core fork (item 2) and the bridge minimum (item 3) exist; the rest are to come.
 
 | Part | Folder | What it does |
 |---|---|---|
 | Core (fork) | `core/zapfast/` (git submodule, `Mrunal-Shah7/zapfast` @ `android-core`, pinned to a commit) | Upstream ZapFast Rust core, built core-only (`--no-default-features --features core`): protocol, archive, worker, calls, voice, without the window, tray, dialogs or updater. The fork's own workflow (`android-core.yml`) checks that build on its pull requests; upstream's `ci.yml` checks the desktop build |
-| FFI bridge | `rust/zapfast-ffi/` | UniFFI `ZapCore` object, mirror `FfiCommand`/`FfiEvent` types, audio/video pumps, Keystore-backed secret store, redacting logger |
-| App shell | `android/app/` | Application, single `MainActivity`, Navigation 3 graph, DI root, manifest |
-| Core modules | `android/core/{bridge,model,data,designsystem,media,notifications,security,testing}` | Generated bindings and `CoreBridge`; domain models; repositories; M3E theme and wrappers; Media3/Coil; notifications; Keystore and app lock; `FakeCoreBridge` |
+| FFI bridge | `rust/zapfast-ffi/`, `rust/uniffi-bindgen/` | UniFFI `ZapCore` (`start`, `send`, `shutdown`) over the core-only `Backend`; mirror `FfiCommand`/`FfiEvent` types with exhaustive `map.rs`; a `keyring-core` store that calls Kotlin's `SecretStore`; redacting Android logger. So far it carries `PairWithPhone`, the link status and errors (change 004). Planned: the rest of §5.3, audio/video pumps |
+| App shell | `android/app/` | Application (starts the core until item 5), single `MainActivity`, DI root, manifest; for now a plain Material 3 link screen (`link/`: status line, number field, pairing code). Planned: Navigation 3 graph |
+| Core modules | `android/core/{bridge,model,data,designsystem,media,notifications,security,testing}` | Built (change 004): `core:bridge` (generated bindings in `src/main/uniffi`, `.so` files in `jniLibs`, `RealCoreBridge`, the only owner of the core, and `KeystoreSecretStore`), `core:model` `CoreState`/`LinkStatus`, `core:data` `LinkRepository`. Planned: the other repositories; M3E theme and wrappers; Media3/Coil; notifications; app lock; `FakeCoreBridge` fixtures in `core:testing` (a link-only fake lives in `core:data`'s tests) |
 | Features | `android/feature/{onboarding,chats,conversation,chatinfo,mediaviewer,updates,calls,settings,share,lock}` | One Compose feature module per area (`XxxRoute` + stateless `XxxScreen`) |
 | Services | `android/service/` | `ConnectionService` (FGS), `CallService`, `BootReceiver`, `NetworkMonitor` |
 | Benchmarks | `android/benchmark/` | Macrobenchmark and Baseline Profile generator |
-| Build scripts | `scripts/build-core.sh`, `scripts/check-core.sh`, `scripts/wsl-build-core.ps1`, `scripts/sync-upstream.sh` (planned) | Build the bridge in WSL2, check the core builds for Android, regenerate bindings, rebase the fork. (`scripts/check-docs.mjs` and `scripts/egm-root.mjs` are the cycle's) |
-| CI | `.github/workflows/{ci,core,release}.yml` (`release` planned) | Docs, Rust and Android jobs; the core check (path-filtered, until item 3); signed release on tag |
+| Build scripts | `scripts/build-core.sh`, `scripts/wsl-build-core.ps1`, `scripts/sync-upstream.sh` (planned) | Build the bridge and the core in WSL2 for both ABIs with `libc++_shared.so`, generate the Kotlin bindings from the host library, rebase the fork. (`scripts/check-docs.mjs` and `scripts/egm-root.mjs` are the cycle's) |
+| CI | `.github/workflows/{ci,release}.yml` (`release` planned) | Docs, Rust (with the core's tests) and Android jobs; the bridge's instrumented tests on an offline emulator (path-filtered); signed release on tag |
 | Design | [docs/design/](design/DESIGN.md) | Design tokens and per-screen specs, reference PNGs (dark and light), HTML renders, canvas source |
 
 ## The data
 
-Planned (TRD §12.1, T-05, T-19):
+TRD §12.1, T-05, T-19. The archive, session store and key exist since change 004; the rest is planned:
 
-- **Archive:** `filesDir/zapfast/accounts/<id>/archive.db`, SQLCipher, owned by the core. The only message store;
+- **Archive:** `filesDir/zapfast/state/accounts/<id>/archive.db` (the first account is `1`), SQLCipher, owned by the core. The only message store;
   Kotlin keeps no message database.
 - **Session store:** `session.db` (Signal keys), same folder, app sandbox plus file-based encryption.
-- **Media cache:** under `filesDir/zapfast/.../media`, size managed by the core.
+- **Media cache:** under `filesDir/zapfast/.../media`, size managed by the core. Today the core's cache root is
+  `cacheDir/zapfast`, where the core would keep media; the item that brings media decides (TRD §12.1).
 - **Archive key:** 32 random bytes wrapped by Keystore key `zapfast_archive_wrap`, at
-  `noBackupFilesDir/keys/archive.key.enc`.
+  `noBackupFilesDir/keys/<service>-<user>.enc` (12-byte IV, then the ciphertext). Deleted with the app.
 - **App preferences:** Proto DataStore in `filesDir/datastore`; no secrets.
 - **Logs:** redacted ring buffer and crash files in `filesDir/logs/`.
 - No server, no schema migrations of our own; the core owns its schema.
@@ -106,16 +107,19 @@ The toolchain is installed on this machine (see "This machine"). On another Wind
 
 ### Each time
 
-Copied from a terminal on 2026-11-30 (TR-002), Windows PowerShell:
+Copied from a terminal on 2026-12-01 (TR-025), Windows PowerShell:
 
 ```
-.\scripts\wsl-build-core.ps1 -WithX86       # repository root: libzapfast_ffi.so for arm64-v8a and x86_64
+.\scripts\wsl-build-core.ps1 -WithX86       # repository root: the core for arm64-v8a and x86_64, and its Kotlin bindings
 cd android
 .\gradlew :app:assembleDebug                 # app/build/outputs/apk/debug/app-debug.apk
 ```
 
 To run it: start the emulator (`D:\AppData\AndroidStudio\Sdk\emulator\emulator.exe -avd zapfast_api35`), then
-`adb install -r app\build\outputs\apk\debug\app-debug.apk` with the SDK's `adb` (see [testing.md](testing.md)).
+`adb install -r app\build\outputs\apk\debug\app-debug.apk` with the SDK's `adb` (see [testing.md](testing.md)). The
+app starts the real core, which talks to WhatsApp's servers; the emulator in airplane mode keeps it offline. When the
+OnePlus is also attached over wireless adb, name the device (`$env:ANDROID_SERIAL`): Gradle and `adb` otherwise use
+both or refuse.
 
 ### Local test data
 
@@ -125,17 +129,16 @@ design mocks so screenshot tests match the PNGs (DESIGN §12). Hands-on checks r
 
 ## How it is tested
 
-| Check | Command | State (2026-11-30) |
+| Check | Command | State (2026-12-01) |
 |---|---|---|
-| Rust tests | `cargo test` in `rust/` (WSL); the core's own tests run in the fork's CI until item 3 brings them here | 1 passed |
-| Core check | `.\scripts\wsl-build-core.ps1 -CheckCore -WithX86` (WSL); CI `core.yml` | see `build.md` of change 003 |
+| Rust tests | `cargo test --locked` in `rust/` (WSL); the core's own: `cargo test --locked --no-default-features --features core` in `core/zapfast` | 9 passed; the core's pass in CI |
 | Lint and format | `.\gradlew spotlessCheck detekt lint`; `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings` | pass; lint 1 warning (`MissingApplicationIcon`) |
-| Unit tests | `.\gradlew test` | 2 tests, 0 failures (`ApplicationIdTest`, `ProductTest`) |
+| Unit tests | `.\gradlew test` | 15 tests, 0 failures |
 | Screenshot tests | `.\gradlew verifyRoborazziDebug` | not set up (item 4) |
-| Instrumented tests | `.\gradlew connectedDebugAndroidTest` (x86_64 emulator, API 35) | not set up (item 3) |
+| Instrumented tests | `.\gradlew :core:bridge:connectedDebugAndroidTest` (x86_64 emulator, API 35, airplane mode) | 5 tests, 0 failures (smoke, Keystore, lost key) |
 | Benchmarks | Macrobenchmark on a physical device | module exists, no benchmarks (item 30) |
-| CI | `.github/workflows/ci.yml`: docs, rust, android jobs on every pull request and push to `main`; `core.yml`: the core check on pull requests touching `core/`, `.gitmodules`, `rust/`, `scripts/` or itself, and every push to `main` | `ci.yml` green since the scaffold; `core.yml` from change 003 |
-| Hands-on | By checklist, see [testing.md](testing.md) | scaffold launched on the emulator; no checklist yet |
+| CI | `.github/workflows/ci.yml`: docs, rust (with the core's tests), android jobs on every pull request and push to `main`; `instrumented` on an offline emulator for pull requests touching the core, the bridge, the app or the build, and every push to `main` (TRD §11.1) | green; `instrumented` from change 004 |
+| Hands-on | By checklist, see [testing.md](testing.md) | the link screen on the OnePlus (change 004); no checklist yet |
 
 ## How it deploys
 
