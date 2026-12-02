@@ -9,7 +9,39 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `feature/design-system` (TR-027, change 005): build-order item 4, the design system. Built; PR 10 (draft). Left: the reviewer, the owner's look at the images, the merge and its record.
+
+## 2026-12-02 - the design-system foundation (TR-027, change 005, PR 10)
+
+- **Done:** build-order item 4 on the full path. Intent, spec and plan accepted by the owner, the spec and the plan
+  each through an EGM review (spec: 26 major, 45 fixed; plan: 3 blocker, 22 major, 39 fixed). Built: `ZapTheme`
+  (wallpaper colours, fallback from `#00A884`, AMOLED, preview scheme, reduced motion followed live, system bars),
+  Roboto Flex type, shapes and morphs, motion, haptics, 139 Material Symbols icons, the TRD §8.6 components, the
+  design board (debug only); Roborazzi screenshot tests for every Compose module (84 images, verified in CI); the link
+  screen on the theme. Hands-on on the OnePlus (owner's go-ahead): palette and dark mode changed with the app open,
+  both put back. Verifier and reviewer agents run; the reviewer's 2 Important and 5 Nit fixed. Board and doodle
+  approved by the owner. Merged as PR 10 ([build.md](changes/005-design-system/build.md)).
+- **Left for the owner:**
+  - Suggested TRD and DESIGN edits from the build note: the wavy indicators' real names, the `[VERIFY@M1]` answers,
+    `surfaceDim` under AMOLED, "instant" for reduced motion, 28 waveform bars.
+  - The debug app on the OnePlus is the new build (archive and key kept), stopped.
+  - Still open from before: the repository is public while PRD D-06 says private; your uncommitted
+    `.claude/settings.json`; `LW-004` release keystore; the Settings and Appearance PNGs; the emulator job's path
+    filter (change 004).
+- **Next:** build-order item 6, onboarding and linking (needs 3, 4 and 5; item 5 is in its own session). TR-026 waits
+  for item 6.
+- **Still running:** the emulator `zapfast_api35` was already running for the item-5 session and was left running.
+- **Settings changed and not put back:** none (the OnePlus palette and night mode were restored and read back).
+- **Slowed down by:**
+  - GitHub Actions had a major outage on 2026-12-02 (about 10:00 to 17:00 UTC): pushes started no CI, so the merge
+    waited for it.
+  - Bash heredocs dropped backslashes from a regex and a Kotlin `\n` twice; the rule in `CLAUDE.md` now says to write
+    such scripts with the file tool.
+  - `scripts/egm-root.mjs` fails inside a worktree (EGM is installed for the main checkout's path); the main
+    checkout's copy of the script found it.
+  - Gradle's test task did not know about the image folder, so a swapped image passed from cache until the
+    convention declared it.
+  - Material Color Utilities 0.4.0 does not load in Node (extensionless imports); 0.3.0 used.
+  - Lint failed with `Could not initialize class ...PluginEnabler` after many builds until `.\gradlew --stop`.
 
 ## 2026-12-01 - the app starts the core and shows its link status (TR-025, change 004, PR 7)
 
