@@ -115,48 +115,6 @@ private fun LanguageColumn(modifier: Modifier) {
 }
 
 @Composable
-private fun Swatches(s: ColorScheme, modifier: Modifier) {
-    val rows =
-        listOf(
-            listOf(
-                Triple("Primary", s.primary, s.onPrimary),
-                Triple("Primary container", s.primaryContainer, s.onPrimaryContainer),
-                Triple("Secondary container", s.secondaryContainer, s.onSecondaryContainer),
-                Triple("Tertiary container", s.tertiaryContainer, s.onTertiaryContainer)
-            ),
-            listOf(
-                Triple("Surface", s.surface, s.onSurface),
-                Triple("Container low", s.surfaceContainerLow, s.onSurface),
-                Triple("Container high", s.surfaceContainerHigh, s.onSurface),
-                Triple("Container highest", s.surfaceContainerHighest, s.onSurface)
-            ),
-            listOf(
-                Triple("Tertiary", s.tertiary, s.surface),
-                Triple("Secondary", s.secondary, s.onSecondary),
-                Triple("Error", s.error, s.onError),
-                Triple("Outline", s.outline, s.surface)
-            )
-        )
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        rows.forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                row.forEach { (name, colour, on) ->
-                    Box(
-                        Modifier
-                            .size(121.dp, 79.dp)
-                            .background(colour, RoundedCornerShape(16.dp))
-                            .padding(10.dp),
-                        contentAlignment = Alignment.BottomStart
-                    ) {
-                        Text(name, style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp), color = on)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun Specimen(text: String, style: TextStyle, caption: String, top: Int = 22) {
     Column(Modifier.padding(top = top.dp)) {
         Text(text, style = style)
@@ -198,8 +156,8 @@ private fun TypeColumn(modifier: Modifier) {
 }
 
 @Composable
-private fun Blob(shape: Shape, colour: Color, modifier: Modifier = Modifier.size(67.dp)) =
-    Box(modifier.background(colour, shape))
+private fun Blob(shape: Shape, colour: Color, modifier: Modifier = Modifier) =
+    Box(modifier.size(67.dp).background(colour, shape))
 
 @Composable
 private fun ShapesColumn(modifier: Modifier) {
