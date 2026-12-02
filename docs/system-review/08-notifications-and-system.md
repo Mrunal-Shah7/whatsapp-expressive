@@ -1,7 +1,7 @@
 # 08. Notifications and system integration
 
-_2026-11-29. Made from the product documents; **nothing is built yet**, so no statement here is marked [code],
-[observed] or [tested]. Marks: see [README.md](README.md)._
+_2026-11-29. Made from the product documents; the connection service added by change 006 (TR-028, 2026-12-02). The
+rest (message notifications, share target, deep links, shortcuts) is still a plan. Marks: see [README.md](README.md)._
 
 ## Planned changes
 
@@ -26,17 +26,49 @@ Everything that makes the app work while closed and fit into Android: the always
 
 ## How it works
 
-Not built yet.
+- **The connection service** (`android/service`, change 006): `ConnectionService`, a `remoteMessaging` foreground
+  service, owns the core: it starts it when it starts and stops it before it stops (TRD T-04, §6.3). Its logic is
+  `ConnectionController`, free of Android. [code; tested: ConnectionControllerTest]
+- **When it runs:** linked (remembered in `filesDir/datastore/connection.pb`, set on `Connected`, cleared on
+  `Unlinked` or `LoggedOut`), always; not linked, only while ZapFast is on screen, stopping 60 s after the screen
+  leaves (awake time). `MainActivity.onStart` starts it; `BootReceiver` starts it after a restart (once unlocked) and
+  after an update, only when linked; Android restarts it after a kill (`START_STICKY`). Each start logs its reason
+  (screen, boot, update, restart). [code; observed: emulator, change 006 AC-1 and AC-10]
+- **The connection notification** (channel `connection`, lowest importance, shown at low by Android, silent, no badge,
+  public on the lock screen): its title is the state, first match wins: "Can't connect. Tap to open", "Logged out",
+  "Connected", "Waiting for network", "Not linked", "Connecting…". Small icon `ic_stat_bolt` (Material Symbols).
+  [tested: ConnectionTitleTest, ConnectionNotificationsTest]
+- **Reconnects:** `AndroidNetworkMonitor` follows the default network (usable = internet, validated, not blocked),
+  starting from the one present now. The network at start asks for nothing; a usable network after none, or a
+  different usable network, sends one `Reconnect`, only while the link is `Connecting`, `Connected`, `Disconnected`
+  or `Unlinked`. [tested: NetworkReconnectsTest, NetworkMonitorTest; observed: one "reconnect: network changed" when
+  the emulator's default moved from data to Wi-Fi]
+- **Watchdog:** down (`Connecting`/`Disconnected` with a usable network) for 2, 4 and 6 minutes → a forced
+  `Reconnect` each; not `Connected` 2 minutes after the third → the failure notification on channel `errors` ("ZapFast
+  can't reach WhatsApp" / "Messages may be delayed. Tap to open.") and no more forcing until `Connected` or a
+  network change; it clears on `Connected`. [tested: WatchdogTest]
+- **Notifications are posted** only with `POST_NOTIFICATIONS` granted (API 33+) or notifications enabled (API 31–32);
+  the service runs either way. Onboarding asks for the permission (item 6). [code]
+- **Logs** (tag `zapfast`): "service: started (<reason>)", "network: usable"/"not usable", "reconnect: <why>",
+  "watchdog: failure notification shown/cleared", "service: … stopping", "service: stopped". [code; observed]
 
 ## Rules it enforces
 
-Not built yet.
+- The Application never starts the core; only the connection service does, one core per process. [code; tested:
+  ConnectionControllerTest]
+- No `Reconnect` from ZapFast in `Starting`, `Failed` (including a temporary ban and an outdated client) or
+  `LoggedOut`, and none for the network present at start. [tested: NetworkReconnectsTest, ConnectionControllerTest]
+- At most three forced reconnects in a row from the watchdog. [tested: WatchdogTest]
+- The stop never runs on the main thread; a stop that misses its 10 s deadline ends the process. [code; tested:
+  RealCoreBridgeTest, StopTest]
+- The service and the boot receiver are not exported; the notifications' tap actions are explicit and immutable.
+  Nothing starts before the first unlock (the receiver is not direct-boot aware). [code]
 
 ## Problems found
 
 | # | Problem | Status |
 |---|---|---|
-| — | None yet (not built) | |
+| 1 | A crashed instrumentation run left `connectedDebugAndroidTest` successful (exit 0): the service's test APK crashed on `MY_PACKAGE_REPLACED` through the Hilt `BootReceiver` | Fixed in change 006: the test APK's manifest drops the receiver and service; CI fails on any `<failure` in the result files |
 
 ## Questions
 
@@ -46,8 +78,10 @@ None open. Answered by the owner on 2026-11-29:
 
 ## How to test it
 
-Not built yet. Checklist: none yet.
+Unit tests (`.\gradlew test`) and the service's instrumented tests (`:service:connectedDebugAndroidTest` on the
+emulator in airplane mode), as in `CLAUDE.md`, "Commands". Hands-on: change 006's build note. Checklist: none yet.
 
 ## Not yet checked
 
-Everything: nothing is built.
+- See change 006's [build.md](../changes/006-connection-service/build.md), "Not checked".
+- Message notifications, the share target, deep links and shortcuts: not built.
