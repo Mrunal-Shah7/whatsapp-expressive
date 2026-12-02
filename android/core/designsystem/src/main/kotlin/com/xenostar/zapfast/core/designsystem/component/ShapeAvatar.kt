@@ -40,9 +40,6 @@ import com.xenostar.zapfast.core.designsystem.shape.polygon
 import com.xenostar.zapfast.core.designsystem.shape.rememberMorphProgress
 import com.xenostar.zapfast.core.designsystem.type.withAxes
 
-/** Decorative motion of a hero avatar (DESIGN §7). */
-enum class AvatarMotion { None, Rotate, Breathe }
-
 /** For tests: the hero's morph progress (0 = its shape, 1 = a circle) and its rotation in degrees. */
 internal val ZapMorphProgressKey = SemanticsPropertyKey<Float>("ZapMorphProgress")
 internal val ZapRotationKey = SemanticsPropertyKey<Float>("ZapRotation")
@@ -51,7 +48,6 @@ private const val ROTATION_MILLIS = 40_000
 private const val INITIALS_RATIO = 0.38f
 private const val ICON_RATIO = 0.5f
 private const val INITIALS_WEIGHT = 600
-private const val TONES = 6
 
 /**
  * A chat's avatar (DESIGN §3.1, §5.3, §6): a circle in lists, or the chat's hero shape in headers, at [size]. Shows
@@ -132,14 +128,16 @@ fun ShapeAvatar(
 @Composable
 private fun toneFor(chatId: String): Pair<Color, Color> {
     val c = MaterialTheme.colorScheme
-    return when (Math.floorMod(chatId.hashCode(), TONES)) {
-        0 -> c.primaryContainer to c.onPrimaryContainer
-        1 -> c.secondaryContainer to c.onSecondaryContainer
-        2 -> c.tertiaryContainer to c.onTertiaryContainer
-        3 -> c.surfaceContainerHighest to c.onSurface
-        4 -> c.primary to c.onPrimary
-        else -> c.tertiary to c.surface
-    }
+    val tones =
+        listOf(
+            c.primaryContainer to c.onPrimaryContainer,
+            c.secondaryContainer to c.onSecondaryContainer,
+            c.tertiaryContainer to c.onTertiaryContainer,
+            c.surfaceContainerHighest to c.onSurface,
+            c.primary to c.onPrimary,
+            c.tertiary to c.surface
+        )
+    return tones[Math.floorMod(chatId.hashCode(), tones.size)]
 }
 
 /**

@@ -50,6 +50,7 @@ private val CardRadius = 24.dp
 private val PillRadius = 12.dp
 private val PillRing = 2.dp
 private const val POP_FROM = 0.6f
+private const val FULLY_ROUND = 50
 
 /**
  * The connection banner (DESIGN §8, ChatsEmpty): `tertiaryContainer`, the caller's icon or a loading indicator and the
@@ -183,7 +184,7 @@ fun EmptyState(
                 Modifier
                     .size(56.dp, 28.dp)
                     .align(Alignment.TopEnd)
-                    .background(colors.primaryContainer, RoundedCornerShape(50))
+                    .background(colors.primaryContainer, RoundedCornerShape(FULLY_ROUND))
             )
             Box(
                 Modifier

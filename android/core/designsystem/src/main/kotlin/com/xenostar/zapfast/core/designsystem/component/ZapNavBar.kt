@@ -59,7 +59,8 @@ private val IndicatorWidthSelected = 72.dp
 private val BarElevation = 3.dp
 
 /**
- * Whether the nav bar is out of the way. The caller adds [connection] to its scrolling content (`Modifier.nestedScroll`):
+ * Whether the nav bar is out of the way. The caller adds [connection] to its scrolling content
+ * (`Modifier.nestedScroll`):
  * scrolling the content down hides the bar, scrolling up or reaching the top shows it (DESIGN §8).
  */
 @Stable

@@ -54,7 +54,8 @@ internal fun resampleTo28(samples: List<Float>): List<Float> {
 }
 
 /**
- * The waveform seek bar (DESIGN §8; item 14): 28 bars, played part in `primary`, the rest in `onSurfaceVariant` at 38 %.
+ * The waveform seek bar (DESIGN §8; item 14): 28 bars, played part in `primary`, the rest in `onSurfaceVariant` at
+ * 38 %.
  * Tapping or dragging seeks; each bar crossed while dragging plays Segment tick. A slider to accessibility services,
  * with the position text the caller gives.
  */

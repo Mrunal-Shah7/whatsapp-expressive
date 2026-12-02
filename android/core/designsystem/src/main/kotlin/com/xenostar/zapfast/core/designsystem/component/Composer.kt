@@ -62,7 +62,8 @@ private val ActionSize = 56.dp
 internal const val COMPOSER_FIELD_TAG = "zap-composer-field"
 
 /**
- * The floating composer (DESIGN §6, §8; item 10): a pill with the emoji button, the text field (up to six lines, then it
+ * The floating composer (DESIGN §6, §8; item 10): a pill with the emoji button, the text field (up to six lines, then
+ * it
  * scrolls; spec 005, question 6), and attach and camera while there is no text; the caller's [action] (the mic↔send
  * button) beside it; an optional reply card on top. It sits above the keyboard or the navigation bar.
  */

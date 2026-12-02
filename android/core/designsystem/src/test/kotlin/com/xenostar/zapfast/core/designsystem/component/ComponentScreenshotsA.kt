@@ -21,7 +21,7 @@ import org.junit.runner.RunWith
 private val both = setOf(Variant.Dark, Variant.Light)
 private val all = setOf(Variant.Dark, Variant.Light, Variant.Amoled, Variant.DarkLargeFont)
 
-/** AC-16 (spec 005): the nav bar, banner, ongoing card, empty state and reaction pill, with DESIGN §12's sample data. */
+/** AC-16 (spec 005): the nav bar, banner, ongoing card, empty state and reaction pill, with DESIGN §12's samples. */
 @RunWith(AndroidJUnit4::class)
 class ComponentScreenshotsA {
     @get:Rule

@@ -105,6 +105,8 @@ fun BubbleMeta(time: String, modifier: Modifier = Modifier, ticks: MessageTicks 
  * sender, a quote, the content, the meta line and reactions. Long press and swipe to reply call the caller; the swipe
  * is also a "Reply" accessibility action (PRD §10.8). The caller builds the spoken summary of the message.
  */
+// One composable keeps the swipe's state beside the bubble it moves; splitting it would only pass that state around.
+@Suppress("CyclomaticComplexMethod")
 @Composable
 fun MessageBubble(
     outgoing: Boolean,

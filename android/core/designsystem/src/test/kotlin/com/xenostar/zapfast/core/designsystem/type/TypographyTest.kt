@@ -22,6 +22,7 @@ class TypographyTest {
         return Triple(settings.getValue("wght"), settings.getValue("wdth"), settings.getValue("opsz"))
     }
 
+    @Suppress("LongParameterList")
     private fun assertStyle(
         style: TextStyle,
         size: Float,
