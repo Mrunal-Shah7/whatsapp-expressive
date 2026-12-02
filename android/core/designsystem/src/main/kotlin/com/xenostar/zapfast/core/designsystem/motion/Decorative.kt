@@ -10,7 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 
 private const val FULL_TURN = 360f
@@ -21,7 +21,7 @@ private const val BREATH_SCALE = 1.06f
 @Composable
 private fun decorativeRunning(): Boolean {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val state by lifecycle.currentStateFlow.collectAsStateWithLifecycle()
+    val state by lifecycle.currentStateAsState()
     return !ZapTheme.state.reduceMotion && state.isAtLeast(Lifecycle.State.STARTED)
 }
 

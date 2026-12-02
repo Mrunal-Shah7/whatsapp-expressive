@@ -61,8 +61,8 @@ val expressiveOptInCheck =
         inputs.files(sources)
         val forbidden =
             Regex(
-                """(?<![A-Za-z0-9_])(ExperimentalMaterial3ExpressiveApi|MaterialShapes|LoadingIndicator|""" +
-                    """ContainedLoadingIndicator)\b|material3\.toShape"""
+                """(?<![A-Za-z0-9_])(ExperimentalMaterial3ExpressiveApi|MaterialShapes|LoadingIndicator\w*|""" +
+                    """ContainedLoadingIndicator\w*)\b|material3\.toShape"""
             )
         doLast {
             val hits = sources.files.filter { forbidden.containsMatchIn(it.readText()) }

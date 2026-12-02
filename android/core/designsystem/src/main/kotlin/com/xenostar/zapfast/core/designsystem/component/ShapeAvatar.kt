@@ -46,6 +46,9 @@ internal val ZapRotationKey = SemanticsPropertyKey<Float>("ZapRotation")
 
 private const val ROTATION_MILLIS = 40_000
 private const val INITIALS_RATIO = 0.38f
+
+/** Smaller in hero shapes, whose waists (Cookie4, Clover) are narrower than a circle (plan 005). */
+private const val HERO_INITIALS_RATIO = 0.3f
 private const val ICON_RATIO = 0.5f
 private const val INITIALS_WEIGHT = 600
 
@@ -115,7 +118,12 @@ fun ShapeAvatar(
                         style =
                             MaterialTheme.typography.titleMedium
                                 .withAxes(INITIALS_WEIGHT)
-                                .copy(fontSize = (INITIALS_RATIO * size.value / fontScale).sp)
+                                .copy(
+                                    fontSize = (
+                                        (if (hero) HERO_INITIALS_RATIO else INITIALS_RATIO) * size.value /
+                                            fontScale
+                                        ).sp
+                                )
                     )
 
                 else -> Icon(ZapIcons.Person.painter(), null, Modifier.size(size * ICON_RATIO), tint = onContainer)

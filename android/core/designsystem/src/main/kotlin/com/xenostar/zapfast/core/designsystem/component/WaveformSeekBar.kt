@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -68,7 +69,9 @@ fun WaveformSeekBar(
     modifier: Modifier = Modifier
 ) {
     val bars = remember(samples) { resampleTo28(samples) }
-    val haptics = rememberZapHaptics()
+    // The gestures outlive a composition: they read the latest callbacks.
+    val haptics by rememberUpdatedState(rememberZapHaptics())
+    val latestSeek by rememberUpdatedState(onSeek)
     val played = MaterialTheme.colorScheme.primary
     val rest = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = REST_ALPHA)
     var lastBar by remember { mutableIntStateOf(-1) }
@@ -79,7 +82,7 @@ fun WaveformSeekBar(
             .fillMaxWidth()
             .height(RowHeight)
             .pointerInput(Unit) {
-                detectTapGestures { onSeek((it.x / size.width).coerceIn(0f, 1f)) }
+                detectTapGestures { latestSeek((it.x / size.width).coerceIn(0f, 1f)) }
             }.pointerInput(Unit) {
                 detectHorizontalDragGestures(
                     onDragStart = { lastBar = barAt(it.x / size.width) }
@@ -88,7 +91,7 @@ fun WaveformSeekBar(
                     val bar = barAt(fraction)
                     repeat(abs(bar - lastBar)) { haptics(ZapHaptic.SegmentTick) }
                     lastBar = bar
-                    onSeek(fraction)
+                    latestSeek(fraction)
                 }
             }.semantics {
                 progressBarRangeInfo = ProgressBarRangeInfo(progress.coerceIn(0f, 1f), 0f..1f)

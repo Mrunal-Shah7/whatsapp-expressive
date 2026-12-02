@@ -88,9 +88,15 @@ class ComponentScreenshotsB {
     fun bubblesOutgoing() = rule.captureZap("Bubbles-outgoing", both) { Run(outgoing = true) }
 
     @Test
-    fun bubbleMidSwipe() = rule.captureZap(
+    fun bubbleMidSwipeDark() = midSwipe(Variant.Dark)
+
+    @Test
+    fun bubbleMidSwipeLight() = midSwipe(Variant.Light)
+
+    // A held drag cannot be repeated on one composition, so each look is its own test.
+    private fun midSwipe(variant: Variant) = rule.captureZap(
         "Bubble-swipe",
-        setOf(Variant.Dark),
+        setOf(variant),
         before = {
             mainClock.autoAdvance = false
             onNodeWithTag(BUBBLE_TAG, useUnmergedTree = true).performTouchInput {

@@ -2,6 +2,9 @@ package com.xenostar.zapfast.core.designsystem.component
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -68,6 +71,31 @@ class BubbleTest {
         drag(80f)
         assertEquals(1, replies)
         assertEquals(listOf(HapticFeedbackType.GestureThresholdActivate), haptics.played)
+    }
+
+    /** A reused bubble (a recycled list item) must reply with the callback it was last given, not its first. */
+    @Test
+    fun aSwipeUsesTheLatestCallbacks() {
+        var message by mutableStateOf("first")
+        val repliedTo = mutableListOf<String>()
+        rule.setContent {
+            ZapTheme(source = SchemeSource.Preview) {
+                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                    val current = message
+                    MessageBubble(
+                        outgoing = false,
+                        position = BubblePosition.Single,
+                        onReply = { repliedTo += current }
+                    ) { Text(current) }
+                }
+            }
+        }
+        // A first touch starts the gesture handler; a short swipe does not reply.
+        drag(40f)
+        message = "second"
+        rule.waitForIdle()
+        drag(80f)
+        assertEquals(listOf("second"), repliedTo)
     }
 
     @Test

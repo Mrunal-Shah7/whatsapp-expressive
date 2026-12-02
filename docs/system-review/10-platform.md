@@ -140,6 +140,8 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 - A changed screenshot fails `verifyRoborazziDebug` and names the file. [observed: a swapped image, change 005]
 - One haptic per gesture, from the five of PRD §10.5; none from the library besides. [tested: BubbleTest, ComposerTest,
   HapticsTest]
+- Gestures call the callbacks of the latest composition, and a cancelled swipe does not reply. [tested:
+  BubbleTest.aSwipeUsesTheLatestCallbacks]
 
 ## Problems found
 

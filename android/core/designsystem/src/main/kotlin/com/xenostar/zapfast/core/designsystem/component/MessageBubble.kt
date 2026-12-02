@@ -30,13 +30,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -124,7 +127,10 @@ fun MessageBubble(
     val colors = MaterialTheme.colorScheme
     val container = if (outgoing) colors.primaryContainer else colors.surfaceContainerHigh
     val onContainer = if (outgoing) colors.onPrimaryContainer else colors.onSurface
-    val haptics = rememberZapHaptics()
+    // The gestures outlive a composition (a list reuses the bubble): they read the latest callbacks.
+    val haptics by rememberUpdatedState(rememberZapHaptics())
+    val latestReply by rememberUpdatedState(onReply)
+    val latestLongPress by rememberUpdatedState(onLongPress)
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
     val gestureInsets = WindowInsets.systemGestures
@@ -173,7 +179,7 @@ fun MessageBubble(
                         .pointerInput(Unit) {
                             detectTapGestures(onLongPress = {
                                 haptics(ZapHaptic.LongPress)
-                                onLongPress()
+                                latestLongPress()
                             })
                         }.pointerInput(direction) {
                             awaitEachGesture {
@@ -198,11 +204,13 @@ fun MessageBubble(
                                         change.consume()
                                         follow(over)
                                     } ?: return@awaitEachGesture
-                                horizontalDrag(drag.id) { change ->
-                                    follow(change.positionChange().x)
-                                    change.consume()
-                                }
-                                if (travel >= thresholdPx) onReply()
+                                // False when the gesture was cancelled: then it does not reply.
+                                val completed =
+                                    horizontalDrag(drag.id) { change ->
+                                        follow(change.positionChange().x)
+                                        change.consume()
+                                    }
+                                if (completed && travel >= thresholdPx) latestReply()
                                 springBack[0] =
                                     scope.launch { animate(travel, 0f, animationSpec = back) { v, _ -> travel = v } }
                             }
@@ -225,16 +233,42 @@ fun MessageBubble(
                     ) {
                         sender?.invoke()
                         quote?.invoke()
-                        content()
-                        CompositionLocalProvider(LocalContentColor provides onContainer.copy(alpha = META_ALPHA)) {
-                            Box(Modifier.align(Alignment.End)) { meta() }
-                        }
+                        ContentAndMeta(content, meta, onContainer.copy(alpha = META_ALPHA))
                     }
                 }
                 if (reactions != null) {
                     Box(Modifier.offset(y = -ReactionOverlap).padding(horizontal = 8.dp)) { reactions() }
                 }
             }
+        }
+    }
+}
+
+private val MetaGap = 8.dp
+
+/**
+ * The content with the meta line at its end: beside it when both fit on one row (a short message, as in DESIGN's
+ * Conv and board), otherwise under it, aligned to the end.
+ */
+@Composable
+private fun ContentAndMeta(content: @Composable () -> Unit, meta: @Composable () -> Unit, metaColor: Color) {
+    Layout(
+        contents =
+            listOf(
+                { Box { content() } },
+                { CompositionLocalProvider(LocalContentColor provides metaColor) { Box { meta() } } }
+            )
+    ) { (contentPart, metaPart), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val body = contentPart.single().measure(loose)
+        val line = metaPart.single().measure(loose)
+        val gap = MetaGap.roundToPx()
+        val inline = body.width + gap + line.width <= constraints.maxWidth
+        val width = if (inline) body.width + gap + line.width else maxOf(body.width, line.width)
+        val height = if (inline) maxOf(body.height, line.height) else body.height + line.height
+        layout(width, height) {
+            body.place(0, 0)
+            line.place(width - line.width, height - line.height)
         }
     }
 }

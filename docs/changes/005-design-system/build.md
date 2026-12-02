@@ -50,14 +50,15 @@ A build-order feature (item 4): `core:designsystem` had only its build file, and
 ## How it was checked
 
 - **Commands** (2026-12-02, Windows):
-  - `.\gradlew spotlessCheck detekt lint test verifyRoborazziDebug :app:assembleDebug`: `BUILD SUCCESSFUL in 1m 35s`;
+  - `.\gradlew spotlessCheck detekt lint test verifyRoborazziDebug :app:assembleDebug`, after the review fixes:
+    `BUILD SUCCESSFUL in 1m 43s`;
     lint's only warning `MissingApplicationIcon` (the launcher icon is item 8's, spec question 3).
-  - Unit tests: 69 in 24 classes, 0 failures, 0 skipped. New: `SchemesTest` 5, `TypographyTest` 4, `FontAxesTest` 1,
+  - Unit tests: 76 in 25 classes, 0 failures, 0 skipped. New: `SchemesTest` 5, `TypographyTest` 4, `FontAxesTest` 1,
     `ShapesTest` 4, `HapticsTest` 1, `IconsTest` 1, `InitialsTest` 1, `HeroAvatarMotionTest` 1, `NavBarTest` 2,
-    `BubbleTest` 3, `ComposerTest` 2, `WaveformTest` 2, and the screenshot classes `ThemeSmokeScreenshotTest`,
-    `ComponentScreenshotsA` (11), `ComponentScreenshotsB` (10), `DoodleScreenshots` (2), `DesignBoardScreenshots` (2),
+    `BubbleTest` 4, `ComposerTest` 2, `WaveformTest` 2, and the screenshot classes `ThemeSmokeScreenshotTest`,
+    `ComponentScreenshotsA` (11), `ComponentScreenshotsB` (11), `AvatarScreenshots` (5), `DoodleScreenshots` (2), `DesignBoardScreenshots` (2),
     `LinkScreenScreenshotTest` (1).
-  - Screenshots: 75 images (`core:designsystem` 73, `app` 2), verified.
+  - Screenshots: 84 images (`core:designsystem` 82, `app` 2), verified.
   - Instrumented, emulator `zapfast_api35` in airplane mode (`$env:ANDROID_SERIAL = 'emulator-5554'`):
     `:core:bridge:connectedDebugAndroidTest` `BUILD SUCCESSFUL in 47s`; `KeystoreSecretStoreTest` 3, `LostKeyTest` 1,
     `SmokeTest` 1, 0 failures.
@@ -102,6 +103,19 @@ A build-order feature (item 4): `core:designsystem` had only its build file, and
   loading indicators are experimental (TRD §8.4–§8.5 `[VERIFY@M1]`). TRD §8.6's waveform has 48 bars where DESIGN §8
   has 28 (built with 28). DESIGN §3.2 does not name `surfaceDim` (blackened under AMOLED, owner 2026-12-02). DESIGN §7's
   "fades only" for reduced motion is "instant" here (owner, 2026-12-02).
+- **The reviewer agent** (REVIEW.md, three passes) found 2 Important and 5 Nit, all fixed: gestures kept their first
+  composition's callbacks (a reused bubble would reply to the wrong message; regression test
+  `BubbleTest.aSwipeUsesTheLatestCallbacks` failed before the fix and passes after; rule added to `CLAUDE.md`); the
+  shape-avatar images and the light mid-swipe image were missing (now `AvatarScreenshots` and a second swipe test);
+  a cancelled swipe still replied; the decorative loops read the lifecycle in a way that could not see it stop; the
+  opt-in check missed `LoadingIndicatorDefaults`; the debug APK exported the test manifest's blank activity (now
+  closed by `app/src/debug/AndroidManifest.xml`); the README row still said "building".
+- **The verifier agent** re-ran every check without a device: all clean, counts as above (before the review fixes:
+  69 tests, 75 images). It also saw `lint` fail twice with `Could not initialize class ...PluginEnabler` in
+  `feature:*:lintAnalyze*` tasks until `.\gradlew --stop`; a stale daemon, not the code.
+- **From the board comparison:** the bubble's time now sits beside a short message, as in DESIGN's Conv and board
+  (`ContentAndMeta`). Material's real `Cookie4Sided` has deeper scallops than the mock's rounded square (same
+  orientation, lobes on the diagonals, DESIGN §14); left as the library draws it, for the owner's look.
 - Nothing opened as a new triage line.
 
 ## Not checked

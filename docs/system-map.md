@@ -133,8 +133,8 @@ design mocks so screenshot tests match the PNGs (DESIGN §12). Hands-on checks r
 |---|---|---|
 | Rust tests | `cargo test --locked` in `rust/` (WSL); the core's own: `cargo test --locked --no-default-features --features core` in `core/zapfast` | 9 passed; the core's pass in CI |
 | Lint and format | `.\gradlew spotlessCheck detekt lint`; `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings` | pass; lint 1 warning (`MissingApplicationIcon`, until item 8) |
-| Unit tests | `.\gradlew test` | 69 tests, 0 failures (Robolectric for the design system's) |
-| Screenshot tests | `.\gradlew verifyRoborazziDebug` (Roborazzi on Robolectric, any Compose module; helper in `core:testing`) | 75 images; CI's `android` job verifies them (change 005) |
+| Unit tests | `.\gradlew test` | 76 tests, 0 failures (Robolectric for the design system's) |
+| Screenshot tests | `.\gradlew verifyRoborazziDebug` (Roborazzi on Robolectric, any Compose module; helper in `core:testing`) | 84 images; CI's `android` job verifies them (change 005) |
 | Instrumented tests | `.\gradlew :core:bridge:connectedDebugAndroidTest` (x86_64 emulator, API 35, airplane mode) | 5 tests, 0 failures (smoke, Keystore, lost key) |
 | Benchmarks | Macrobenchmark on a physical device | module exists, no benchmarks (item 30) |
 | CI | `.github/workflows/ci.yml`: docs, rust (with the core's tests), android jobs on every pull request and push to `main`; `instrumented` on an offline emulator for pull requests touching the core, the bridge, the app or the build, and every push to `main` (TRD §11.1) | green; `instrumented` from change 004 |

@@ -35,7 +35,8 @@ val zapRoborazziOptions = RoborazziOptions()
 /**
  * Records (or, under `verifyRoborazziDebug`, compares) `src/test/snapshots/<name>-<variant>.png` for each variant, with
  * [content] drawn [widthDp] wide (and [heightDp] tall, or as tall as it needs) inside `ZapTheme` with DESIGN §3.3's
- * preview scheme. [before] runs before each capture, to put the content in a state (a press, a drag).
+ * preview scheme. [before] runs before each capture, to put the content in a state (a press, a drag). All variants
+ * share one composition, so a [before] that leaves a pointer down can record only one variant per call.
  */
 // One parameter per thing a capture can vary; grouping them in a class would only move the list.
 @Suppress("LongParameterList")

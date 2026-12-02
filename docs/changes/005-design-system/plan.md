@@ -306,3 +306,18 @@ Commands: `.\gradlew spotlessCheck detekt lint`, `.\gradlew test`, `.\gradlew ve
   of every `Test` task. CI starts cold, so it was not affected.
 - **Step 11, `DesignBoard`'s swatch grid moved to `BoardSwatches.kt`** (detekt's `TooManyFunctions`); the doodle tile's
   intrinsic size is 200 dp (lint's `VectorRaster` limit) and it is still drawn at 220 dp.
+- **Review fixes (reviewer agent, 2026-12-02):** the bubble's and waveform's gestures read their callbacks through
+  `rememberUpdatedState` (a reused bubble replied with its first callback; `BubbleTest.aSwipeUsesTheLatestCallbacks`
+  failed before the fix); a cancelled swipe no longer replies; `AvatarScreenshots` records the shape-avatar states
+  (image, initials, icon, the six hero shapes at 110 dp, pressed) and the mid-swipe bubble is recorded in light too,
+  one look per test, because `captureZap` keeps one composition and a held pointer cannot be repeated (documented on
+  the helper); hero initials are 0.30 of the size (0.38 in circles) so they fit Cookie4's waist (this plan); the
+  decorative loops read the lifecycle with `currentStateAsState()` as planned; the opt-in check also catches
+  `LoadingIndicatorDefaults`; `app/src/debug/AndroidManifest.xml` keeps the test manifest's `ComponentActivity`
+  unexported in the debug APK.
+- **The meta line sits beside short messages:** `ContentAndMeta` places the time and ticks at the end of the content's
+  row when both fit, else under it, as the Conv design and the board show (the verifier's AC-17 look).
+- **Recorded as built:** `MicSendTest` is part of `ComposerTest`; `ComponentScreenshots` is `ComponentScreenshotsA`
+  and `B`, with `AvatarScreenshots` and `DoodleScreenshots`; `HeroShapes.kt` is `HeroShape.kt`; `zapScheme` returns
+  `ResolvedScheme` (scheme, dark, AMOLED), not a pair; the MCU version is named in the generated files, not in
+  `SOURCES.md`.
