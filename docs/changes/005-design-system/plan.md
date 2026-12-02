@@ -296,3 +296,8 @@ Commands: `.\gradlew spotlessCheck detekt lint`, `.\gradlew test`, `.\gradlew ve
 - **Step 9, the doodle tile has nine icons and four small marks, not sixteen icons:** the Conv design shows a sparser
   pattern of larger outlines (about 36 dp) with small x, o and tick marks between them; the tile follows it
   (`chat`, `photo_camera`, `music_note`, `favorite`, `local_cafe`, `send`, `call`, `star`, `mood`).
+- **Step 3, images recorded on Windows verify on Linux with the default comparison:** CI run 46851380909 (PR 10),
+  `android` job, passed `verifyRoborazziDebug` on the step-3 images; no `changeThreshold` and no `screenshots.yml`.
+- **Step 10, Material 3 1.5.0 names the wavy indicators `LinearWavyProgressIndicator` and
+  `CircularWavyProgressIndicator`** (TRD §8.5 and DESIGN §8 write `WavyLinearProgressIndicator`); noted in `build.md`
+  for the owner's TRD and DESIGN edits.
