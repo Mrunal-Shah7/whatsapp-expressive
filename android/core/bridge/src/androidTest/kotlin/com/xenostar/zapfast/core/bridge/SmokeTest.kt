@@ -2,6 +2,7 @@ package com.xenostar.zapfast.core.bridge
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.xenostar.zapfast.core.testing.assertOffline
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals

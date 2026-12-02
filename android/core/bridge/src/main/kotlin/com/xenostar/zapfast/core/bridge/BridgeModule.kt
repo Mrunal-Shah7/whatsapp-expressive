@@ -22,6 +22,9 @@ abstract class BridgeModule {
     @Binds
     abstract fun coreBridge(bridge: RealCoreBridge): CoreBridge
 
+    @Binds
+    abstract fun coreLauncher(launcher: AndroidCoreLauncher): CoreLauncher
+
     companion object {
         @Provides
         @Singleton

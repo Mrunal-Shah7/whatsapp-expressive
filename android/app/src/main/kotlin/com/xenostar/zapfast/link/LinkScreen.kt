@@ -60,7 +60,6 @@ fun LinkScreen(uiState: LinkUiState, onNumberChanged: (String) -> Unit, onReques
                     text = stringResource(R.string.pairing_code, code),
                     style = MaterialTheme.typography.headlineSmall
                 )
-                Text(stringResource(R.string.pairing_test_only))
             }
             uiState.error?.let { message ->
                 Text(text = message, color = MaterialTheme.colorScheme.error)

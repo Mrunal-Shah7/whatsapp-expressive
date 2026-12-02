@@ -16,6 +16,8 @@ coroutines = "1.11.0"
 androidxTestRunner = "1.7.0"
 androidxTestExtJunit = "1.3.0"
 hiltLifecycleViewmodelCompose = "1.4.0"
+# The connection service (change 006, TR-028): the linked flag (TRD T-19) and the app's visibility.
+datastore = "1.3.0"
 spotless = "8.12.0"
 ktlint = "1.8.0"
 detekt = "1.23.8"
@@ -42,6 +44,8 @@ androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "a
 androidx-hilt-lifecycle-viewmodel-compose = { module = "androidx.hilt:hilt-lifecycle-viewmodel-compose", version.ref = "hiltLifecycleViewmodelCompose" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+androidx-lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", version.ref = "lifecycle" }
+androidx-datastore = { module = "androidx.datastore:datastore", version.ref = "datastore" }
 
 # Gradle plugins, as libraries for build-logic (compileOnly).
 android-gradle-plugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }

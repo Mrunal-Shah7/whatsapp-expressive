@@ -94,8 +94,8 @@ jobs:
       - run: ./gradlew test
       - run: ./gradlew :app:assembleDebug
 
-  # Whether the instrumented job is worth its emulator: pull requests that touch the core, the bridge or the build;
-  # every push to main.
+  # Whether the instrumented job is worth its emulator: pull requests that touch the core, the bridge, the service, the
+  # data and test modules, the app or the build; every push to main.
   changes:
     runs-on: ubuntu-latest
     outputs:
@@ -108,10 +108,11 @@ jobs:
         run: |
           if [[ "${{ github.event_name }}" != "pull_request" ]]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           if git diff --name-only "${{ github.event.pull_request.base.sha }}"...HEAD \
-            | grep -qE '^(rust/|core/|scripts/|\.gitmodules|\.github/workflows/|android/gradle/|android/build-logic/|android/core/bridge/|android/app/)'
+            | grep -qE '^(rust/|core/|scripts/|\.gitmodules|\.github/workflows/|android/gradle/|android/build-logic/|android/core/bridge/|android/app/|android/service/|android/core/data/|android/core/model/|android/core/testing/)'
           then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=false" >> "$GITHUB_OUTPUT"; fi
 
-  # The bridge's smoke and Keystore tests on an emulator with no network: no WhatsApp traffic from CI (TRD §10).
+  # The bridge's smoke, Keystore and stop tests and the service's network and notification tests, on an emulator with no
+  # network: no WhatsApp traffic from CI (TRD §10). --continue so a failing module does not hide the other's results.
   instrumented:
     runs-on: ubuntu-latest
     needs: [rust, changes]
@@ -144,4 +145,7 @@ jobs:
           working-directory: android
           script: |
             adb shell cmd connectivity airplane-mode enable && adb shell svc wifi disable && adb shell svc data disable && sleep 5
-            ./gradlew :core:bridge:connectedDebugAndroidTest || { cat core/bridge/build/outputs/androidTest-results/connected/debug/*.xml; exit 1; }
+            ./gradlew --continue :core:bridge:connectedDebugAndroidTest :service:connectedDebugAndroidTest || { cat core/bridge/build/outputs/androidTest-results/connected/debug/*.xml service/build/outputs/androidTest-results/connected/debug/*.xml; exit 1; }
+            # A crashed instrumentation run can leave Gradle successful (change 006), so the results are read too. The
+            # runner executes each line on its own, so this one repeats the paths.
+            if grep -q '<failure' core/bridge/build/outputs/androidTest-results/connected/debug/*.xml service/build/outputs/androidTest-results/connected/debug/*.xml; then cat core/bridge/build/outputs/androidTest-results/connected/debug/*.xml service/build/outputs/androidTest-results/connected/debug/*.xml; exit 1; fi

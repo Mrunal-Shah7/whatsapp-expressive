@@ -2,6 +2,7 @@ package com.xenostar.zapfast.core.data
 
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
+import com.xenostar.zapfast.core.testing.FakeCoreBridge
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -15,10 +16,7 @@ class LinkRepositoryTest {
     private val repository = DefaultLinkRepository(bridge)
 
     @Test
-    fun startGoesToTheBridgeAndTheStateFollowsIt() {
-        repository.start()
-        assertEquals(1, bridge.starts)
-        assertEquals(CoreState.Starting, repository.state.value)
+    fun theStateFollowsTheBridge() {
         bridge.state.value = CoreState.Running(LinkStatus.Unlinked(pairCode = null))
         assertEquals(CoreState.Running(LinkStatus.Unlinked(null)), repository.state.value)
     }
