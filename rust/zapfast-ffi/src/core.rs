@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{Sender, channel};
+use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -29,6 +29,26 @@ pub struct ZapCore {
     dispatcher: Mutex<Option<JoinHandle<()>>>,
     /// The result of a shutdown that did not finish in time: every later call returns it too.
     unfinished: Mutex<bool>,
+}
+
+/// The dispatcher's loop: each wake drains everything waiting and delivers it in order, with no lock held. It
+/// reads `stopping` before it polls, so the pass that sees it polls after everything queued before `stopping` was
+/// set, and that pass is the last.
+pub(crate) fn dispatch<T>(
+    wake: &Receiver<()>,
+    stopping: &AtomicBool,
+    mut poll: impl FnMut() -> Vec<T>,
+    mut deliver: impl FnMut(T),
+) {
+    while wake.recv().is_ok() {
+        let last = stopping.load(Ordering::SeqCst);
+        for item in poll() {
+            deliver(item);
+        }
+        if last {
+            break;
+        }
+    }
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -70,27 +90,23 @@ impl ZapCore {
         }
     }
 
-    /// Stops the core, waiting up to `deadline_ms`. False when it was still busy at the deadline; the core then
-    /// ends with the process, and no new core can start in it.
+    /// Stops the core, waiting up to `deadline_ms`. Every event the core sent before it stopped reaches the sink,
+    /// in order, before this returns. False when it was still busy at the deadline; the core then ends with the
+    /// process, and no new core can start in it.
     pub fn shutdown(&self, deadline_ms: u32) -> bool {
         if *lock(&self.unfinished) {
             return false;
         }
-        let finished = {
-            let mut backend = lock(&self.backend);
-            match backend.as_mut() {
-                Some(running) => {
-                    running.request_shutdown();
-                    let deadline = Instant::now() + Duration::from_millis(u64::from(deadline_ms));
-                    let finished = running.wait_for_shutdown(deadline);
-                    if finished {
-                        backend.take();
-                    }
-                    finished
-                }
-                None => true,
+        let finished = match lock(&self.backend).as_mut() {
+            Some(running) => {
+                running.request_shutdown();
+                let deadline = Instant::now() + Duration::from_millis(u64::from(deadline_ms));
+                running.wait_for_shutdown(deadline)
             }
+            None => true,
         };
+        // The backend stays until the dispatcher has drained it: its pass that sees `stopping` polls after the
+        // worker finished, so nothing queued is lost.
         self.stopping.store(true, Ordering::SeqCst);
         if let Some(wake) = lock(&self.wake).take() {
             let _ = wake.send(());
@@ -99,6 +115,7 @@ impl ZapCore {
             let _ = dispatcher.join();
         }
         if finished {
+            lock(&self.backend).take();
             RUNNING.store(false, Ordering::SeqCst);
             log::info!("core stopped");
         } else {
@@ -153,19 +170,21 @@ impl ZapCore {
             std::thread::Builder::new()
                 .name("zapfast-ffi-events".to_owned())
                 .spawn(move || {
-                    // Each wake drains everything waiting; the sink is called with no lock held.
-                    while wake_rx.recv().is_ok() {
-                        let events = lock(&backend)
-                            .as_ref()
-                            .map(Backend::poll)
-                            .unwrap_or_default();
-                        for event in events.into_iter().filter_map(map::event) {
-                            sink.on_event(event);
-                        }
-                        if stopping.load(Ordering::SeqCst) {
-                            break;
-                        }
-                    }
+                    dispatch(
+                        &wake_rx,
+                        &stopping,
+                        || {
+                            lock(&backend)
+                                .as_ref()
+                                .map(Backend::poll)
+                                .unwrap_or_default()
+                        },
+                        |event| {
+                            if let Some(event) = map::event(event) {
+                                sink.on_event(event);
+                            }
+                        },
+                    );
                 })
         };
         let dispatcher = match spawned {
