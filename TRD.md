@@ -57,7 +57,7 @@
 | T-16 | ABIs | Release: `arm64-v8a` only. Debug/CI test builds: `arm64-v8a` + `x86_64` (emulator), so CI instrumented tests run on x86_64 emulators (D-15, D-26) |
 | T-17 | Rust builds | **WSL2 (Ubuntu 24.04)** on the Windows dev machine and Linux on CI, via `cargo-ndk`. Never native Windows (D-24) |
 | T-18 | SDK levels | `minSdk 31`, `targetSdk 37`, Kotlin ≥ 2.2. `compileSdk 37.1` (`release(37) { minorApiLevel = 1 }`): Compose 1.13 in BOM 2026.11.01 refuses 37.0 (decided by the scaffold, TR-002; set in `android/build-logic`) |
-| T-19 | Settings storage | Jetpack **DataStore (Proto)** for app-only preferences; core-owned settings go through core commands |
+| T-19 | Settings storage | Jetpack **DataStore (Proto)** for app-only preferences; core-owned settings go through core commands. A single value may use a typed `DataStore` with a hand-written serializer and no protobuf: the linked flag, `filesDir/datastore/connection.pb`, one byte (change 006) |
 | T-20 | Icons | Material Symbols Rounded, vendored as vector drawables (filled and outlined) |
 | T-21 | Font | Roboto Flex variable TTF bundled in `res/font` (OFL) |
 
@@ -223,7 +223,7 @@ whatsapp-expressive/
 
 ### 5.1 Object model
 
-Excerpt: the main object and its bulk-data functions. Commands and events are listed in §5.3. Built so far (change 004): `CoreConfig` without `device_name` (the core names the device itself), `EventSink`, `SecretStore`, and `ZapCore.start`, `send` and `shutdown`, with `FfiCommand::PairWithPhone` and `FfiEvent::{Link, Error}`; `version()` and the bulk-data functions come with the items that need them. `FfiError`'s variants carry `{ reason: String }`: a field named `message` clashes with Kotlin's `Throwable.message`.
+Excerpt: the main object and its bulk-data functions. Commands and events are listed in §5.3. Built so far (change 004): `CoreConfig` without `device_name` (the core names the device itself), `EventSink`, `SecretStore`, and `ZapCore.start`, `send` and `shutdown`, with `FfiCommand::PairWithPhone` and `FfiEvent::{Link, Error}`; change 006 adds `FfiCommand::Reconnect`, and `shutdown` now delivers every event the core sent before it stopped (the dispatcher reads `stopping` before it polls); `version()` and the bulk-data functions come with the items that need them. `FfiError`'s variants carry `{ reason: String }`: a field named `message` clashes with Kotlin's `Throwable.message`.
 
 ```rust
 #[derive(uniffi::Record)]
@@ -305,7 +305,7 @@ Removed (EGM review, 2026-11-29): there are no correlated futures. Queries (`Loa
 ### 5.5 Threading
 
 - `Backend::spawn` runs the tokio runtime on its own thread (upstream behavior).
-- The event dispatcher is one Rust thread. It drains the backend's event channel and calls `EventSink.on_event` sequentially, so ordering is preserved. `on_event` may block, since the dispatcher is its own thread: it calls `runBlocking { events.emit(event) }` on a `MutableSharedFlow` that never drops. The core's event channel has no limit, so while a consumer is slow its events wait there in memory; none is lost (change 004, spec Revisions). As built in change 004: the link status goes to `CoreBridge.state`, a `StateFlow` (the latest status is what matters), and errors to a `SharedFlow` without replay, so an error raised while no screen collects is dropped; the repositories that must not lose events (messages, chats) subscribe before `ZapCore.start` when they arrive. The repositories that hold state are app-scoped and subscribe before `ZapCore.start`. `on_event` catches and logs any Kotlin exception.
+- The event dispatcher is one Rust thread. It drains the backend's event channel and calls `EventSink.on_event` sequentially, so ordering is preserved. `on_event` may block, since the dispatcher is its own thread: it calls `runBlocking { events.emit(event) }` on a `MutableSharedFlow` that never drops. The core's event channel has no limit, so while a consumer is slow its events wait there in memory; none is lost (change 004, spec Revisions). As built in change 004: the link status goes to `CoreBridge.state`, a `StateFlow` (the latest status is what matters), and errors to a `SharedFlow` without replay, so an error raised while no screen collects is dropped; the repositories that must not lose events (messages, chats) subscribe before `ZapCore.start` when they arrive. The repositories that hold state are app-scoped and subscribe before `ZapCore.start`. `CoreBridge.stop` is a suspending call that runs on the bridge's lifecycle dispatcher (one start or stop at a time, in call order, on IO worker threads), never on the main thread, so the sink's blocking emit cannot hang it; `send` goes through its own ordered dispatcher and never blocks the caller (change 006). `on_event` catches and logs any Kotlin exception.
 - Audio pumps use lock-free ring buffers (`rtrb`, already in the tree). `call_push_mic`/`call_pull_speaker` never block longer than 1 ms.
 
 ### 5.6 Binding generation
@@ -363,18 +363,18 @@ Exact versions are pinned in `gradle/libs.versions.toml` at M0 and bumped by PR 
 
 ```
 Application.onCreate
-  └─ CoreBridge (Hilt singleton, lazy) — not started yet
-ConnectionService.onStartCommand (from app launch, boot, or package-replaced)
-  └─ startForeground(type = remoteMessaging) → CoreBridge.start()
-        └─ ZapCore.start(config, sink, secretStore)  (idempotent)
-MainActivity
-  └─ ensures ConnectionService is started; UI collects repositories' flows
-User unlinks/wipes → CoreBridge.shutdown(); service stops itself if not linked
+  └─ starts nothing; CoreBridge (Hilt singleton) waits
+MainActivity.onStart, BootReceiver (BOOT_COMPLETED, MY_PACKAGE_REPLACED; only when linked), or a sticky restart
+  └─ ConnectionService.onStartCommand
+        └─ startForeground(type = remoteMessaging on API 34+) → CoreBridge.start()
+              └─ ZapCore.start(config, sink, secretStore)  (one per process)
+Not linked and ZapFast off screen for 60 s → CoreBridge.stop(); the service stops
+A stop that misses its 10 s deadline → CoreState.Failed; the process ends after the service stops
 ```
 
-- If the user hasn't linked yet, the service runs only while onboarding is visible. After linking, it runs always (D-12).
+- If the user hasn't linked yet, the service runs only while ZapFast's screen is open (onboarding, once item 6 builds it) and stops 60 s after it leaves. After linking, it runs always (D-12). "Linked" is remembered in `connection.pb` (T-19): set on `Connected`, cleared on `Unlinked` or `LoggedOut` (change 006).
 - `CoreBridge.state: StateFlow<CoreState>` (Stopped, Starting, Running(link), Failed(error)) drives the connection UI (F-CHL-9).
-- Until the service exists (item 5), `ZapFastApplication.onCreate` starts the core through `LinkRepository.start()` (change 004).
+- Only the service starts the core (change 006); `LinkRepository` has no `start`.
 
 ### 6.4 State management for messages (paging)
 
@@ -442,13 +442,15 @@ User unlinks/wipes → CoreBridge.shutdown(); service stops itself if not linked
 
 ### 7.2 Connection foreground service (F-NOT-1/2, NFR-5/6)
 
-- `startForeground` with `ServiceCompat.startForeground(..., FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING)` on API 34+; untyped on 31–33.
-- Notification channel `connection` at IMPORTANCE_MIN, silent, with no badge. Its text shows "Connected", "Connecting…" or "Waiting for network". Tapping it opens the app.
-- `START_STICKY`. `BootReceiver` and `MY_PACKAGE_REPLACED` start the service (allowed for `remoteMessaging` from `BOOT_COMPLETED`).
-- `NetworkMonitor` registers a `ConnectivityManager.registerDefaultNetworkCallback`. On `onAvailable` or a capabilities change after loss, it sends `Reconnect`; on loss it updates the UI state only (the core handles backoff).
-- Doze: with the battery exemption, the WebSocket keepalive (whatsapp-rust) keeps the connection. **[VERIFY@M4]** a 24 h idle soak on both devices for NFR-5. If the soak shows the link down for more than the watchdog's 2 minutes while a network is available, add an `AlarmManager.setExactAndAllowWhileIdle` heartbeat that nudges `Reconnect` only in that case.
-- Watchdog: if `LinkStatus` stays `Disconnected`/`Connecting` for more than 2 min with a network available, force `Reconnect`. After 3 failures, show an error notification.
-- The service never holds a permanent wake lock. Short partial wake locks (≤ 10 s) cover processing incoming messages and posting notifications.
+As built in change 006 ([spec](docs/changes/006-connection-service/spec.md)):
+
+- `startForeground` with `ServiceCompat.startForeground(..., FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING)` on API 34+; untyped on 31–33. A refused foreground start is logged and the service stops; nothing crashes.
+- Notification channel `connection` at IMPORTANCE_MIN (Android shows a foreground service's notification at low at least), silent, with no badge. Its **title** is the state, first match wins: "Can't connect. Tap to open" (`CoreState.Failed` or link `Failed`), "Logged out", "Connected", "Waiting for network" (no usable network), "Not linked", else "Connecting…". Tapping it opens the app. Small icon: Material Symbols `bolt`, filled.
+- `START_STICKY`. `BootReceiver` starts the service on `BOOT_COMPLETED` (after the first unlock; the receiver is not direct-boot aware) and `MY_PACKAGE_REPLACED`, only when linked (allowed for `remoteMessaging` from `BOOT_COMPLETED`).
+- A **usable network** is the default network with internet, validated by Android, and not blocked for the app. `NetworkMonitor` (`registerDefaultNetworkCallback`) starts from the network present at registration, which asks for nothing; then one `Reconnect` when a usable network appears after none or a different network becomes the usable default; none for changes on the same network. Sent only while the link is `Connecting`, `Connected`, `Disconnected` or `Unlinked`: never in `Starting`, `Failed` (which includes a temporary ban and an outdated client) or `LoggedOut`. Losing the network only changes the title; the core keeps its own retries.
+- Doze: with the battery exemption (onboarding, item 6), the WebSocket keepalive (whatsapp-rust) keeps the connection. On Android the core's `link_watch` does not treat a gap between its clocks as a sleep (fork change, change 006): otherwise it would reconnect after nearly every CPU suspend. **[VERIFY@M4]** a 24 h idle soak on both devices for NFR-5. If the soak shows the link down for more than the watchdog's 2 minutes while a network is available, add an `AlarmManager.setExactAndAllowWhileIdle` heartbeat that nudges `Reconnect` only in that case.
+- Watchdog: when the link stays `Connecting`/`Disconnected` for 2 minutes with a usable network (awake time), force `Reconnect`; again at 4 and 6 minutes. If not `Connected` 2 minutes after the third, post "ZapFast can't reach WhatsApp" / "Messages may be delayed. Tap to open." on channel `errors` (default importance, alerts once) and force nothing more until `Connected` or a network change. The notification clears itself on `Connected`.
+- The service never holds a permanent wake lock. Short partial wake locks (≤ 10 s) cover processing incoming messages and posting notifications (item 16).
 
 ### 7.3 Notifications (F-NOT-3..10)
 
@@ -702,8 +704,8 @@ Roborazzi golden images for each `XxxScreen` in light, dark and AMOLED × font s
 
 1. **rust** (ubuntu-latest): checkout with submodules → rust-toolchain 1.98.0 + targets → `Swatinem/rust-cache` → `cargo fmt --check`, `cargo clippy -D warnings` (ffi crate), `cargo test -p zapfast-ffi` and `cargo test --no-default-features --features core` (core) → NDK setup (pinned) → `scripts/build-core.sh --with-x86` → upload artifact `core-artifacts` (`.so` files and bindings, used by the jobs below).
 2. **android** (needs rust): download `core-artifacts` → JDK 21 → Gradle cache → `spotlessCheck detekt lint` → `testDebugUnitTest verifyRoborazziDebug koverVerify` → `assembleDebug`.
-3. **changes**: decides whether the emulator runs: on a pull request, only when it touches `rust/`, `core/`, `scripts/`, `.gitmodules`, the workflows, `android/gradle/`, `android/build-logic/`, `android/core/bridge/` or `android/app/`; on every push to `main`.
-4. **instrumented** (needs rust and changes, 45-minute limit): KVM-enabled ubuntu runner → download `core-artifacts` → `android-emulator-runner` (API 35, x86_64, google_apis) → airplane mode, Wi-Fi and data off → `:core:bridge:connectedDebugAndroidTest`. No WhatsApp traffic: every instrumented test that starts the real core first checks there is no active network (`assertOffline`, §10).
+3. **changes**: decides whether the emulator runs: on a pull request, only when it touches `rust/`, `core/`, `scripts/`, `.gitmodules`, the workflows, `android/gradle/`, `android/build-logic/`, `android/core/bridge/`, `android/app/`, `android/service/`, `android/core/data/`, `android/core/model/` or `android/core/testing/`; on every push to `main`.
+4. **instrumented** (needs rust and changes, 45-minute limit): KVM-enabled ubuntu runner → download `core-artifacts` → `android-emulator-runner` (API 35, x86_64, google_apis) → airplane mode, Wi-Fi and data off → `--continue :core:bridge:connectedDebugAndroidTest :service:connectedDebugAndroidTest`, then a check that no result file holds a `<failure` (a crashed run can leave Gradle successful; change 006). No WhatsApp traffic: every instrumented test that starts the real core first checks there is no active network (`assertOffline`, §10).
 5. **size check** (item 8): build `release` unsigned and fail if the arm64 APK is over 45 MB (NFR-8).
 
 ### 11.2 `release.yml` (tag `v*`)
@@ -809,3 +811,4 @@ Status after change 004: 1 and 2 are met; 3 is met except `ZapTheme` (item 4), w
 | 2026-11-30 | 1.0.4 | T-18: compileSdk is 37.1, decided by the scaffold (TR-002) |
 | 2026-11-30 | 1.0.5 | The core fork (change 003, TR-024; owner's go-ahead, spec Question 1): base is `main` at `3f16d3f`, not v0.21.3; §4.1 replacements as built (audio stays, Android camera branch, key store through `keyring-core`, `directories` stays); §4.2 final module list, commands and seams; §4.3 openh264 builds; §4.4 cpal needs the JavaVM only when used; §9.1 packages (`cmake`; `libclang-dev`, `libasound2-dev`, `libpipewire-0.3-dev` for Linux builds); §9.2 core check; §12.4 `fastframe-log` stays; §15 TRD TR-1 to TRD TR-3 closed |
 | 2026-12-01 | 1.0.6 | The bridge minimum (change 004, TR-025): §4.4's two `[VERIFY@M0]` answered (JavaVM: cpal and `reqwest`'s verifier, neither reached yet; TLS: bundled roots for `ureq`, platform verifier for `reqwest`), the lock-screen network note and `libc++_shared.so`; §4.5 lock re-seed; §5.1 the surface as built, `CoreConfig` without `device_name`, `FfiError` fields named `reason`; §5.5 events wait in the core's unbounded queue; §5.6 bindings from the host library; §6.3 the app starts the core until item 5; §11.1 `changes` and `instrumented` jobs; §12.1 the real archive and key paths; §12.4 redaction as built; §15 M0 status |
+| 2026-12-02 | 1.0.7 | The connection service (change 006, TR-028; owner's answers in spec 006): T-19 typed DataStore for the linked flag; §5.1 `Reconnect`, `shutdown` delivers queued events; §5.5 `stop` on the lifecycle dispatcher, ordered `send`; §6.3 the lifecycle as built (the Application starts nothing; unlinked: only while on screen, 60 s grace; a missed stop ends the process); §7.2 titles, usable network, network rule, bounded watchdog, failure notification, `link_watch` on Android; §11.1 the service's instrumented tests and the result check |

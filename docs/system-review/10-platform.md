@@ -66,6 +66,10 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   (`zapfast-ffi-events`) drains the core's queue and calls `EventSink.onEvent` in order. `send` maps
   `FfiCommand` to the core's `Command` (only `PairWithPhone` so far); `map.rs` matches every core command and event
   exhaustively, so a new upstream variant breaks the build. `shutdown(ms)` asks the core to stop and waits. [code]
+- **Lifecycle (change 006):** `RealCoreBridge` starts and stops the core on a one-at-a-time lifecycle dispatcher (IO
+  threads), never the main thread; `stop` is suspending and leaves `Stopped`, or `Failed("The core did not stop in
+  time")`; commands go through their own ordered dispatcher. The bridge exposes `Reconnect` too. [code; tested:
+  RealCoreBridgeTest, StopTest]
 - **CoreBridge and the key store:** `RealCoreBridge` (Hilt singleton, the only owner of the core) starts it on an
   IO thread with `files/zapfast` and `cache/zapfast`, Debug logging in debuggable builds, Info otherwise, and turns
   events into `state: StateFlow<CoreState>` and `errors: SharedFlow<String>`. `KeystoreSecretStore` wraps each
@@ -73,7 +77,7 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   The archive is at `files/zapfast/state/accounts/1/`. [code; observed on the OnePlus]
 - **Logging:** Rust logs to logcat under the tag `zapfast`; lines from the core's protocol stack are replaced by the
   core's own summaries (`zapfast::diagnostics`). [code; observed]
-- **App:** `ZapFastApplication` starts the core through `LinkRepository` (until the service, item 5);
+- **App:** `ZapFastApplication` starts nothing; the connection service (review 08) starts and stops the core;
   `MainActivity` shows a plain Material 3 link screen: the status line, a number field and "Request pairing code",
   then the code with "Test only: do not enter this code on your phone." The debug APK (159 MB) carries the library
   for arm64-v8a and x86_64. [observed]
@@ -150,7 +154,7 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 | 1 | detekt 1.23.8 uses Gradle APIs removed in Gradle 10 and 11 and needs its own Kotlin 2.0.21 | Open, TR-022 |
 | 2 | The debug APK is 159 MB: two unstripped core libraries, `libc++_shared.so` twice, and JNA's libraries for six ABIs (mips, armeabi among them) | Open; the release size is item 8's, ABI filters with it |
 | 3 | When the connection drops before linking (WhatsApp ends an unlinked session after its QR codes; the phone sleeps), the status stays "Not linked" and a pairing request fails at once with "Could not link by phone number" | Open; item 6 (linking) owns the link states (change 004, `build.md`) |
-| 4 | Shutdown, not used by the app yet: events the core queues while stopping are dropped; after a shutdown that returns false, `CoreBridge.state` keeps its last `Running` value; `shutdown` on the main thread while the sink waits in `runBlocking` to emit an error would deadlock (`core.rs`, `RealCoreBridge.kt`) | Open; item 5 (the service) is the first caller (change 004 review) |
+| 4 | Shutdown, not used by the app yet: events the core queues while stopping are dropped; after a shutdown that returns false, `CoreBridge.state` keeps its last `Running` value; `shutdown` on the main thread while the sink waits in `runBlocking` to emit an error would deadlock (`core.rs`, `RealCoreBridge.kt`) | Fixed in change 006: the dispatcher reads `stopping` before it polls and the backend stays until it has drained, so queued events arrive; a missed deadline leaves `CoreState.Failed` and the service ends the process; `stop` runs on the lifecycle dispatcher, never the main thread |
 | 5 | The core's cache root is `cacheDir/zapfast`, where the core keeps media, while TRD §12.1 wants media in `filesDir` | Open; the item that brings media decides |
 
 ## Questions
