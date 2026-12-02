@@ -256,4 +256,12 @@ Commands: `.\gradlew spotlessCheck detekt lint`, `.\gradlew test`, `.\gradlew ve
 
 ## Decided while building
 
-None.
+- **Step 2, MCU 0.3.0, not the latest (0.4.0):** 0.4.0's files import each other without file extensions, which
+  Node's ES-module loader refuses (`ERR_MODULE_NOT_FOUND` on `dynamiccolor/dynamic_color`). 0.3.0's
+  `SchemeTonalSpot(sourceColorHct, isDark, contrastLevel)` is the 2021 spec the plan asks for; the generated files
+  name the version.
+- **Step 2, `bluetooth_audio`:** Material Symbols has no Android files under that name; in its font it is the same
+  glyph (U+E60F) as `bluetooth_searching`, whose files are used under the design's name (recorded in `SOURCES.md`).
+- **Step 2, detekt skips `generated/` from step 2, not step 3:** the generated colours would otherwise fail
+  `MagicNumber` in step 2's check.
+- **Step 2, `core/designsystem/lint.xml` added:** lint reported `VectorPath` (an icon path of 3 025 characters).

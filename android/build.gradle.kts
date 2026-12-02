@@ -35,6 +35,10 @@ allprojects {
         config.setFrom(rootProject.files("config/detekt/detekt.yml"))
         source.setFrom(files("src/main/kotlin", "src/test/kotlin", "src/androidTest/kotlin"))
     }
+    // Generated Kotlin (design-system colours and icons, change 005) is not ours to lint.
+    tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
+        exclude("**/generated/**")
+    }
     // detekt 1.23.8 runs its own Kotlin 2.0.21 compiler; keep the project's newer Kotlin off its classpath.
     configurations.matching { it.name == "detekt" }.configureEach {
         resolutionStrategy.eachDependency {
