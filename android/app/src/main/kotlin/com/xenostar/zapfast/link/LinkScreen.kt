@@ -22,8 +22,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.xenostar.zapfast.R
+import com.xenostar.zapfast.core.designsystem.theme.SchemeSource
+import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 
-/** The link status screen (change 004): plain Material 3 until item 6 replaces it. */
+/** The link status screen (change 004), on ZapTheme since change 005, until item 6 replaces it. */
 @Composable
 fun LinkRoute(viewModel: LinkViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -72,7 +74,7 @@ fun LinkScreen(uiState: LinkUiState, onNumberChanged: (String) -> Unit, onReques
 @Preview
 @Composable
 private fun LinkScreenNotLinkedPreview() {
-    MaterialTheme {
+    ZapTheme(source = SchemeSource.Preview) {
         LinkScreen(LinkUiState(StatusLine(R.string.status_not_linked)), {}, {})
     }
 }
@@ -80,7 +82,7 @@ private fun LinkScreenNotLinkedPreview() {
 @Preview
 @Composable
 private fun LinkScreenCodePreview() {
-    MaterialTheme {
+    ZapTheme(source = SchemeSource.Preview) {
         LinkScreen(
             LinkUiState(StatusLine(R.string.status_not_linked), digits = "15550001111", code = "ABCD1234"),
             {},

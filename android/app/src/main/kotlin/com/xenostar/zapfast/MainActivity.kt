@@ -4,13 +4,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.material3.MaterialTheme
+import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.link.LinkRoute
 import dagger.hilt.android.AndroidEntryPoint
 
 /**
- * The single activity (PRD D-25). For now it shows the core's link status (change 004). ZapTheme replaces
- * MaterialTheme in build-order item 4; the onboarding screens replace this one in item 6.
+ * The single activity (PRD D-25). For now it shows the core's link status (change 004) on ZapTheme (change 005), with
+ * the defaults (System, AMOLED off) until Settings › Appearance exists (item 28); the onboarding screens replace this
+ * one in item 6.
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -18,7 +19,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme {
+            ZapTheme {
                 LinkRoute()
             }
         }
