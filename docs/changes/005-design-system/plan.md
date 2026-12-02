@@ -265,3 +265,14 @@ Commands: `.\gradlew spotlessCheck detekt lint`, `.\gradlew test`, `.\gradlew ve
 - **Step 2, detekt skips `generated/` from step 2, not step 3:** the generated colours would otherwise fail
   `MagicNumber` in step 2's check.
 - **Step 2, `core/designsystem/lint.xml` added:** lint reported `VectorPath` (an icon path of 3 025 characters).
+- **Step 3, no Roborazzi types in build-logic:** every capture names its file
+  (`src/test/snapshots/<name>-<variant>.png`), so the convention applies the plugin by id and needs neither the
+  plugin as a `compileOnly` dependency nor `roborazzi.outputDir`.
+- **Step 3, `type/RobotoFlex.kt` from step 5 brought forward:** `FontAxesTest` needs it. The test passed on the first
+  run: Robolectric applies Roboto Flex's width axis, so the images show it.
+- **Step 3, the helper draws on a `Surface`,** not a `Box` with a background, so text gets the scheme's content colour
+  (the first images had black text on dark).
+- **Step 3, `Variant` in its own file, `captureZap` keeps six parameters** under `@Suppress("LongParameterList")`
+  (detekt's `MatchingDeclarationName` and `LongParameterList`).
+- **Step 3, graphics-shapes 1.1.0, not 1.0.1:** lint's `GradleDependency` named the newer stable release; with 1.0.1
+  lint would have a second warning (AC-23).

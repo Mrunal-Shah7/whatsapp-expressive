@@ -92,6 +92,14 @@ jobs:
       - run: ./gradlew spotlessCheck detekt lint
       # `test` runs core:model's JVM tests too; `testDebugUnitTest` exists only in the Android modules.
       - run: ./gradlew test
+      # Screenshot tests against the committed images (change 005); on a difference, the diff images are kept.
+      - run: ./gradlew verifyRoborazziDebug
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: roborazzi-diffs
+          path: android/**/build/outputs/roborazzi/**
+          if-no-files-found: ignore
       - run: ./gradlew :app:assembleDebug
 
   # Whether the instrumented job is worth its emulator: pull requests that touch the core, the bridge or the build;

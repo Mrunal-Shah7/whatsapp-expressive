@@ -3,7 +3,16 @@ naming:
   FunctionNaming:
     # Composable functions are PascalCase by convention.
     ignoreAnnotated: ['Composable']
+complexity:
+  LongParameterList:
+    # Composables take slots and modifiers as parameters (change 005).
+    ignoreAnnotated: ['Composable']
+  LongMethod:
+    ignoreAnnotated: ['Composable']
 style:
+  MagicNumber:
+    # Design values (dp, sp, colours) are declared as properties (change 005).
+    ignorePropertyDeclaration: true
   MaxLineLength:
     maxLineLength: 120
   UnusedPrivateMember:
