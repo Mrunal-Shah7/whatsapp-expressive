@@ -301,3 +301,8 @@ Commands: `.\gradlew spotlessCheck detekt lint`, `.\gradlew test`, `.\gradlew ve
 - **Step 10, Material 3 1.5.0 names the wavy indicators `LinearWavyProgressIndicator` and
   `CircularWavyProgressIndicator`** (TRD §8.5 and DESIGN §8 write `WavyLinearProgressIndicator`); noted in `build.md`
   for the owner's TRD and DESIGN edits.
+- **Step 11, the images are an input of the test task:** with the image folder undeclared, Gradle reused a cached pass
+  after an image was swapped (found by the AC-22 check); the convention now declares `src/test/snapshots` as an input
+  of every `Test` task. CI starts cold, so it was not affected.
+- **Step 11, `DesignBoard`'s swatch grid moved to `BoardSwatches.kt`** (detekt's `TooManyFunctions`); the doodle tile's
+  intrinsic size is 200 dp (lint's `VectorRaster` limit) and it is still drawn at 220 dp.

@@ -2,6 +2,7 @@ import com.android.build.api.dsl.CommonExtension
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.artifacts.VersionCatalogsExtension
+import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.dependencies
 import org.gradle.kotlin.dsl.getByType
@@ -21,9 +22,12 @@ class AndroidComposeConventionPlugin : Plugin<Project> {
                 testOptions.unitTests.isIncludeAndroidResources = true
             }
             // Robolectric draws with the real Android graphics stack, so the images match a device's.
+            val snapshots = fileTree("src/test/snapshots")
             tasks.withType<Test>().configureEach {
                 systemProperty("robolectric.graphicsMode", "NATIVE")
                 systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                // The tests compare against these images: a changed image must rerun them, not reuse a cached pass.
+                inputs.files(snapshots).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("snapshots")
             }
 
             val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
