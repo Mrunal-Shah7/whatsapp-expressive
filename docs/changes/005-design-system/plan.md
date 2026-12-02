@@ -276,3 +276,14 @@ Commands: `.\gradlew spotlessCheck detekt lint`, `.\gradlew test`, `.\gradlew ve
   (detekt's `MatchingDeclarationName` and `LongParameterList`).
 - **Step 3, graphics-shapes 1.1.0, not 1.0.1:** lint's `GradleDependency` named the newer stable release; with 1.0.1
   lint would have a second warning (AC-23).
+- **Step 7, the nav bar is a `Row` of ZapFast items, not Material's `ShortNavigationBar`:** that bar lays out only its
+  own items (a custom item filled it alone in the first image), and its items cannot draw DESIGN's 64 → 72 dp
+  indicator. The floating surface, sizes, colours and behaviour are the spec's; spec 005's Concern on the nav bar is
+  answered this way.
+- **Step 7, the nav indicator is a clipped layer of its own:** clipping the whole indicator box cut off the badge
+  (caught by `NavBarTest`).
+- **Step 7, banner, ongoing card, reaction pill and empty state share `component/Cards.kt`,** not one file each.
+- **Step 6, `HeroAvatarMotionTest` reads the reduced-motion change within four frames:** state, recomposition and the
+  snap take three frames; the test asserts no intermediate value and the end value.
+- **Step 6, `ZapHaptics.kt` is `ZapHaptic.kt`** (ktlint's file-name rule for a one-class file); `ShapesTest` runs on
+  Robolectric (a right-to-left outline needs Android's graphics).

@@ -1,0 +1,82 @@
+package com.xenostar.zapfast.core.designsystem.component
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
+import com.xenostar.zapfast.core.designsystem.theme.SchemeSource
+import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** The app's four destinations with sample badges (DESIGN §11, Chats: the Calls badge is the missed count). */
+internal val sampleNavItems =
+    listOf(
+        ZapNavItem(ZapIcons.Chat, "Chats"),
+        ZapNavItem(ZapIcons.Autorenew, "Updates"),
+        ZapNavItem(ZapIcons.Call, "Calls", badge = "3"),
+        ZapNavItem(ZapIcons.Settings, "Settings")
+    )
+
+/** AC-11 (spec 005). */
+@RunWith(AndroidJUnit4::class)
+class NavBarTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    @Test
+    fun theSelectedIndicatorWidensAndBadgesShowTheCallersText() {
+        rule.setContent {
+            ZapTheme(source = SchemeSource.Preview) {
+                ZapNavBar(sampleNavItems.take(3) + ZapNavItem(ZapIcons.Settings, "Settings", "99+"), 1, {})
+            }
+        }
+        rule.onNodeWithTag(navIndicatorTag(1), useUnmergedTree = true).assertWidthIsEqualTo(72.dp)
+        rule.onNodeWithTag(navIndicatorTag(0), useUnmergedTree = true).assertWidthIsEqualTo(64.dp)
+        rule.onNodeWithText("3", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithText("99+", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun theBarHidesWhenTheContentScrollsDownAndReturnsWhenItScrollsUp() {
+        val state = ZapNavBarState()
+        rule.setContent {
+            ZapTheme(source = SchemeSource.Preview) {
+                Box(Modifier.fillMaxSize()) {
+                    LazyColumn(Modifier.fillMaxSize().nestedScroll(state.connection).testTag("list")) {
+                        items(100) { Text("Row $it") }
+                    }
+                    ZapNavBar(sampleNavItems, 0, {}, Modifier.align(Alignment.BottomCenter), state)
+                }
+            }
+        }
+        val rootBottom = rule.onRoot().fetchSemanticsNode().boundsInRoot.bottom
+        rule.onNodeWithTag("list").performTouchInput { swipeUp(startY = centerY, endY = top + 10f) }
+        rule.waitForIdle()
+        assertTrue(state.hidden)
+        assertTrue(rule.onNodeWithTag(NAV_BAR_TAG).fetchSemanticsNode().boundsInRoot.top >= rootBottom - 1f)
+        rule.onNodeWithTag("list").performTouchInput { swipeDown(startY = top + 10f, endY = centerY) }
+        rule.waitForIdle()
+        assertFalse(state.hidden)
+        assertTrue(rule.onNodeWithTag(NAV_BAR_TAG).fetchSemanticsNode().boundsInRoot.bottom <= rootBottom)
+    }
+}
