@@ -28,8 +28,6 @@ class LinkViewModelTest {
         override val errors = MutableSharedFlow<String>()
         val requested = mutableListOf<String>()
 
-        override fun start() = Unit
-
         override fun requestPairingCode(digits: String) {
             requested += digits
         }

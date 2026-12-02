@@ -1,0 +1,40 @@
+package com.xenostar.zapfast.core.testing
+
+import com.xenostar.zapfast.core.bridge.CoreBridge
+import com.xenostar.zapfast.core.model.CoreState
+import kotlin.time.Duration
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import uniffi.zapfast_ffi.FfiCommand
+
+/** A scripted core for JVM tests: link states, errors and the stop (changes 004 and 006). Never used by the app. */
+class FakeCoreBridge : CoreBridge {
+    override val state = MutableStateFlow<CoreState>(CoreState.Stopped)
+    override val errors = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    val sent = mutableListOf<FfiCommand>()
+    var starts = 0
+    var stops = 0
+
+    /** When set, `stop` waits for it, so a test can act while a stop is under way. */
+    var stopGate: CompletableDeferred<Unit>? = null
+
+    /** What `stop` returns: false leaves the state `Failed`, as a missed deadline does. */
+    var stopResult = true
+
+    override fun start() {
+        starts++
+        if (state.value == CoreState.Stopped) state.value = CoreState.Starting
+    }
+
+    override fun send(command: FfiCommand) {
+        sent += command
+    }
+
+    override suspend fun stop(deadline: Duration): Boolean {
+        stopGate?.await()
+        stops++
+        state.value = if (stopResult) CoreState.Stopped else CoreState.Failed("The core did not stop in time")
+        return stopResult
+    }
+}

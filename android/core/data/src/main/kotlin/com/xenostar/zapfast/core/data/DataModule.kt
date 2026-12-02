@@ -10,4 +10,7 @@ import dagger.hilt.components.SingletonComponent
 abstract class DataModule {
     @Binds
     abstract fun linkRepository(repository: DefaultLinkRepository): LinkRepository
+
+    @Binds
+    abstract fun linkedStore(store: DataStoreLinkedStore): LinkedStore
 }

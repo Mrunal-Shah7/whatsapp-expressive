@@ -13,7 +13,7 @@ stopped. How work moves and every document's format: [SDLC-GUIDE.md](SDLC-GUIDE.
 ## Commands
 
 Gradle runs from `android/`; the core build and the docs check from the repository root; Rust checks inside WSL2
-from `rust/`. Each exits non-zero on failure. Output as seen on 2026-12-02 (TR-027).
+from `rust/`. Each exits non-zero on failure. Output as seen on 2026-12-02 (TR-027, TR-028).
 
 | Check | Command | Healthy output |
 |---|---|---|

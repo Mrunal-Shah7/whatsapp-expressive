@@ -361,4 +361,21 @@ walked (spec, Risks): the OnePlus stays linked; unlinking is item 28's.
 
 ## Decided while building
 
-None.
+- **Steps 4 to 7 were written before their checks ran,** then checked together (one core build serves them all);
+  every check in "Order of work" passed on the result. (2026-12-02)
+- **`ACCESS_NETWORK_STATE` is also declared in the service's manifest and in a new `core:testing` manifest.** Lint
+  checks each module alone and failed `MissingPermission` on `getActiveNetwork`; the bridge's declaration reaches only
+  the merged app. (2026-12-02)
+- **Notifications on API 31 and 32 are posted when `areNotificationsEnabled()`:** `POST_NOTIFICATIONS` exists as a
+  runtime permission only from API 33, so the plan's `checkSelfPermission` guard would have posted nothing on Android
+  12 (lint `InlinedApi` showed it). From API 33 the guard is as planned. (2026-12-02)
+- **`service/src/androidTest/AndroidManifest.xml` removes `BootReceiver` and `ConnectionService` from the test APK.**
+  Installing the test APK sent it `MY_PACKAGE_REPLACED`; the Hilt receiver then crashed the instrumentation, because
+  the test APK has no Hilt application. (2026-12-02)
+- **CI also fails on any `<failure` in the instrumented result files.** That crash left `connectedDebugAndroidTest`
+  `BUILD SUCCESSFUL` with exit code 0; CLAUDE.md's healthy output says to read the results too. (2026-12-02)
+- **The fork commit's author email is empty** (the WSL clone had no `user.email`; now set to the owner's GitHub noreply
+  address). Rewriting the pushed commit needed a force-push, which was not done; the fork pull request asks for a
+  squash merge. (2026-12-02)
+- **WSL builds for this branch use `CARGO_TARGET_DIR=~/.cache/zapfast-target-item5`,** so they neither wait for nor
+  rebuild the item-4 session's builds in the shared `~/.cache/zapfast-target`. (2026-12-02)
