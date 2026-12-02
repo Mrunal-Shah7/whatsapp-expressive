@@ -9,7 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `feature/design-system` (TR-027, change 005): build-order item 4, the design system. Plan agreed 2026-12-02; building (steps 2–11 of the plan left).
+- `feature/design-system` (TR-027, change 005): build-order item 4, the design system. Built; PR 10 (draft). Left: the reviewer, the owner's look at the images, the merge and its record.
 
 ## 2026-12-01 - the app starts the core and shows its link status (TR-025, change 004, PR 7)
 

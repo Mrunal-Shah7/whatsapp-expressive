@@ -19,11 +19,11 @@ from `rust/`. Each exits non-zero on failure. Output as seen on 2026-12-01 (TR-0
 |---|---|---|
 | Build the core and its Kotlin bindings (both ABIs; needs the submodule and the WSL packages `cmake`, `clang`, `libclang-dev`, `libasound2-dev`, `libpipewire-0.3-dev`) | `.\scripts\wsl-build-core.ps1 -WithX86` | `Built:` then `libc++_shared.so` and `libzapfast_ffi.so` for `arm64-v8a` and `x86_64`, and `uniffi/uniffi/zapfast_ffi/zapfast_ffi.kt` |
 | Build (build the core first; `checkCoreBuilt` fails and names the command otherwise) | `.\gradlew :app:assembleDebug` | `BUILD SUCCESSFUL`; `app/build/outputs/apk/debug/app-debug.apk` |
-| Lint and format | `.\gradlew spotlessCheck detekt lint` | `BUILD SUCCESSFUL`; lint's only warning is `MissingApplicationIcon` (until item 4) |
+| Lint and format | `.\gradlew spotlessCheck detekt lint` | `BUILD SUCCESSFUL`; lint's only warning is `MissingApplicationIcon` (until item 8); `detekt` also runs `expressiveOptInCheck` (only `core:designsystem` uses the experimental Expressive APIs) |
 | Fix formatting | `.\gradlew spotlessApply` | `BUILD SUCCESSFUL` |
-| Unit tests | `.\gradlew test` (not `testDebugUnitTest`, which skips `core:model`) | `BUILD SUCCESSFUL`; 15 tests, 0 failures (`ApplicationIdTest`, `ProductTest`, `LinkRepositoryTest`, `StatusLineTest`, `PhoneDigitsTest`, `LinkViewModelTest`) |
+| Unit tests | `.\gradlew test` (not `testDebugUnitTest`, which skips `core:model`) | `BUILD SUCCESSFUL`; 69 tests in 24 classes, 0 failures (the app's and `core:data`'s, and `core:designsystem`'s theme, type, shape, haptics, icon and component tests, which run on Robolectric) |
 | Rust checks (WSL, `rust/`; they build the core too) | `cargo fmt --all --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`; the core's own tests in `core/zapfast`: `cargo test --locked --no-default-features --features core` | no output; no warnings (cargo's "patch was not used" notes are expected); `9 passed` |
-| Screenshot tests | `.\gradlew verifyRoborazziDebug` | not set up yet (build-order item 4) |
+| Screenshot tests | `.\gradlew verifyRoborazziDebug` (record with `recordRoborazziDebug`; images in each module's `src/test/snapshots/`) | `BUILD SUCCESSFUL`; 75 images compared (`core:designsystem` 73, `app` 2). A changed image fails and names its file |
 | Instrumented tests (emulator `zapfast_api35` running in airplane mode, Wi-Fi and data off; set `$env:ANDROID_SERIAL = 'emulator-5554'` when the phone is also attached) | `.\gradlew :core:bridge:connectedDebugAndroidTest` | `BUILD SUCCESSFUL`; 5 tests: `KeystoreSecretStoreTest` 3, `LostKeyTest` 1, `SmokeTest` 1 |
 | Docs check | `node scripts/check-docs.mjs` | `docs: no findings` |
 
