@@ -293,3 +293,6 @@ Commands: `.\gradlew spotlessCheck detekt lint`, `.\gradlew test`, `.\gradlew ve
 - **Step 8, `WaveformTest` counts ticks from where the drag began:** the drag starts past the touch slop, so the first
   bar under the moving finger may not be bar 0; the test asserts one tick per bar between the first and last drag
   positions.
+- **Step 9, the doodle tile has nine icons and four small marks, not sixteen icons:** the Conv design shows a sparser
+  pattern of larger outlines (about 36 dp) with small x, o and tick marks between them; the tile follows it
+  (`chat`, `photo_camera`, `music_note`, `favorite`, `local_cafe`, `send`, `call`, `star`, `mood`).
