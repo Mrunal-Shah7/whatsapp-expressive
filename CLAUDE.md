@@ -13,17 +13,17 @@ stopped. How work moves and every document's format: [SDLC-GUIDE.md](SDLC-GUIDE.
 ## Commands
 
 Gradle runs from `android/`; the core build and the docs check from the repository root; Rust checks inside WSL2
-from `rust/`. Each exits non-zero on failure. Output as seen on 2026-12-01 (TR-025).
+from `rust/`. Each exits non-zero on failure. Output as seen on 2026-12-02 (TR-027).
 
 | Check | Command | Healthy output |
 |---|---|---|
 | Build the core and its Kotlin bindings (both ABIs; needs the submodule and the WSL packages `cmake`, `clang`, `libclang-dev`, `libasound2-dev`, `libpipewire-0.3-dev`) | `.\scripts\wsl-build-core.ps1 -WithX86` | `Built:` then `libc++_shared.so` and `libzapfast_ffi.so` for `arm64-v8a` and `x86_64`, and `uniffi/uniffi/zapfast_ffi/zapfast_ffi.kt` |
 | Build (build the core first; `checkCoreBuilt` fails and names the command otherwise) | `.\gradlew :app:assembleDebug` | `BUILD SUCCESSFUL`; `app/build/outputs/apk/debug/app-debug.apk` |
-| Lint and format | `.\gradlew spotlessCheck detekt lint` | `BUILD SUCCESSFUL`; lint's only warning is `MissingApplicationIcon` (until item 4) |
+| Lint and format | `.\gradlew spotlessCheck detekt lint` | `BUILD SUCCESSFUL`; lint's only warning is `MissingApplicationIcon` (until item 8); `detekt` also runs `expressiveOptInCheck` (only `core:designsystem` uses the experimental Expressive APIs) |
 | Fix formatting | `.\gradlew spotlessApply` | `BUILD SUCCESSFUL` |
-| Unit tests | `.\gradlew test` (not `testDebugUnitTest`, which skips `core:model`) | `BUILD SUCCESSFUL`; 15 tests, 0 failures (`ApplicationIdTest`, `ProductTest`, `LinkRepositoryTest`, `StatusLineTest`, `PhoneDigitsTest`, `LinkViewModelTest`) |
+| Unit tests | `.\gradlew test` (not `testDebugUnitTest`, which skips `core:model`) | `BUILD SUCCESSFUL`; 76 tests in 25 classes, 0 failures (the app's and `core:data`'s, and `core:designsystem`'s theme, type, shape, haptics, icon and component tests, which run on Robolectric) |
 | Rust checks (WSL, `rust/`; they build the core too) | `cargo fmt --all --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`; the core's own tests in `core/zapfast`: `cargo test --locked --no-default-features --features core` | no output; no warnings (cargo's "patch was not used" notes are expected); `9 passed` |
-| Screenshot tests | `.\gradlew verifyRoborazziDebug` | not set up yet (build-order item 4) |
+| Screenshot tests | `.\gradlew verifyRoborazziDebug` (record with `recordRoborazziDebug`; images in each module's `src/test/snapshots/`) | `BUILD SUCCESSFUL`; 84 images compared (`core:designsystem` 82, `app` 2). A changed image fails and names its file |
 | Instrumented tests (emulator `zapfast_api35` running in airplane mode, Wi-Fi and data off; set `$env:ANDROID_SERIAL = 'emulator-5554'` when the phone is also attached) | `.\gradlew :core:bridge:connectedDebugAndroidTest` | `BUILD SUCCESSFUL`; 5 tests: `KeystoreSecretStoreTest` 3, `LostKeyTest` 1, `SmokeTest` 1 |
 | Docs check | `node scripts/check-docs.mjs` | `docs: no findings` |
 
@@ -102,11 +102,16 @@ Each comes from an incident in [docs/lessons.md](docs/lessons.md). None yet.
 
 ## Rules from bugs already found
 
-Each comes from a fixed bug; the story is in the change named. None yet.
+Each comes from a fixed bug; the story is in the change named.
+
+- Callbacks used inside `pointerInput`, `LaunchedEffect` or any block that outlives a composition are read through
+  `rememberUpdatedState` (change 005: a reused bubble replied with its first composition's callback;
+  `BubbleTest.aSwipeUsesTheLatestCallbacks`).
 
 ## Things Claude gets wrong
 
 Added when the same mistake happens twice; removed when it stops applying.
 
 - Write any multi-line script to a file (scratchpad) and run the file. Inline heredocs and `node -e` in the Bash
-  tool broke on apostrophes and backticks (setup, TR-001).
+  tool broke on apostrophes and backticks (setup, TR-001), and dropped backslashes from regexes and `\n` in
+  Kotlin strings (twice in change 005): write such a script with the file tool, never through the shell.

@@ -57,7 +57,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 | 1 | Scaffold: repository layout, Gradle modules and build-logic, Rust workspace, lint, format and test commands, one passing test, CI skeleton | TRD §3, §6.1, §9, §11.1 | 10 | — | TR-002 | merged (PR 2) |
 | 2 | Core fork `android-core`: feature `core`, module and command gating, seams, builds for aarch64-linux-android | PRD D-06, §13 M0; TRD §4, §15 TR-1–3 | 10 | 1 | TR-024 | merged (PR 5) |
 | 3 | FFI bridge minimum: `ZapCore` start and shutdown, `EventSink`, Keystore `SecretStore`, bindings generation, `CoreBridge`; the app shows `LinkStatus` | PRD §13 M0; TRD §5, §6.3, §12.2, §15 M0 done list | 10 | 2 | TR-025 | merged (PR 7) |
-| 4 | Design-system foundation: `ZapTheme`, dynamic colour and AMOLED, Roboto Flex, shapes and morphs, motion, haptics, floating nav bar, Roborazzi set-up | PRD §10; TRD §8; DESIGN §2–§9, `00-Design-language` | 10 | 1 | — | not started |
+| 4 | Design-system foundation: `ZapTheme`, dynamic colour and AMOLED, Roboto Flex, shapes and morphs, motion, haptics, floating nav bar, Roborazzi set-up | PRD §10; TRD §8; DESIGN §2–§9, `00-Design-language` | 10 | 1 | TR-027 | built (PR 10) |
 | 5 | Connection foreground service: start on boot and update, network monitor, reconnect, watchdog, minimal notification | PRD F-NOT-1/2, D-12; TRD §6.3, §7.2 | 08 | 3 | — | not started |
 | 6 | Onboarding and linking: welcome, permissions, pairing code, QR, live link status, sync progress | PRD §9.1 F-ONB-1–7, §11.1; DESIGN Welcome to Syncing | 01 | 3, 4, 5 | — | not started |
 | 7 | Chat list read-only: rows, pinned first, connection subtitle, top-level navigation shell | PRD F-CHL-1/2/9, §8, §11.2; DESIGN Chats | 02 | 4, 6 | — | not started |
@@ -91,6 +91,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 _One line per change folder, newest first: number, title, triage IDs, path, status. Added when the folder is
 created._
 
+- [005-design-system](changes/005-design-system/intent.md): the design-system foundation, build-order item 4. TR-027. Full. Intent and spec: Accepted; plan: Built; [build.md](changes/005-design-system/build.md); in review (PR 10).
 - [004-ffi-bridge](changes/004-ffi-bridge/plan.md): the app starts the core and shows its link status, build-order item 3. TR-025. Full. Merged (PR 7); [build.md](changes/004-ffi-bridge/build.md).
 - [003-core-fork](changes/003-core-fork/build.md): core fork `android-core`, build-order item 2. TR-024. Full. Merged (PR 5).
 - [002-drift-check-1](changes/002-drift-check-1/build.md): corrections from the first drift check. TR-023. Light. Merged (PR 4).

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- The Material Symbols icons are vendored unchanged (third_party/SOURCES.md) and the doodle tile is drawn once
+         into a bitmap, so their path length costs nothing at run time worth editing Google's files for (change 005). -->
+    <issue id="VectorPath">
+        <ignore path="src/main/res/drawable/zap_ic_*.xml" />
+        <ignore path="src/main/res/drawable/doodle_tile.xml" />
+    </issue>
+</lint>

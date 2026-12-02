@@ -2,8 +2,9 @@
 
 _2026-11-30. Made from the product documents and, for the scaffold (change 001, TR-002), from the code and a
 run on the emulator; corrected after the drift check of the same day (change 002, TR-023); the core fork added
-by change 003 (TR-024); the bridge minimum by change 004 (TR-025, 2026-12-01). The scaffold, the core fork and the
-bridge minimum exist: the rest of the bridge, the data layer and the design system are still plans. Marks: see
+by change 003 (TR-024); the bridge minimum by change 004 (TR-025, 2026-12-01); the design system by change 005 (TR-027, 2026-12-02). The
+scaffold, the core fork, the bridge minimum and the design system exist: the rest of the bridge and the data layer are
+still plans. Marks: see
 [README.md](README.md)._
 
 ## Planned changes
@@ -13,7 +14,7 @@ bridge minimum exist: the rest of the bridge, the data layer and the design syst
 | Build order #1 | light | Scaffold: repository layout, Gradle modules, Rust workspace, lint and test commands, CI skeleton | TR-002 | merged (PR 2) |
 | Build order #2 | full | Core fork `android-core`: feature `core`, builds for aarch64-linux-android (TRD §4) | TR-024 | merged (PR 5) |
 | Build order #3 | full | FFI bridge minimum: `ZapCore`, events, Keystore secret store, bindings, the app shows the link status and requests a pairing code; core tests and an offline emulator job in CI (TRD §5, §12.2) | TR-025 | merged (PR 7) |
-| Build order #4 | full | Design-system foundation: theme, AMOLED, Roboto Flex, shapes and morphs, motion, haptics, nav bar (TRD §8) | — | not started |
+| Build order #4 | full | Design-system foundation: theme, AMOLED, Roboto Flex, shapes and morphs, motion, haptics, icons, the TRD §8.6 components, screenshot tests; the link screen moves onto the theme ([change 005](../changes/005-design-system/spec.md), TRD §8) | TR-027 | built (feature/design-system) |
 | Build order #8 | full | Release pipeline: signed arm64 APK on tag, checksums, Obtainium (TRD §11.2) | — | not started |
 | Build order #29 | full | Empty, error and offline states, accessibility audit, motion polish (PRD §10.8, §10.9) | — | not started |
 | Build order #30 | full | Hardening: Baseline Profile, Macrobenchmarks, 7-day soak, size check (NFR-1–8) | — | not started |
@@ -76,6 +77,21 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   `MainActivity` shows a plain Material 3 link screen: the status line, a number field and "Request pairing code",
   then the code with "Test only: do not enter this code on your phone." The debug APK (159 MB) carries the library
   for arm64-v8a and x86_64. [observed]
+- **Design system (`core:designsystem`, change 005):** `ZapTheme(prefs, source)` resolves light or dark from the
+  theme choice (System, Light, Dark; the app passes System until item 28), takes the wallpaper scheme or, if the system
+  call throws, the fallback scheme generated from seed `#00A884`, and applies AMOLED black when dark; previews and
+  tests pass DESIGN §3.3's preview scheme through the same path. It provides `ZapTheme.state` (dark, AMOLED, reduced
+  motion), follows "Remove animations" while running (expressive or standard motion scheme), and sets the system-bar
+  icons from its result with no contrast scrim. Roboto Flex is bundled; `ZapTypography` sets every M3 style in it with
+  DESIGN §4's values; `ZapType` holds ZapFast's own styles. `ZapShapes` is DESIGN §5.1's scale; bubble, hero and morph
+  shapes follow §5.2–§5.3. Components (nav bar, bubble with swipe to reply and its meta line, composer, mic↔send,
+  waveform, reaction pill, doodle background, shape avatar, connection banner, ongoing card, empty state) draw from
+  their inputs only. 139 Material Symbols Rounded icons are vendored (`third_party/SOURCES.md`); the font, icon and
+  colour files come from `tools/*.mjs`. [code; tested; observed on the OnePlus for the theme]
+- **Screenshot tests:** every module with the Compose convention gets Roborazzi on Robolectric (native graphics,
+  SDK 35, a plain `Application`, 390 x 844 dp at density 2) and `core:testing`'s `captureZap`/`captureScreen`; images
+  live in `src/test/snapshots/` and are an input of the test task. Images recorded on Windows verify on Linux in CI
+  with the default comparison. [observed: PR 10's CI]
 - **Format and static analysis:** Spotless with ktlint 1.8.0 (`android/build.gradle.kts`, rules in
   `android/.editorconfig`), detekt 1.23.8 on every module (`android/config/detekt/detekt.yml`; it runs its own Kotlin
   2.0.21, pinned in `android/build.gradle.kts`), Android lint. [code]
@@ -114,6 +130,19 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 - Feature modules depend only on `core:designsystem`, `core:model` and `core:data` (TRD §6.2); only `core:data`,
   `service` and `core:media` depend on `core:bridge`. [code]
 
+- Only `core:designsystem` uses Material 3's experimental Expressive APIs (`MaterialShapes`, the loading
+  indicators, `ExperimentalMaterial3ExpressiveApi`): `expressiveOptInCheck`, run by `detekt`, fails on any other
+  Kotlin or Gradle file that names them (PRD R-7). [observed: a probe file in `feature:chats` failed the build]
+- AMOLED changes only the surface roles of DESIGN §3.2 plus `surfaceDim`, and only when the result is dark.
+  [tested: SchemesTest]
+- No screenshot or Robolectric test starts the core: `robolectric.properties` in `core:testing` names a plain
+  `Application`. [code]
+- A changed screenshot fails `verifyRoborazziDebug` and names the file. [observed: a swapped image, change 005]
+- One haptic per gesture, from the five of PRD §10.5; none from the library besides. [tested: BubbleTest, ComposerTest,
+  HapticsTest]
+- Gestures call the callbacks of the latest composition, and a cancelled swipe does not reply. [tested:
+  BubbleTest.aSwipeUsesTheLatestCallbacks]
+
 ## Problems found
 
 | # | Problem | Status |
@@ -142,4 +171,7 @@ The commands in `CLAUDE.md` ("Commands"); hands-on, install the debug APK on the
 
 - Linking for real: the pairing code was shown but never entered (change 004, by design).
 - The Moto Edge 40 Neo; a release build; the core after a device reboot or a Keystore reset.
-- Everything after the bridge minimum: the other commands and events, the data layer, the design system, releases.
+- Everything after the bridge minimum: the other commands and events, the data layer, releases.
+- The design system on a phone beyond the theme: the components are seen only in screenshots and JVM tests until the
+  items that place them (haptics never felt; the composer on a real keyboard; the doodle's parallax in a real list;
+  the fallback scheme on a ROM without dynamic colour; 200 % font on a device; TalkBack).

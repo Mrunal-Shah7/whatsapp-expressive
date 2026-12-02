@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Words the design system's components say or show themselves (spec 005); everything else is the caller's. -->
+    <string name="zap_composer_hint">Message</string>
+    <string name="zap_send">Send</string>
+    <string name="zap_record_voice">Record voice message</string>
+    <string name="zap_reply">Reply</string>
+    <string name="zap_emoji">Emoji</string>
+    <string name="zap_attach">Attach</string>
+    <string name="zap_camera">Camera</string>
+</resources>
