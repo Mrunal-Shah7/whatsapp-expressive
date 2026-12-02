@@ -287,3 +287,9 @@ Commands: `.\gradlew spotlessCheck detekt lint`, `.\gradlew test`, `.\gradlew ve
   snap take three frames; the test asserts no intermediate value and the end value.
 - **Step 6, `ZapHaptics.kt` is `ZapHaptic.kt`** (ktlint's file-name rule for a one-class file); `ShapesTest` runs on
   Robolectric (a right-to-left outline needs Android's graphics).
+- **Step 8, `BubbleMeta` and `MessageTicks` added** beside `MessageBubble`: the meta line's look (time, `done`/`done_all`,
+  read in `primary`; DESIGN §6) belongs with the bubble; the texts stay the caller's.
+- **Step 8, `ComposerPill` and `MorphingActionButton` share `component/Composer.kt`.**
+- **Step 8, `WaveformTest` counts ticks from where the drag began:** the drag starts past the touch slop, so the first
+  bar under the moving finger may not be bar 0; the test asserts one tick per bar between the first and last drag
+  positions.

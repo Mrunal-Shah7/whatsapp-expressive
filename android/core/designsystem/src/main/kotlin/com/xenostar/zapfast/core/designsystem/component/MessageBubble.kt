@@ -1,0 +1,238 @@
+package com.xenostar.zapfast.core.designsystem.component
+
+import androidx.compose.animation.core.animate
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemGestures
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import com.xenostar.zapfast.core.designsystem.R
+import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
+import com.xenostar.zapfast.core.designsystem.haptics.ZapHaptic
+import com.xenostar.zapfast.core.designsystem.haptics.rememberZapHaptics
+import com.xenostar.zapfast.core.designsystem.icons.painter
+import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
+import com.xenostar.zapfast.core.designsystem.shape.BubblePosition
+import com.xenostar.zapfast.core.designsystem.shape.bubbleShape
+import com.xenostar.zapfast.core.designsystem.type.ZapType
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+
+private const val MAX_WIDTH = 0.78f
+private const val MAX_WIDTH_MEDIA = 0.85f
+private const val META_ALPHA = 0.75f
+
+/** The bubble follows the finger at this share of its travel (plan 005), up to [MaxTravel]. */
+private const val RESISTANCE = 0.6f
+private val MaxTravel = 96.dp
+
+/** Finger travel that arms the reply and plays Threshold (DESIGN §7; owner, 2026-12-02: measured on the finger). */
+internal val ReplyThreshold = 64.dp
+private val ReactionOverlap = 6.dp
+private val TickSize = 15.dp
+
+internal const val BUBBLE_TAG = "zap-bubble"
+
+/** A message's delivery state as the meta line shows it (DESIGN §6: `done`, `done_all`, read in `primary`). */
+enum class MessageTicks { None, Sent, Delivered, Read }
+
+/** The meta line: the time and, for own messages, the ticks (DESIGN §6). The text is the caller's. */
+@Composable
+fun BubbleMeta(time: String, modifier: Modifier = Modifier, ticks: MessageTicks = MessageTicks.None) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(time, style = MaterialTheme.typography.labelSmall)
+        val icon = if (ticks == MessageTicks.Sent) ZapIcons.Done else ZapIcons.DoneAll
+        if (ticks != MessageTicks.None) {
+            Icon(
+                icon.painter(),
+                contentDescription = null,
+                modifier = Modifier.size(TickSize),
+                tint = if (ticks == MessageTicks.Read) MaterialTheme.colorScheme.primary else LocalContentColor.current
+            )
+        }
+    }
+}
+
+/**
+ * A message bubble (DESIGN §5.2, §6, §8): the shape by [position], the colours and side by direction, and slots for the
+ * sender, a quote, the content, the meta line and reactions. Long press and swipe to reply call the caller; the swipe
+ * is also a "Reply" accessibility action (PRD §10.8). The caller builds the spoken summary of the message.
+ */
+@Composable
+fun MessageBubble(
+    outgoing: Boolean,
+    position: BubblePosition,
+    modifier: Modifier = Modifier,
+    media: Boolean = false,
+    onLongPress: () -> Unit = {},
+    onReply: () -> Unit = {},
+    sender: (@Composable () -> Unit)? = null,
+    quote: (@Composable () -> Unit)? = null,
+    meta: @Composable () -> Unit = {},
+    reactions: (@Composable () -> Unit)? = null,
+    content: @Composable () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val container = if (outgoing) colors.primaryContainer else colors.surfaceContainerHigh
+    val onContainer = if (outgoing) colors.onPrimaryContainer else colors.onSurface
+    val haptics = rememberZapHaptics()
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val gestureInsets = WindowInsets.systemGestures
+    val windowWidth = LocalWindowInfo.current.containerSize.width
+    val scope = rememberCoroutineScope()
+    val back = zapSpatial<Float>()
+    val replyLabel = stringResource(R.string.zap_reply)
+    val thresholdPx = with(density) { ReplyThreshold.toPx() }
+    val maxOffsetPx = with(density) { MaxTravel.toPx() }
+    var travel by remember { mutableFloatStateOf(0f) }
+    val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val springBack = remember { arrayOfNulls<Job>(1) }
+    // The end side is right in left-to-right layouts and left in right-to-left ones.
+    val endward = if (direction == LayoutDirection.Ltr) 1f else -1f
+
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val maxBubble = maxWidth * if (media) MAX_WIDTH_MEDIA else MAX_WIDTH
+        Box(Modifier.fillMaxWidth(), contentAlignment = if (outgoing) Alignment.CenterEnd else Alignment.CenterStart) {
+            Icon(
+                ZapIcons.Reply.painter(),
+                contentDescription = null,
+                modifier =
+                    Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = 8.dp)
+                        .graphicsLayer {
+                            val p = (travel / thresholdPx).coerceIn(0f, 1f)
+                            scaleX = p
+                            scaleY = p
+                            alpha = p
+                        },
+                tint = colors.onSurfaceVariant
+            )
+            Column(
+                Modifier
+                    .offset { IntOffset(min(RESISTANCE * travel, maxOffsetPx).roundToInt(), 0) }
+                    .widthIn(max = maxBubble),
+                horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start
+            ) {
+                Column(
+                    Modifier
+                        .testTag(BUBBLE_TAG)
+                        .onGloballyPositioned { coordinates[0] = it }
+                        .clip(bubbleShape(position, outgoing))
+                        .background(container)
+                        .pointerInput(Unit) {
+                            detectTapGestures(onLongPress = {
+                                haptics(ZapHaptic.LongPress)
+                                onLongPress()
+                            })
+                        }.pointerInput(direction) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                val x = coordinates[0]?.localToWindow(down.position)?.x ?: down.position.x
+                                val left = gestureInsets.getLeft(density, direction)
+                                val right = windowWidth - gestureInsets.getRight(density, direction)
+                                // The system back gesture owns the screen's edges.
+                                if (x < left || x > right) return@awaitEachGesture
+                                springBack[0]?.cancel()
+                                travel = 0f
+                                var armed = false
+                                fun follow(dx: Float) {
+                                    travel = (travel + dx * endward).coerceAtLeast(0f)
+                                    if (!armed && travel >= thresholdPx) {
+                                        armed = true
+                                        haptics(ZapHaptic.Threshold)
+                                    }
+                                }
+                                val drag =
+                                    awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
+                                        change.consume()
+                                        follow(over)
+                                    } ?: return@awaitEachGesture
+                                horizontalDrag(drag.id) { change ->
+                                    follow(change.positionChange().x)
+                                    change.consume()
+                                }
+                                if (travel >= thresholdPx) onReply()
+                                springBack[0] =
+                                    scope.launch { animate(travel, 0f, animationSpec = back) { v, _ -> travel = v } }
+                            }
+                        }.semantics {
+                            customActions = listOf(
+                                CustomAccessibilityAction(replyLabel) {
+                                    onReply()
+                                    true
+                                }
+                            )
+                            onLongClick {
+                                onLongPress()
+                                true
+                            }
+                        }.padding(start = 12.dp, end = 12.dp, top = 7.dp, bottom = 6.dp)
+                ) {
+                    CompositionLocalProvider(
+                        LocalContentColor provides onContainer,
+                        LocalTextStyle provides ZapType.message
+                    ) {
+                        sender?.invoke()
+                        quote?.invoke()
+                        content()
+                        CompositionLocalProvider(LocalContentColor provides onContainer.copy(alpha = META_ALPHA)) {
+                            Box(Modifier.align(Alignment.End)) { meta() }
+                        }
+                    }
+                }
+                if (reactions != null) {
+                    Box(Modifier.offset(y = -ReactionOverlap).padding(horizontal = 8.dp)) { reactions() }
+                }
+            }
+        }
+    }
+}
