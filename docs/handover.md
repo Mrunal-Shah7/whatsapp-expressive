@@ -9,6 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
+- `feature/connection-service` (TR-028, change 006): build-order item 5, the connection service. Plan agreed 2026-12-02; building. Left: the fork pull request (`fix/android-link-watch`, the owner merges it), the code, the hands-on runs on the emulator and the OnePlus, build.md, review, merge and its record.
 
 ## 2026-12-01 - the app starts the core and shows its link status (TR-025, change 004, PR 7)
 
