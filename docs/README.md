@@ -91,6 +91,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 _One line per change folder, newest first: number, title, triage IDs, path, status. Added when the folder is
 created._
 
+- [006-connection-service](changes/006-connection-service/intent.md): the connection stays alive in the background, build-order item 5. TR-028. Full. Intent and spec: Accepted; plan: Building (agreed 2026-12-02).
 - [005-design-system](changes/005-design-system/intent.md): the design-system foundation, build-order item 4. TR-027. Full. Merged (PR 10); [build.md](changes/005-design-system/build.md).
 - [004-ffi-bridge](changes/004-ffi-bridge/plan.md): the app starts the core and shows its link status, build-order item 3. TR-025. Full. Merged (PR 7); [build.md](changes/004-ffi-bridge/build.md).
 - [003-core-fork](changes/003-core-fork/build.md): core fork `android-core`, build-order item 2. TR-024. Full. Merged (PR 5).
