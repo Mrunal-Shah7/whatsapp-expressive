@@ -1,4 +1,4 @@
-//! The bridge's UniFFI surface (TRD §5.1, trimmed to what change 004 exposes).
+//! The bridge's UniFFI surface (TRD §5.1, trimmed to what changes 004 and 006 expose).
 
 /// Where the core keeps its files, and how much it logs.
 #[derive(Debug, Clone, uniffi::Record)]
@@ -35,11 +35,13 @@ pub trait SecretStore: Send + Sync {
     fn delete(&self, service: String, user: String) -> Result<(), FfiError>;
 }
 
-/// The one command the app sends in change 004.
+/// The commands the app sends (changes 004 and 006).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum FfiCommand {
     /// Requests a pairing code for this number (digits, country code first).
     PairWithPhone { number: String },
+    /// Reconnects at once; with no client, starts one; while the archive could not be opened, tries it again.
+    Reconnect,
 }
 
 /// The core's events the app hears in change 004.

@@ -1,14 +1,16 @@
 //! Tests of the mapping, the key store and the log redaction (change 004, AC-1).
 
-use std::collections::HashMap;
-use std::sync::Mutex;
+use std::collections::{HashMap, VecDeque};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::channel;
+use std::sync::{Arc, Barrier, Mutex};
 
 use keyring_core::api::CredentialStoreApi;
 use zapfast::backend::{Command, Event, LinkStatus};
 
 use crate::api::{FfiCommand, FfiError, FfiEvent, FfiLinkStatus, SecretStore};
 use crate::store::BridgeStore;
-use crate::{logging, map};
+use crate::{core, logging, map};
 
 #[test]
 fn bridge_version_is_the_crate_version() {
@@ -16,15 +18,83 @@ fn bridge_version_is_the_crate_version() {
 }
 
 #[test]
-fn pair_with_phone_becomes_the_core_command_and_is_the_only_one_exposed() {
+fn the_exposed_commands_are_pair_with_phone_and_reconnect() {
     let command = map::command(FfiCommand::PairWithPhone {
         number: "15550001111".to_owned(),
     });
     assert!(matches!(&command, Command::PairWithPhone(number) if number == "15550001111"));
     assert!(map::exposed(&command));
+    assert!(map::exposed(&Command::Reconnect));
+    assert!(!map::exposed(&Command::SetOnline(true)));
     assert!(!map::exposed(&Command::Shutdown));
     assert!(!map::exposed(&Command::Unlink));
     assert!(!map::exposed(&Command::Relink));
+}
+
+#[test]
+fn reconnect_becomes_the_core_command() {
+    let command = map::command(FfiCommand::Reconnect);
+    assert!(matches!(command, Command::Reconnect));
+}
+
+#[test]
+fn dispatch_delivers_every_event_queued_while_a_delivery_blocks() {
+    let queue = Arc::new(Mutex::new(VecDeque::from([1_u32])));
+    let stopping = Arc::new(AtomicBool::new(false));
+    let barrier = Arc::new(Barrier::new(2));
+    let (wake_tx, wake_rx) = channel::<()>();
+    wake_tx.send(()).unwrap();
+
+    let worker = {
+        let queue = Arc::clone(&queue);
+        let stopping = Arc::clone(&stopping);
+        let barrier = Arc::clone(&barrier);
+        std::thread::spawn(move || {
+            let mut delivered = Vec::new();
+            core::dispatch(
+                &wake_rx,
+                &stopping,
+                || queue.lock().unwrap().drain(..).collect(),
+                |item| {
+                    if item == 1 {
+                        // Hold the first delivery open while the core queues more and the stop begins.
+                        barrier.wait();
+                        barrier.wait();
+                    }
+                    delivered.push(item);
+                },
+            );
+            delivered
+        })
+    };
+
+    barrier.wait();
+    queue.lock().unwrap().extend([2, 3]);
+    wake_tx.send(()).unwrap();
+    stopping.store(true, Ordering::SeqCst);
+    wake_tx.send(()).unwrap();
+    barrier.wait();
+
+    assert_eq!(worker.join().unwrap(), vec![1, 2, 3]);
+}
+
+#[test]
+fn dispatch_stops_after_the_pass_that_sees_stopping() {
+    let stopping = AtomicBool::new(true);
+    let (wake_tx, wake_rx) = channel::<()>();
+    wake_tx.send(()).unwrap();
+    wake_tx.send(()).unwrap();
+    let mut polls = 0;
+    core::dispatch(
+        &wake_rx,
+        &stopping,
+        || {
+            polls += 1;
+            vec![polls]
+        },
+        |_| {},
+    );
+    assert_eq!(polls, 1);
 }
 
 #[test]
