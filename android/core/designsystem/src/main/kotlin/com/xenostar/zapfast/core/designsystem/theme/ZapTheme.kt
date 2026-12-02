@@ -3,7 +3,6 @@ package com.xenostar.zapfast.core.designsystem.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.Shapes
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
@@ -12,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import com.xenostar.zapfast.core.designsystem.motion.rememberReduceMotion
+import com.xenostar.zapfast.core.designsystem.shape.ZapShapes
 import com.xenostar.zapfast.core.designsystem.type.ZapTypography
 
 /** What the theme tells its content (spec 005): components never ask the phone for these themselves. */
@@ -42,7 +42,7 @@ fun ZapTheme(
         MaterialExpressiveTheme(
             colorScheme = resolved.scheme,
             motionScheme = if (reduceMotion) MotionScheme.standard() else MotionScheme.expressive(),
-            shapes = Shapes(),
+            shapes = ZapShapes,
             typography = ZapTypography,
             content = content
         )
