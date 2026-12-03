@@ -1,6 +1,7 @@
 package com.xenostar.zapfast.core.data
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
@@ -8,11 +9,13 @@ import androidx.datastore.core.Serializer
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.dataStoreFile
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 
 /**
@@ -58,11 +61,25 @@ constructor(@param:ApplicationContext private val context: Context) : LinkedStor
             produceFile = { context.dataStoreFile("connection.pb") }
         )
 
-    override val linked: Flow<Boolean> = store.data
+    /** A file that cannot be read counts as "not linked", so the service never crashes on it (change 006 review). */
+    override val linked: Flow<Boolean> =
+        store.data.catch { error ->
+            if (error !is IOException) throw error
+            Log.w(TAG, "the linked flag could not be read: ${error.javaClass.simpleName}")
+            emit(false)
+        }
 
-    override suspend fun isLinked(): Boolean = store.data.first()
+    override suspend fun isLinked(): Boolean = linked.first()
 
     override suspend fun setLinked(linked: Boolean) {
-        store.updateData { current -> if (current == linked) current else linked }
+        try {
+            store.updateData { current -> if (current == linked) current else linked }
+        } catch (error: IOException) {
+            Log.w(TAG, "the linked flag could not be written: ${error.javaClass.simpleName}")
+        }
+    }
+
+    private companion object {
+        const val TAG = "zapfast"
     }
 }

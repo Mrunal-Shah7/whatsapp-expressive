@@ -65,7 +65,7 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 - **Bridge:** `ZapCore.start(config, sink, secrets)` refuses a second start in the process, creates the folders,
   installs a `keyring-core` store that calls Kotlin's `SecretStore`, and spawns the core; one dispatcher thread
   (`zapfast-ffi-events`) drains the core's queue and calls `EventSink.onEvent` in order. `send` maps
-  `FfiCommand` to the core's `Command` (only `PairWithPhone` so far); `map.rs` matches every core command and event
+  `FfiCommand` to the core's `Command` (`PairWithPhone` since change 004, `Reconnect` since change 006); `map.rs` matches every core command and event
   exhaustively, so a new upstream variant breaks the build. `shutdown(ms)` asks the core to stop and waits. [code]
 - **Lifecycle (change 006):** `RealCoreBridge` starts and stops the core on a one-at-a-time lifecycle dispatcher (IO
   threads), never the main thread; `stop` is suspending and leaves `Stopped`, or `Failed("The core did not stop in
@@ -80,7 +80,7 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   core's own summaries (`zapfast::diagnostics`). [code; observed]
 - **App:** `ZapFastApplication` starts nothing; the connection service (review 08) starts and stops the core;
   `MainActivity` shows a plain Material 3 link screen: the status line, a number field and "Request pairing code",
-  then the code with "Test only: do not enter this code on your phone." The debug APK (159 MB) carries the library
+  then the code (the "Test only" line went in change 006). The debug APK (159 MB) carries the library
   for arm64-v8a and x86_64. [observed]
 - **Design system (`core:designsystem`, change 005):** `ZapTheme(prefs, source)` resolves light or dark from the
   theme choice (System, Light, Dark; the app passes System until item 28), takes the wallpaper scheme or, if the system
@@ -101,11 +101,13 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   `android/.editorconfig`), detekt 1.23.8 on every module (`android/config/detekt/detekt.yml`; it runs its own Kotlin
   2.0.21, pinned in `android/build.gradle.kts`), Android lint. [code]
 - **JDK:** `android/gradle/gradle-daemon-jvm.properties` makes the Gradle daemon run on JDK 21. [code]
-- **Rust tests:** nine in `zapfast-ffi` (mapping, the store, redaction, the log filter); the core's own tests run in
+- **Rust tests:** twelve in `zapfast-ffi` (mapping, the store, redaction, the log filter, the dispatcher's drain); the core's own tests run in
   CI's `rust` job. [code]
 - **CI:** `docs`, `rust` (with the core's tests and the Android build of the bridge), `android`, `changes` and
-  `instrumented` (the bridge's tests on an API 35 emulator in airplane mode, for pull requests touching the core,
-  the bridge, the app or the build, and every push to `main`); all five passed on PR 7. `core.yml` and
+  `instrumented` (the bridge's and the service's tests on an API 35 emulator in airplane mode, for pull requests
+  touching the core, the bridge, the service, `core:data`, `core:model`, `core:testing`, the app or the build, and
+  every push to `main`; it fails on any `<failure`, `tests="0"` or missing result file, change 006); all five passed
+  on PR 7. `core.yml` and
   `check-core.sh` are gone. [observed] In the fork, upstream's `ci` and `policy` and the fork's `android-core.yml` run on
   pull requests into `android-core`; the six publishing and housekeeping workflows are disabled. [code]
 
@@ -133,7 +135,7 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 - With no secret store installed, the core-only build does not open the archive and makes no key (spec 003,
   "Rules"). [tested: without_an_installed_store_no_archive_opens_and_no_key_is_made, in the fork]
 - Feature modules depend only on `core:designsystem`, `core:model` and `core:data` (TRD §6.2); only `core:data`,
-  `service` and `core:media` depend on `core:bridge`. [code]
+  `service`, `core:media` and the test module `core:testing` (its `FakeCoreBridge`) depend on `core:bridge`. [code]
 
 - Only `core:designsystem` uses Material 3's experimental Expressive APIs (`MaterialShapes`, the loading
   indicators, `ExperimentalMaterial3ExpressiveApi`): `expressiveOptInCheck`, run by `detekt`, fails on any other

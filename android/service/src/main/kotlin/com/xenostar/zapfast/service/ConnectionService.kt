@@ -44,6 +44,9 @@ class ConnectionService : Service() {
     private var lastStartId = 0
     private var missedStop = false
 
+    /** True once the controller has stopped the core itself; then `onDestroy` has nothing left to stop. */
+    private var coreStopped = false
+
     override fun onCreate() {
         super.onCreate()
         notifications.createChannels()
@@ -94,7 +97,9 @@ class ConnectionService : Service() {
                 ConnectionController(bridge, linkedStore, monitor.network, visibility.visible, notifications) {
                     Log.i(TAG, it)
                 }
+            coreStopped = false
             val finished = controller.run()
+            coreStopped = true
             if (!finished) {
                 missedStop = true
                 ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -112,12 +117,20 @@ class ConnectionService : Service() {
     override fun onDestroy() {
         serviceScope.cancel()
         Log.i(TAG, "service: stopped")
-        if (missedStop) {
+        when {
             // The core did not stop in time: end the process so the next open starts a fresh one.
-            Process.killProcess(Process.myPid())
-        } else {
-            // Harmless when nothing runs, and ordered after a start still queued.
-            appScope.launch { bridge.stop() }
+            missedStop -> Process.killProcess(Process.myPid())
+
+            // Destroyed while the controller still ran (Android stopped the service, or the controller was cancelled
+            // during its own stop): stop the core here, with the same rule for a missed deadline.
+            !coreStopped -> appScope.launch {
+                if (!bridge.stop()) {
+                    Log.w(TAG, "service: the core did not stop in time")
+                    Process.killProcess(Process.myPid())
+                }
+            }
+
+            else -> Unit
         }
         super.onDestroy()
     }

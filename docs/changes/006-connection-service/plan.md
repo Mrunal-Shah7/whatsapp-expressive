@@ -1,6 +1,6 @@
 # Plan: the connection stays alive in the background
 
-**Status:** Building (agreed: engineer, 2026-12-02)
+**Status:** Built (agreed: engineer, 2026-12-02; built 2026-12-03)
 **Triage:** [TR-028](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/connection-service` from `main`
 **EGM review:** plan 2026-12-02: 2 blocker, 23 major, 12 nit; 36 fixed, 0 contested, 1 escalated, 0 declined
 
@@ -363,7 +363,8 @@ walked (spec, Risks): the OnePlus stays linked; unlinking is item 28's.
 
 - **Steps 4 to 7 were written before their checks ran,** then checked together (one core build serves them all);
   every check in "Order of work" passed on the result. (2026-12-02)
-- **`ACCESS_NETWORK_STATE` is also declared in the service's manifest and in a new `core:testing` manifest.** Lint
+- **`ACCESS_NETWORK_STATE` is also declared in the service's manifest** (and, before the rebase on item 4, in a
+  `core:testing` manifest that went with `assertOffline`). Lint
   checks each module alone and failed `MissingPermission` on `getActiveNetwork`; the bridge's declaration reaches only
   the merged app. (2026-12-02)
 - **Notifications on API 31 and 32 are posted when `areNotificationsEnabled()`:** `POST_NOTIFICATIONS` exists as a
@@ -387,5 +388,8 @@ walked (spec, Risks): the OnePlus stays linked; unlinking is item 28's.
   2026-12-01 timestamps); the app had been force-stopped before, so the update broadcast did not reach it.
 - **CI also fails when a result file reports `tests="0"`:** after the rebase a half-booted emulator ran no test at all
   and Gradle still reported `BUILD SUCCESSFUL`; a cold boot fixed the device. (2026-12-03)
+- **From the review (2026-12-03):** `onDestroy` stops the core only when the controller has not, and ends the process
+  when that stop misses its deadline too; `DataStoreLinkedStore` reads an unreadable file as "not linked" and logs a
+  failed write instead of throwing; CI also fails when a module left no result file.
 - **WSL builds for this branch use `CARGO_TARGET_DIR=~/.cache/zapfast-target-item5`,** so they neither wait for nor
   rebuild the item-4 session's builds in the shared `~/.cache/zapfast-target`. (2026-12-02)

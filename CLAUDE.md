@@ -24,7 +24,7 @@ from `rust/`. Each exits non-zero on failure. Output as seen on 2026-12-02 (TR-0
 | Unit tests | `.\gradlew test` (not `testDebugUnitTest`, which skips `core:model`) | `BUILD SUCCESSFUL`; 115 tests in 31 classes, 0 failures (the app's, `core:bridge`'s `RealCoreBridgeTest`, `core:data`'s, the service's `ConnectionControllerTest`, `ConnectionTitleTest`, `NetworkReconnectsTest` and `WatchdogTest`, and `core:designsystem`'s theme, type, shape, haptics, icon and component tests, which run on Robolectric) |
 | Rust checks (WSL, `rust/`; they build the core too) | `cargo fmt --all --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`; the core's own tests in `core/zapfast`: `cargo test --locked --no-default-features --features core` | no output; no warnings (cargo's "patch was not used" notes are expected); `12 passed` |
 | Screenshot tests | `.\gradlew verifyRoborazziDebug` (record with `recordRoborazziDebug`; images in each module's `src/test/snapshots/`) | `BUILD SUCCESSFUL`; 84 images compared (`core:designsystem` 82, `app` 2). A changed image fails and names its file |
-| Instrumented tests (emulator `zapfast_api35` running in airplane mode, Wi-Fi and data off; set `$env:ANDROID_SERIAL = 'emulator-5554'` when the phone is also attached) | `.\gradlew --continue :core:bridge:connectedDebugAndroidTest :service:connectedDebugAndroidTest` | `BUILD SUCCESSFUL` **and** no `<failure` in `core/bridge/build/outputs/androidTest-results/connected/debug/*.xml` or `service/build/outputs/…` (a crashed run can still report success); 10 tests: `KeystoreSecretStoreTest` 3, `LostKeyTest` 1, `SmokeTest` 1, `StopTest` 1, `ConnectionNotificationsTest` 3, `NetworkMonitorTest` 1 |
+| Instrumented tests (emulator `zapfast_api35` running in airplane mode, Wi-Fi and data off; set `$env:ANDROID_SERIAL = 'emulator-5554'` when the phone is also attached) | `.\gradlew --continue :core:bridge:connectedDebugAndroidTest :service:connectedDebugAndroidTest` | `BUILD SUCCESSFUL` **and** a result file per module in `core/bridge/build/outputs/androidTest-results/connected/debug/` and `service/build/outputs/…`, none with `<failure` or `tests="0"` (a crashed run, or a half-booted emulator, can still report success); 10 tests: `KeystoreSecretStoreTest` 3, `LostKeyTest` 1, `SmokeTest` 1, `StopTest` 1, `ConnectionNotificationsTest` 3, `NetworkMonitorTest` 1 |
 | Docs check | `node scripts/check-docs.mjs` | `docs: no findings` |
 
 ## Conventions
@@ -107,6 +107,9 @@ Each comes from a fixed bug; the story is in the change named.
 - Callbacks used inside `pointerInput`, `LaunchedEffect` or any block that outlives a composition are read through
   `rememberUpdatedState` (change 005: a reused bubble replied with its first composition's callback;
   `BubbleTest.aSwipeUsesTheLatestCallbacks`).
+- A module that declares `@AndroidEntryPoint` receivers or services removes them from its androidTest manifest
+  (`tools:node="remove"`): installing the test APK otherwise crashes the instrumentation through Hilt, and Gradle
+  still reports success (change 006).
 
 ## Things Claude gets wrong
 

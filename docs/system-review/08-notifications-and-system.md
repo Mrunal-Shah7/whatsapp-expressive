@@ -54,8 +54,7 @@ Everything that makes the app work while closed and fit into Android: the always
 
 ## Rules it enforces
 
-- The Application never starts the core; only the connection service does, one core per process. [code; tested:
-  ConnectionControllerTest]
+- The Application never starts the core; only the connection service does, one core per process. [code]
 - No `Reconnect` from ZapFast in `Starting`, `Failed` (including a temporary ban and an outdated client) or
   `LoggedOut`, and none for the network present at start. [tested: NetworkReconnectsTest, ConnectionControllerTest]
 - At most three forced reconnects in a row from the watchdog. [tested: WatchdogTest]
@@ -68,6 +67,7 @@ Everything that makes the app work while closed and fit into Android: the always
 
 | # | Problem | Status |
 |---|---|---|
+| 2 | "Logged out" practically never shows: the core reports `LoggedOut` and then `Connecting` in one pass of the bridge's dispatcher, and `CoreBridge.state` keeps only the latest; the linked flag clears on the `Unlinked` that follows | Open; item 6 (the link states) or item 28 (F-ONB-8), with TR-029 |
 | 1 | A crashed instrumentation run left `connectedDebugAndroidTest` successful (exit 0): the service's test APK crashed on `MY_PACKAGE_REPLACED` through the Hilt `BootReceiver` | Fixed in change 006: the test APK's manifest drops the receiver and service; CI fails on any `<failure` in the result files |
 
 ## Questions

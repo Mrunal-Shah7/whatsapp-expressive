@@ -157,5 +157,7 @@ jobs:
             # A crashed instrumentation run can leave Gradle successful (change 006), so the results are read too. The
             # runner executes each line on its own, so these lines repeat the paths.
             if grep -q '<failure' core/bridge/build/outputs/androidTest-results/connected/debug/*.xml service/build/outputs/androidTest-results/connected/debug/*.xml; then cat core/bridge/build/outputs/androidTest-results/connected/debug/*.xml service/build/outputs/androidTest-results/connected/debug/*.xml; exit 1; fi
+            ls core/bridge/build/outputs/androidTest-results/connected/debug/*.xml > /dev/null
+            ls service/build/outputs/androidTest-results/connected/debug/*.xml > /dev/null
             # A device that never ran the tests reports tests="0" and success too (change 006).
             if grep -q 'tests="0"' core/bridge/build/outputs/androidTest-results/connected/debug/*.xml service/build/outputs/androidTest-results/connected/debug/*.xml; then cat core/bridge/build/outputs/androidTest-results/connected/debug/*.xml service/build/outputs/androidTest-results/connected/debug/*.xml; exit 1; fi

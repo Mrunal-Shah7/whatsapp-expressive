@@ -1,7 +1,8 @@
 # Build note: the connection stays alive in the background (TR-028)
 
 Branch `feature/connection-service`, from `main` (rebased on item 4's merge, `41af278`, 2026-12-03). Built
-2026-12-02 and 2026-12-03. Pull request [PR 9](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/9); core fork
+2026-12-02 and 2026-12-03. Pull request [PR 12](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/12) (from `feature/connection-service-2`;
+[PR 9](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/9) closed: a force-push after the rebase was not allowed); core fork
 [Mrunal-Shah7/zapfast#3](https://github.com/Mrunal-Shah7/zapfast/pull/3), squash-merged into `android-core` as
 `d5c218d` (2026-12-03, on the owner's go-ahead), and `core/zapfast` moved to it. The OnePlus checks moved to item 6
 (owner, 2026-12-03; spec "Revisions").
@@ -79,11 +80,18 @@ read every CPU suspend of 30 s or more as a machine sleep.
 
 ## Found while building
 
+- **Code review** (the `reviewer` agent on `41af278...HEAD`, 2026-12-03): 1 Important, 5 Nits. Important, fixed: a stop
+  from `onDestroy` ignored a missed deadline, which would have left the core `Failed` without ending the process.
+  Fixed: DataStore errors no longer crash the service; CI fails when a module left no result file; review 08's
+  overstated mark; stale lines in review 10, the map, the plan and this note. Recorded, not fixed: "Logged out" rarely
+  shows (review 08, Problems #2); AC-3's unit test covers the controller only.
+- **Verifier** (2026-12-03): every check that needs no phone passed (115 unit tests, 10 instrumented, docs clean).
+
 - **A crashed instrumentation run reported `BUILD SUCCESSFUL`** (exit 0): installing the service's test APK sent it
   `MY_PACKAGE_REPLACED`, and the Hilt `BootReceiver` crashed it. Fixed here (test manifest; CI reads the results).
 - **Android 12 would have shown no notifications:** `POST_NOTIFICATIONS` is a runtime permission only from API 33.
   Fixed here (lint `InlinedApi` showed it).
-- **Lint checks permissions per module:** `ACCESS_NETWORK_STATE` declared in the service and `core:testing`.
+- **Lint checks permissions per module:** `ACCESS_NETWORK_STATE` declared in the service too.
 - **A logout wipes the archive unattended:** opened as **TR-029** (item 28).
 - **On a fresh emulator install, "boot: not linked, nothing to start (boot)"** appeared 27 s after installing: a boot
   broadcast reached the new app; harmless (not linked).
@@ -102,6 +110,12 @@ read every CPU suspend of 30 s or more as a machine sleep.
   behind the lock screen, a restart, an update while linked, and the log search with a marker text.
 - So on a phone nothing linked has been seen: "Connected", the watchdog and the failure notification for real, the
   boot and update starts, a sticky restart (and whether Android refuses it without the battery exemption).
+- AC-3's log half (boot, update and Android's restart log "service: started" before "core started") and AC-21's look
+  on a device: both need the phone, so they go with item 6's checks. The unit test for AC-3 checks the controller,
+  not that the Application starts nothing (that is read in the code).
+- CI on the pull request: recorded at the merge.
+- "Logged out" on screen: the core sends `LoggedOut` and `Connecting` in one pass, so the title rarely shows (review
+  08, Problems #2).
 - The Moto Edge 40 Neo; a release build.
 - Reopening the screen while the core is stopping, by hand (unit test only).
 - The battery soak (NFR-5, item 30).
