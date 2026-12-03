@@ -382,5 +382,10 @@ walked (spec, Risks): the OnePlus stays linked; unlinking is item 28's.
   `core:testing` the screenshot-test module, exporting Robolectric, Roborazzi and Compose test libraries, which do not
   belong in an instrumented test APK. `core:testing` keeps `FakeCoreBridge` for JVM tests; `core:data` and `service`
   add the Compose BOM to their test dependencies, since those libraries take their versions from it. (2026-12-03)
+- **Step 11 (the OnePlus run) is deferred to item 6** on the owner's word (2026-12-03; spec "Revisions"). Only the
+  phone's state before installing was recorded and the build installed over change 004's (archive and key kept their
+  2026-12-01 timestamps); the app had been force-stopped before, so the update broadcast did not reach it.
+- **CI also fails when a result file reports `tests="0"`:** after the rebase a half-booted emulator ran no test at all
+  and Gradle still reported `BUILD SUCCESSFUL`; a cold boot fixed the device. (2026-12-03)
 - **WSL builds for this branch use `CARGO_TARGET_DIR=~/.cache/zapfast-target-item5`,** so they neither wait for nor
   rebuild the item-4 session's builds in the shared `~/.cache/zapfast-target`. (2026-12-02)

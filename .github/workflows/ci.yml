@@ -155,5 +155,7 @@ jobs:
             adb shell cmd connectivity airplane-mode enable && adb shell svc wifi disable && adb shell svc data disable && sleep 5
             ./gradlew --continue :core:bridge:connectedDebugAndroidTest :service:connectedDebugAndroidTest || { cat core/bridge/build/outputs/androidTest-results/connected/debug/*.xml service/build/outputs/androidTest-results/connected/debug/*.xml; exit 1; }
             # A crashed instrumentation run can leave Gradle successful (change 006), so the results are read too. The
-            # runner executes each line on its own, so this one repeats the paths.
+            # runner executes each line on its own, so these lines repeat the paths.
             if grep -q '<failure' core/bridge/build/outputs/androidTest-results/connected/debug/*.xml service/build/outputs/androidTest-results/connected/debug/*.xml; then cat core/bridge/build/outputs/androidTest-results/connected/debug/*.xml service/build/outputs/androidTest-results/connected/debug/*.xml; exit 1; fi
+            # A device that never ran the tests reports tests="0" and success too (change 006).
+            if grep -q 'tests="0"' core/bridge/build/outputs/androidTest-results/connected/debug/*.xml service/build/outputs/androidTest-results/connected/debug/*.xml; then cat core/bridge/build/outputs/androidTest-results/connected/debug/*.xml service/build/outputs/androidTest-results/connected/debug/*.xml; exit 1; fi

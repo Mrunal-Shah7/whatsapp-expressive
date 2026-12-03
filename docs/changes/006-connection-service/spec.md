@@ -344,4 +344,7 @@ Read in the core at the submodule's commit, the bridge and the app:
 
 ## Revisions
 
-None.
+- 2026-12-03 (owner): the OnePlus checks, AC-2, AC-5 and AC-12 to AC-19 (the first open over change 004's build, the tap, linking the
+  owner's account and everything checked while linked, including the 30 minutes with the screen off that shows the
+  fork's `link_watch` change on a phone), move to build-order item 6, which links the phone anyway. Item 5 merges on
+  its automated tests and the emulator run (AC-1, AC-10).
