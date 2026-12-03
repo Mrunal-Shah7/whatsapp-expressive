@@ -20,6 +20,8 @@ dependencies {
 
     testImplementation(libs.junit4)
     testImplementation(libs.kotlinx.coroutines.test)
+    // core:testing exports Compose test libraries whose versions come from the Compose BOM (change 005).
+    testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(project(":core:testing"))
 
     androidTestImplementation(libs.androidx.test.runner)

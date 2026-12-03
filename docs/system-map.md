@@ -133,7 +133,7 @@ design mocks so screenshot tests match the PNGs (DESIGN §12). Hands-on checks r
 |---|---|---|
 | Rust tests | `cargo test --locked` in `rust/` (WSL); the core's own: `cargo test --locked --no-default-features --features core` in `core/zapfast` | 12 passed; the core's pass in CI |
 | Lint and format | `.\gradlew spotlessCheck detekt lint`; `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings` | pass; lint 1 warning (`MissingApplicationIcon`, until item 8) |
-| Unit tests | `.\gradlew test` | 76 tests, 0 failures (Robolectric for the design system's) |
+| Unit tests | `.\gradlew test` | 115 tests, 0 failures (Robolectric for the design system's) |
 | Screenshot tests | `.\gradlew verifyRoborazziDebug` (Roborazzi on Robolectric, any Compose module; helper in `core:testing`) | 84 images; CI's `android` job verifies them (change 005) |
 | Instrumented tests | `.\gradlew --continue :core:bridge:connectedDebugAndroidTest :service:connectedDebugAndroidTest` (x86_64 emulator, API 35, airplane mode), then no `<failure` in the result files | 10 tests, 0 failures (smoke, Keystore, lost key, stop; notifications, network monitor) |
 | Benchmarks | Macrobenchmark on a physical device | module exists, no benchmarks (item 30) |

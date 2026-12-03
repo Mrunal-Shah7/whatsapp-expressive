@@ -377,5 +377,10 @@ walked (spec, Risks): the OnePlus stays linked; unlinking is item 28's.
 - **The fork commit's author email is empty** (the WSL clone had no `user.email`; now set to the owner's GitHub noreply
   address). Rewriting the pushed commit needed a force-push, which was not done; the fork pull request asks for a
   squash merge. (2026-12-02)
+- **After rebasing on item 4 (change 005), `assertOffline` lives in the instrumented source sets again** (the plan's
+  named fallback): `core:bridge`'s `TestStores.kt` and a copy in the service's `Offline.kt`. Change 005 made
+  `core:testing` the screenshot-test module, exporting Robolectric, Roborazzi and Compose test libraries, which do not
+  belong in an instrumented test APK. `core:testing` keeps `FakeCoreBridge` for JVM tests; `core:data` and `service`
+  add the Compose BOM to their test dependencies, since those libraries take their versions from it. (2026-12-03)
 - **WSL builds for this branch use `CARGO_TARGET_DIR=~/.cache/zapfast-target-item5`,** so they neither wait for nor
   rebuild the item-4 session's builds in the shared `~/.cache/zapfast-target`. (2026-12-02)
