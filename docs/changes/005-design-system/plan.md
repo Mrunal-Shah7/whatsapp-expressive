@@ -1,6 +1,6 @@
 # Plan: the design-system foundation
 
-**Status:** Built
+**Status:** Merged (PR 10)
 **Triage:** [TR-027](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/design-system` from `main`
 **EGM review:** plan 2026-12-02: 3 blocker, 22 major, 15 nit; 39 fixed, 0 contested, 1 escalated, 0 declined
 

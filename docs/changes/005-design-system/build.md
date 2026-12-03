@@ -1,7 +1,8 @@
 # Build note: the design-system foundation (TR-027)
 
-Branch `feature/design-system`, from `main` (`631de0d`, with PR 8). Built 2026-12-02. Pull request
-[PR 10](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/10).
+Branch `feature/design-system`, from `main` (`631de0d`, with PR 8). Built 2026-12-02. Merged as
+[PR 10](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/10) (merge `d6b0714`), after CI passed on `79e0593`
+(run 46932297159: docs, rust, changes, android, instrumented).
 
 ## Problem
 
@@ -116,12 +117,12 @@ A build-order feature (item 4): `core:designsystem` had only its build file, and
 - **From the board comparison:** the bubble's time now sits beside a short message, as in DESIGN's Conv and board
   (`ContentAndMeta`). Material's real `Cookie4Sided` has deeper scallops than the mock's rounded square (same
   orientation, lobes on the diagonals, DESIGN §14); left as the library draws it, for the owner's look.
+- **The owner approved** the design board beside `docs/design/screens/00-Design-language.png` (AC-17) and the doodle
+  artwork (AC-18) on 2026-12-02, from the side-by-side images.
 - Nothing opened as a new triage line.
 
 ## Not checked
 
-- **The owner's look** at the design board beside `docs/design/screens/00-Design-language.png` (AC-17) and at the
-  doodle artwork (AC-18): both are in the pull request's images, waiting for the owner.
 - **On a device:** every component except the theme on the link screen (they have no screen yet); haptics (never
   felt); the composer on a real keyboard (item 10); the doodle's parallax in a real list (item 9); 200 % font on a
   device; TalkBack; the fallback scheme on a ROM without dynamic colour; the Moto Edge 40 Neo.
