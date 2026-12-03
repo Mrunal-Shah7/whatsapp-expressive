@@ -80,6 +80,11 @@ read every CPU suspend of 30 s or more as a machine sleep.
 
 ## Found while building
 
+- **CI's emulator failed `eachTitleIsPostedOnTheConnectionChannel`** on PR 9 (2026-12-02): it read "Waiting for network"
+  where it had just posted "Not linked". Android rate-limits an app's notification updates, and six in a row on CI's
+  slow emulator landed late. The test now waits up to 3 s for each title (and for the cancel). Fixed here; the
+  service itself posts a title only when it changes.
+
 - **Code review** (the `reviewer` agent on `41af278...HEAD`, 2026-12-03): 1 Important, 5 Nits. Important, fixed: a stop
   from `onDestroy` ignored a missed deadline, which would have left the core `Failed` without ending the process.
   Fixed: DataStore errors no longer crash the service; CI fails when a module left no result file; review 08's

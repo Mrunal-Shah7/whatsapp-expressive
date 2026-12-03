@@ -391,5 +391,7 @@ walked (spec, Risks): the OnePlus stays linked; unlinking is item 28's.
 - **From the review (2026-12-03):** `onDestroy` stops the core only when the controller has not, and ends the process
   when that stop misses its deadline too; `DataStoreLinkedStore` reads an unreadable file as "not linked" and logs a
   failed write instead of throwing; CI also fails when a module left no result file.
+- **`ConnectionNotificationsTest` waits for each posted title** (up to 3 s): CI's emulator failed it on PR 9 because
+  Android rate-limits an app's notification updates. (2026-12-03)
 - **WSL builds for this branch use `CARGO_TARGET_DIR=~/.cache/zapfast-target-item5`,** so they neither wait for nor
   rebuild the item-4 session's builds in the shared `~/.cache/zapfast-target`. (2026-12-02)
