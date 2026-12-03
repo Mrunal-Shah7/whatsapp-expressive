@@ -80,6 +80,10 @@ read every CPU suspend of 30 s or more as a machine sleep.
 
 ## Found while building
 
+- **CI's emulator was still online when the tests started** (PR 12, 2026-12-04): `assertOffline` stopped the four tests
+  that check it ("networking must be off"), so nothing reached WhatsApp. The workflow applied airplane mode once and
+  waited 5 s; it now applies it until a ping fails, for up to a minute, and refuses to run online.
+
 - **CI's emulator failed `eachTitleIsPostedOnTheConnectionChannel`** on PR 9 (2026-12-02): it read "Waiting for network"
   where it had just posted "Not linked". Android rate-limits an app's notification updates, and six in a row on CI's
   slow emulator landed late. The test now waits up to 3 s for each title (and for the cancel). Fixed here; the

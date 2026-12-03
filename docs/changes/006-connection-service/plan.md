@@ -393,5 +393,7 @@ walked (spec, Risks): the OnePlus stays linked; unlinking is item 28's.
   failed write instead of throwing; CI also fails when a module left no result file.
 - **`ConnectionNotificationsTest` waits for each posted title** (up to 3 s): CI's emulator failed it on PR 9 because
   Android rate-limits an app's notification updates. (2026-12-03)
+- **CI applies airplane mode until a ping fails** (up to a minute) and stops if the emulator stays online: on PR 12 a
+  fixed 5 s wait was not enough and `assertOffline` failed four tests. (2026-12-04)
 - **WSL builds for this branch use `CARGO_TARGET_DIR=~/.cache/zapfast-target-item5`,** so they neither wait for nor
   rebuild the item-4 session's builds in the shared `~/.cache/zapfast-target`. (2026-12-02)
