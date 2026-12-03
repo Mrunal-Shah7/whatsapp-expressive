@@ -1,7 +1,7 @@
 # Build note: the connection stays alive in the background (TR-028)
 
 Branch `feature/connection-service`, from `main` (rebased on item 4's merge, `41af278`, 2026-12-03). Built
-2026-12-02 and 2026-12-03. Pull request [PR 12](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/12) (from `feature/connection-service-2`;
+2026-12-02 and 2026-12-03. Merged as PR 12 (merge `4a68b27`, 2026-12-04, CI green). Pull request [PR 12](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/12) (from `feature/connection-service-2`;
 [PR 9](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/9) closed: a force-push after the rebase was not allowed); core fork
 [Mrunal-Shah7/zapfast#3](https://github.com/Mrunal-Shah7/zapfast/pull/3), squash-merged into `android-core` as
 `d5c218d` (2026-12-03, on the owner's go-ahead), and `core/zapfast` moved to it. The OnePlus checks moved to item 6

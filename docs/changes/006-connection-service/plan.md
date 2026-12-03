@@ -1,6 +1,6 @@
 # Plan: the connection stays alive in the background
 
-**Status:** Built (agreed: engineer, 2026-12-02; built 2026-12-03)
+**Status:** Merged (PR 12) (agreed: engineer, 2026-12-02; built 2026-12-03; merged 2026-12-04)
 **Triage:** [TR-028](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/connection-service` from `main`
 **EGM review:** plan 2026-12-02: 2 blocker, 23 major, 12 nit; 36 fixed, 0 contested, 1 escalated, 0 declined
 
