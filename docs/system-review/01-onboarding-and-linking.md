@@ -34,7 +34,7 @@ Not built yet.
 
 | # | Problem | Status |
 |---|---|---|
-| — | None yet (not built) | |
+| 1 | When the primary phone removes the linked device (or after about 14 days without it, PRD R-9), the core clears the archive at once and starts linking again; PRD F-ONB-8 wants it kept or wiped at the owner's choice. Item 5's always-on service makes this happen unattended (`core/zapfast/src/backend/worker.rs`, `on_logged_out`) | Open, TR-029; item 28 (F-ONB-8) |
 
 ## Questions
 

@@ -1,14 +1,11 @@
 package com.xenostar.zapfast.core.bridge
 
-import android.content.Context
-import android.content.pm.ApplicationInfo
 import android.util.Log
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
-import dagger.hilt.android.qualifiers.ApplicationContext
-import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -19,20 +16,21 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import uniffi.zapfast_ffi.CoreConfig
+import kotlinx.coroutines.withContext
 import uniffi.zapfast_ffi.EventSink
 import uniffi.zapfast_ffi.FfiCommand
 import uniffi.zapfast_ffi.FfiEvent
 import uniffi.zapfast_ffi.FfiLinkStatus
-import uniffi.zapfast_ffi.LogLevel
-import uniffi.zapfast_ffi.ZapCore
 
-/** Starts the real core with the app's folders and the Keystore-backed key store (TRD §6.3, §12.2). */
+/**
+ * Starts and stops the core one step at a time on its lifecycle dispatcher, and turns its events into [state] and
+ * [errors] (TRD §5.5, §6.3, change 006).
+ */
 @Singleton
 class RealCoreBridge
 @Inject
 constructor(
-    @param:ApplicationContext private val context: Context,
+    private val launcher: CoreLauncher,
     @param:ApplicationScope private val scope: CoroutineScope
 ) : CoreBridge {
     private val mutableState = MutableStateFlow<CoreState>(CoreState.Stopped)
@@ -40,21 +38,20 @@ constructor(
     override val state: StateFlow<CoreState> = mutableState.asStateFlow()
     override val errors: SharedFlow<String> = mutableErrors.asSharedFlow()
 
-    @Volatile private var core: ZapCore? = null
+    /** One start or stop at a time, in call order, on IO worker threads. */
+    private val lifecycle = Dispatchers.IO.limitedParallelism(1)
+
+    /** Commands in order, so a slow one never blocks the caller. */
+    private val commands = Dispatchers.IO.limitedParallelism(1)
+
+    @Volatile private var core: CoreHandle? = null
 
     override fun start() {
-        if (!mutableState.compareAndSet(CoreState.Stopped, CoreState.Starting)) return
-        scope.launch(Dispatchers.IO) {
+        scope.launch(lifecycle) {
+            if (mutableState.value != CoreState.Stopped) return@launch
+            mutableState.value = CoreState.Starting
             try {
-                val debuggable = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-                val config =
-                    CoreConfig(
-                        filesDir = File(context.filesDir, "zapfast").path,
-                        cacheDir = File(context.cacheDir, "zapfast").path,
-                        logLevel = if (debuggable) LogLevel.DEBUG else LogLevel.INFO
-                    )
-                val secrets = KeystoreSecretStore(File(context.noBackupFilesDir, "keys"), KEY_ALIAS)
-                core = ZapCore.start(config, Sink(), secrets)
+                core = launcher.launch(Sink())
             } catch (@Suppress("TooGenericExceptionCaught") error: Throwable) {
                 // A library that does not load (UnsatisfiedLinkError) included: the screen shows it, no crash.
                 mutableState.value = CoreState.Failed("Could not start the core: ${error.message ?: error}")
@@ -68,17 +65,23 @@ constructor(
             scope.launch { mutableErrors.emit("The core is not running") }
             return
         }
-        running.send(command)
+        scope.launch(commands) { running.send(command) }
     }
 
-    override fun shutdown(deadlineMs: UInt): Boolean {
-        val running = core ?: return true
-        val finished = running.shutdown(deadlineMs)
+    override suspend fun stop(deadline: Duration): Boolean = withContext(lifecycle) {
+        val running = core
+        if (running == null) {
+            if (mutableState.value is CoreState.Failed) mutableState.value = CoreState.Stopped
+            return@withContext true
+        }
+        val finished = running.shutdown(deadline.inWholeMilliseconds.toUInt())
         if (finished) {
             core = null
             mutableState.value = CoreState.Stopped
+        } else {
+            mutableState.value = CoreState.Failed(NOT_STOPPED)
         }
-        return finished
+        finished
     }
 
     /** Called on the bridge's event thread, in order; it may block (TRD §5.5). */
@@ -97,7 +100,7 @@ constructor(
 
     private companion object {
         const val TAG = "zapfast"
-        const val KEY_ALIAS = "zapfast_archive_wrap"
+        const val NOT_STOPPED = "The core did not stop in time"
     }
 }
 

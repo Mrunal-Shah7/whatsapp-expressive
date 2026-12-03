@@ -1,24 +1,34 @@
 package com.xenostar.zapfast.core.bridge
 
 import com.xenostar.zapfast.core.model.CoreState
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import uniffi.zapfast_ffi.FfiCommand
 
 /**
- * The one owner of the core in the app (TRD §6.3, change 004). `state` keeps the latest state, so a screen that
- * comes back shows it at once; `errors` carries the core's error messages.
+ * The one owner of the core in the app (TRD §6.3, changes 004 and 006). `state` keeps the latest state, so a screen
+ * that comes back shows it at once; `errors` carries the core's error messages.
  */
 interface CoreBridge {
     val state: StateFlow<CoreState>
     val errors: SharedFlow<String>
 
-    /** Starts the core off the main thread; does nothing if it is starting or running. */
+    /** Queues a start on the bridge's lifecycle dispatcher; it starts the core if the state is `Stopped` then. */
     fun start()
 
-    /** Sends a command; when the core is not running, `errors` says so. */
+    /** Sends a command, in order, without blocking the caller; when the core is not running, `errors` says so. */
     fun send(command: FfiCommand)
 
-    /** Stops the core; false when it was still busy at the deadline. */
-    fun shutdown(deadlineMs: UInt): Boolean
+    /**
+     * Stops the core on the lifecycle dispatcher, never on the main thread; starts and stops run one at a time, in
+     * call order. True when stopped (state `Stopped`); false when it missed the deadline (state
+     * `Failed("The core did not stop in time")`).
+     */
+    suspend fun stop(deadline: Duration = STOP_DEADLINE): Boolean
+
+    companion object {
+        val STOP_DEADLINE: Duration = 10.seconds
+    }
 }

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+        The test APK has no Hilt application, so Hilt's receiver and service would crash it: installing the APK sends
+        it MY_PACKAGE_REPLACED, which starts BootReceiver. The tests drive the classes directly (change 006).
+    -->
+    <application>
+        <receiver
+            android:name="com.xenostar.zapfast.service.BootReceiver"
+            tools:node="remove" />
+        <service
+            android:name="com.xenostar.zapfast.service.ConnectionService"
+            tools:node="remove" />
+    </application>
+</manifest>

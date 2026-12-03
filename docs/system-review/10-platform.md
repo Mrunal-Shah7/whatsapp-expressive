@@ -15,6 +15,7 @@ still plans. Marks: see
 | Build order #2 | full | Core fork `android-core`: feature `core`, builds for aarch64-linux-android (TRD §4) | TR-024 | merged (PR 5) |
 | Build order #3 | full | FFI bridge minimum: `ZapCore`, events, Keystore secret store, bindings, the app shows the link status and requests a pairing code; core tests and an offline emulator job in CI (TRD §5, §12.2) | TR-025 | merged (PR 7) |
 | Build order #4 | full | Design-system foundation: theme, AMOLED, Roboto Flex, shapes and morphs, motion, haptics, icons, the TRD §8.6 components, screenshot tests; the link screen moves onto the theme ([change 005](../changes/005-design-system/spec.md), TRD §8) | TR-027 | merged (PR 10) |
+| Build order #5 | full | Connection service owns the core (starts and stops it); `Reconnect` in the bridge; the bridge's stop fixed (Problems #4); the fork's sleep check off on Android | TR-028 | building |
 | Build order #8 | full | Release pipeline: signed arm64 APK on tag, checksums, Obtainium (TRD §11.2) | — | not started |
 | Build order #29 | full | Empty, error and offline states, accessibility audit, motion polish (PRD §10.8, §10.9) | — | not started |
 | Build order #30 | full | Hardening: Baseline Profile, Macrobenchmarks, 7-day soak, size check (NFR-1–8) | — | not started |
@@ -64,8 +65,12 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 - **Bridge:** `ZapCore.start(config, sink, secrets)` refuses a second start in the process, creates the folders,
   installs a `keyring-core` store that calls Kotlin's `SecretStore`, and spawns the core; one dispatcher thread
   (`zapfast-ffi-events`) drains the core's queue and calls `EventSink.onEvent` in order. `send` maps
-  `FfiCommand` to the core's `Command` (only `PairWithPhone` so far); `map.rs` matches every core command and event
+  `FfiCommand` to the core's `Command` (`PairWithPhone` since change 004, `Reconnect` since change 006); `map.rs` matches every core command and event
   exhaustively, so a new upstream variant breaks the build. `shutdown(ms)` asks the core to stop and waits. [code]
+- **Lifecycle (change 006):** `RealCoreBridge` starts and stops the core on a one-at-a-time lifecycle dispatcher (IO
+  threads), never the main thread; `stop` is suspending and leaves `Stopped`, or `Failed("The core did not stop in
+  time")`; commands go through their own ordered dispatcher. The bridge exposes `Reconnect` too. [code; tested:
+  RealCoreBridgeTest, StopTest]
 - **CoreBridge and the key store:** `RealCoreBridge` (Hilt singleton, the only owner of the core) starts it on an
   IO thread with `files/zapfast` and `cache/zapfast`, Debug logging in debuggable builds, Info otherwise, and turns
   events into `state: StateFlow<CoreState>` and `errors: SharedFlow<String>`. `KeystoreSecretStore` wraps each
@@ -73,9 +78,9 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   The archive is at `files/zapfast/state/accounts/1/`. [code; observed on the OnePlus]
 - **Logging:** Rust logs to logcat under the tag `zapfast`; lines from the core's protocol stack are replaced by the
   core's own summaries (`zapfast::diagnostics`). [code; observed]
-- **App:** `ZapFastApplication` starts the core through `LinkRepository` (until the service, item 5);
+- **App:** `ZapFastApplication` starts nothing; the connection service (review 08) starts and stops the core;
   `MainActivity` shows a plain Material 3 link screen: the status line, a number field and "Request pairing code",
-  then the code with "Test only: do not enter this code on your phone." The debug APK (159 MB) carries the library
+  then the code (the "Test only" line went in change 006). The debug APK (159 MB) carries the library
   for arm64-v8a and x86_64. [observed]
 - **Design system (`core:designsystem`, change 005):** `ZapTheme(prefs, source)` resolves light or dark from the
   theme choice (System, Light, Dark; the app passes System until item 28), takes the wallpaper scheme or, if the system
@@ -96,11 +101,13 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   `android/.editorconfig`), detekt 1.23.8 on every module (`android/config/detekt/detekt.yml`; it runs its own Kotlin
   2.0.21, pinned in `android/build.gradle.kts`), Android lint. [code]
 - **JDK:** `android/gradle/gradle-daemon-jvm.properties` makes the Gradle daemon run on JDK 21. [code]
-- **Rust tests:** nine in `zapfast-ffi` (mapping, the store, redaction, the log filter); the core's own tests run in
+- **Rust tests:** twelve in `zapfast-ffi` (mapping, the store, redaction, the log filter, the dispatcher's drain); the core's own tests run in
   CI's `rust` job. [code]
 - **CI:** `docs`, `rust` (with the core's tests and the Android build of the bridge), `android`, `changes` and
-  `instrumented` (the bridge's tests on an API 35 emulator in airplane mode, for pull requests touching the core,
-  the bridge, the app or the build, and every push to `main`); all five passed on PR 7. `core.yml` and
+  `instrumented` (the bridge's and the service's tests on an API 35 emulator in airplane mode, for pull requests
+  touching the core, the bridge, the service, `core:data`, `core:model`, `core:testing`, the app or the build, and
+  every push to `main`; it fails on any `<failure`, `tests="0"` or missing result file, change 006); all five passed
+  on PR 7. `core.yml` and
   `check-core.sh` are gone. [observed] In the fork, upstream's `ci` and `policy` and the fork's `android-core.yml` run on
   pull requests into `android-core`; the six publishing and housekeeping workflows are disabled. [code]
 
@@ -128,7 +135,7 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 - With no secret store installed, the core-only build does not open the archive and makes no key (spec 003,
   "Rules"). [tested: without_an_installed_store_no_archive_opens_and_no_key_is_made, in the fork]
 - Feature modules depend only on `core:designsystem`, `core:model` and `core:data` (TRD §6.2); only `core:data`,
-  `service` and `core:media` depend on `core:bridge`. [code]
+  `service`, `core:media` and the test module `core:testing` (its `FakeCoreBridge`) depend on `core:bridge`. [code]
 
 - Only `core:designsystem` uses Material 3's experimental Expressive APIs (`MaterialShapes`, the loading
   indicators, `ExperimentalMaterial3ExpressiveApi`): `expressiveOptInCheck`, run by `detekt`, fails on any other
@@ -150,7 +157,7 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 | 1 | detekt 1.23.8 uses Gradle APIs removed in Gradle 10 and 11 and needs its own Kotlin 2.0.21 | Open, TR-022 |
 | 2 | The debug APK is 159 MB: two unstripped core libraries, `libc++_shared.so` twice, and JNA's libraries for six ABIs (mips, armeabi among them) | Open; the release size is item 8's, ABI filters with it |
 | 3 | When the connection drops before linking (WhatsApp ends an unlinked session after its QR codes; the phone sleeps), the status stays "Not linked" and a pairing request fails at once with "Could not link by phone number" | Open; item 6 (linking) owns the link states (change 004, `build.md`) |
-| 4 | Shutdown, not used by the app yet: events the core queues while stopping are dropped; after a shutdown that returns false, `CoreBridge.state` keeps its last `Running` value; `shutdown` on the main thread while the sink waits in `runBlocking` to emit an error would deadlock (`core.rs`, `RealCoreBridge.kt`) | Open; item 5 (the service) is the first caller (change 004 review) |
+| 4 | Shutdown, not used by the app yet: events the core queues while stopping are dropped; after a shutdown that returns false, `CoreBridge.state` keeps its last `Running` value; `shutdown` on the main thread while the sink waits in `runBlocking` to emit an error would deadlock (`core.rs`, `RealCoreBridge.kt`) | Fixed in change 006: the dispatcher reads `stopping` before it polls and the backend stays until it has drained, so queued events arrive; a missed deadline leaves `CoreState.Failed` and the service ends the process; `stop` runs on the lifecycle dispatcher, never the main thread |
 | 5 | The core's cache root is `cacheDir/zapfast`, where the core keeps media, while TRD §12.1 wants media in `filesDir` | Open; the item that brings media decides |
 
 ## Questions

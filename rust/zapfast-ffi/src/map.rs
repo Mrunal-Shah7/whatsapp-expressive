@@ -10,13 +10,14 @@ use crate::api::{FfiCommand, FfiEvent, FfiLinkStatus};
 pub(crate) fn command(command: FfiCommand) -> Command {
     match command {
         FfiCommand::PairWithPhone { number } => Command::PairWithPhone(number),
+        FfiCommand::Reconnect => Command::Reconnect,
     }
 }
 
-/// Whether the app may send this core command. Only `PairWithPhone` in change 004.
+/// Whether the app may send this core command. Only `PairWithPhone` (change 004) and `Reconnect` (change 006).
 pub(crate) fn exposed(command: &Command) -> bool {
     match command {
-        Command::PairWithPhone(..) => true,
+        Command::PairWithPhone(..) | Command::Reconnect => true,
         Command::FetchBlocklist
         | Command::SetBlocked { .. }
         | Command::BlocklistFetched { .. }
@@ -171,7 +172,6 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::FavoritesSent { .. }
         | Command::Unlink
         | Command::RemoveAccount
-        | Command::Reconnect
         | Command::Relink
         | Command::SetProxy(..)
         | Command::StartOverArchive

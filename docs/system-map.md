@@ -56,19 +56,19 @@ Checked 2026-11-29 with the commands shown. Tools live on D: (C: has about 20 GB
 
 ## The parts
 
-Planned in TRD §2, §3. The scaffold (item 1), the core fork (item 2) and the bridge minimum (item 3) exist; the rest are to come.
+Planned in TRD §2, §3. The scaffold (item 1), the core fork (item 2), the bridge minimum (item 3) and the connection service (item 5, change 006) exist; the rest are to come.
 
 | Part | Folder | What it does |
 |---|---|---|
 | Core (fork) | `core/zapfast/` (git submodule, `Mrunal-Shah7/zapfast` @ `android-core`, pinned to a commit) | Upstream ZapFast Rust core, built core-only (`--no-default-features --features core`): protocol, archive, worker, calls, voice, without the window, tray, dialogs or updater. The fork's own workflow (`android-core.yml`) checks that build on its pull requests; upstream's `ci.yml` checks the desktop build |
-| FFI bridge | `rust/zapfast-ffi/`, `rust/uniffi-bindgen/` | UniFFI `ZapCore` (`start`, `send`, `shutdown`) over the core-only `Backend`; mirror `FfiCommand`/`FfiEvent` types with exhaustive `map.rs`; a `keyring-core` store that calls Kotlin's `SecretStore`; redacting Android logger. So far it carries `PairWithPhone`, the link status and errors (change 004). Planned: the rest of §5.3, audio/video pumps |
-| App shell | `android/app/` | Application (starts the core until item 5), single `MainActivity`, DI root, manifest; for now the link screen (`link/`: status line, number field, pairing code) on `ZapTheme` (change 005). Planned: Navigation 3 graph |
-| Core modules | `android/core/{bridge,model,data,designsystem,media,notifications,security,testing}` | Built (change 004): `core:bridge` (generated bindings in `src/main/uniffi`, `.so` files in `jniLibs`, `RealCoreBridge`, the only owner of the core, and `KeystoreSecretStore`), `core:model` `CoreState`/`LinkStatus`, `core:data` `LinkRepository`. Built (change 005): `core:designsystem` (`ZapTheme` with wallpaper colours, fallback and AMOLED; Roboto Flex type; shapes and morphs; motion; haptics; 139 Material Symbols icons; the TRD §8.6 components; the design board, debug only) and `core:testing`'s screenshot helper. Planned: the other repositories; Media3/Coil; notifications; app lock; `FakeCoreBridge` fixtures in `core:testing` (a link-only fake lives in `core:data`'s tests) |
+| FFI bridge | `rust/zapfast-ffi/`, `rust/uniffi-bindgen/` | UniFFI `ZapCore` (`start`, `send`, `shutdown`) over the core-only `Backend`; mirror `FfiCommand`/`FfiEvent` types with exhaustive `map.rs`; a `keyring-core` store that calls Kotlin's `SecretStore`; redacting Android logger. So far it carries `PairWithPhone` and `Reconnect`, the link status and errors (changes 004, 006). Planned: the rest of §5.3, audio/video pumps |
+| App shell | `android/app/` | Application (starts nothing), single `MainActivity` (starts the connection service in `onStart`), DI root, manifest; for now the link screen (`link/`: status line, number field, pairing code) on `ZapTheme` (change 005). Planned: Navigation 3 graph |
+| Core modules | `android/core/{bridge,model,data,designsystem,media,notifications,security,testing}` | Built (change 004): `core:bridge` (generated bindings in `src/main/uniffi`, `.so` files in `jniLibs`, `RealCoreBridge`, the only owner of the core, and `KeystoreSecretStore`), `core:model` `CoreState`/`LinkStatus`, `core:data` `LinkRepository`. Built (change 005): `core:designsystem` (`ZapTheme` with wallpaper colours, fallback and AMOLED; Roboto Flex type; shapes and morphs; motion; haptics; 139 Material Symbols icons; the TRD §8.6 components; the design board, debug only) and `core:testing`'s screenshot helper. Planned: the other repositories; Media3/Coil; notifications; app lock; `FakeCoreBridge` fixtures in `core:testing` (`FakeCoreBridge` lives in `core:testing` (change 006)) |
 | Features | `android/feature/{onboarding,chats,conversation,chatinfo,mediaviewer,updates,calls,settings,share,lock}` | One Compose feature module per area (`XxxRoute` + stateless `XxxScreen`) |
-| Services | `android/service/` | `ConnectionService` (FGS), `CallService`, `BootReceiver`, `NetworkMonitor` |
+| Services | `android/service/` | Built (change 006): `ConnectionService` (`remoteMessaging` FGS, owns the core; linked always, unlinked only while on screen), `ConnectionController` (its logic), `BootReceiver` (boot and update, when linked), `AndroidNetworkMonitor`, the watchdog, the `connection` and `errors` notifications. Planned: `CallService` |
 | Benchmarks | `android/benchmark/` | Macrobenchmark and Baseline Profile generator |
 | Build scripts | `scripts/build-core.sh`, `scripts/wsl-build-core.ps1`, `scripts/sync-upstream.sh` (planned) | Build the bridge and the core in WSL2 for both ABIs with `libc++_shared.so`, generate the Kotlin bindings from the host library, rebase the fork. (`scripts/check-docs.mjs` and `scripts/egm-root.mjs` are the cycle's) |
-| CI | `.github/workflows/{ci,release}.yml` (`release` planned) | Docs, Rust (with the core's tests) and Android jobs (lint, unit and screenshot tests, the build); the bridge's instrumented tests on an offline emulator (path-filtered); signed release on tag |
+| CI | `.github/workflows/{ci,release}.yml` (`release` planned) | Docs, Rust (with the core's tests) and Android jobs (lint, unit and screenshot tests, the build); the bridge's and the service's instrumented tests on an offline emulator (path-filtered); signed release on tag |
 | Design | [docs/design/](design/DESIGN.md) | Design tokens and per-screen specs, reference PNGs (dark and light), HTML renders, canvas source |
 
 ## The data
@@ -82,7 +82,7 @@ TRD §12.1, T-05, T-19. The archive, session store and key exist since change 00
   `cacheDir/zapfast`, where the core would keep media; the item that brings media decides (TRD §12.1).
 - **Archive key:** 32 random bytes wrapped by Keystore key `zapfast_archive_wrap`, at
   `noBackupFilesDir/keys/<service>-<user>.enc` (12-byte IV, then the ciphertext). Deleted with the app.
-- **App preferences:** Proto DataStore in `filesDir/datastore`; no secrets.
+- **App preferences:** DataStore in `filesDir/datastore`; no secrets. So far one file, `connection.pb`: one byte, whether the account is linked (change 006).
 - **Logs:** redacted ring buffer and crash files in `filesDir/logs/`.
 - No server, no schema migrations of our own; the core owns its schema.
 
@@ -131,13 +131,13 @@ design mocks so screenshot tests match the PNGs (DESIGN §12). Hands-on checks r
 
 | Check | Command | State (2026-12-01) |
 |---|---|---|
-| Rust tests | `cargo test --locked` in `rust/` (WSL); the core's own: `cargo test --locked --no-default-features --features core` in `core/zapfast` | 9 passed; the core's pass in CI |
+| Rust tests | `cargo test --locked` in `rust/` (WSL); the core's own: `cargo test --locked --no-default-features --features core` in `core/zapfast` | 12 passed; the core's pass in CI |
 | Lint and format | `.\gradlew spotlessCheck detekt lint`; `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings` | pass; lint 1 warning (`MissingApplicationIcon`, until item 8) |
-| Unit tests | `.\gradlew test` | 76 tests, 0 failures (Robolectric for the design system's) |
+| Unit tests | `.\gradlew test` | 115 tests, 0 failures (Robolectric for the design system's) |
 | Screenshot tests | `.\gradlew verifyRoborazziDebug` (Roborazzi on Robolectric, any Compose module; helper in `core:testing`) | 84 images; CI's `android` job verifies them (change 005) |
-| Instrumented tests | `.\gradlew :core:bridge:connectedDebugAndroidTest` (x86_64 emulator, API 35, airplane mode) | 5 tests, 0 failures (smoke, Keystore, lost key) |
+| Instrumented tests | `.\gradlew --continue :core:bridge:connectedDebugAndroidTest :service:connectedDebugAndroidTest` (x86_64 emulator, API 35, airplane mode), then no `<failure` in the result files | 10 tests, 0 failures (smoke, Keystore, lost key, stop; notifications, network monitor) |
 | Benchmarks | Macrobenchmark on a physical device | module exists, no benchmarks (item 30) |
-| CI | `.github/workflows/ci.yml`: docs, rust (with the core's tests), android jobs on every pull request and push to `main`; `instrumented` on an offline emulator for pull requests touching the core, the bridge, the app or the build, and every push to `main` (TRD §11.1) | green; `instrumented` from change 004 |
+| CI | `.github/workflows/ci.yml`: docs, rust (with the core's tests), android jobs on every pull request and push to `main`; `instrumented` on an offline emulator for pull requests touching the core, the bridge, the service, `core:data`, `core:model`, `core:testing`, the app or the build, and every push to `main` (TRD §11.1); it fails on any `<failure`, `tests="0"` or missing result file | green; `instrumented` from change 004, the service's tests from change 006 |
 | Hands-on | By checklist, see [testing.md](testing.md) | the link screen on the OnePlus (change 004); no checklist yet |
 
 ## How it deploys

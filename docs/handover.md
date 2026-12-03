@@ -9,6 +9,39 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
+- `feature/connection-service` (TR-028, change 006; pushed as `feature/connection-service-2`, PR 12): build-order item 5, the connection service. Built, verified and reviewed. Left: CI on PR 12, the merge and its record pull request.
+
+## 2026-12-03 - the connection service (TR-028, change 006, PR 12)
+
+- **Done:** build-order item 5 on the full path. Intent, spec and plan accepted by the owner, the spec and the plan
+  each through an EGM review (spec: 1 blocker, 25 major, 29 fixed, 5 escalated and answered; plan: 2 blocker, 23
+  major, 36 fixed). Built: the `remoteMessaging` connection service (linked always, unlinked only while on screen),
+  boot and update starts, network reconnects, the bounded watchdog and the failure notification, the connection
+  notification; the bridge's `Reconnect` and a stop that loses no event and never runs on the main thread; the linked
+  flag in DataStore. The fork's `link_watch` change merged (`Mrunal-Shah7/zapfast#3`, squash `d5c218d`, owner's
+  go-ahead) and the submodule moved. Rebased on item 4. 115 unit and 10 instrumented tests pass; emulator hands-on AC-1
+  and AC-10. Verifier and reviewer run; the reviewer's Important fixed. PR 9 closed in favour of PR 12 (a force-push
+  was not allowed). ([build.md](changes/006-connection-service/build.md))
+- **Left for the owner:**
+  - Item 6 now carries item 5's OnePlus checks (spec 006 "Revisions": AC-2, AC-5, AC-12 to AC-19), which link your
+    account. Until then nothing linked has been seen on a phone.
+  - TR-029: a logout wipes the archive with nobody asked (item 28).
+  - The debug app on the OnePlus is this build, unlinked and force-stopped; notification permission granted by hand.
+  - Still open from before: the repository is public while PRD D-06 says private; your uncommitted
+    `.claude/settings.json`; `LW-004` release keystore; the Settings and Appearance PNGs.
+- **Next:** build-order item 6, onboarding and linking, with item 5's phone checks.
+- **Still running:** the emulator `zapfast_api35`, in airplane mode.
+- **Settings changed and not put back:** the fork clone's git `user.name`/`user.email` (your GitHub noreply address),
+  set because a commit went out with an empty email.
+- **Slowed down by:**
+  - Two silent passes of `connectedDebugAndroidTest`: a crashed run (Hilt receiver in the test APK) and a half-booted
+    emulator (0 tests) both reported `BUILD SUCCESSFUL`. CI and `CLAUDE.md` now read the result files.
+  - The rebase on item 4: `core:testing` became a Compose and Robolectric module, so the offline check moved back
+    into the instrumented tests and two modules needed the Compose BOM.
+  - Force-pushes were refused by the tool (the fork commit's email, and the rebased PR branch): a squash merge and a
+    new PR stood in.
+  - The core builds in WSL took 17 to 20 minutes each; a separate `CARGO_TARGET_DIR` kept them from fighting item 4's.
+  - The built-in browser was not signed in to GitHub, so the fork merge went through the GitHub connector.
 
 ## 2026-12-02 - the design-system foundation (TR-027, change 005, PR 10)
 
@@ -130,48 +163,3 @@ removed after it merges._
   - Two `adb` copies (scrcpy's and the SDK's) kept restarting each other; `docs/testing.md` now says to use the SDK's.
   - Gradle's cache inside `build-logic/.gradle/` was committed once (caught in review, removed before the push);
     `.gitignore` now ignores `.gradle/` at any depth.
-
-## 2026-11-29 - set up the development cycle for a new project (TR-001)
-
-- **Done:** new-project setup from the PRD, TRD and design package. Filled in `CLAUDE.md`, `docs/system-map.md`,
-  `docs/testing.md`, `REVIEW.md` (generated paths), the index `docs/README.md` (product documents, the 31-item
-  build order, questions, later work `LW-001` to `LW-006`), ten system reviews (`docs/system-review/01` to `10`,
-  purpose and plan only) and `docs/triage.md` (TR-001 to TR-020). Renamed branch `master` to `main`; moved
-  `design/` to `docs/design/` with `git mv` (staged). EGM reviews of the PRD and the TRD (reports in `docs/egm/`,
-  git-ignored); the owner approved and Claude applied PRD fixes F1–F15 and TRD fixes F1–F20 (both now v1.0.1).
-  Nothing committed.
-- **Also done:** the owner answered all 18 setup questions (TR-003 to TR-020, now closed). The answers are written
-  into the PRD and TRD (both v1.0.2, with changelog lines) and into DESIGN.md §11 and §14.
-- **Left for the owner:** whether to commit this setup; redraw the Settings and Appearance PNGs, which predate the
-  answers (DESIGN.md §14); `LW-002` protect `main`, `LW-003` core fork, `LW-004` release keystore. (`LW-001`, the toolchain, was
-  done later the same day: TR-021.)
-- **Next:** the scaffold, build-order item 1 (TR-002, light path); the toolchain it needs is installed (TR-021). It
-  follows the full TRD §3 module layout, adds the `.gitattributes` (`*.sh text eol=lf`)
-  that TRD §9.1 names, git-ignores the generated bindings and `.so` files, and sets compileSdk (TRD T-18
-  [DECIDE@M0]). Then build-order item 2, the core fork.
-- **Still running:** nothing.
-- **Settings changed and not put back:** on purpose, to keep tools off C: (TR-021): the user variable
-  `ANDROID_AVD_HOME` = `D:\AppData\Android\avd`; the AVD's `disk.dataPartition.path=<temp>` line removed. Renaming
-  `master` to `main` was the owner's choice.
-- **Slowed down by:**
-  - Inline scripts in the Bash tool broke twice: a heredoc on apostrophes, then `node -e` on backticks, which the
-    shell ran as commands (all failed harmlessly). Rule added to `CLAUDE.md`, "Things Claude gets wrong".
-  - The kit's templates use CRLF line endings, so scripted replacements that matched LF failed. Not likely to
-    repeat: it only bites scripted edits of the templates during setup.
-  - EGM on two long product documents took most of the session (13 reviewer runs, about 290 raw findings). Worth
-    knowing when planning the next review; not a rule.
-
-<!--
-Entry format. Copy it above the newest entry at the end of every session.
-
-## YYYY-MM-DD - what the session was about (TR-nnn, PR n)
-
-- **Done:** what changed and where it is written (change folder, pull request).
-- **Left for the owner:** decisions, approvals, things only the owner can run.
-- **Next:** the first thing the next session should do.
-- **Still running:** servers, watchers, background jobs, or "nothing".
-- **Settings changed and not put back:** or "none".
-- **Slowed down by:**
-  - what cost time (a missing tool, a wrong assumption, a step that had to be rediscovered), and where the rule
-    that prevents it now lives (CLAUDE.md section, docs/testing.md), or "not likely to repeat".
--->
