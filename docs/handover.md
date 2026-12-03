@@ -9,9 +9,9 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `feature/connection-service` (TR-028, change 006; pushed as `feature/connection-service-2`, PR 12): build-order item 5, the connection service. Built, verified and reviewed. Left: CI on PR 12, the merge and its record pull request.
+None.
 
-## 2026-12-03 - the connection service (TR-028, change 006, PR 12)
+## 2026-12-04 - the connection service (TR-028, change 006, PR 12)
 
 - **Done:** build-order item 5 on the full path. Intent, spec and plan accepted by the owner, the spec and the plan
   each through an EGM review (spec: 1 blocker, 25 major, 29 fixed, 5 escalated and answered; plan: 2 blocker, 23
@@ -21,7 +21,8 @@ removed after it merges._
   flag in DataStore. The fork's `link_watch` change merged (`Mrunal-Shah7/zapfast#3`, squash `d5c218d`, owner's
   go-ahead) and the submodule moved. Rebased on item 4. 115 unit and 10 instrumented tests pass; emulator hands-on AC-1
   and AC-10. Verifier and reviewer run; the reviewer's Important fixed. PR 9 closed in favour of PR 12 (a force-push
-  was not allowed). ([build.md](changes/006-connection-service/build.md))
+  was not allowed). CI on PR 12 failed twice for test-setup reasons (a rate-limited notification update; an emulator
+  still online), both fixed; merged as PR 12 (`4a68b27`) with CI green. ([build.md](changes/006-connection-service/build.md))
 - **Left for the owner:**
   - Item 6 now carries item 5's OnePlus checks (spec 006 "Revisions": AC-2, AC-5, AC-12 to AC-19), which link your
     account. Until then nothing linked has been seen on a phone.

@@ -7,7 +7,7 @@ rest (message notifications, share target, deep links, shortcuts) is still a pla
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| Build order #5 | full | Connection foreground service, boot and update start, network monitor, watchdog (F-NOT-1/2) | TR-028 | building |
+| Build order #5 | full | Connection foreground service, boot and update start, network monitor, watchdog (F-NOT-1/2) | TR-028 | merged (PR 12) |
 | Build order #15 | full | Share target, deep links, launcher shortcuts (F-SYS-2–4) | — | not started |
 | Build order #16 | full | Message notifications: MessagingStyle, reply, mark read, withdrawal, channels, badge (F-NOT-3–10) | — | not started |
 | Build order #31 | full | Quick Settings tile (F-SYS-6, P2) | — | not started |
