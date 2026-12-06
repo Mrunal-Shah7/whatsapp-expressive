@@ -9,7 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-None.
+- `feature/release-pipeline` (TR-031, change 008): build-order item 8, the release pipeline; building (plan agreed 2026-12-06).
 
 ## 2026-12-07 - leaner disk and memory, device tests on the OnePlus (TR-032, change 009)
 
