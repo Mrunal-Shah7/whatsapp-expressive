@@ -7,7 +7,7 @@ _2026-11-29. Made from the product documents; **nothing is built yet**, so no st
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| Build order #6 | full | Onboarding and linking (pairing code, QR, link status, sync progress) | — | not started |
+| Build order #6 | full | Onboarding and linking (pairing code, QR, link status, sync progress) | TR-030 | building ([007](../changes/007-onboarding/intent.md)) |
 | Build order #28 | full | Unlink with keep/wipe, relink, "Device unlinked" state (F-ONB-8, F-SET-7) | — | not started |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).

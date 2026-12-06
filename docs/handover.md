@@ -9,7 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-None.
+- `feature/onboarding` (TR-030, change 007): onboarding and linking; plan agreed 2026-12-06, building from step 1 (the core fork's `fix/android-onboarding-link`). Then the hands-on run on the OnePlus with the owner, the PR and the record-merge PR.
 
 ## 2026-12-07 - leaner disk and memory, device tests on the OnePlus (TR-032, change 009)
 
