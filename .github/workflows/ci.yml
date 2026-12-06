@@ -1,4 +1,4 @@
-# CI (TRD §11.1). Later items add: Roborazzi, Kover, the size check.
+# CI (TRD §11.1). Later items add: Kover.
 name: ci
 
 on:
@@ -23,6 +23,8 @@ jobs:
         with:
           node-version: 24
       - run: node scripts/check-docs.mjs
+      # The release decisions (change 008): version, tag checks, notes, size line, certificate comparison.
+      - run: node --test "scripts/*.test.mjs"
 
   rust:
     runs-on: ubuntu-latest
