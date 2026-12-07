@@ -367,4 +367,25 @@ release.
 
 ## Decided while building
 
-None.
+- **`apksigner verify --min-sdk-version 24`** in `release-sign.sh`: for the app's minSdk 31 apksigner checks only v3
+  and reports v2 as `false`, although both are signed; with 24 it checks both (seen 2026-12-06).
+- **The start-up check opens the app again while no process runs**, and waits for the package manager: on a freshly
+  booted emulator the first launch was killed with "failed to attach" (a 10 s system limit, before any app code ran).
+  `MSYS_NO_PATHCONV=1` so the script also runs in Git Bash. The CI offline loop also waits for "Active default network:
+  none", as the script's guard does (the guard refused once while the network was still dropping).
+- **No local emulator** (TR-032, change 009, merged while this was paused; `CLAUDE.md`, "Resources and disk"):
+  - AC-3 and AC-4 were run locally on 2026-12-06, before the emulator was deleted; CI's `release-build` runs AC-3 on
+    every pull request.
+  - AC-5 (the R8 probe) moves to CI: a temporary commit on this pull request removes the bridge's keep rules, its
+    `release-build` must fail, and the next commit reverts it.
+  - AC-13: `LauncherIconScreenshotTest` (Roborazzi, dark and light) shows the icon through a round and a rounded-square
+    mask and the themed icon, for the owner's approval; the owner sees it on a phone at the first install.
+- **The cookie is drawn with 18 cubic Béziers**, not 360 points: lint's `VectorPath` warned at 4,321 characters; now
+  521. `android/app/lint.xml` ignores `ChromeOsAbiSupport` (release is arm64 only, PRD D-15).
+- **No `actionlint`:** downloading an executable is outside what this session may do without asking; both workflows
+  are parsed as YAML (`python3 yaml.safe_load` in WSL), `ci.yml` runs in this pull request, and `release.yml`'s
+  decisions are covered by `release.test.mjs`.
+- **Unit tests 118 in 33 classes** (the plan said 117 in 32): `LauncherIconScreenshotTest` is a test class too.
+  Screenshot images 86 (`app` 4, `core:designsystem` 82).
+- Lint also reports `GradleDependency` and `NewerVersionAvailable` for the version catalog: new upstream releases
+  since 2026-12-02, unrelated to this change; versions move in the monthly check (TRD §6.1).

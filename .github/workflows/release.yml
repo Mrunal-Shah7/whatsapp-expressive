@@ -1,0 +1,208 @@
+# The release (change 008, TRD §11.2): a pushed tag vMAJOR.MINOR.PATCH builds the signed arm64 APK, starts it on an
+# offline emulator, and publishes it with SHA256SUMS and the R8 map as a GitHub release (a pre-release while MAJOR is
+# 0) for Obtainium. Only the owner pushes these tags (CLAUDE.md, Safety); docs/releasing.md has the owner's steps.
+#
+#   check   - refuses the tag before anything is built (scripts/release.mjs check); no secrets.
+#   build   - the `release` Environment (tags v* only, the owner's approval): signs with the release key, read-only.
+#   publish - the only job that can write; never sees the key. A draft first, published once its files check out.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+# Release runs never overlap; a waiting run is not cancelled by a new one (GitHub keeps one waiting run per group).
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      code: ${{ steps.check.outputs.code }}
+      previous: ${{ steps.check.outputs.previous }}
+      prerelease: ${{ steps.check.outputs.prerelease }}
+      ci_run: ${{ steps.check.outputs.ci_run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: check
+        env:
+          KEY_SET: ${{ vars.RELEASE_KEY_READY == 'true' }}
+        run: |
+          if git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then on_main=true; else on_main=false; fi
+          ci_run="$(gh api "repos/$GH_REPO/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&branch=main&event=push&status=success" \
+            --jq '.workflow_runs[0].id // empty')"
+          gh release list --json tagName,isDraft --limit 1000 > "$RUNNER_TEMP/releases.json"
+          node scripts/release.mjs check --tag "$TAG" --on-main "$on_main" --ci-run "$ci_run" \
+            --releases "$RUNNER_TEMP/releases.json" --key-set "$KEY_SET" > "$RUNNER_TEMP/check.json"
+          cat "$RUNNER_TEMP/check.json"
+          {
+            echo "version=$(jq -r .version "$RUNNER_TEMP/check.json")"
+            echo "code=$(jq -r .code "$RUNNER_TEMP/check.json")"
+            echo "previous=$(jq -r .previous "$RUNNER_TEMP/check.json")"
+            echo "prerelease=$(jq -r .prerelease "$RUNNER_TEMP/check.json")"
+            echo "ci_run=$ci_run"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    runs-on: ubuntu-latest
+    needs: check
+    environment: release
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 45
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      PREVIOUS: ${{ needs.check.outputs.previous }}
+      OUT: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@v4
+      # The core that CI built and tested for this very commit on main.
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-artifacts
+          path: android/core/bridge/src/main
+          run-id: ${{ needs.check.outputs.ci_run }}
+          github-token: ${{ github.token }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install build-tools 36.0.0 (zipalign, apksigner)
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;36.0.0" > /dev/null'
+      - name: Build the release APK (unsigned, R8, arm64-v8a)
+        working-directory: android
+        run: >-
+          ./gradlew :app:assembleRelease
+          -Pzapfast.versionName=${{ needs.check.outputs.version }}
+          -Pzapfast.versionCode=${{ needs.check.outputs.code }}
+      # One step, so the key exists only here; the job's runner is discarded afterwards.
+      - name: Sign with the release key, checksum, map
+        env:
+          KEYSTORE_B64: ${{ secrets.ZAPFAST_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ZAPFAST_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ZAPFAST_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ZAPFAST_KEY_PASSWORD }}
+        run: |
+          if [[ -z "$KEYSTORE_B64" ]]; then echo "The release key is not set up: see docs/releasing.md"; exit 1; fi
+          export KEYSTORE_FILE="$RUNNER_TEMP/release.p12"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$KEYSTORE_FILE"
+          mkdir -p "$OUT"
+          scripts/release-sign.sh android/app/build/outputs/apk/release/app-release-unsigned.apk \
+            "$OUT/zapfast-$VERSION-arm64-v8a.apk" "$RUNNER_TEMP/certs.txt"
+          rm -f "$KEYSTORE_FILE"
+          (cd "$OUT" && sha256sum "zapfast-$VERSION-arm64-v8a.apk" > SHA256SUMS)
+          cp android/app/build/outputs/mapping/release/mapping.txt "$OUT/zapfast-$VERSION-mapping.txt"
+      # From the second release on: the same certificate as the previous release, or it could not install as an update.
+      - name: Same certificate as the previous release
+        if: env.PREVIOUS != ''
+        run: |
+          gh release download "$PREVIOUS" -p '*-arm64-v8a.apk' -D "$RUNNER_TEMP/previous"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$RUNNER_TEMP"/previous/*.apk \
+            > "$RUNNER_TEMP/previous-certs.txt"
+          node scripts/release.mjs same-cert --new "$RUNNER_TEMP/certs.txt" --previous "$RUNNER_TEMP/previous-certs.txt" \
+            --previous-tag "$PREVIOUS"
+      - name: Facts for the notes
+        run: |
+          node scripts/release.mjs size --bytes "$(stat -c %s "$OUT/zapfast-$VERSION-arm64-v8a.apk")" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          jq -n --arg size "$(stat -c %s "$OUT/zapfast-$VERSION-arm64-v8a.apk")" \
+            --arg sha256 "$(cut -d' ' -f1 "$OUT/SHA256SUMS")" \
+            --arg core "$(git rev-parse HEAD:core/zapfast)" \
+            --arg fingerprint "$(node scripts/release.mjs fingerprint --certs "$RUNNER_TEMP/certs.txt")" \
+            '{size: $size, sha256: $sha256, core: $core, fingerprint: $fingerprint}' > "$OUT/facts.json"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # The same start-up check as CI's release build, on the exact APK to be published.
+      - name: Start-up check (offline emulator)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-snapshot -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect
+          script: |
+            for i in $(seq 1 30); do adb shell cmd connectivity airplane-mode enable; adb shell svc wifi disable; adb shell svc data disable; if ! adb shell ping -c 1 -W 2 8.8.8.8 > /dev/null 2>&1 && adb shell dumpsys connectivity | grep -q 'Active default network: none'; then echo "offline after $i tries"; break; fi; sleep 2; done
+            scripts/release-startup-check.sh "$OUT/zapfast-$VERSION-arm64-v8a.apk" "$OUT/startup-logcat.txt"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: out/
+          retention-days: 90
+
+  publish:
+    runs-on: ubuntu-latest
+    needs: [check, build]
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      PREVIOUS: ${{ needs.check.outputs.previous }}
+      PRERELEASE: ${{ needs.check.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: out
+      - name: Notes
+        run: |
+          : > "$RUNNER_TEMP/changes.md"
+          if [[ -n "$PREVIOUS" ]]; then
+            gh api -X POST "repos/$GH_REPO/releases/generate-notes" -f tag_name="$TAG" -f previous_tag_name="$PREVIOUS" \
+              --jq .body > "$RUNNER_TEMP/changes.md"
+          fi
+          node scripts/release.mjs notes --version "$VERSION" --prerelease "$PRERELEASE" --previous "$PREVIOUS" \
+            --changes "$RUNNER_TEMP/changes.md" --size-bytes "$(jq -r .size out/facts.json)" \
+            --sha256 "$(jq -r .sha256 out/facts.json)" --core-commit "$(jq -r .core out/facts.json)" \
+            --fingerprint "$(jq -r .fingerprint out/facts.json)" > "$RUNNER_TEMP/notes.json"
+          jq -r .body "$RUNNER_TEMP/notes.json" > "$RUNNER_TEMP/notes.md"
+      # A draft left by an earlier failed run of this tag is replaced; the tag itself stays.
+      - name: Upload as a draft
+        run: |
+          if [[ "$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null || true)" == "true" ]]; then
+            gh release delete "$TAG" --yes
+          fi
+          flags=(--draft --verify-tag --title "$(jq -r .title "$RUNNER_TEMP/notes.json")" --notes-file "$RUNNER_TEMP/notes.md")
+          if [[ "$(jq -r .prerelease "$RUNNER_TEMP/notes.json")" == "true" ]]; then flags+=(--prerelease); fi
+          gh release create "$TAG" "${flags[@]}" \
+            "out/zapfast-$VERSION-arm64-v8a.apk" out/SHA256SUMS "out/zapfast-$VERSION-mapping.txt"
+      - name: Check the uploaded files, then publish
+        run: |
+          gh release download "$TAG" -D "$RUNNER_TEMP/uploaded"
+          (cd "$RUNNER_TEMP/uploaded" && sha256sum -c SHA256SUMS)
+          gh release list --json tagName,isDraft --limit 1000 > "$RUNNER_TEMP/releases.json"
+          node scripts/release.mjs recheck --tag "$TAG" --releases "$RUNNER_TEMP/releases.json"
+          gh release edit "$TAG" --draft=false
+          echo "Published $TAG" | tee -a "$GITHUB_STEP_SUMMARY"

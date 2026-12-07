@@ -141,10 +141,13 @@ design mocks so screenshot tests match the PNGs (DESIGN §12). Hands-on checks r
 
 ## How it deploys
 
-Not built yet. Planned (TRD §11.2): pushing a `v*` tag runs `release.yml`, which builds the arm64 core,
-`assembleRelease` with R8, signs with `apksigner` from CI secrets, writes `SHA256SUMS`, and creates a GitHub
-Release (a pre-release for `v0.*`). Obtainium on each phone picks up `arm64-v8a.apk`. Only the owner tags.
-Checked from outside by Obtainium offering the update and About showing the version and core commit.
+Built in change 008, not yet run: pushing a `v*` tag runs `.github/workflows/release.yml`. It refuses a tag that is
+not on `main`, whose commit has no passing CI run, that is not higher than every release, or while the key is not set
+up; then, after the owner's approval in the `release` Environment, builds the arm64 APK with R8 using that CI run's
+core, signs it with `apksigner` (v2, v3), starts it on an offline emulator, and publishes it with `SHA256SUMS` and the
+R8 map as a GitHub release (a pre-release for `v0.*`). Obtainium on the Moto picks up `arm64-v8a.apk`. Only the owner
+tags, makes the key and sets the secrets: [releasing.md](releasing.md). Checked from outside by Obtainium offering
+the update and the release page's checksum.
 
 **Rollback:** none planned in the TRD. Android does not allow installing a lower `versionCode` over a higher one
 without uninstalling, and uninstalling loses the archive and the link. Rollback is "tag a fix forward". Never

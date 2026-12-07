@@ -4,6 +4,17 @@ plugins {
     alias(libs.plugins.zapfast.android.hilt)
 }
 
+// The core submodule's commit (TRD §9.3), read from the gitlink so it works without the submodule checked out.
+val coreCommit =
+    providers
+        .exec {
+            workingDir = rootProject.projectDir.parentFile
+            commandLine("git", "rev-parse", "HEAD:core/zapfast")
+            isIgnoreExitValue = true
+        }.standardOutput.asText
+        .map { it.trim() }
+        .map { if (Regex("^[0-9a-f]{40}$").matches(it)) it else "unknown" }
+
 android {
     namespace = "com.xenostar.zapfast"
 
@@ -11,8 +22,24 @@ android {
         // Permanent once installed (PRD D-02). ApplicationIdTest fails if this ever differs from
         // Product.APPLICATION_ID in core:model.
         applicationId = "com.xenostar.zapfast"
-        versionCode = 1
-        versionName = "0.1.0"
+        // From the release tag (change 008): release.yml passes both; any other build is 0.0.0-dev, code 1.
+        versionCode = providers.gradleProperty("zapfast.versionCode").orNull?.toInt() ?: 1
+        versionName = providers.gradleProperty("zapfast.versionName").orNull ?: "0.0.0-dev"
+        buildConfigField("String", "CORE_COMMIT", "\"${coreCommit.get()}\"")
+    }
+
+    buildTypes {
+        // Debug keeps both ABIs the project builds (TRD §9.3); the filter drops JNA's other four.
+        debug {
+            ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+        }
+        // Unsigned here: scripts/release-sign.sh signs it after the build, so the key is never a build input.
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            ndk { abiFilters += "arm64-v8a" }
+        }
     }
 
     buildFeatures {
