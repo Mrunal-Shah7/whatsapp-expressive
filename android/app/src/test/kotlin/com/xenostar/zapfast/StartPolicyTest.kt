@@ -13,7 +13,8 @@ class StartPolicyTest {
     fun theAcknowledgmentStartsTheService() = assertTrue(shouldStartService(acknowledged = true, linked = false))
 
     @Test
-    fun aLinkedInstallStartsWithoutAnAcknowledgment() = assertTrue(shouldStartService(acknowledged = false, linked = true))
+    fun aLinkedInstallStartsWithoutAnAcknowledgment() =
+        assertTrue(shouldStartService(acknowledged = false, linked = true))
 
     @Test
     fun bothStart() = assertTrue(shouldStartService(acknowledged = true, linked = true))

@@ -63,17 +63,21 @@ class CodeRenewal {
         expired = false
     }
 
-    private fun automatic(ready: Boolean): Boolean {
-        if (autoCount >= MAX_AUTOMATIC) {
+    private fun automatic(ready: Boolean): Boolean = when {
+        autoCount >= MAX_AUTOMATIC -> {
             expired = true
-            return false
+            false
         }
-        if (!ready) {
+
+        !ready -> {
             due = true
-            return false
+            false
         }
-        autoCount++
-        return true
+
+        else -> {
+            autoCount++
+            true
+        }
     }
 
     private fun reset() {

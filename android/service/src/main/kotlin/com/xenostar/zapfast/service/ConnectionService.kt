@@ -1,7 +1,5 @@
 package com.xenostar.zapfast.service
 
-import com.xenostar.zapfast.core.data.network.NetworkMonitor
-import com.xenostar.zapfast.core.data.connectionStatus
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -13,6 +11,8 @@ import androidx.core.app.ServiceCompat
 import com.xenostar.zapfast.core.bridge.ApplicationScope
 import com.xenostar.zapfast.core.bridge.CoreBridge
 import com.xenostar.zapfast.core.data.LinkedStore
+import com.xenostar.zapfast.core.data.connectionStatus
+import com.xenostar.zapfast.core.data.network.NetworkMonitor
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope

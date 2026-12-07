@@ -32,7 +32,10 @@ class LinkRepositoryTest {
     fun theLatestStateIsThereForALateReader() {
         bridge.state.value = CoreState.Running(LinkStatus.Connecting)
         bridge.state.value = CoreState.Running(LinkStatus.Unlinked(code = PairingCode("ABCD1234", null)))
-        assertEquals(CoreState.Running(LinkStatus.Unlinked(code = PairingCode("ABCD1234", null))), repository.state.value)
+        assertEquals(
+            CoreState.Running(LinkStatus.Unlinked(code = PairingCode("ABCD1234", null))),
+            repository.state.value
+        )
     }
 
     @Test

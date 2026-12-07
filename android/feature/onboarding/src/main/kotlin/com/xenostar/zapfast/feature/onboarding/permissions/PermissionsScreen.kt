@@ -97,7 +97,13 @@ private fun NotificationsCard(state: CardState, onAllow: () -> Unit) {
             Actions(
                 allowLabel =
                     stringResource(
-                        if (state == CardState.OpenSettings) R.string.permissions_open_settings else R.string.permissions_allow
+                        if (state ==
+                            CardState.OpenSettings
+                        ) {
+                            R.string.permissions_open_settings
+                        } else {
+                            R.string.permissions_allow
+                        }
                     ),
                 onAllow = onAllow
             )

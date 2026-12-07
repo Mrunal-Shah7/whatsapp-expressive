@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** AC-9 (spec 005): all 141 icons (139, and change 007's two) exist, outlined and filled, and load as vector drawables. */
+/** AC-9 (spec 005): all 141 icons (139, and change 007's two) exist, outlined and filled, and load as vectors. */
 @RunWith(AndroidJUnit4::class)
 class IconsTest {
     @Test

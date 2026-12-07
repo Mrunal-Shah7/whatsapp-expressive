@@ -17,7 +17,7 @@
     <string name="permissions_notifications_why">Needed to show messages and calls</string>
     <string name="permissions_battery">Unrestricted battery</string>
     <string name="permissions_battery_why">Required for instant delivery</string>
-    <string name="permissions_battery_rationale">Android pauses background apps to save power. Without an exemption, messages can arrive minutes late and calls may not ring. ZapFast uses about 2–3% battery a day in the background.</string>
+    <string name="permissions_battery_rationale" formatted="false">Android pauses background apps to save power. Without an exemption, messages can arrive minutes late and calls may not ring. ZapFast uses about 2–3% battery a day in the background.</string>
     <string name="permissions_battery_declined">Not allowed. Messages may arrive late</string>
     <string name="permissions_allowed">Allowed</string>
     <string name="permissions_allow">Allow</string>

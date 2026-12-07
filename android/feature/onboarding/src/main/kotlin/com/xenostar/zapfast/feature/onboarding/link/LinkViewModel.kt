@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.xenostar.zapfast.core.data.LinkRepository
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
+import com.xenostar.zapfast.core.model.PairingCode
 import com.xenostar.zapfast.feature.onboarding.HomeKey
 import com.xenostar.zapfast.feature.onboarding.Navigate
 import com.xenostar.zapfast.feature.onboarding.SyncKey
@@ -27,10 +28,14 @@ import kotlinx.coroutines.launch
  * renewal (plan 007's table), the live status, and the move to Syncing (or Home, when already linked on arrival).
  * Countdowns are counted in whole seconds by a ticker that runs only while a code or a QR shows.
  */
+// One handler per input (core state, network, errors, the owner's controls, the ticker) on one shared state;
+// splitting them across classes would only pass that state around.
+@Suppress("TooManyFunctions")
 @HiltViewModel
 class LinkViewModel
 @Inject
-constructor(private val repository: LinkRepository, private val entered: EnteredCountry) : ViewModel() {
+constructor(private val repository: LinkRepository, private val entered: EnteredCountry) :
+    ViewModel() {
     private val mutableState = MutableStateFlow(LinkUiState())
     val state: StateFlow<LinkUiState> = mutableState.asStateFlow()
 
@@ -122,22 +127,7 @@ constructor(private val repository: LinkRepository, private val entered: Entered
         val shown = mutableState.value.code
         val refresh = unlinked?.refresh
         when {
-            incoming != null && incoming.code != shown?.text -> {
-                codeElapsed = 0
-                codeLifetime = incoming.lifetime?.inWholeSeconds?.toInt() ?: DEFAULT_CODE_SECONDS
-                renewal.codeShown()
-                mutableState.update {
-                    it.copy(code = ShownCode(incoming.code, codeLifetime), codeExpired = false, pending = false, error = null)
-                }
-            }
-
-            incoming != null -> {
-                val lifetime = incoming.lifetime?.inWholeSeconds?.toInt()
-                if (lifetime != null && lifetime != codeLifetime) {
-                    codeLifetime = lifetime
-                    mutableState.update { it.copy(code = shown?.copy(secondsLeft = (lifetime - codeElapsed).coerceAtLeast(0))) }
-                }
-            }
+            incoming != null -> onIncomingCode(incoming, shown)
 
             refresh != null && !refreshHandled -> {
                 refreshHandled = true
@@ -156,6 +146,29 @@ constructor(private val repository: LinkRepository, private val entered: Entered
         if (refresh == null) refreshHandled = false
     }
 
+    /** A new code starts its countdown; the same code with a new lifetime only re-times it. */
+    private fun onIncomingCode(incoming: PairingCode, shown: ShownCode?) {
+        if (incoming.code != shown?.text) {
+            codeElapsed = 0
+            codeLifetime = incoming.lifetime?.inWholeSeconds?.toInt() ?: DEFAULT_CODE_SECONDS
+            renewal.codeShown()
+            mutableState.update {
+                it.copy(
+                    code = ShownCode(incoming.code, codeLifetime),
+                    codeExpired = false,
+                    pending = false,
+                    error = null
+                )
+            }
+            return
+        }
+        val lifetime = incoming.lifetime?.inWholeSeconds?.toInt()
+        if (lifetime != null && lifetime != codeLifetime) {
+            codeLifetime = lifetime
+            mutableState.update { it.copy(code = shown.copy(secondsLeft = (lifetime - codeElapsed).coerceAtLeast(0))) }
+        }
+    }
+
     private fun updateQr(unlinked: LinkStatus.Unlinked?) {
         val incoming = unlinked?.qr
         val shown = mutableState.value.qr
@@ -172,7 +185,9 @@ constructor(private val repository: LinkRepository, private val entered: Entered
                 val lifetime = incoming.lifetime?.inWholeSeconds?.toInt()
                 if (lifetime != null && lifetime != qrLifetime) {
                     qrLifetime = lifetime
-                    mutableState.update { it.copy(qr = shown.copy(secondsLeft = (lifetime - qrElapsed).coerceAtLeast(0))) }
+                    mutableState.update {
+                        it.copy(qr = shown.copy(secondsLeft = (lifetime - qrElapsed).coerceAtLeast(0)))
+                    }
                 }
             }
         }

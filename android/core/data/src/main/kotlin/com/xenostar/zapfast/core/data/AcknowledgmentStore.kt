@@ -30,7 +30,8 @@ interface AcknowledgmentStore {
 @Singleton
 class DataStoreAcknowledgmentStore
 @Inject
-constructor(@param:ApplicationContext private val context: Context) : AcknowledgmentStore {
+constructor(@param:ApplicationContext private val context: Context) :
+    AcknowledgmentStore {
     private val store: DataStore<Boolean> =
         DataStoreFactory.create(
             serializer = FlagSerializer,

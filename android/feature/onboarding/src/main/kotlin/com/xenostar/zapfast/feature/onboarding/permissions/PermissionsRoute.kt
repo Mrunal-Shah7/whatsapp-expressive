@@ -6,7 +6,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
@@ -23,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.xenostar.zapfast.feature.onboarding.LinkKey
@@ -64,7 +64,7 @@ fun PermissionsRoute(navigate: (Navigate) -> Unit, onBack: () -> Unit) {
         onBack = onBack,
         onAllowNotifications = {
             if (sdk >= NOTIFICATION_PERMISSION_SDK && notifications == CardState.Ask) {
-                askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                askNotifications.launch(NOTIFICATIONS_PERMISSION)
             } else {
                 context.startActivity(notificationSettings(context))
             }
@@ -75,10 +75,9 @@ fun PermissionsRoute(navigate: (Navigate) -> Unit, onBack: () -> Unit) {
     )
 }
 
-private fun notificationsGranted(context: Context): Boolean =
-    Build.VERSION.SDK_INT < NOTIFICATION_PERMISSION_SDK ||
-        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-        PackageManager.PERMISSION_GRANTED
+private fun notificationsGranted(context: Context): Boolean = Build.VERSION.SDK_INT < NOTIFICATION_PERMISSION_SDK ||
+    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+    PackageManager.PERMISSION_GRANTED
 
 @SuppressLint("InlinedApi")
 private fun rationaleShown(activity: Activity): Boolean =
@@ -93,4 +92,8 @@ private fun notificationSettings(context: Context): Intent = Intent(Settings.ACT
 /** Android's "Let app always run in background?" dialog; ZapFast declares REQUEST_IGNORE_BATTERY_OPTIMIZATIONS. */
 @SuppressLint("BatteryLife")
 private fun batteryRequest(context: Context): Intent =
-    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
+    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:${context.packageName}".toUri())
+
+// Asked only from API 33 (the check above); the constant is inlined, so it is safe to name on older versions.
+@SuppressLint("InlinedApi")
+private const val NOTIFICATIONS_PERMISSION = Manifest.permission.POST_NOTIFICATIONS

@@ -1,5 +1,6 @@
 package com.xenostar.zapfast.feature.onboarding.link
 
+import androidx.lifecycle.viewModelScope
 import com.xenostar.zapfast.core.model.CodeRefresh
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
@@ -11,6 +12,7 @@ import com.xenostar.zapfast.feature.onboarding.MainDispatcherRule
 import com.xenostar.zapfast.feature.onboarding.Navigate
 import com.xenostar.zapfast.feature.onboarding.SyncKey
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -30,18 +32,35 @@ class LinkViewModelTest {
 
     private val repository = FakeLinkRepository()
     private val entered = EnteredCountry()
+    private val created = mutableListOf<LinkViewModel>()
 
-    private fun unlinked(qr: String? = "qr-1", code: String? = null, codeSecs: Int? = null, refresh: CodeRefresh? = null) =
-        CoreState.Running(
-            LinkStatus.Unlinked(
-                qr = qr?.let { PairingQr(it, 20.seconds) },
-                code = code?.let { PairingCode(it, codeSecs?.seconds) },
-                refresh = refresh
-            )
+    /**
+     * `runTest` drains every timer on its scheduler when the body ends, and the countdown ticks for as long as a code
+     * or QR shows, so each test cancels its view models' scope before it ends, or it never would.
+     */
+    private fun linkTest(body: suspend TestScope.() -> Unit) = runTest(main.dispatcher) {
+        try {
+            body()
+        } finally {
+            created.forEach { it.viewModelScope.cancel() }
+        }
+    }
+
+    private fun unlinked(
+        qr: String? = "qr-1",
+        code: String? = null,
+        codeSecs: Int? = null,
+        refresh: CodeRefresh? = null
+    ) = CoreState.Running(
+        LinkStatus.Unlinked(
+            qr = qr?.let { PairingQr(it, 20.seconds) },
+            code = code?.let { PairingCode(it, codeSecs?.seconds) },
+            refresh = refresh
         )
+    )
 
     private fun TestScope.ready(): LinkViewModel {
-        val viewModel = LinkViewModel(repository, entered)
+        val viewModel = LinkViewModel(repository, entered).also(created::add)
         repository.state.value = unlinked()
         runCurrent()
         viewModel.onCountry(COUNTRIES[1])
@@ -56,7 +75,7 @@ class LinkViewModelTest {
     }
 
     @Test
-    fun aRequestSendsTheFullNumberAndShowsAsking() = runTest(main.dispatcher) {
+    fun aRequestSendsTheFullNumberAndShowsAsking() = linkTest {
         val viewModel = ready()
         assertTrue(viewModel.state.value.canGetCode)
         viewModel.onGetCode()
@@ -67,7 +86,7 @@ class LinkViewModelTest {
     }
 
     @Test
-    fun countdownRenewsTheSameNumberThreeTimes() = runTest(main.dispatcher) {
+    fun countdownRenewsTheSameNumberThreeTimes() = linkTest {
         val viewModel = ready()
         viewModel.onGetCode()
         codeArrives(viewModel, "AAAA1111")
@@ -85,7 +104,7 @@ class LinkViewModelTest {
     }
 
     @Test
-    fun theCountdownUsesTheLifetime() = runTest(main.dispatcher) {
+    fun theCountdownUsesTheLifetime() = linkTest {
         val viewModel = ready()
         viewModel.onGetCode()
         codeArrives(viewModel, "AAAA1111", secs = null)
@@ -97,7 +116,7 @@ class LinkViewModelTest {
     }
 
     @Test
-    fun aByHandRefreshExpiresAtOnce() = runTest(main.dispatcher) {
+    fun aByHandRefreshExpiresAtOnce() = linkTest {
         val viewModel = ready()
         viewModel.onGetCode()
         codeArrives(viewModel, "AAAA1111")
@@ -108,7 +127,7 @@ class LinkViewModelTest {
     }
 
     @Test
-    fun refreshDropIsNotASessionEnd() = runTest(main.dispatcher) {
+    fun refreshDropIsNotASessionEnd() = linkTest {
         val viewModel = ready()
         viewModel.onGetCode()
         codeArrives(viewModel, "AAAA1111")
@@ -119,7 +138,7 @@ class LinkViewModelTest {
     }
 
     @Test
-    fun ownRequestDropIsNotASessionEnd() = runTest(main.dispatcher) {
+    fun ownRequestDropIsNotASessionEnd() = linkTest {
         val viewModel = ready()
         viewModel.onGetCode()
         codeArrives(viewModel, "AAAA1111")
@@ -131,7 +150,7 @@ class LinkViewModelTest {
     }
 
     @Test
-    fun aRenewalDueBehindAFailedRequestIsNotSent() = runTest(main.dispatcher) {
+    fun aRenewalDueBehindAFailedRequestIsNotSent() = linkTest {
         val viewModel = ready()
         viewModel.onGetCode()
         codeArrives(viewModel, "AAAA1111", secs = 5)
@@ -144,7 +163,7 @@ class LinkViewModelTest {
     }
 
     @Test
-    fun errorsShowOnlyWhilePendingWithoutThePrefix() = runTest(main.dispatcher) {
+    fun errorsShowOnlyWhilePendingWithoutThePrefix() = linkTest {
         val viewModel = ready()
         repository.errors.emit("Not connected to WhatsApp yet")
         runCurrent()
@@ -159,7 +178,7 @@ class LinkViewModelTest {
     }
 
     @Test
-    fun preLinkLossOffersNoRequest() = runTest(main.dispatcher) {
+    fun preLinkLossOffersNoRequest() = linkTest {
         val viewModel = ready()
         repository.state.value = CoreState.Running(LinkStatus.Connecting)
         repository.usableNetwork.value = false
@@ -173,7 +192,7 @@ class LinkViewModelTest {
     }
 
     @Test
-    fun qrRotatesAndCountsDown() = runTest(main.dispatcher) {
+    fun qrRotatesAndCountsDown() = linkTest {
         val viewModel = ready()
         assertEquals(20, viewModel.state.value.qr?.secondsLeft)
         advanceTimeBy(5_001)
@@ -185,7 +204,7 @@ class LinkViewModelTest {
     }
 
     @Test
-    fun spentQrShowsTheStatus() = runTest(main.dispatcher) {
+    fun spentQrShowsTheStatus() = linkTest {
         val viewModel = ready()
         viewModel.onTab(LinkTab.Qr)
         assertTrue(viewModel.state.value.qrShown)
@@ -196,7 +215,7 @@ class LinkViewModelTest {
     }
 
     @Test
-    fun tabSwitchKeepsTheCode() = runTest(main.dispatcher) {
+    fun tabSwitchKeepsTheCode() = linkTest {
         val viewModel = ready()
         viewModel.onGetCode()
         codeArrives(viewModel, "AAAA1111")
@@ -206,7 +225,7 @@ class LinkViewModelTest {
     }
 
     @Test
-    fun connectedMovesToSyncing() = runTest(main.dispatcher) {
+    fun connectedMovesToSyncing() = linkTest {
         val viewModel = ready()
         repository.state.value = CoreState.Running(LinkStatus.Connected)
         runCurrent()
@@ -215,15 +234,15 @@ class LinkViewModelTest {
     }
 
     @Test
-    fun firstSeenConnectedGoesHome() = runTest(main.dispatcher) {
+    fun firstSeenConnectedGoesHome() = linkTest {
         repository.state.value = CoreState.Running(LinkStatus.Connected)
-        val viewModel = LinkViewModel(repository, entered)
+        val viewModel = LinkViewModel(repository, entered).also(created::add)
         runCurrent()
         assertEquals(Navigate(HomeKey, replace = true), viewModel.effects.first())
     }
 
     @Test
-    fun textFormsHideTheNumberAndTheCode() = runTest(main.dispatcher) {
+    fun textFormsHideTheNumberAndTheCode() = linkTest {
         val viewModel = ready()
         viewModel.onGetCode()
         codeArrives(viewModel, "AAAA1111")

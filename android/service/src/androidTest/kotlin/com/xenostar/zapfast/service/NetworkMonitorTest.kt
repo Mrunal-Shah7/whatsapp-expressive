@@ -1,9 +1,9 @@
 package com.xenostar.zapfast.service
 
-import com.xenostar.zapfast.core.data.network.AndroidNetworkMonitor
-import com.xenostar.zapfast.core.data.network.NetworkSnapshot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.xenostar.zapfast.core.data.network.AndroidNetworkMonitor
+import com.xenostar.zapfast.core.data.network.NetworkSnapshot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

@@ -23,7 +23,10 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class WelcomeViewModel
 @Inject
-constructor(private val acknowledgment: AcknowledgmentStore, private val starter: ConnectionStarter) : ViewModel() {
+constructor(
+    private val acknowledgment: AcknowledgmentStore,
+    private val starter: ConnectionStarter
+) : ViewModel() {
     var checked by mutableStateOf(false)
         private set
 

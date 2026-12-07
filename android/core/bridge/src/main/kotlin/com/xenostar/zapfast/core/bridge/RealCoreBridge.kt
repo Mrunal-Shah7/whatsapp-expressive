@@ -128,7 +128,9 @@ constructor(
 
                     is FfiEvent.Syncing -> mutableSync.value = mutableSync.value.copy(running = event.running)
 
-                    is FfiEvent.SyncProgress -> mutableSync.value = mutableSync.value.copy(percent = event.percent.toInt())
+                    is FfiEvent.SyncProgress ->
+                        mutableSync.value =
+                            mutableSync.value.copy(percent = event.percent.toInt())
 
                     is FfiEvent.Account -> mutableOwnNumber.value = event.number
 
@@ -160,15 +162,21 @@ internal fun FfiLinkStatus.toModel(
     refresh: CodeRefresh? = null
 ): LinkStatus = when (this) {
     FfiLinkStatus.Starting -> LinkStatus.Starting
+
     is FfiLinkStatus.Unlinked ->
         LinkStatus.Unlinked(
             qr = qr?.let { PairingQr(it, lifetimes?.qrSecs?.toLong()?.seconds) },
             code = pairCode?.let { PairingCode(it, lifetimes?.codeSecs?.toLong()?.seconds) },
             refresh = refresh
         )
+
     FfiLinkStatus.Connecting -> LinkStatus.Connecting
+
     FfiLinkStatus.Connected -> LinkStatus.Connected
+
     is FfiLinkStatus.Disconnected -> LinkStatus.Disconnected(reason)
+
     FfiLinkStatus.LoggedOut -> LinkStatus.LoggedOut
+
     is FfiLinkStatus.Failed -> LinkStatus.Failed(reason)
 }

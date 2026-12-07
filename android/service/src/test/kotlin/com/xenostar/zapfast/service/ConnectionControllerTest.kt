@@ -1,11 +1,11 @@
 package com.xenostar.zapfast.service
 
-import com.xenostar.zapfast.core.data.network.NetworkSnapshot
 import com.xenostar.zapfast.core.data.ConnectionStatus
-import com.xenostar.zapfast.core.testing.FakeLinkedStore
+import com.xenostar.zapfast.core.data.network.NetworkSnapshot
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.testing.FakeCoreBridge
+import com.xenostar.zapfast.core.testing.FakeLinkedStore
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred

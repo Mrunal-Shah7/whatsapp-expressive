@@ -1,5 +1,6 @@
 package com.xenostar.zapfast.feature.onboarding
 
+import android.annotation.SuppressLint
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +22,8 @@ data class Navigate(val key: OnboardingKey, val replace: Boolean)
  * The onboarding back stack (change 007), scoped to the activity. It is read from the two stored flags once, then
  * moved by the screens; when the link is lost while Home is on top, Link replaces it.
  */
+// The back stack is a snapshot list inside a state, so changes to either recompose (lint's warning does not apply).
+@SuppressLint("MutableCollectionMutableState")
 @HiltViewModel
 class OnboardingViewModel
 @Inject
@@ -52,8 +55,8 @@ constructor(acknowledgment: AcknowledgmentStore, linked: LinkedStore) : ViewMode
 
     /** Pops the top entry; false when only one is left (Back then leaves the app). */
     fun back(): Boolean {
-        val stack = backStack ?: return false
-        if (stack.size <= 1) return false
+        val stack = backStack
+        if (stack == null || stack.size <= 1) return false
         stack.removeAt(stack.lastIndex)
         return true
     }

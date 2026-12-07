@@ -1,6 +1,5 @@
 package com.xenostar.zapfast.service
 
-import com.xenostar.zapfast.core.data.ConnectionStatus
 import android.Manifest
 import android.app.Notification
 import android.app.PendingIntent
@@ -12,6 +11,7 @@ import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.xenostar.zapfast.core.data.ConnectionStatus
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton

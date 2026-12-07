@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -43,10 +42,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.xenostar.zapfast.core.designsystem.component.ZapStatus
 import com.xenostar.zapfast.core.designsystem.component.ZapStatusIndicator
 import com.xenostar.zapfast.core.designsystem.expressive.ZapConnectedToggle
 import com.xenostar.zapfast.core.designsystem.expressive.ZapLoadingIndicator
+import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.shape.HeroShape
@@ -58,24 +57,21 @@ import com.xenostar.zapfast.feature.onboarding.R
 import com.xenostar.zapfast.feature.onboarding.StepHeader
 import com.xenostar.zapfast.feature.onboarding.countdown
 
-/** The Link screen's actions. */
-class LinkActions(
-    val onBack: () -> Unit = {},
-    val onTab: (LinkTab) -> Unit = {},
-    val onCountry: (Country) -> Unit = {},
-    val onOtherCode: (String) -> Unit = {},
-    val onNumber: (String) -> Unit = {},
-    val onGetCode: () -> Unit = {},
-    val onCopy: (String) -> Unit = {}
-)
-
 /** Link (DESIGN §11, `LinkCode-*.png`, `LinkQR-*.png`, F-ONB-4 to F-ONB-6). */
 @Composable
-fun LinkScreen(state: LinkUiState, actions: LinkActions, snackbars: SnackbarHostState = remember { SnackbarHostState() }) {
+fun LinkScreen(
+    state: LinkUiState,
+    actions: LinkActions,
+    snackbars: SnackbarHostState = remember { SnackbarHostState() }
+) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize().systemBarsPadding()) {
             Column(Modifier.fillMaxSize()) {
-                StepHeader(stringResource(R.string.link_step), actions.onBack, Modifier.padding(top = 48.dp, end = 12.dp))
+                StepHeader(
+                    stringResource(R.string.link_step),
+                    actions.onBack,
+                    Modifier.padding(top = 48.dp, end = 12.dp)
+                )
                 Column(
                     Modifier
                         .weight(1f)
@@ -95,7 +91,7 @@ fun LinkScreen(state: LinkUiState, actions: LinkActions, snackbars: SnackbarHost
                     }
                 }
                 if (state.tab == LinkTab.Code) {
-                    StatusCard(state, Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp))
+                    LinkStatusCard(state, Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp))
                 }
             }
             SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter))
@@ -237,7 +233,11 @@ private fun CodeCard(state: LinkUiState, actions: LinkActions) {
                         { actions.onCopy(code.text) },
                         Modifier.size(48.dp).background(Color.White.copy(alpha = COPY_SCRIM), CircleShape)
                     ) {
-                        Icon(ZapIcons.ContentCopy.painter(), stringResource(R.string.link_copy_code), tint = colors.onPrimaryContainer)
+                        Icon(
+                            ZapIcons.ContentCopy.painter(),
+                            stringResource(R.string.link_copy_code),
+                            tint = colors.onPrimaryContainer
+                        )
                     }
                 }
                 Text(
@@ -259,7 +259,9 @@ private fun Steps() {
         steps.forEachIndexed { index, step ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(32.dp).background(MaterialTheme.colorScheme.secondaryContainer, HeroShape.Cookie6.toShape()),
+                    Modifier.size(
+                        32.dp
+                    ).background(MaterialTheme.colorScheme.secondaryContainer, HeroShape.Cookie6.toShape()),
                     contentAlignment = Alignment.Center
                 ) {
                     Text("${index + 1}", style = MaterialTheme.typography.titleSmall)
@@ -277,7 +279,11 @@ private fun QrTab(state: LinkUiState, actions: LinkActions) {
         if (state.qrShown && qr != null) {
             QrTile(qr.payload)
         } else {
-            Surface(Modifier.size(300.dp), shape = RoundedCornerShape(36.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            Surface(
+                Modifier.size(300.dp),
+                shape = RoundedCornerShape(36.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh
+            ) {
                 Column(
                     Modifier.padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
@@ -290,24 +296,16 @@ private fun QrTab(state: LinkUiState, actions: LinkActions) {
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AssistChip(
-            onClick = {},
-            label = { Text(stringResource(R.string.link_brightness)) },
-            leadingIcon = { Icon(ZapIcons.BrightnessHigh.painter(), null, Modifier.size(18.dp)) }
-        )
+        InfoChip(ZapIcons.BrightnessHigh, stringResource(R.string.link_brightness))
         val left = qr?.secondsLeft
         if (state.qrShown && left != null) {
-            AssistChip(
-                onClick = {},
-                label = { Text(stringResource(R.string.link_refreshes_in, countdown(left))) },
-                leadingIcon = { Icon(ZapIcons.Autorenew.painter(), null, Modifier.size(18.dp)) }
-            )
+            InfoChip(ZapIcons.Autorenew, stringResource(R.string.link_refreshes_in, countdown(left)))
         }
     }
     Text(
         stringResource(R.string.link_qr_how),
         Modifier.fillMaxWidth(),
-        style = MaterialTheme.typography.bodyLarge,
+        style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center
     )
@@ -326,30 +324,19 @@ private fun QrTab(state: LinkUiState, actions: LinkActions) {
     )
 }
 
+/** A status pill beside the QR (`LinkQR-*.png`): information only, so not clickable. */
 @Composable
-private fun StatusCard(state: LinkUiState, modifier: Modifier = Modifier) {
-    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            ZapStatusIndicator(state.status.toZapStatus())
-            Text(statusText(state), Modifier.padding(start = 16.dp), style = MaterialTheme.typography.titleMedium)
+private fun InfoChip(icon: ZapIcon, text: String) {
+    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Row(
+            Modifier.heightIn(min = 32.dp).padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon.painter(), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(text, style = MaterialTheme.typography.labelLarge)
         }
     }
-}
-
-@Composable
-private fun statusText(state: LinkUiState): String =
-    if (state.status == LinkStatusLine.CantConnect) {
-        stringResource(state.status.text, state.failure.orEmpty())
-    } else {
-        stringResource(state.status.text)
-    }
-
-@Composable
-private fun LinkStatusLine.toZapStatus(): ZapStatus = when (indicator) {
-    Indicator.Loading -> ZapStatus.Loading
-    Indicator.NoNetworkIcon -> ZapStatus.Icon(ZapIcons.WifiOff, MaterialTheme.colorScheme.onSurfaceVariant)
-    Indicator.ErrorIcon -> ZapStatus.Icon(ZapIcons.Error, MaterialTheme.colorScheme.error)
-    Indicator.Done -> ZapStatus.Done
 }
 
 @Composable

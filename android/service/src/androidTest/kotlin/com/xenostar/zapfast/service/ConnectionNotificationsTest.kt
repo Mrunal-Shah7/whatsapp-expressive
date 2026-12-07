@@ -1,12 +1,12 @@
 package com.xenostar.zapfast.service
 
-import com.xenostar.zapfast.core.data.ConnectionStatus
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
 import androidx.core.app.NotificationManagerCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.xenostar.zapfast.core.data.ConnectionStatus
 import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertEquals

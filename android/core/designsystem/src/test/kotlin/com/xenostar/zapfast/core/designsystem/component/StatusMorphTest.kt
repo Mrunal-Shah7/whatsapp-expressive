@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -61,7 +62,8 @@ class StatusMorphTest {
         }
         rule.mainClock.advanceTimeBy(FRAME * 2)
         status = ZapStatus.Done
-        rule.mainClock.advanceTimeBy(FRAME * 3)
+        Snapshot.sendApplyNotifications()
+        rule.mainClock.advanceTimeBy(FRAME * 4)
         val midway = rule.onNodeWithTag(TAG).progress()
         assertTrue("midway $midway", midway > 0f && midway < 1f)
         rule.mainClock.advanceTimeBy(2_000)
@@ -81,6 +83,7 @@ class StatusMorphTest {
         rule.mainClock.advanceTimeBy(FRAME * 2)
         assertEquals(0f, rule.onNodeWithTag(TAG).progress(), 0.001f)
         granted = true
+        Snapshot.sendApplyNotifications()
         rule.mainClock.advanceTimeBy(FRAME * 2)
         assertEquals(1f, rule.onNodeWithTag(TAG).progress(), 0.001f)
     }

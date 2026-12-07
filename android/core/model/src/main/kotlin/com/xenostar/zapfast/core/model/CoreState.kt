@@ -18,11 +18,8 @@ sealed interface CoreState {
 sealed interface LinkStatus {
     data object Starting : LinkStatus
 
-    data class Unlinked(
-        val qr: PairingQr? = null,
-        val code: PairingCode? = null,
-        val refresh: CodeRefresh? = null
-    ) : LinkStatus
+    data class Unlinked(val qr: PairingQr? = null, val code: PairingCode? = null, val refresh: CodeRefresh? = null) :
+        LinkStatus
 
     data object Connecting : LinkStatus
 

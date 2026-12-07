@@ -16,7 +16,8 @@ fun shouldStartService(acknowledged: Boolean, linked: Boolean): Boolean = acknow
 /** Welcome's "Get started" starts the service as the screen does (change 007). */
 class ServiceConnectionStarter
 @Inject
-constructor(@param:ApplicationContext private val context: Context) : ConnectionStarter {
+constructor(@param:ApplicationContext private val context: Context) :
+    ConnectionStarter {
     override fun startForScreen() {
         ConnectionServiceStarter.start(context, ConnectionServiceStarter.ACTION_SCREEN)
     }

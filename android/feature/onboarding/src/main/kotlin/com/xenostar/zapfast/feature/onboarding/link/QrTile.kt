@@ -30,7 +30,8 @@ import com.xenostar.zapfast.feature.onboarding.R
 
 /**
  * The QR tile (DESIGN §8, `LinkQR-*.png`): black modules on white in both themes, so any scanner reads it, with a
- * 4-module quiet zone, a `primaryContainer` ring, and the Cookie9 `bolt` badge over at most 20% of the code's width.
+ * 4-module quiet zone, a `primaryContainer` ring, and the `primary` Cookie9 `bolt` badge over at most 20% of the
+ * code's width.
  */
 @Composable
 fun QrTile(payload: String, modifier: Modifier = Modifier, size: Dp = TILE_SIZE) {
@@ -65,10 +66,15 @@ fun QrTile(payload: String, modifier: Modifier = Modifier, size: Dp = TILE_SIZE)
         Box(
             Modifier
                 .size(size * LOGO_SHARE)
-                .background(colors.primaryContainer, HeroShape.Cookie9.toShape()),
+                .background(colors.primary, HeroShape.Cookie9.toShape()),
             contentAlignment = Alignment.Center
         ) {
-            Icon(ZapIcons.Bolt.painter(filled = true), null, Modifier.size(size * LOGO_SHARE / 2), tint = colors.onPrimaryContainer)
+            Icon(
+                ZapIcons.Bolt.painter(filled = true),
+                null,
+                Modifier.size(size * LOGO_SHARE / 2),
+                tint = colors.onPrimary
+            )
         }
     }
 }
