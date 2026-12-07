@@ -243,4 +243,9 @@ link (build.md, "Not checked").
 
 ## Revisions
 
-None.
+- **2026-12-07, AC-13 and AC-14 (owner, "Approve revision"):** TR-032 (change 009) removed the local emulator while
+  this change was paused. AC-13 is checked by `LauncherIconScreenshotTest`'s images in dark and light (round mask,
+  rounded-square mask, themed icon), approved by the owner, and seen on a phone at the first install; no launcher
+  screenshot on an emulator. AC-14: the debug build still carries arm64-v8a and x86_64; its install is checked on the
+  OnePlus, not on an emulator, until one exists again. CI's `release-build` still runs the start-up check on its own
+  emulator.
