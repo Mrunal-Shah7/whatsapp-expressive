@@ -3,8 +3,8 @@
 # Kotlin bindings into android/core/bridge/src/main/uniffi/ (TRD §5.6). Both are git-ignored.
 # Runs in WSL2 or Linux CI only, never native Windows (PRD D-24, TRD T-17, §5.6).
 #
-#   scripts/build-core.sh              # arm64-v8a only
-#   scripts/build-core.sh --with-x86   # also x86_64, for the emulator and CI (TRD T-16)
+#   scripts/build-core.sh              # arm64-v8a only: the phone (local builds use this)
+#   scripts/build-core.sh --with-x86   # also x86_64, for CI's emulator (TRD T-16)
 #
 # Needs: the core/zapfast submodule; Rust from rust/rust-toolchain.toml; cargo-ndk; cmake; ANDROID_NDK_HOME (a Linux
 # NDK, version NDK_VERSION below); for the host build that the bindings come from, the Linux audio headers

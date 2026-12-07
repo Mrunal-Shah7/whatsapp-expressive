@@ -4,8 +4,8 @@
   checkout folder.
 
 .EXAMPLE
-  .\scripts\wsl-build-core.ps1            # arm64-v8a
-  .\scripts\wsl-build-core.ps1 -WithX86   # also x86_64 for the emulator
+  .\scripts\wsl-build-core.ps1            # arm64-v8a: the phone (local builds use this)
+  .\scripts\wsl-build-core.ps1 -WithX86   # also x86_64, for CI's emulator; not needed locally (TR-032)
 #>
 param(
     [switch]$WithX86,

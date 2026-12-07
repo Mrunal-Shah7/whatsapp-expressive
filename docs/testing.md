@@ -6,8 +6,10 @@ _How a change is checked in the running product, by Claude or a person. Checklis
 
 ## What it is
 
-Planned: the app runs on the **OnePlus Nord CE 4**, which stays connected over USB debugging and is the main test
-and acceptance device, or on an x86_64 emulator (API 35+) with a debug build (TRD §9.3, §10). The **Moto Edge 40
+The app runs on the **OnePlus Nord CE 4**, the main test and acceptance device, over wireless adb for hands-on
+checks and by USB cable for the instrumented tests (`scripts/phone-tests.ps1`). There is no local emulator: it was
+removed to save memory and disk (TR-032, owner, 2026-12-07); CI still runs the instrumented tests on its own x86_64
+emulator (TRD §11.1). The **Moto Edge 40
 Neo** gets periodic full passes, and one before each release (PRD §12, §14.1; owner, 2026-11-29). Automated tests use `FakeCoreBridge`, which never talks to WhatsApp. Hands-on checks of real
 messaging run on the owner's main account (owner's choice, 2026-11-29) within the safety rules in `../CLAUDE.md`.
 
@@ -29,13 +31,16 @@ primary phone, hold a phone to the ear, judge call audio, or feel haptics.
 
 Use the SDK's `adb` (`D:\AppData\AndroidStudio\Sdk\platform-tools\adb.exe`): scrcpy ships its own older copy, and
 the two restart each other's server ("daemon not running; starting now") and leave the device "offline" (TR-002).
-Wait for `adb shell getprop sys.boot_completed` to print `1` before installing; the emulator takes about two
-minutes.
+Installed 2026-11-29 (TR-021): SDK Platforms 37.0 and 37.1 in `D:\AppData\AndroidStudio\Sdk`. The emulator, its
+AVD `zapfast_api35` and the x86_64 system image were deleted on 2026-12-07 (TR-032). For real-account checks, the
+debug build linked by the owner (pairing code or QR).
 
-Installed 2026-11-29 (TR-021): SDK Platforms 37.0 and 37.1 and the emulator in `D:\AppData\AndroidStudio\Sdk`, and
-the AVD `zapfast_api35` (API 35, x86_64) in `D:\AppData\Android\avd`; start it with
-`D:\AppData\AndroidStudio\Sdk\emulator\emulator.exe -avd zapfast_api35`. Still needed: USB debugging on the
-OnePlus; for real-account checks, the debug build linked by the owner (pairing code or QR).
+**Instrumented tests on the phone** (`.\scripts\phone-tests.ps1`, from the repository root): the phone is attached
+by USB cable, because Wi-Fi goes off and would cut wireless adb. The script switches on airplane mode and turns Wi-Fi
+and mobile data off, waits until `ping` fails, runs `core:bridge`'s and the service's instrumented tests, reads their
+result files, then restores airplane mode, Wi-Fi and data to what they were and stops Gradle. The tests install their
+own packages; the debug app, its archive and its key are not touched. The phone has no calls or data for about 3
+minutes, so tell the owner first.
 
 ## Before each run
 
@@ -58,7 +63,7 @@ OnePlus; for real-account checks, the debug build linked by the owner (pairing c
   they are gone.
 - Write the run log, add its line to the index, open triage lines for failures, update the system review
   ([observed] marks, "Not yet checked").
-- Stop what was started (emulator, logcat, scrcpy), or say in the handover that it is still running.
+- Stop what was started (Gradle daemons, WSL, logcat, scrcpy), or say in the handover that it is still running.
 
 ## Who does each row
 
@@ -74,5 +79,5 @@ OnePlus; for real-account checks, the debug build linked by the owner (pairing c
 - No real-account checks in CI; only `FakeCoreBridge` (TRD §10).
 - Calls, audio routing, Bluetooth, proximity and haptics need the owner.
 - Background delivery, Doze and battery (NFR-5, NFR-6) need overnight runs on the real phones.
-- Performance numbers (NFR-1 to NFR-4) need the physical reference phones, not the emulator.
+- Performance numbers (NFR-1 to NFR-4) need the physical reference phones.
 - Each limit is a standing "Not checked" in build notes until someone checks it by hand.
