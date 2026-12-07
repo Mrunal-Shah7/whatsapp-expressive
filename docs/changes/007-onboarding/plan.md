@@ -175,7 +175,7 @@ catalog and `core:data`, recorded under "Decided while building".
 | `sync/DisplayNumber.kt` | new: `fun displayNumber(digits: String?, enteredCode: String?): String?`: `"+$code ${rest}"` when `digits` starts with `enteredCode`, `"+$digits"` otherwise, null for null |
 | `home/HomeScreen.kt`, `home/HomeRoute.kt`, `home/HomeViewModel.kt` | new: title "Chats"; `ConnectionBanner(visible = status != Connected, text = status.text, icon = CloudOff for WaitingForNetwork, Error for CantConnect, else null, loading = icon == null)`; the sync card only once a percent has arrived and `running`; `EmptyState(icon = ZapIcons.Chat, title = "No chats yet", body = "Your chats will appear here in a later version.")` |
 | `android/feature/onboarding/src/main/res/values/strings.xml` | new: every user-facing string quoted in spec.md, plus "No chats yet" |
-| tests under `android/feature/onboarding/src/test/kotlin/com/xenostar/zapfast/feature/onboarding/` | new: `OnboardingKeysTest`, `OnboardingViewModelTest`, `WelcomeViewModelTest`, `PermissionsStateTest`, `PermissionsRouteTest` (Robolectric), `PhoneNumberTest` (moved `PhoneDigitsTest` plus countries), `LinkStatusLineTest`, `CodeRenewalTest`, `LinkViewModelTest`, `LinkRouteRestoreTest` (Robolectric state restoration), `QrMatrixTest`, `QrBrightnessTest` (Robolectric), `CopyCodeTest` (Robolectric, API 33 and 31), `SyncingViewModelTest`, `DisplayNumberTest`, `HomeViewModelTest`, `OnboardingScreenshotTest` |
+| tests under `android/feature/onboarding/src/test/kotlin/com/xenostar/zapfast/feature/onboarding/` | new: `OnboardingKeysTest`, `OnboardingViewModelTest`, `WelcomeViewModelTest`, `PermissionsStateTest`, `PhoneNumberTest` (moved `PhoneDigitsTest` plus countries), `LinkStatusLineTest`, `CodeRenewalTest`, `LinkViewModelTest`, `QrMatrixTest`, `RoutesTest` (Robolectric: copy, brightness, resume, restoration), `SyncingViewModelTest`, `DisplayNumberTest`, `HomeViewModelTest`, `OnboardingScreenshotTest` |
 | `android/feature/onboarding/src/test/snapshots/` | new: `Welcome-`, `Permissions-`, `LinkCode-`, `LinkQR-`, `Syncing-`, `Home-` each `{dark,light,amoled,dark-font200}.png`. Fixtures: the mock's fake US number with "+1" selected, the code `K7QX29MD`, a fake QR payload `"zapfast-screenshot-fixture"`, sync 62% |
 
 **Navigation moves:** Welcome → Permissions → Link push; Back pops. Linking (Link sees `Connected` after any other
@@ -310,19 +310,19 @@ Each step ends with its module's checks passing; the full CLAUDE.md command list
 | AC-1 | `StartPolicyTest`; `OnboardingKeysTest.notAcknowledgedOpensWelcome`; `WelcomeViewModelTest.getStartedNeedsTheTick`; hands-on walk (step 9) |
 | AC-2 | `WelcomeViewModelTest.getStartedStoresStartsAndMovesOn`; `AcknowledgmentStoreTest`; `OnboardingKeysTest.acknowledgedOpensLink`; step 9 |
 | AC-3 | `OnboardingKeysTest` (every row; linked without acknowledgment → Home) |
-| AC-4 | `PermissionsStateTest.notifications*` (API 35 ask, allowed, denied for good; API 31/32 on and off); `PermissionsRouteTest`; step 9 |
+| AC-4 | `PermissionsStateTest.notifications*` (API 35 ask, allowed, denied for good; API 31/32 on and off); `RoutesTest.aResumeReadsThePermissionsAgain`; step 9 |
 | AC-5 | `PermissionsStateTest.battery*`; step 9 |
 | AC-6 | `LinkStatusLineTest` (each row; no usable network with a QR, pending, `Connecting`) |
 | AC-7 | `PhoneNumberTest` |
 | AC-8 | `CodeRenewalTest` (each row of the table and the spec's list); `LinkViewModelTest.countdownRenewsTheSameNumber`, `.ownRequestDropIsNotASessionEnd`, `.refreshDropIsNotASessionEnd` (virtual time) |
-| AC-9 | `CopyCodeTest`; step 11 |
+| AC-9 | `RoutesTest.theCopiedCodeIsMarkedSensitive`; step 11 |
 | AC-10 | `LinkViewModelTest.qrRotatesAndCountsDown`, `.spentQrShowsTheStatus`; `QrMatrixTest` (decodes with `PURE_BARCODE` and gets the payload back); step 9 |
-| AC-11 | `QrBrightnessTest` (brightness set and restored; keep-on never set); step 9 |
+| AC-11 | `RoutesTest.brightnessIsRaisedOnlyWhileTheQrShows` (brightness set and restored; keep-on never set); step 9 |
 | AC-12 | Fork tests `a_lost_connection_before_linking_starts_a_new_session`, `spent_qr_codes_then_a_disconnect_relink_once`; `LinkViewModelTest.preLinkLossOffersNoRequest`; step 9 |
 | AC-13 | `LinkViewModelTest.connectedMovesToSyncing`; `StatusMorphTest` (Done, and reduced motion); step 11 |
 | AC-14 | `SyncingViewModelTest` (each case, and a first-seen finished state); `DisplayNumberTest` |
 | AC-15 | `OnboardingViewModelTest` (Open chats, later open, link lost on Home) |
-| AC-16 | `OnboardingViewModelTest.back*`; `WelcomeViewModelTest.tickSurvivesBack`; `LinkViewModelTest.tabSwitchKeepsTheCode`, `.firstSeenConnectedGoesHome`; `PermissionsRouteTest.resumeRereads`; `LinkRouteRestoreTest` (after state restoration the number field is empty and no code shows); rotation on each screen in step 9 |
+| AC-16 | `OnboardingViewModelTest.back*`; `WelcomeViewModelTest.tickSurvivesBack`; `LinkViewModelTest.tabSwitchKeepsTheCode`, `.firstSeenConnectedGoesHome`; `RoutesTest.aResumeReadsThePermissionsAgain`; `RoutesTest.aRestoredLinkKeepsNoNumber` (after state restoration the number field is empty and no code shows); rotation on each screen in step 9 |
 | AC-17 | `OnboardingScreenshotTest` (light, dark), overlaid on `docs/design/screens/`; the owner's approval in build.md |
 | AC-18 | `OnboardingScreenshotTest` (amoled, dark-font200) |
 | AC-19 | `tests.rs` mapping, `Debug` and error-words tests; `RealCoreBridgeTest`; `PairingTest` |
@@ -351,8 +351,23 @@ linked, as item 5 intends.
 
 ## Decided while building
 
-None.
-
 - 2026-12-07: no emulator any more (TR-032). Step 9's walk moves to the OnePlus at the start of step 11's session;
   the instrumented tests run through `scripts/phone-tests.ps1`; the core is built for arm64 only. Spec 007's
   Revisions has the matching line.
+- 2026-12-07: the fork change is one commit (`7fe7049`, fork pull request 4), not four: the restart, the two events
+  and the device name share `worker.rs` and its tests, and the fork's history gains nothing from the split.
+- 2026-12-07: a failed code request drops a renewal that was waiting behind it (`CodeRenewal.cancelDue`). The spec
+  says a failed request is never retried by itself; without this, the waiting renewal would have sent it again as
+  soon as the core was ready. `LinkViewModelTest.aRenewalDueBehindAFailedRequestIsNotSent`.
+- 2026-12-07: two more `core:designsystem` wrappers for experimental M3E APIs: `ZapWavyProgress`
+  (`LinearWavyProgressIndicator`, Syncing) and `ZapConnectedToggle` (the connected `ToggleButton` group, Link's tabs).
+  The QR screen's two chips are a plain pill (`InfoChip`), not `AssistChip`: they are information, not actions.
+- 2026-12-07: `StatusMorph-*.png` shows Icon and Done only. Loading is M3E's `ContainedLoadingIndicator`, which
+  animates forever and would make the image differ between runs.
+- 2026-12-07: `PermissionsState.kt` and `PhoneNumber.kt` are named `CardState.kt` and `Country.kt` after the
+  declaration each holds (detekt); Link's status card and actions are in `LinkStatusCard.kt` and `LinkActions.kt`.
+- 2026-12-07: the Robolectric route tests are one class, `RoutesTest` (copy, brightness, resume, restoration), in
+  place of `CopyCodeTest`, `QrBrightnessTest`, `PermissionsRouteTest` and `LinkRouteRestoreTest`. They run at API 35
+  only (the project's Robolectric level), so the copy's below-33 branch is not run.
+- 2026-12-07: the view-model tests cancel the view model's scope before `runTest` ends: the countdown ticks while a
+  code or QR shows, and `runTest` otherwise waits for it forever.

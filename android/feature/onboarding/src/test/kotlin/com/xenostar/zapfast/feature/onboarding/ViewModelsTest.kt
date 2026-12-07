@@ -1,14 +1,19 @@
 package com.xenostar.zapfast.feature.onboarding
 
+import com.xenostar.zapfast.core.data.ConnectionStatus
+import com.xenostar.zapfast.core.model.CoreState
+import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.SyncState
 import com.xenostar.zapfast.core.testing.FakeAcknowledgmentStore
 import com.xenostar.zapfast.core.testing.FakeConnectionStarter
 import com.xenostar.zapfast.core.testing.FakeLinkRepository
 import com.xenostar.zapfast.core.testing.FakeLinkedStore
+import com.xenostar.zapfast.feature.onboarding.home.HomeViewModel
 import com.xenostar.zapfast.feature.onboarding.link.EnteredCountry
 import com.xenostar.zapfast.feature.onboarding.sync.SyncingViewModel
 import com.xenostar.zapfast.feature.onboarding.welcome.WelcomeViewModel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -156,5 +161,27 @@ class SyncingViewModelTest {
         repository.ownNumber.value = "15550001111"
         runCurrent()
         assertEquals("+1 5550001111", viewModel.state.value.number)
+    }
+}
+
+/** AC-15: Home shows the connection's words, and the sync's figure only while it runs. */
+class HomeViewModelTest {
+    @get:Rule
+    val main = MainDispatcherRule()
+
+    private val repository = FakeLinkRepository()
+
+    @Test
+    fun theFigureShowsOnlyWhileTheSyncRuns() = runTest(main.dispatcher) {
+        val viewModel = HomeViewModel(repository)
+        backgroundScope.launch { viewModel.state.collect {} }
+        repository.state.value = CoreState.Running(LinkStatus.Connected)
+        repository.sync.value = SyncState(running = true, percent = 40)
+        runCurrent()
+        assertEquals(40, viewModel.state.value.syncPercent)
+        assertEquals(ConnectionStatus.Connected, viewModel.state.value.status)
+        repository.sync.value = SyncState(running = false, percent = 100)
+        runCurrent()
+        assertNull(viewModel.state.value.syncPercent)
     }
 }

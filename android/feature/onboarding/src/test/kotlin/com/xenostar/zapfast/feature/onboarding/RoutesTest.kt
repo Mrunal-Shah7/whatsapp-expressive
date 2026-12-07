@@ -1,0 +1,97 @@
+package com.xenostar.zapfast.feature.onboarding
+
+import android.Manifest
+import android.app.Application
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.xenostar.zapfast.core.designsystem.theme.SchemeSource
+import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
+import com.xenostar.zapfast.core.testing.FakeLinkRepository
+import com.xenostar.zapfast.feature.onboarding.link.EnteredCountry
+import com.xenostar.zapfast.feature.onboarding.link.LinkRoute
+import com.xenostar.zapfast.feature.onboarding.link.LinkViewModel
+import com.xenostar.zapfast.feature.onboarding.link.QrBrightness
+import com.xenostar.zapfast.feature.onboarding.link.copyCode
+import com.xenostar.zapfast.feature.onboarding.permissions.PermissionsRoute
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+
+/** The routes' Android parts (spec 007): AC-4, AC-9, AC-11, AC-16. Fake numbers and codes only. */
+@RunWith(AndroidJUnit4::class)
+class RoutesTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val app get() = ApplicationProvider.getApplicationContext<Application>()
+
+    /** AC-9: the code goes on the clipboard marked sensitive, so Android's own preview hides it (API 33 and later). */
+    @Test
+    fun theCopiedCodeIsMarkedSensitive() {
+        val toast = copyCode(app, "K7QX29MD")
+        val clip = app.getSystemService(ClipboardManager::class.java).primaryClip!!
+        assertEquals("K7QX29MD", clip.getItemAt(0).text.toString())
+        assertTrue(clip.description.extras!!.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE))
+        assertFalse("Android shows its own confirmation from API 33", toast)
+    }
+
+    /** AC-11: full brightness while the QR shows, the previous value back after, and the screen never kept on. */
+    @Test
+    fun brightnessIsRaisedOnlyWhileTheQrShows() {
+        var active by mutableStateOf(true)
+        rule.setContent { QrBrightness(active) }
+        val window = rule.activity.window
+        rule.waitForIdle()
+        assertEquals(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL, window.attributes.screenBrightness)
+        assertEquals(0, window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        active = false
+        rule.waitForIdle()
+        assertEquals(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE, window.attributes.screenBrightness)
+    }
+
+    /** AC-4, AC-16: the cards are read again on resume, so a grant made in Android's settings shows on return. */
+    @Test
+    fun aResumeReadsThePermissionsAgain() {
+        rule.setContent {
+            ZapTheme(source = SchemeSource.Preview) { PermissionsRoute(navigate = {}, onBack = {}) }
+        }
+        rule.onNodeWithText("Needed to show messages and calls").assertExists()
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        rule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        rule.waitForIdle()
+        assertEquals(1, rule.onAllNodesWithText("Allowed").fetchSemanticsNodes().size)
+    }
+
+    /** AC-16: nothing typed is saved with the screen, so a restored Link starts with an empty number and no code. */
+    @Test
+    fun aRestoredLinkKeepsNoNumber() {
+        val restorer = StateRestorationTester(rule)
+        restorer.setContent {
+            val viewModel = remember { LinkViewModel(FakeLinkRepository(), EnteredCountry()) }
+            ZapTheme(source = SchemeSource.Preview) { LinkRoute(navigate = {}, onBack = {}, viewModel = viewModel) }
+        }
+        rule.onNodeWithText("Phone number on WhatsApp").performTextInput("5550001111")
+        rule.onNodeWithText("5550001111").assertExists()
+        restorer.emulateSavedInstanceStateRestore()
+        assertEquals(0, rule.onAllNodesWithText("5550001111").fetchSemanticsNodes().size)
+    }
+}
