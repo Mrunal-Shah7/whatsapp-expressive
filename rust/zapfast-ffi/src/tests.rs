@@ -189,7 +189,10 @@ fn the_account_number_is_digits_only() {
         map::event(me("123456789@lid")),
         Some(FfiEvent::Account { number: None })
     );
-    assert_eq!(map::event(me("me")), Some(FfiEvent::Account { number: None }));
+    assert_eq!(
+        map::event(me("me")),
+        Some(FfiEvent::Account { number: None })
+    );
 }
 
 #[test]
@@ -201,7 +204,12 @@ fn debug_hides_the_qr_the_code_and_the_number() {
     let account = FfiEvent::Account {
         number: Some("15550001111".to_owned()),
     };
-    let printed = format!("{status:?} {:?} {account:?}", FfiEvent::Link { status: status.clone() });
+    let printed = format!(
+        "{status:?} {:?} {account:?}",
+        FfiEvent::Link {
+            status: status.clone()
+        }
+    );
     for secret in ["qr-payload", "ABCD1234", "15550001111"] {
         assert!(!printed.contains(secret), "{secret} leaked");
     }
@@ -213,7 +221,10 @@ fn debug_hides_the_qr_the_code_and_the_number() {
 fn request_failure_words_carry_no_number() {
     let words = [
         "Not connected to WhatsApp yet".to_owned(),
-        format!("Could not link by phone number: {}", "Synthetic refusal (rate-overlimit)"),
+        format!(
+            "Could not link by phone number: {}",
+            "Synthetic refusal (rate-overlimit)"
+        ),
     ];
     for message in words {
         let Some(FfiEvent::Error { message }) = map::event(Event::Error(message)) else {

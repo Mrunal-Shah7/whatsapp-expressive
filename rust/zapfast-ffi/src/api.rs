@@ -47,18 +47,33 @@ pub enum FfiCommand {
 /// The core's events the app hears (changes 004 and 007). `Debug` hides the QR, the code and the number.
 #[derive(Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum FfiEvent {
-    Link { status: FfiLinkStatus },
-    Error { message: String },
+    Link {
+        status: FfiLinkStatus,
+    },
+    Error {
+        message: String,
+    },
     /// How long the QR and the code now held stay valid, in seconds; sent right before the `Unlinked` they belong to.
-    PairingLifetimes { qr_secs: Option<u32>, code_secs: Option<u32> },
+    PairingLifetimes {
+        qr_secs: Option<u32>,
+        code_secs: Option<u32>,
+    },
     /// WhatsApp asked for the pairing code to be replaced; `by_hand` when it must be asked for again explicitly.
-    PairCodeRefresh { by_hand: bool },
+    PairCodeRefresh {
+        by_hand: bool,
+    },
     /// Whether the core is syncing history (or other start-up work).
-    Syncing { running: bool },
+    Syncing {
+        running: bool,
+    },
     /// The history sync's progress, 0 to 100.
-    SyncProgress { percent: u32 },
+    SyncProgress {
+        percent: u32,
+    },
     /// The linked account's phone number, digits only; `None` when the core knows only a privacy id.
-    Account { number: Option<String> },
+    Account {
+        number: Option<String>,
+    },
 }
 
 /// The core's link status. `Unlinked` carries the QR payload and the pairing code; the typed number stays in the
@@ -66,12 +81,19 @@ pub enum FfiEvent {
 #[derive(Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum FfiLinkStatus {
     Starting,
-    Unlinked { qr: Option<String>, pair_code: Option<String> },
+    Unlinked {
+        qr: Option<String>,
+        pair_code: Option<String>,
+    },
     Connecting,
     Connected,
-    Disconnected { reason: String },
+    Disconnected {
+        reason: String,
+    },
     LoggedOut,
-    Failed { reason: String },
+    Failed {
+        reason: String,
+    },
 }
 
 const REDACTED: &str = "<redacted>";
@@ -91,7 +113,10 @@ impl std::fmt::Debug for FfiLinkStatus {
                 .finish(),
             Self::Connecting => f.write_str("Connecting"),
             Self::Connected => f.write_str("Connected"),
-            Self::Disconnected { reason } => f.debug_struct("Disconnected").field("reason", reason).finish(),
+            Self::Disconnected { reason } => f
+                .debug_struct("Disconnected")
+                .field("reason", reason)
+                .finish(),
             Self::LoggedOut => f.write_str("LoggedOut"),
             Self::Failed { reason } => f.debug_struct("Failed").field("reason", reason).finish(),
         }
@@ -108,10 +133,21 @@ impl std::fmt::Debug for FfiEvent {
                 .field("qr_secs", qr_secs)
                 .field("code_secs", code_secs)
                 .finish(),
-            Self::PairCodeRefresh { by_hand } => f.debug_struct("PairCodeRefresh").field("by_hand", by_hand).finish(),
-            Self::Syncing { running } => f.debug_struct("Syncing").field("running", running).finish(),
-            Self::SyncProgress { percent } => f.debug_struct("SyncProgress").field("percent", percent).finish(),
-            Self::Account { number } => f.debug_struct("Account").field("number", &redacted(number)).finish(),
+            Self::PairCodeRefresh { by_hand } => f
+                .debug_struct("PairCodeRefresh")
+                .field("by_hand", by_hand)
+                .finish(),
+            Self::Syncing { running } => {
+                f.debug_struct("Syncing").field("running", running).finish()
+            }
+            Self::SyncProgress { percent } => f
+                .debug_struct("SyncProgress")
+                .field("percent", percent)
+                .finish(),
+            Self::Account { number } => f
+                .debug_struct("Account")
+                .field("number", &redacted(number))
+                .finish(),
         }
     }
 }
