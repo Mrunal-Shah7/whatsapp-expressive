@@ -39,6 +39,10 @@ signing, R8 configuration, ABI filter or launcher icon.
     `BUILD SUCCESSFUL`; 118 tests in 33 classes, 0 failures; 86 images compared; lint warns only
     `GradleDependency` (1) and `NewerVersionAvailable` (8), all for newer library versions in the catalog.
   - `node --test "scripts/*.test.mjs"`: 11 pass, 0 fail. `node scripts/check-docs.mjs`: `docs: no findings`.
+  - **AC-7:** `.\gradlew :app:assembleRelease -Pzapfast.versionName=0.1.0 -Pzapfast.versionCode=100`, then
+    `aapt2 dump badging` (build-tools 35.0.0): `package: name='com.xenostar.zapfast' versionCode='100'
+    versionName='0.1.0'`, `minSdkVersion:'31'`, `native-code: 'arm64-v8a'`. The other tags' numbers and
+    `CORE_COMMIT` are covered by `release.test.mjs` and `BuildConfigTest`.
   - Both workflows parse as YAML (`yaml.safe_load` in WSL); jobs as listed above.
   - APK sizes: release (unsigned) 45,217,573 bytes = 45.2 MB, `lib/arm64-v8a/` only, native libraries stored
     uncompressed; debug 124,872,062 bytes (was 159,487,690). Map 27.8 MB.

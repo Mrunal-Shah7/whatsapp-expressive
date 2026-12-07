@@ -1,6 +1,6 @@
 # Plan: releases the phones can install and update
 
-**Status:** Building (agreed by the owner, 2026-12-06)
+**Status:** Built (agreed by the owner, 2026-12-06)
 **Triage:** [TR-031](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/release-pipeline` from `origin/main` (`2913854`)
 **EGM review:** plan 2026-12-06: 2 blocker, 41 major, 24 nit; 21 fixed, 0 contested, 1 escalated, 0 declined (22 consolidated items)
 
