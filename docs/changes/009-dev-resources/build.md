@@ -1,6 +1,7 @@
 # Build note: leaner disk and memory use, device tests on the OnePlus (TR-032)
 
-Branch `chore/dev-resources`, from `main` (`2913854`). Built 2026-12-07.
+Branch `chore/dev-resources`, from `main` (`2913854`). Built 2026-12-07. Merged as
+[PR 14](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/14) (merge `86f6df4`), CI 5 of 5 green.
 
 ## Problem
 
