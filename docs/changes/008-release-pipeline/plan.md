@@ -389,3 +389,10 @@ release.
   Screenshot images 86 (`app` 4, `core:designsystem` 82).
 - Lint also reports `GradleDependency` and `NewerVersionAvailable` for the version catalog: new upstream releases
   since 2026-12-02, unrelated to this change; versions move in the monthly check (TRD §6.1).
+- **Small departures in the workflows:** CI's notes call passes `--changes ""` (no previous release to compare);
+  `release.yml` deletes the decoded keystore (`rm -f`) as soon as signing ends; the `release` artifact is kept 90 days
+  (`retention-days: 90`) so a failed publish can be inspected. Values for the notes are read one per line before `jq`
+  or `notes`, so a failing command stops the step instead of passing an empty value.
+- **The start-up check never pipes `adb` into `grep -q`:** under `pipefail`, `grep` stopping early can fail the
+  pipeline and hide a match; outputs are captured into variables first. Its `EXIT` trap is set before the offline
+  guard, so a refused run still saves its log.

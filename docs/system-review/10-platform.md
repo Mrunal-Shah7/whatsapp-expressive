@@ -138,7 +138,6 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   release is never visible without its APK and `SHA256SUMS`. [tested: release.test.mjs; code: release.yml]
 - A release APK holds arm64-v8a libraries only, signed v2 and v3, and starts offline with the core running before it
   ships. [code: release-sign.sh, release-startup-check.sh; observed locally 2026-12-06]
-
 - The application ID is `com.xenostar.zapfast` and must never change (PRD D-02): `ApplicationIdTest` in `app`
   compares the built app's `BuildConfig.APPLICATION_ID` with `Product.APPLICATION_ID`. [tested: ApplicationIdTest,
   ProductTest]

@@ -217,11 +217,15 @@ jobs:
       - name: Size and the notes a release would have
         run: |
           node scripts/release.mjs size --bytes "$(stat -c %s "$OUT/$APK")" | tee -a "$GITHUB_STEP_SUMMARY"
+          # Each value on its own line, so a failing command stops the step instead of leaving an empty value.
           fingerprint="$(node scripts/release.mjs fingerprint --certs "$RUNNER_TEMP/certs.txt")"
+          size="$(stat -c %s "$OUT/$APK")"
+          sha256="$(cut -d' ' -f1 "$OUT/SHA256SUMS")"
+          core="$(git rev-parse HEAD:core/zapfast)"
           for v in 0.1.0:true 1.1.0:false; do
             node scripts/release.mjs notes --version "${v%%:*}" --prerelease "${v##*:}" --previous "" --changes "" \
-              --size-bytes "$(stat -c %s "$OUT/$APK")" --sha256 "$(cut -d' ' -f1 "$OUT/SHA256SUMS")" \
-              --core-commit "$(git rev-parse HEAD:core/zapfast)" --fingerprint "$fingerprint" > "$OUT/notes-${v%%:*}.json"
+              --size-bytes "$size" --sha256 "$sha256" --core-commit "$core" --fingerprint "$fingerprint" \
+              > "$OUT/notes-${v%%:*}.json"
           done
       - name: A release signed with another key is refused
         run: |

@@ -22,13 +22,15 @@ fail() {
   exit 1
 }
 
+# Never pipe adb into grep -q here: with pipefail, grep stopping early can fail the pipeline and hide a match.
+trap save_log EXIT
+
 # 1. Offline guard: airplane mode on, no default network, and no answer from the internet.
 airplane="$(adb shell settings get global airplane_mode_on | tr -d '\r')"
 no_network="$(adb shell dumpsys connectivity | tr -d '\r' | grep -c 'Active default network: none' || true)"
 if [[ "$airplane" != "1" || "$no_network" -lt 1 ]] || adb shell ping -c 1 -W 2 8.8.8.8 > /dev/null 2>&1; then
   fail "The device is online: refusing to start the app"
 fi
-trap save_log EXIT
 
 # 2. A fresh install once the package manager answers; -g grants the notification permission, so no dialog covers
 # the screen.
@@ -42,7 +44,8 @@ adb logcat -c
 # the app is opened again whenever no process is running.
 started=""
 for ((waited = 0; waited <= timeout_s; waited += 2)); do
-  if adb logcat -d -s zapfast:I | grep -q 'core started'; then
+  core_log="$(adb logcat -d -s zapfast:I)"
+  if grep -q 'core started' <<< "$core_log"; then
     started="$waited"
     break
   fi
@@ -57,7 +60,9 @@ done
 # 5. Running, drawn, no crash (the buffer was cleared in step 2 and only the app has started since).
 adb shell pidof "$app" > /dev/null || fail "The app is not running"
 adb shell uiautomator dump /sdcard/ui.xml > /dev/null
-adb exec-out cat /sdcard/ui.xml | grep -q "package=\"$app\"" || fail "The app drew nothing"
-if adb logcat -d -b main,crash | grep -E -q 'FATAL EXCEPTION|Fatal signal'; then fail "The app crashed"; fi
+ui="$(adb exec-out cat /sdcard/ui.xml)"
+grep -q "package=\"$app\"" <<< "$ui" || fail "The app drew nothing"
+crash_log="$(adb logcat -d -b main,crash)"
+if grep -E -q 'FATAL EXCEPTION|Fatal signal' <<< "$crash_log"; then fail "The app crashed"; fi
 
 echo "Start-up check passed: core started after $started s"

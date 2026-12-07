@@ -14,7 +14,8 @@ on:
 permissions:
   contents: read
 
-# Release runs never overlap; a waiting run is not cancelled by a new one (GitHub keeps one waiting run per group).
+# Release runs never overlap. GitHub keeps one waiting run per group: a newer tag cancels a run that is still waiting
+# (docs/releasing.md, step 3).
 concurrency:
   group: release
   cancel-in-progress: false
@@ -129,10 +130,12 @@ jobs:
         run: |
           node scripts/release.mjs size --bytes "$(stat -c %s "$OUT/zapfast-$VERSION-arm64-v8a.apk")" \
             | tee -a "$GITHUB_STEP_SUMMARY"
-          jq -n --arg size "$(stat -c %s "$OUT/zapfast-$VERSION-arm64-v8a.apk")" \
-            --arg sha256 "$(cut -d' ' -f1 "$OUT/SHA256SUMS")" \
-            --arg core "$(git rev-parse HEAD:core/zapfast)" \
-            --arg fingerprint "$(node scripts/release.mjs fingerprint --certs "$RUNNER_TEMP/certs.txt")" \
+          # Each value on its own line, so a failing command stops the step instead of leaving an empty value.
+          size="$(stat -c %s "$OUT/zapfast-$VERSION-arm64-v8a.apk")"
+          sha256="$(cut -d' ' -f1 "$OUT/SHA256SUMS")"
+          core="$(git rev-parse HEAD:core/zapfast)"
+          fingerprint="$(node scripts/release.mjs fingerprint --certs "$RUNNER_TEMP/certs.txt")"
+          jq -n --arg size "$size" --arg sha256 "$sha256" --arg core "$core" --arg fingerprint "$fingerprint" \
             '{size: $size, sha256: $sha256, core: $core, fingerprint: $fingerprint}' > "$OUT/facts.json"
       - name: Enable KVM
         run: |

@@ -15,7 +15,7 @@ export PW
 if [[ -n "${GITHUB_ACTIONS:-}" ]]; then echo "::add-mask::$PW"; fi
 # PKCS12 uses one password for the store and the key.
 keytool -genkeypair -keystore "$dir/key.p12" -storetype PKCS12 -alias zapfast-ci -keyalg RSA -keysize 2048 \
-  -validity 1 -dname "CN=ZapFast CI single-use" -storepass:env PW -keypass:env PW > /dev/null 2>&1
+  -validity 1 -dname "CN=ZapFast CI single-use" -storepass:env PW -keypass:env PW > /dev/null
 cat > "$dir/key.env" <<EOF
 KEYSTORE_FILE=$dir/key.p12
 KEYSTORE_PASSWORD=$PW

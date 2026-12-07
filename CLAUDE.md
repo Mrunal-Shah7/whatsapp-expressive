@@ -26,7 +26,7 @@ from `rust/`. Each exits non-zero on failure. Output as seen on 2026-12-02 (TR-0
 | Screenshot tests | `.\gradlew verifyRoborazziDebug` (record with `recordRoborazziDebug`; images in each module's `src/test/snapshots/`) | `BUILD SUCCESSFUL`; 86 images compared (`core:designsystem` 82, `app` 4). A changed image fails and names its file |
 | Instrumented tests (on the OnePlus, attached by **USB cable**; the script switches it to airplane mode with Wi-Fi and data off, waits until it is offline, runs the tests, puts the network back and stops Gradle) | `.\scripts\phone-tests.ps1` | `PASSED: 10 tests, 0 failures.` then `Network put back (…)` (first phone run still to come, TR-032). It reads the result files itself (a crashed run can still report `BUILD SUCCESSFUL`): `KeystoreSecretStoreTest` 3, `LostKeyTest` 1, `SmokeTest` 1, `StopTest` 1, `ConnectionNotificationsTest` 3, `NetworkMonitorTest` 1. CI runs the same tests on its own emulator |
 | Release build (unsigned; signing and the start-up check run in CI, change 008) | `.\gradlew :app:assembleRelease` | `BUILD SUCCESSFUL`; `app/build/outputs/apk/release/app-release-unsigned.apk`, arm64-v8a only, about 45 MB |
-| Release scripts' tests | `node --test "scripts/*.test.mjs"` | `# pass 11`, `# fail 0` |
+| Release scripts' tests | `node --test "scripts/*.test.mjs"` | `ℹ pass 11`, `ℹ fail 0` |
 | Docs check | `node scripts/check-docs.mjs` | `docs: no findings` |
 
 ## Conventions
