@@ -181,6 +181,8 @@ constructor(private val repository: LinkRepository, private val entered: Entered
     private fun onError(message: String) {
         if (!mutableState.value.pending) return
         mutableState.update { it.copy(pending = false, error = message.removePrefix(REQUEST_FAILURE_PREFIX)) }
+        // A failed request is never retried by itself (spec 007), so a renewal that waited for it is dropped too.
+        renewal.cancelDue()
         publish()
     }
 

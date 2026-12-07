@@ -52,6 +52,11 @@ class CodeRenewal {
         return true
     }
 
+    /** A request failed: a renewal that waited for it is not sent. */
+    fun cancelDue() {
+        due = false
+    }
+
     /** The core dropped the code (the session ended): the card goes; a new request is the owner's. */
     fun codeDropped() {
         due = false
