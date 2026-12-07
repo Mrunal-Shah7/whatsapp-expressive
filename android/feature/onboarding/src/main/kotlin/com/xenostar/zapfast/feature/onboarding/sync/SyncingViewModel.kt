@@ -52,7 +52,8 @@ constructor(repository: LinkRepository, entered: EnteredCountry) : ViewModel() {
         viewModelScope.launch {
             repository.sync.collectLatest { sync ->
                 onSync(sync)
-                if (!mutableState.value.finished) {
+                // The 20 s fallback runs only while nothing is syncing: a running sync ends only when the core says so.
+                if (!mutableState.value.finished && !sync.running) {
                     delay(QUIET_MILLIS)
                     finish()
                 }

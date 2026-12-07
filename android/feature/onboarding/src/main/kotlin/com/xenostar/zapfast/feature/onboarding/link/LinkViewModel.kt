@@ -48,6 +48,10 @@ constructor(private val repository: LinkRepository, private val entered: Entered
     private var seenOtherState = false
     private var linked = false
     private var lastDigits: String? = null
+
+    /** A code the screen no longer shows (expired, or for a number since changed) and never shows again. */
+    private var dismissedCode: String? = null
+    private var countdownDone = false
     private var refreshHandled = false
     private var codeElapsed = 0
     private var codeLifetime = DEFAULT_CODE_SECONDS
@@ -70,20 +74,32 @@ constructor(private val repository: LinkRepository, private val entered: Entered
 
     fun onCountry(country: Country) {
         if (country == mutableState.value.country) return
-        renewal.numberChanged()
+        numberChanged()
         mutableState.update { it.copy(country = country, error = null) }
     }
 
     fun onOtherCode(input: String) {
-        renewal.numberChanged()
+        numberChanged()
         mutableState.update { it.copy(otherCode = otherCode(input), error = null) }
     }
 
     fun onNumber(input: String) {
         val digits = phoneDigits(input)
         if (digits == mutableState.value.number) return
-        renewal.numberChanged()
+        numberChanged()
         mutableState.update { it.copy(number = digits, error = null) }
+    }
+
+    /**
+     * A shown code belongs to the number it was asked for: once the number changes it goes, "Get code" comes back for
+     * the new one, and nothing is renewed for the old one.
+     */
+    private fun numberChanged() {
+        renewal.numberChanged()
+        lastDigits = null
+        mutableState.value.code?.let { dismissedCode = it.text }
+        mutableState.update { it.copy(code = null, codeExpired = false) }
+        publish()
     }
 
     /** "Get code" and "Get a new code": the owner's own request. */
@@ -146,9 +162,26 @@ constructor(private val repository: LinkRepository, private val entered: Entered
         if (refresh == null) refreshHandled = false
     }
 
+    /**
+     * Whether [code] may show: never one dismissed before, and never one asked for before this screen (Back, then
+     * Continue), whose number is gone.
+     */
+    private fun accepts(code: String): Boolean = when {
+        code == dismissedCode -> false
+
+        lastDigits == null -> {
+            dismissedCode = code
+            false
+        }
+
+        else -> true
+    }
+
     /** A new code starts its countdown; the same code with a new lifetime only re-times it. */
     private fun onIncomingCode(incoming: PairingCode, shown: ShownCode?) {
+        if (!accepts(incoming.code)) return
         if (incoming.code != shown?.text) {
+            countdownDone = false
             codeElapsed = 0
             codeLifetime = incoming.lifetime?.inWholeSeconds?.toInt() ?: DEFAULT_CODE_SECONDS
             renewal.codeShown()
@@ -219,9 +252,13 @@ constructor(private val repository: LinkRepository, private val entered: Entered
             codeElapsed++
             val left = codeLifetime - codeElapsed
             mutableState.update { it.copy(code = code.copy(secondsLeft = left.coerceAtLeast(0))) }
-            if (left == 0) {
+            if (left <= 0 && !countdownDone) {
+                countdownDone = true
                 if (renewal.countdownEnded(ready())) send()
-                if (renewal.expired) mutableState.update { it.copy(code = null, codeExpired = true) }
+                if (renewal.expired) {
+                    dismissedCode = code.text
+                    mutableState.update { it.copy(code = null, codeExpired = true) }
+                }
             }
         }
         current.qr?.let { qr ->

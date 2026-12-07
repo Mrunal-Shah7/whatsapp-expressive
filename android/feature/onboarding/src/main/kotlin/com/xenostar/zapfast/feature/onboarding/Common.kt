@@ -23,6 +23,7 @@ import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.type.withAxes
+import java.util.Locale
 
 /** DESIGN §6: the primary CTA, 64 dp tall, radius 32, `titleMedium` at 18 sp. */
 @Composable
@@ -70,7 +71,7 @@ internal fun StepHeader(step: String, onBack: () -> Unit, modifier: Modifier = M
 /** "m:ss" for a countdown. */
 internal fun countdown(seconds: Int): String {
     val left = seconds.coerceAtLeast(0)
-    return "%d:%02d".format(left / SECONDS_PER_MINUTE, left % SECONDS_PER_MINUTE)
+    return String.format(Locale.ROOT, "%d:%02d", left / SECONDS_PER_MINUTE, left % SECONDS_PER_MINUTE)
 }
 
 private const val SECONDS_PER_MINUTE = 60

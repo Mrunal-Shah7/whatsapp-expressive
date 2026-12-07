@@ -9,7 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `feature/onboarding` (TR-030, change 007): onboarding and linking; plan agreed 2026-12-06; resumed 2026-12-07 after TR-032, rebased on main; the fork change (`fix/android-onboarding-link`) not yet pushed; screens written, not yet built. Then the hands-on run on the OnePlus with the owner, the PR and the record-merge PR.
+- `feature/onboarding` (TR-030, change 007): onboarding and linking; built, unit and screenshot tests, lint and detekt pass (2026-12-07). Fork PR 4 (`fix/android-onboarding-link`) is open with no CI: GitHub has switched Actions off on the fork, and the owner must switch it back on. Left: the reviewer's findings, `phone-tests.ps1` and the hands-on run on the OnePlus with the owner, build.md, the PR and the record-merge PR.
 
 ## 2026-12-07 - leaner disk and memory, device tests on the OnePlus (TR-032, change 009)
 

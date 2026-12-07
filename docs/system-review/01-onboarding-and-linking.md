@@ -53,12 +53,12 @@ First run and the link to WhatsApp: the risk acknowledgment, notification and ba
   your phone, Asking for a code, No network, Can't connect (with the core's reason), Linked (check morph and a
   haptic) [tested: `LinkStatusLineTest`, `StatusMorphTest`].
 - **Before linking, when the connection drops** while a QR or code shows, the core (fork, change 007) clears them and
-  starts a new pairing session; Link shows "Starting…", then a fresh QR; a code must be asked for again [code:
+  starts a new pairing session; Link shows "Connecting…", then a fresh QR; a code must be asked for again [code:
   `core/zapfast/src/backend/worker.rs`; fork tests].
 - **Linked:** Link waits about 700 ms for the morph, then replaces itself with Syncing; if the first state seen is
   already linked it goes to Home [tested: `LinkViewModelTest.connectedMovesToSyncing`, `.firstSeenConnectedGoesHome`].
 - **Syncing:** "You're linked", the number as typed (country code apart) and the device name "ZapFast (Android)",
-  the core's percentage on a wavy bar that never goes down, 100% at the end or after 20 quiet seconds; "Open chats"
+  the core's percentage on a wavy bar that never goes down, 100% when the core says the sync stopped (or after 20 quiet seconds when nothing is syncing); "Open chats"
   replaces the stack with Home [tested: `SyncingViewModelTest`, `DisplayNumberTest`].
 - **Home (placeholder):** the connection's words (item 5's) and the sync figure while it runs. When the link is lost
   with Home on top, Link replaces it [tested: `HomeViewModelTest`, `OnboardingViewModelTest.theLinkLostOnHomeOpensLink`].

@@ -154,6 +154,15 @@ class SyncingViewModelTest {
     }
 
     @Test
+    fun aRunningSyncIsNotEndedByTheQuietTimer() = runTest(main.dispatcher) {
+        val viewModel = SyncingViewModel(repository, entered)
+        repository.sync.value = SyncState(running = true, percent = 30)
+        runCurrent()
+        advanceTimeBy(60_000)
+        assertFalse(viewModel.state.value.finished)
+    }
+
+    @Test
     fun theNumberSetsTheEnteredCodeApart() = runTest(main.dispatcher) {
         val viewModel = SyncingViewModel(repository, entered)
         runCurrent()

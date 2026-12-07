@@ -251,4 +251,60 @@ class LinkViewModelTest {
         assertFalse(printed, printed.contains("AAAA1111"))
         assertFalse(printed, printed.contains("qr-1"))
     }
+
+    @Test
+    fun aChangedNumberDropsTheCodeAndRenewsNothingForIt() = linkTest {
+        val viewModel = ready()
+        viewModel.onGetCode()
+        codeArrives(viewModel, "AAAA1111")
+        viewModel.onNumber("5550001112")
+        assertNull(viewModel.state.value.code)
+        assertTrue(viewModel.state.value.canGetCode)
+        advanceTimeBy(200_000)
+        assertEquals(1, repository.requested.size)
+        repository.state.value = unlinked(qr = "qr-2", code = "AAAA1111", codeSecs = 180)
+        runCurrent()
+        assertNull(viewModel.state.value.code)
+        viewModel.onGetCode()
+        assertEquals("15550001112", repository.requested.last())
+    }
+
+    @Test
+    fun aCodeAskedForBeforeThisScreenIsNotShown() = linkTest {
+        repository.state.value = unlinked(code = "AAAA1111", codeSecs = 180)
+        val viewModel = LinkViewModel(repository, entered).also(created::add)
+        runCurrent()
+        assertNull(viewModel.state.value.code)
+        advanceTimeBy(200_000)
+        assertTrue(repository.requested.isEmpty())
+    }
+
+    @Test
+    fun anExpiredCodeNeverComesBack() = linkTest {
+        val viewModel = ready()
+        viewModel.onGetCode()
+        codeArrives(viewModel, "AAAA1111")
+        for (next in listOf("BBBB2222", "CCCC3333", "DDDD4444")) {
+            advanceTimeBy(180_001)
+            codeArrives(viewModel, next)
+        }
+        advanceTimeBy(180_001)
+        assertTrue(viewModel.state.value.codeExpired)
+        repository.state.value = unlinked(qr = "qr-2", code = "DDDD4444", codeSecs = 180)
+        runCurrent()
+        assertNull(viewModel.state.value.code)
+        assertTrue(viewModel.state.value.codeExpired)
+    }
+
+    @Test
+    fun aShorterLifetimeArrivingLateStillRenews() = linkTest {
+        val viewModel = ready()
+        viewModel.onGetCode()
+        codeArrives(viewModel, "AAAA1111")
+        advanceTimeBy(10_001)
+        repository.state.value = unlinked(code = "AAAA1111", codeSecs = 5)
+        runCurrent()
+        advanceTimeBy(1_001)
+        assertEquals(2, repository.requested.size)
+    }
 }

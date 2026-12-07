@@ -371,3 +371,19 @@ linked, as item 5 intends.
   only (the project's Robolectric level), so the copy's below-33 branch is not run.
 - 2026-12-07: the view-model tests cancel the view model's scope before `runTest` ends: the countdown ticks while a
   code or QR shows, and `runTest` otherwise waits for it forever.
+- 2026-12-08, after the reviewer: a code belongs to the number it was asked for. Changing the number or country
+  removes the shown code, brings "Get code" back and renews nothing for the old number; a code the view model did not
+  ask for (Link left by Back and opened again) is not shown; an expired code is never shown again; the countdown
+  renews once when it reaches or passes 0. `LinkViewModelTest.aChangedNumberDropsTheCodeAndRenewsNothingForIt`,
+  `.aCodeAskedForBeforeThisScreenIsNotShown`, `.anExpiredCodeNeverComesBack`, `.aShorterLifetimeArrivingLateStillRenews`.
+- 2026-12-08, after the reviewer: Syncing's 20 s fallback runs only while the core reports no sync running, so a
+  running sync ends only when the core says it stopped (spec, "Syncing"). `SyncingViewModelTest.aRunningSyncIsNotEndedByTheQuietTimer`.
+- 2026-12-08: files merged where they are small: `ServiceConnectionStarter` and `AppModule` in `StartPolicy.kt`; Home's
+  state, view model, route and screen in `home/Home.kt`; the shared CTA, header and countdown in `Common.kt`; the pure
+  rules' tests in `PureRulesTest.kt` and the Welcome, Onboarding, Syncing and Home view-model tests in
+  `ViewModelsTest.kt`. The service's `Fakes.kt` became `FakeNotifier.kt` once `FakeLinkedStore` moved to `core:testing`.
+- 2026-12-08: lint's `BatteryLife` is suppressed where the request is built (`PermissionsRoute.kt`, with the reason)
+  instead of being listed in CLAUDE.md; the countdown is formatted with `Locale.ROOT`.
+- 2026-12-08, left as is: a refusal of notifications "for good" is remembered by the Permissions entry only, so after
+  Back to Welcome and Get started again the card offers "Allow" once more; the first tap shows no dialog and then
+  "Open settings". Brightness stays up on the QR tab while it shows a status instead of a QR (the spec's rule).
