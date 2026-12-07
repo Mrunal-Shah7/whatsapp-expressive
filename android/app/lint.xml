@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- Release APKs are arm64-v8a only (PRD D-15): ZapFast runs on the owner's phones, never on ChromeOS. -->
+    <issue id="ChromeOsAbiSupport" severity="ignore" />
+</lint>

@@ -121,7 +121,7 @@ ZapFast on the primary phone itself is not a target. Because the official compan
 | D-03 | Form factor | **Phones only**; portrait-first, landscape supported for media viewer and video calls | Owner's choice |
 | D-04 | Min / target SDK | **minSdk 31 (Android 12)**, compile/target the latest stable SDK (see TRD) | Native dynamic color, modern FGS and notification rules |
 | D-05 | Architecture | **Rust core (ZapFast) + Kotlin/Jetpack Compose UI**, bridged with UniFFI | Native IME, accessibility and M3E; reuses the proven core. Rejected: porting the desktop egui UI (no native IME, accessibility or M3E) |
-| D-06 | Repo setup | Private repo `Mrunal-Shah7/whatsapp-expressive`; the core comes from the owner's fork `Mrunal-Shah7/zapfast` (branch `android-core`) as a git submodule | A small core patch set is needed (see TRD §4); the fork keeps upstream sync simple |
+| D-06 | Repo setup | Repo `Mrunal-Shah7/whatsapp-expressive`, **public** (owner, 2026-12-06); the core comes from the owner's fork `Mrunal-Shah7/zapfast` (branch `android-core`) as a git submodule | A small core patch set is needed (see TRD §4); the fork keeps upstream sync simple |
 | D-07 | Device topology | ZapFast runs on a second phone that also has the official app linked as a companion (§4.2); pairing code is the default link path, QR the alternative | Owner's setup (2026-11-29). Both apps on one phone need a single notification and call owner (F-NOT-11) |
 | D-08 | Feature scope (v1) | **Everything the ZapFast core supports**, single account | Owner: "all features … or what ZapFast could offer" |
 | D-09 | Extra v1 features | Voice and video calls, app lock and locked chats, chat export | Owner selected |
@@ -154,7 +154,7 @@ Everything in §9 marked **P0** or **P1**. P2 items may slip to v1.x without blo
 
 ### 7.2 Priority definitions
 
-- **P0:** required for daily-driver use; blocks v1.0.0 (pre-releases, §13, may ship without it).
+- **P0:** required for daily-driver use; blocks v1.1.0 (pre-releases, §13, may ship without it).
 - **P1:** required for v1.0 (core parity).
 - **P2:** nice to have; ships when ready.
 
@@ -635,6 +635,8 @@ Reference devices: **OnePlus Nord CE 4** (crDroid), the main test and acceptance
 
 The schedule assumes one developer working part-time, with AI assistance. Estimates are rough; scope is fixed and dates float.
 
+Pre-releases are tagged `v0.<minor>.<patch>` and published as GitHub pre-releases; Obtainium tracks them. The first full release, after the last build-order item, is `v1.1.0` (owner, 2026-12-06).
+
 | Milestone | Content | Exit criteria |
 |---|---|---|
 | **M0 — Toolchain spike** (1–2 wk) | WSL2 Rust build of core-only zapfast for `aarch64-linux-android` (SQLCipher and OpenSSL included), the UniFFI bridge, an empty Compose app loading the `.so`, CI skeleton | APK installs; core starts; `LinkStatus` events arrive in Kotlin |
@@ -645,11 +647,11 @@ The schedule assumes one developer working part-time, with AI assistance. Estima
 | **M5 — Rich features** (3–4 wk) | Stickers, GIFs, polls, interactive messages, groups and admin, labels, starred, pinned, search, archive, locked chats, app lock, Updates tab | Every P0/P1 item in M5's content is done |
 | **M6 — Calls** (4–6 wk) | Telecom integration, voice calls, then video calls, PiP, proximity | 1:1 voice and video calls work against the phone and desktop |
 | **M7 — Export, settings, polish** (2–3 wk) | Chat export, all Settings, diagnostics, empty and error states, motion polish, accessibility audit | §14 checklist passes |
-| **M8 — Hardening and v1.0** (2 wk) | Benchmarks plus a Baseline Profile, a 7-day soak, bug bash, release pipeline | v1.0.0 tag; Obtainium installs and updates |
+| **M8 — Hardening and v1.1.0** (2 wk) | Benchmarks plus a Baseline Profile, a 7-day soak, bug bash, release pipeline | `v1.1.0` tag; Obtainium installs and updates |
 
 Pre-releases are tagged `v0.<milestone>.<n>`, for example `v0.3.2` during M3, and published as GitHub pre-releases so Obtainium can track them if asked.
 
-## 14. v1.0 acceptance criteria
+## 14. v1 (`1.1.0`) acceptance criteria
 
 1. All P0 and P1 requirements in §9 are implemented and manually verified on the OnePlus Nord CE 4, with a full pass on the Moto Edge 40 Neo before the release.
 2. NFR-1 through NFR-10 are met; NFR-11 holds for 1:1 calls.
@@ -694,6 +696,7 @@ Pre-releases are tagged `v0.<milestone>.<n>`, for example `v0.3.2` during M3, an
 | 2026-11-29 | 1.0.2 | Owner's answers to the setup questions (TR-003 to TR-020): DESIGN.md named a source of truth and owner of all visual values (§10–§11 now point to it); in-call background is the rotating SoftBurst; topology is a second phone that also runs the official app as a companion (§4.2, D-07, new F-NOT-11); principle 2 loosened (received-link previews, trending GIFs, OSM tiles, all through the proxy); F-CHL-5 Favorite and Labels in overflow; D-25 allows `ShareActivity` and `IncomingCallActivity`; R-8 hand-written mirrors; reference devices; priorities aligned to P0 (F-ORG-3/5, F-CON-2, F-GRP-5, F-CNV-10, F-SET-9, F-NOT-9, F-SEC-7); new P1 rows F-CHL-12–14, F-MED-12, F-UPD-5, F-CAL-11–13, F-SEC-9, F-SET-12–13, F-CON-4; [VERIFY@M0] on F-ACT-3 and F-CON-1; §11.5 Status placeholder removed |
 | 2026-11-29 | 1.0.3 | D-06: the repository is `Mrunal-Shah7/whatsapp-expressive` (owner, permanent); the core fork is `Mrunal-Shah7/zapfast` (D-06, glossary) |
 | 2026-12-01 | 1.0.4 | F-ACT-3's copied-text format and F-CON-1's name order written in as the core has them, replacing their `[VERIFY@M0]` notes (change 004, TR-025; owner's answer to spec 004 Question 2) |
+| 2026-12-07 | 1.0.5 | Releases (change 008, TR-031; owner approved the wording in PR 16, 2026-12-07): D-06 the repository is public; §13 `v0.x` pre-releases, the first full release is `v1.1.0`, M8 exit `v1.1.0`; §14 heading v1 (`1.1.0`); P0 definition and M8 name say v1.1.0 (owner, 2026-12-07) |
 
 ## 18. Glossary
 

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher icon's foreground (change 008): the cookie from android/app/tools/make-launcher-icon.mjs and the
+     Material Symbols Rounded "bolt" (filled), copied from core/designsystem's zap_ic_bolt_filled.xml, 36 dp, centred. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#00A884"
+        android:pathData="M54,24.8C57.4,24.8 59.8,29.7 62.5,30.7C65.2,31.6 70.1,29.5 72.7,31.7C75.3,33.8 74.1,39.1 75.5,41.6C77,44.1 82.1,45.6 82.7,48.9C83.3,52.3 79,55.5 78.5,58.3C78,61.2 80.9,65.6 79.3,68.6C77.6,71.5 72.2,71.2 70,73C67.8,74.9 67.2,80.2 64,81.4C60.8,82.6 56.9,78.8 54,78.8C51.1,78.8 47.2,82.6 44,81.4C40.8,80.2 40.2,74.9 38,73C35.8,71.2 30.4,71.5 28.7,68.6C27.1,65.6 30,61.2 29.5,58.3C29,55.5 24.7,52.3 25.3,48.9C25.9,45.6 31,44.1 32.5,41.6C33.9,39.1 32.7,33.8 35.3,31.7C37.9,29.5 42.8,31.6 45.5,30.7C48.2,29.7 50.6,24.8 54,24.8Z" />
+    <group
+        android:scaleX="0.0375"
+        android:scaleY="0.0375"
+        android:translateX="36"
+        android:translateY="36">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M360,600L236,600Q212,600 200.5,578.5Q189,557 203,537L502,107Q512,93 528,87.5Q544,82 561,88Q578,94 586,109Q594,124 592,141L560,400L715,400Q741,400 751.5,423Q762,446 745,466L416,860Q405,873 389,877Q373,881 358,874Q343,867 334.5,852.5Q326,838 328,821L360,600Z" />
+    </group>
+</vector>

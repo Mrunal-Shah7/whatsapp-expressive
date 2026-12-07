@@ -10,6 +10,10 @@ plugins {
 
 android {
     namespace = "com.xenostar.zapfast.core.bridge"
+    // R8 keep rules for JNA and the UniFFI bindings, applied to the app's release build (change 008).
+    defaultConfig {
+        consumerProguardFiles("consumer-rules.pro")
+    }
     sourceSets {
         getByName("main") {
             kotlin.directories.add("src/main/uniffi")
