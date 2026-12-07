@@ -4,6 +4,7 @@ import com.xenostar.zapfast.R
 import com.xenostar.zapfast.core.data.LinkRepository
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
+import com.xenostar.zapfast.core.model.PairingCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -24,7 +25,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class LinkViewModelTest {
     private class FakeLinks : LinkRepository {
-        override val state = MutableStateFlow<CoreState>(CoreState.Running(LinkStatus.Unlinked(null)))
+        override val state = MutableStateFlow<CoreState>(CoreState.Running(LinkStatus.Unlinked()))
         override val errors = MutableSharedFlow<String>()
         val requested = mutableListOf<String>()
 
@@ -52,7 +53,7 @@ class LinkViewModelTest {
         assertTrue(viewModel.uiState.value.pending)
         assertFalse(viewModel.uiState.value.canRequest)
 
-        links.state.value = CoreState.Running(LinkStatus.Unlinked("ABCD1234"))
+        links.state.value = CoreState.Running(LinkStatus.Unlinked(code = PairingCode("ABCD1234", null)))
         assertFalse(viewModel.uiState.value.pending)
         assertEquals("ABCD1234", viewModel.uiState.value.code)
         assertEquals(StatusLine(R.string.status_not_linked), viewModel.uiState.value.status)
@@ -71,15 +72,15 @@ class LinkViewModelTest {
     @Test
     fun aLaterUnlinkedWithoutACodeKeepsTheShownCode() = runTest {
         val viewModel = LinkViewModel(links)
-        links.state.value = CoreState.Running(LinkStatus.Unlinked("ABCD1234"))
-        links.state.value = CoreState.Running(LinkStatus.Unlinked(null))
+        links.state.value = CoreState.Running(LinkStatus.Unlinked(code = PairingCode("ABCD1234", null)))
+        links.state.value = CoreState.Running(LinkStatus.Unlinked())
         assertEquals("ABCD1234", viewModel.uiState.value.code)
     }
 
     @Test
     fun aNewRequestClearsTheOldCodeAndAFailureShowsNone() = runTest {
         val viewModel = LinkViewModel(links)
-        links.state.value = CoreState.Running(LinkStatus.Unlinked("ABCD1234"))
+        links.state.value = CoreState.Running(LinkStatus.Unlinked(code = PairingCode("ABCD1234", null)))
         viewModel.onNumberChanged("15550001111")
 
         viewModel.onRequestCode()
@@ -89,7 +90,7 @@ class LinkViewModelTest {
         assertFalse(viewModel.uiState.value.pending)
 
         viewModel.onRequestCode()
-        links.state.value = CoreState.Running(LinkStatus.Unlinked("EFGH5678"))
+        links.state.value = CoreState.Running(LinkStatus.Unlinked(code = PairingCode("EFGH5678", null)))
         assertEquals("EFGH5678", viewModel.uiState.value.code)
         assertFalse(viewModel.uiState.value.pending)
     }

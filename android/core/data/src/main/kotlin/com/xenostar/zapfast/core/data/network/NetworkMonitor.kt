@@ -1,4 +1,4 @@
-package com.xenostar.zapfast.service
+package com.xenostar.zapfast.core.data.network
 
 import kotlinx.coroutines.flow.Flow
 

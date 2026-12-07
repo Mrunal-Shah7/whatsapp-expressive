@@ -1,5 +1,6 @@
 package com.xenostar.zapfast.service
 
+import com.xenostar.zapfast.core.data.ConnectionStatus
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
@@ -52,7 +53,7 @@ class ConnectionNotificationsTest {
 
     @Test
     fun eachTitleIsPostedOnTheConnectionChannel() {
-        for (title in ConnectionTitle.entries) {
+        for (title in ConnectionStatus.entries) {
             notifications.showTitle(title)
             val expected = context.getString(title.text)
             // Android rate-limits an app's notification updates, so on a slow emulator an update lands late (CI,

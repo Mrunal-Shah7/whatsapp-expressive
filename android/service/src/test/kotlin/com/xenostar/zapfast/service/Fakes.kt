@@ -1,27 +1,14 @@
 package com.xenostar.zapfast.service
 
-import com.xenostar.zapfast.core.data.LinkedStore
-import kotlinx.coroutines.flow.MutableStateFlow
-
-/** The linked flag in memory. */
-class FakeLinkedStore(initial: Boolean = false) : LinkedStore {
-    override val linked = MutableStateFlow(initial)
-
-    override suspend fun isLinked(): Boolean = linked.value
-
-    override suspend fun setLinked(linked: Boolean) {
-        this.linked.value = linked
-    }
-}
-
+import com.xenostar.zapfast.core.data.ConnectionStatus
 /** Records titles and the failure notification. */
 class FakeNotifier : ConnectionNotifier {
-    val titles = mutableListOf<ConnectionTitle>()
+    val titles = mutableListOf<ConnectionStatus>()
     var failureShows = 0
     var failureClears = 0
     var failureVisible = false
 
-    override fun showTitle(title: ConnectionTitle) {
+    override fun showTitle(title: ConnectionStatus) {
         titles += title
     }
 

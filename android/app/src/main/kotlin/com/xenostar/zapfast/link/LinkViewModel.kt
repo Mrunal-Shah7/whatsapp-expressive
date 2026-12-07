@@ -42,7 +42,7 @@ constructor(private val links: LinkRepository) : ViewModel() {
     init {
         viewModelScope.launch {
             links.state.collect { state ->
-                val newCode = ((state as? CoreState.Running)?.link as? LinkStatus.Unlinked)?.pairCode
+                val newCode = ((state as? CoreState.Running)?.link as? LinkStatus.Unlinked)?.code?.code
                 // A code different from the one shown answers the pending request and replaces it.
                 if (newCode != null && newCode != code.value) {
                     code.value = newCode

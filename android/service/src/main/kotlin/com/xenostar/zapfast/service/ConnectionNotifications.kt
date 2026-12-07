@@ -1,5 +1,6 @@
 package com.xenostar.zapfast.service
 
+import com.xenostar.zapfast.core.data.ConnectionStatus
 import android.Manifest
 import android.app.Notification
 import android.app.PendingIntent
@@ -43,7 +44,7 @@ constructor(@param:ApplicationContext private val context: Context) :
     }
 
     /** The connection notification for [title]: silent, ongoing, the title only. */
-    fun foreground(title: ConnectionTitle): Notification = NotificationCompat.Builder(context, CHANNEL_CONNECTION)
+    fun foreground(title: ConnectionStatus): Notification = NotificationCompat.Builder(context, CHANNEL_CONNECTION)
         .setSmallIcon(R.drawable.ic_stat_bolt)
         .setContentTitle(context.getString(title.text))
         .setOngoing(true)
@@ -56,7 +57,7 @@ constructor(@param:ApplicationContext private val context: Context) :
         .setContentIntent(open(REQUEST_CONNECTION))
         .build()
 
-    override fun showTitle(title: ConnectionTitle) {
+    override fun showTitle(title: ConnectionStatus) {
         post(ID_CONNECTION, foreground(title))
     }
 

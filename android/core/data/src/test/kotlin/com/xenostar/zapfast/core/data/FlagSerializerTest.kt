@@ -10,9 +10,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The linked flag's file format (spec 006, "What ZapFast remembers"). */
-class LinkedSerializerTest {
+class FlagSerializerTest {
     private suspend fun read(vararg bytes: Int) =
-        LinkedSerializer.readFrom(ByteArrayInputStream(ByteArray(bytes.size) { bytes[it].toByte() }))
+        FlagSerializer.readFrom(ByteArrayInputStream(ByteArray(bytes.size) { bytes[it].toByte() }))
 
     @Test
     fun oneByteReadsAsLinkedOrNot() = runTest {
@@ -39,14 +39,14 @@ class LinkedSerializerTest {
     fun writeThenReadRoundTrips() = runTest {
         for (value in listOf(true, false)) {
             val out = ByteArrayOutputStream()
-            LinkedSerializer.writeTo(value, out)
+            FlagSerializer.writeTo(value, out)
             assertEquals(1, out.size())
-            assertEquals(value, LinkedSerializer.readFrom(ByteArrayInputStream(out.toByteArray())))
+            assertEquals(value, FlagSerializer.readFrom(ByteArrayInputStream(out.toByteArray())))
         }
     }
 
     @Test
     fun theDefaultIsNotLinked() {
-        assertFalse(LinkedSerializer.defaultValue)
+        assertFalse(FlagSerializer.defaultValue)
     }
 }

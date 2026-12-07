@@ -9,8 +9,5 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 abstract class ServiceModule {
     @Binds
-    abstract fun networkMonitor(monitor: AndroidNetworkMonitor): NetworkMonitor
-
-    @Binds
     abstract fun appVisibility(visibility: ProcessAppVisibility): AppVisibility
 }

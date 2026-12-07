@@ -1,5 +1,6 @@
 package com.xenostar.zapfast.service
 
+import com.xenostar.zapfast.core.data.network.NetworkSnapshot
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
 import kotlin.time.Duration.Companion.minutes
@@ -109,7 +110,7 @@ class WatchdogTest {
         for (paused in listOf(
             CoreState.Starting,
             CoreState.Running(LinkStatus.Starting),
-            CoreState.Running(LinkStatus.Unlinked(null)),
+            CoreState.Running(LinkStatus.Unlinked()),
             CoreState.Running(LinkStatus.LoggedOut),
             CoreState.Running(LinkStatus.Failed("ban")),
             CoreState.Failed("no library")

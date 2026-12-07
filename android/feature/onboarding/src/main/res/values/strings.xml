@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Welcome (spec 007, F-ONB-1). -->
+    <string name="welcome_title">ZapFast</string>
+    <string name="welcome_tagline">WhatsApp, native and fast.</string>
+    <string name="welcome_risk_title">Unofficial client</string>
+    <string name="welcome_risk_body">ZapFast links to your account as a companion device. Using an unofficial client may break WhatsApp\'s terms and could get your number suspended.</string>
+    <string name="welcome_risk_check">I understand the risk</string>
+    <string name="welcome_get_started">Get started</string>
+    <string name="welcome_footnote">Not affiliated with WhatsApp or Meta</string>
+
+    <!-- Permissions (F-ONB-2, F-ONB-3). -->
+    <string name="permissions_step">STEP 1 OF 2</string>
+    <string name="permissions_title">Stay connected</string>
+    <string name="permissions_body">Linked devices don\'t get push from WhatsApp. ZapFast keeps its own connection open so messages and calls arrive instantly.</string>
+    <string name="permissions_notifications">Notifications</string>
+    <string name="permissions_notifications_why">Needed to show messages and calls</string>
+    <string name="permissions_battery">Unrestricted battery</string>
+    <string name="permissions_battery_why">Required for instant delivery</string>
+    <string name="permissions_battery_rationale">Android pauses background apps to save power. Without an exemption, messages can arrive minutes late and calls may not ring. ZapFast uses about 2–3% battery a day in the background.</string>
+    <string name="permissions_battery_declined">Not allowed. Messages may arrive late</string>
+    <string name="permissions_allowed">Allowed</string>
+    <string name="permissions_allow">Allow</string>
+    <string name="permissions_not_now">Not now</string>
+    <string name="permissions_open_settings">Open settings</string>
+    <string name="permissions_later">Microphone, camera, location</string>
+    <string name="permissions_later_why">Asked only when you first use them</string>
+    <string name="permissions_continue">Continue</string>
+
+    <!-- Link (F-ONB-4 to F-ONB-6). -->
+    <string name="link_step">STEP 2 OF 2</string>
+    <string name="link_title">Link your account</string>
+    <string name="link_back">Back</string>
+    <string name="link_tab_code">Pairing code</string>
+    <string name="link_tab_qr">QR code</string>
+    <string name="link_country">Country</string>
+    <string name="link_country_code">Country code</string>
+    <string name="link_number">Phone number on WhatsApp</string>
+    <string name="link_get_code">Get code</string>
+    <string name="link_code_heading">ENTER THIS CODE ON YOUR PHONE</string>
+    <string name="link_copy_code">Copy code</string>
+    <string name="link_code_copied">Code copied</string>
+    <string name="link_new_code_in">New code in %1$s</string>
+    <string name="link_code_expired">Code expired</string>
+    <string name="link_get_new_code">Get a new code</string>
+    <string name="link_request_failed">Couldn\'t get a code: %1$s</string>
+    <string name="link_step_open">Open WhatsApp on your primary phone</string>
+    <string name="link_step_devices">Settings › Linked devices › Link a device</string>
+    <string name="link_step_instead">Tap “Link with phone number instead”</string>
+    <string name="link_step_type">Type the code above</string>
+    <string name="link_brightness">Brightness boosted</string>
+    <string name="link_refreshes_in">Refreshes in %1$s</string>
+    <string name="link_qr_how">On your primary phone open WhatsApp › Settings › Linked devices › Link a device, then point it at this code.</string>
+    <string name="link_same_phone">WhatsApp is on this same phone?</string>
+    <string name="link_use_code">Use a pairing code instead</string>
+    <string name="link_qr_description">QR code to link this device</string>
+
+    <!-- The link's live status (F-ONB-6). -->
+    <string name="status_cant_connect">Can\'t connect: %1$s</string>
+    <string name="status_starting">Starting…</string>
+    <string name="status_waiting">Waiting for your phone…</string>
+    <string name="status_asking">Asking WhatsApp for a code…</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="status_no_network">Waiting for network</string>
+    <string name="status_linked">Linked</string>
+
+    <!-- Countries of the pairing-code tab (intent question 5). -->
+    <string name="country_india">India</string>
+    <string name="country_us_canada">United States and Canada</string>
+    <string name="country_uk">United Kingdom</string>
+    <string name="country_uae">United Arab Emirates</string>
+    <string name="country_australia">Australia</string>
+    <string name="country_singapore">Singapore</string>
+    <string name="country_germany">Germany</string>
+    <string name="country_other">Other code…</string>
+
+    <!-- Syncing (F-ONB-7). -->
+    <string name="sync_title">You\'re linked</string>
+    <string name="sync_shown_as_with_number">%1$s · shown on your phone as “ZapFast (Android)”</string>
+    <string name="sync_shown_as">Shown on your phone as “ZapFast (Android)”</string>
+    <string name="sync_running">Syncing recent chats</string>
+    <string name="sync_done">Recent chats synced</string>
+    <string name="sync_percent">%1$d%%</string>
+    <string name="sync_older">Older messages load from your phone as you scroll.</string>
+    <string name="sync_open_chats">Open chats</string>
+
+    <!-- Home, until the chat list (item 7). -->
+    <string name="home_title">Chats</string>
+    <string name="home_empty_title">No chats yet</string>
+    <string name="home_empty_body">Your chats will appear here in a later version.</string>
+</resources>

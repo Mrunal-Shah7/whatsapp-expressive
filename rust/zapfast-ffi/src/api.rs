@@ -44,23 +44,76 @@ pub enum FfiCommand {
     Reconnect,
 }
 
-/// The core's events the app hears in change 004.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+/// The core's events the app hears (changes 004 and 007). `Debug` hides the QR, the code and the number.
+#[derive(Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum FfiEvent {
     Link { status: FfiLinkStatus },
     Error { message: String },
+    /// How long the QR and the code now held stay valid, in seconds; sent right before the `Unlinked` they belong to.
+    PairingLifetimes { qr_secs: Option<u32>, code_secs: Option<u32> },
+    /// WhatsApp asked for the pairing code to be replaced; `by_hand` when it must be asked for again explicitly.
+    PairCodeRefresh { by_hand: bool },
+    /// Whether the core is syncing history (or other start-up work).
+    Syncing { running: bool },
+    /// The history sync's progress, 0 to 100.
+    SyncProgress { percent: u32 },
+    /// The linked account's phone number, digits only; `None` when the core knows only a privacy id.
+    Account { number: Option<String> },
 }
 
-/// The core's link status. `Unlinked` carries only the pairing code: the QR and the number stay in the core.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+/// The core's link status. `Unlinked` carries the QR payload and the pairing code; the typed number stays in the
+/// core. `Debug` hides both.
+#[derive(Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum FfiLinkStatus {
     Starting,
-    Unlinked { pair_code: Option<String> },
+    Unlinked { qr: Option<String>, pair_code: Option<String> },
     Connecting,
     Connected,
     Disconnected { reason: String },
     LoggedOut,
     Failed { reason: String },
+}
+
+const REDACTED: &str = "<redacted>";
+
+fn redacted(value: &Option<String>) -> Option<&'static str> {
+    value.as_ref().map(|_| REDACTED)
+}
+
+impl std::fmt::Debug for FfiLinkStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Starting => f.write_str("Starting"),
+            Self::Unlinked { qr, pair_code } => f
+                .debug_struct("Unlinked")
+                .field("qr", &redacted(qr))
+                .field("pair_code", &redacted(pair_code))
+                .finish(),
+            Self::Connecting => f.write_str("Connecting"),
+            Self::Connected => f.write_str("Connected"),
+            Self::Disconnected { reason } => f.debug_struct("Disconnected").field("reason", reason).finish(),
+            Self::LoggedOut => f.write_str("LoggedOut"),
+            Self::Failed { reason } => f.debug_struct("Failed").field("reason", reason).finish(),
+        }
+    }
+}
+
+impl std::fmt::Debug for FfiEvent {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Link { status } => f.debug_struct("Link").field("status", status).finish(),
+            Self::Error { message } => f.debug_struct("Error").field("message", message).finish(),
+            Self::PairingLifetimes { qr_secs, code_secs } => f
+                .debug_struct("PairingLifetimes")
+                .field("qr_secs", qr_secs)
+                .field("code_secs", code_secs)
+                .finish(),
+            Self::PairCodeRefresh { by_hand } => f.debug_struct("PairCodeRefresh").field("by_hand", by_hand).finish(),
+            Self::Syncing { running } => f.debug_struct("Syncing").field("running", running).finish(),
+            Self::SyncProgress { percent } => f.debug_struct("SyncProgress").field("percent", percent).finish(),
+            Self::Account { number } => f.debug_struct("Account").field("number", &redacted(number)).finish(),
+        }
+    }
 }
 
 /// Errors across the bridge (TRD §5.2). The field is `reason`, not `message`, which Kotlin exceptions already have.

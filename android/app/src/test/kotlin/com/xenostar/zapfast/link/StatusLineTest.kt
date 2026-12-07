@@ -3,6 +3,7 @@ package com.xenostar.zapfast.link
 import com.xenostar.zapfast.R
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
+import com.xenostar.zapfast.core.model.PairingCode
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -15,8 +16,8 @@ class StatusLineTest {
                 CoreState.Stopped to StatusLine(R.string.status_not_started),
                 CoreState.Starting to StatusLine(R.string.status_starting),
                 CoreState.Running(LinkStatus.Starting) to StatusLine(R.string.status_starting),
-                CoreState.Running(LinkStatus.Unlinked(null)) to StatusLine(R.string.status_not_linked),
-                CoreState.Running(LinkStatus.Unlinked("ABCD1234")) to StatusLine(R.string.status_not_linked),
+                CoreState.Running(LinkStatus.Unlinked()) to StatusLine(R.string.status_not_linked),
+                CoreState.Running(LinkStatus.Unlinked(code = PairingCode("ABCD1234", null))) to StatusLine(R.string.status_not_linked),
                 CoreState.Running(LinkStatus.Connecting) to StatusLine(R.string.status_connecting),
                 CoreState.Running(LinkStatus.Connected) to StatusLine(R.string.status_connected),
                 CoreState.Running(LinkStatus.Disconnected("socket closed")) to

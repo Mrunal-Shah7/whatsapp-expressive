@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** AC-9 (spec 005): all 139 icons exist, outlined and filled, and load as vector drawables. */
+/** AC-9 (spec 005): all 141 icons (139, and change 007's two) exist, outlined and filled, and load as vector drawables. */
 @RunWith(AndroidJUnit4::class)
 class IconsTest {
     @Test
@@ -24,7 +24,7 @@ class IconsTest {
                     it.isAccessible = true
                     it.name to it.get(ZapIcons) as ZapIcon
                 }
-        assertEquals(139, icons.size)
+        assertEquals(141, icons.size)
         for ((name, icon) in icons) {
             for (id in listOf(icon.outlined, icon.filled)) {
                 assertTrue("$name ($id)", ContextCompat.getDrawable(context, id) is VectorDrawable)

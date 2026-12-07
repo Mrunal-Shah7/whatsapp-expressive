@@ -1,5 +1,8 @@
 package com.xenostar.zapfast.service
 
+import com.xenostar.zapfast.core.data.network.NetworkSnapshot
+import com.xenostar.zapfast.core.data.ConnectionStatus
+import com.xenostar.zapfast.core.testing.FakeLinkedStore
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.testing.FakeCoreBridge
@@ -172,12 +175,12 @@ class ConnectionControllerTest {
     fun theTitleFollowsTheStateAndTheNetwork() = runTest {
         running()
         runCurrent()
-        bridge.state.value = CoreState.Running(LinkStatus.Unlinked(null))
+        bridge.state.value = CoreState.Running(LinkStatus.Unlinked())
         runCurrent()
         network.value = NetworkSnapshot(usable = false, handle = null)
         runCurrent()
         assertEquals(
-            listOf(ConnectionTitle.Connecting, ConnectionTitle.NotLinked, ConnectionTitle.WaitingForNetwork),
+            listOf(ConnectionStatus.Connecting, ConnectionStatus.NotLinked, ConnectionStatus.WaitingForNetwork),
             notifier.titles
         )
     }

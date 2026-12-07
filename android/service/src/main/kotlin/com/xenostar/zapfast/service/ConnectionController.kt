@@ -1,5 +1,7 @@
 package com.xenostar.zapfast.service
 
+import com.xenostar.zapfast.core.data.network.NetworkSnapshot
+import com.xenostar.zapfast.core.data.connectionStatus
 import com.xenostar.zapfast.core.bridge.CoreBridge
 import com.xenostar.zapfast.core.data.LinkedStore
 import com.xenostar.zapfast.core.model.CoreState
@@ -56,7 +58,7 @@ class ConnectionController(
         val jobs =
             listOf(
                 launch {
-                    combine(bridge.state, network) { state, net -> connectionTitle(state, net.usable) }
+                    combine(bridge.state, network) { state, net -> connectionStatus(state, net.usable) }
                         .distinctUntilChanged()
                         .collect(notifier::showTitle)
                 },

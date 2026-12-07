@@ -5,9 +5,12 @@ import androidx.annotation.DrawableRes
 import com.xenostar.zapfast.core.designsystem.R
 
 /** One Material Symbols Rounded icon, outlined (at rest) and filled (selected, active or primary; DESIGN §9). */
-class ZapIcon(@param:DrawableRes val outlined: Int, @param:DrawableRes val filled: Int)
+class ZapIcon(
+    @param:DrawableRes val outlined: Int,
+    @param:DrawableRes val filled: Int,
+)
 
-/** The 139 icons the design uses (DESIGN §9 and §11). */
+/** The 141 icons the design uses (DESIGN §9 and §11). */
 object ZapIcons {
     val Add = ZapIcon(R.drawable.zap_ic_add, R.drawable.zap_ic_add_filled)
     val AddAPhoto = ZapIcon(R.drawable.zap_ic_add_a_photo, R.drawable.zap_ic_add_a_photo_filled)
@@ -15,8 +18,7 @@ object ZapIcons {
     val AddComment = ZapIcon(R.drawable.zap_ic_add_comment, R.drawable.zap_ic_add_comment_filled)
     val AddPhotoAlternate = ZapIcon(R.drawable.zap_ic_add_photo_alternate, R.drawable.zap_ic_add_photo_alternate_filled)
     val AddReaction = ZapIcon(R.drawable.zap_ic_add_reaction, R.drawable.zap_ic_add_reaction_filled)
-    val AdminPanelSettings =
-        ZapIcon(R.drawable.zap_ic_admin_panel_settings, R.drawable.zap_ic_admin_panel_settings_filled)
+    val AdminPanelSettings = ZapIcon(R.drawable.zap_ic_admin_panel_settings, R.drawable.zap_ic_admin_panel_settings_filled)
     val Archive = ZapIcon(R.drawable.zap_ic_archive, R.drawable.zap_ic_archive_filled)
     val ArrowBack = ZapIcon(R.drawable.zap_ic_arrow_back, R.drawable.zap_ic_arrow_back_filled)
     val ArrowDropDown = ZapIcon(R.drawable.zap_ic_arrow_drop_down, R.drawable.zap_ic_arrow_drop_down_filled)
@@ -24,8 +26,7 @@ object ZapIcons {
     val AttachFile = ZapIcon(R.drawable.zap_ic_attach_file, R.drawable.zap_ic_attach_file_filled)
     val Autorenew = ZapIcon(R.drawable.zap_ic_autorenew, R.drawable.zap_ic_autorenew_filled)
     val Ballot = ZapIcon(R.drawable.zap_ic_ballot, R.drawable.zap_ic_ballot_filled)
-    val BatteryChargingFull =
-        ZapIcon(R.drawable.zap_ic_battery_charging_full, R.drawable.zap_ic_battery_charging_full_filled)
+    val BatteryChargingFull = ZapIcon(R.drawable.zap_ic_battery_charging_full, R.drawable.zap_ic_battery_charging_full_filled)
     val Bedtime = ZapIcon(R.drawable.zap_ic_bedtime, R.drawable.zap_ic_bedtime_filled)
     val Block = ZapIcon(R.drawable.zap_ic_block, R.drawable.zap_ic_block_filled)
     val BluetoothAudio = ZapIcon(R.drawable.zap_ic_bluetooth_audio, R.drawable.zap_ic_bluetooth_audio_filled)
@@ -114,8 +115,7 @@ object ZapIcons {
     val PhotoCamera = ZapIcon(R.drawable.zap_ic_photo_camera, R.drawable.zap_ic_photo_camera_filled)
     val PhotoLibrary = ZapIcon(R.drawable.zap_ic_photo_library, R.drawable.zap_ic_photo_library_filled)
     val PictureAsPdf = ZapIcon(R.drawable.zap_ic_picture_as_pdf, R.drawable.zap_ic_picture_as_pdf_filled)
-    val PictureInPictureAlt =
-        ZapIcon(R.drawable.zap_ic_picture_in_picture_alt, R.drawable.zap_ic_picture_in_picture_alt_filled)
+    val PictureInPictureAlt = ZapIcon(R.drawable.zap_ic_picture_in_picture_alt, R.drawable.zap_ic_picture_in_picture_alt_filled)
     val Pin = ZapIcon(R.drawable.zap_ic_pin, R.drawable.zap_ic_pin_filled)
     val PlayArrow = ZapIcon(R.drawable.zap_ic_play_arrow, R.drawable.zap_ic_play_arrow_filled)
     val QrCode2 = ZapIcon(R.drawable.zap_ic_qr_code_2, R.drawable.zap_ic_qr_code_2_filled)
@@ -129,8 +129,7 @@ object ZapIcons {
     val SelectAll = ZapIcon(R.drawable.zap_ic_select_all, R.drawable.zap_ic_select_all_filled)
     val Send = ZapIcon(R.drawable.zap_ic_send, R.drawable.zap_ic_send_filled)
     val SentimentExcited = ZapIcon(R.drawable.zap_ic_sentiment_excited, R.drawable.zap_ic_sentiment_excited_filled)
-    val SentimentVerySatisfied =
-        ZapIcon(R.drawable.zap_ic_sentiment_very_satisfied, R.drawable.zap_ic_sentiment_very_satisfied_filled)
+    val SentimentVerySatisfied = ZapIcon(R.drawable.zap_ic_sentiment_very_satisfied, R.drawable.zap_ic_sentiment_very_satisfied_filled)
     val Settings = ZapIcon(R.drawable.zap_ic_settings, R.drawable.zap_ic_settings_filled)
     val SettingsSuggest = ZapIcon(R.drawable.zap_ic_settings_suggest, R.drawable.zap_ic_settings_suggest_filled)
     val Share = ZapIcon(R.drawable.zap_ic_share, R.drawable.zap_ic_share_filled)
@@ -152,4 +151,6 @@ object ZapIcons {
     val CallReceived = ZapIcon(R.drawable.zap_ic_call_received, R.drawable.zap_ic_call_received_filled)
     val CallMade = ZapIcon(R.drawable.zap_ic_call_made, R.drawable.zap_ic_call_made_filled)
     val CallMissed = ZapIcon(R.drawable.zap_ic_call_missed, R.drawable.zap_ic_call_missed_filled)
+    val WifiOff = ZapIcon(R.drawable.zap_ic_wifi_off, R.drawable.zap_ic_wifi_off_filled)
+    val Error = ZapIcon(R.drawable.zap_ic_error, R.drawable.zap_ic_error_filled)
 }

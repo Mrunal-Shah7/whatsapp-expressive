@@ -1,5 +1,6 @@
 package com.xenostar.zapfast.service
 
+import com.xenostar.zapfast.core.data.network.NetworkSnapshot
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
 import kotlinx.coroutines.flow.Flow
