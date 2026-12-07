@@ -19,7 +19,7 @@ inside the fork, then the submodule pointer moves here). Every path below is fro
 new, edited, moved or deleted.
 
 Owner decisions this plan relies on (2026-12-06, plan EGM escalations): AC-1 is checked by a JVM test of
-`shouldStartService`, `OnboardingKeysTest` and the emulator walk instead of an instrumented test (recorded in spec
+`shouldStartService`, `OnboardingKeysTest` and the hands-on walk instead of an instrumented test (recorded in spec
 007's Revisions); navigation keys are plain Kotlin objects in an entry-scoped back stack, not TRD §6.5's
 `@Serializable` keys (item 7 brings serialization).
 
@@ -247,13 +247,14 @@ Each step ends with its module's checks passing; the full CLAUDE.md command list
    (default features: the desktop app compiles) and `cargo test --locked --no-default-features --features core`.
    Push, open the pull request inside the fork, merge it when its CI is green (merges for this work were allowed in
    the task brief of 2026-12-06), move `core/zapfast` to the merge commit.
-2. **Bridge.** `api.rs`, `map.rs`, `tests.rs`; Rust checks from `rust/`; `.\scripts\wsl-build-core.ps1 -WithX86`.
+2. **Bridge.** `api.rs`, `map.rs`, `tests.rs`; Rust checks from `rust/`; `.\scripts\wsl-build-core.ps1` (arm64 only, CLAUDE.md "Resources and disk").
    Committed together with step 3 (the Kotlin build breaks until then).
 3. **Model and bridge, Kotlin.** `Pairing.kt`, `CoreState.kt`, `PairingTest`, `CoreBridge.kt`, `RealCoreBridge.kt`
    and its test, `FakeCoreBridge.kt`, and every `Unlinked` construction listed above in `app`, `core:data` and
    `service` tests and sources. `.\gradlew test`.
 4. **Data and service.** The moves and new `core:data` files, `core:testing` fakes, the service edits.
-   `.\gradlew :core:data:test :service:test`, then the instrumented command on the offline emulator.
+   `.\gradlew :core:data:test :service:test`, then `.\scripts\phone-tests.ps1` on the OnePlus by USB (the owner told
+   first: it takes the phone offline for about 3 minutes).
 5. **Design system.** Icons (script, `IconsTest`); `StatusMorph.kt` with its tests and images.
    `.\gradlew :core:designsystem:test verifyRoborazziDebug`.
 6. **Feature, pure parts and build.** The catalog entries and `feature:onboarding/build.gradle.kts` (Navigation 3
@@ -264,12 +265,13 @@ Each step ends with its module's checks passing; the full CLAUDE.md command list
    images and compare them with the PNGs by overlay at the same size (8 px at density 2 = 4 dp).
 8. **App.** `MainActivity`, `StartPolicy`, `ServiceConnectionStarter`, `AppModule`, the manifest; delete change 004's
    screen, strings and tests. Full command list, including the instrumented tests.
-9. **Hands-on, emulator** (`zapfast_api35`, network on for this walk only; the instrumented tests run offline before
-   and after): fresh install → Welcome, tick, Get started; Permissions (allow, refuse, refuse for good, the settings
-   round trip, battery Not now and Allow); Link (code tab idle with at most 7 digits typed, so no request is sent;
-   QR shown and rotating; brightness up and back); airplane mode on and off while on Link (AC-12); Back to
-   Permissions and Welcome (still ticked) and forward; rotation on each screen; leaving ZapFast for 90 s and
-   returning ("Starting…", then a fresh QR). No code is requested or entered from the emulator.
+9. **Hands-on walk, OnePlus, before linking** (was the emulator walk; no emulator since TR-032). Run at the start
+   of step 11's session, with the owner, after `.\scripts\phone-tests.ps1`: the install over change 004's build opens
+   Welcome (AC-1, AC-22) → tick, Get started; Permissions (allow; battery "Not now"; the settings round trip);
+   Link (code tab idle with at most 7 digits typed, so no request is sent; QR shown and rotating; brightness up and
+   back); airplane mode on and off while on Link (AC-12); Back to Permissions and Welcome (still ticked) and
+   forward; rotation on each screen; leaving ZapFast for 90 s and returning ("Starting…", then a fresh QR). Refusing
+   notifications for good is checked by unit tests only: on the owner's phone it would need a settings reset.
 10. **Docs and review.** System reviews, system map, CLAUDE.md, spec Revisions line; the `reviewer` agent on the
     branch; fixes.
 11. **Hands-on, OnePlus, with the owner,** in spec question 3's order: install over change 004's build (AC-22);
@@ -286,7 +288,7 @@ Each step ends with its module's checks passing; the full CLAUDE.md command list
   and none is queued while one is pending (`relink_pending`), so restarts follow the network's own drops and no
   faster. A late `Disconnected` from the stopped client arriving after the new client's QR would restart once more;
   the old client is stopped before the new one starts, so this needs its event to be queued across the restart.
-  Accepted; noticed in the emulator walk's airplane-mode step and logcat. Riskiest step: 1.
+  Accepted; noticed in the hands-on walk's airplane-mode step and logcat. Riskiest step: 1.
 - **Lifetimes or the refresh flag out of step with the status:** the sink handles events one at a time in order
   (`RealCoreBridge`'s callback today) and attaches them before it publishes the state, so state conflation cannot
   separate them; `RealCoreBridgeTest.lifetimesAttachToTheUnlinkedThatFollows` and `.refreshIsKeptUntilACodeArrives`
@@ -305,7 +307,7 @@ Each step ends with its module's checks passing; the full CLAUDE.md command list
 
 | Criterion | Shown by |
 |---|---|
-| AC-1 | `StartPolicyTest`; `OnboardingKeysTest.notAcknowledgedOpensWelcome`; `WelcomeViewModelTest.getStartedNeedsTheTick`; emulator walk (step 9) |
+| AC-1 | `StartPolicyTest`; `OnboardingKeysTest.notAcknowledgedOpensWelcome`; `WelcomeViewModelTest.getStartedNeedsTheTick`; hands-on walk (step 9) |
 | AC-2 | `WelcomeViewModelTest.getStartedStoresStartsAndMovesOn`; `AcknowledgmentStoreTest`; `OnboardingKeysTest.acknowledgedOpensLink`; step 9 |
 | AC-3 | `OnboardingKeysTest` (every row; linked without acknowledgment → Home) |
 | AC-4 | `PermissionsStateTest.notifications*` (API 35 ask, allowed, denied for good; API 31/32 on and off); `PermissionsRouteTest`; step 9 |
@@ -329,8 +331,8 @@ Each step ends with its module's checks passing; the full CLAUDE.md command list
 | AC-22 to AC-31 | Step 11, results in build.md (no number, code or QR written anywhere) |
 | AC-32 | The CLAUDE.md command list, output in build.md; CI green |
 
-Commands: as CLAUDE.md "Commands". Hands-on: steps 9 and 11; the way back on the emulator is uninstalling the debug
-app there (no owner data); on the OnePlus nothing is undone: it stays linked, as item 5 intends.
+Commands: as CLAUDE.md "Commands". Hands-on: steps 9 and 11, both on the OnePlus; nothing is undone there: it stays
+linked, as item 5 intends.
 
 ### Rejected alternatives
 
@@ -350,3 +352,7 @@ app there (no owner data); on the OnePlus nothing is undone: it stays linked, as
 ## Decided while building
 
 None.
+
+- 2026-12-07: no emulator any more (TR-032). Step 9's walk moves to the OnePlus at the start of step 11's session;
+  the instrumented tests run through `scripts/phone-tests.ps1`; the core is built for arm64 only. Spec 007's
+  Revisions has the matching line.

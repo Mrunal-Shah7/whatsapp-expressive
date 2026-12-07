@@ -323,16 +323,16 @@ the process dies, the number field is empty.
 
 | ID | When | Then | Checked by |
 |---|---|---|---|
-| AC-1 | First open after a fresh install | Welcome; no connection service and no core start until "Get started"; "Get started" disabled until ticked | Unit tests (start routing; the start decision); hands-on, emulator |
-| AC-2 | "Get started" with the box ticked | Acknowledgment stored; the service starts; Permissions opens; after the app restarts it opens on Link | Unit test; hands-on, emulator |
+| AC-1 | First open after a fresh install | Welcome; no connection service and no core start until "Get started"; "Get started" disabled until ticked | Unit tests (start routing; the start decision); hands-on, OnePlus |
+| AC-2 | "Get started" with the box ticked | Acknowledgment stored; the service starts; Permissions opens; after the app restarts it opens on Link | Unit test; hands-on, OnePlus |
 | AC-3 | Each row of "Where the app opens", and linked without an acknowledgment | The screen the table names; Home | Unit test |
-| AC-4 | Notifications card: not allowed, allowed, refused for good, Android 12 on and off | The forms as specified; "Open settings" once the dialog no longer shows; API 31/32 by unit test only | Unit tests (card state); hands-on, emulator API 35 |
-| AC-5 | Battery card: Allow, Not now, refused in the dialog | Collapsed "Allowed", or "Not allowed. Messages may arrive late"; Continue works in every case | Unit test; hands-on, emulator |
+| AC-4 | Notifications card: not allowed, allowed, refused for good, Android 12 on and off | The forms as specified; "Open settings" once the dialog no longer shows; API 31/32 by unit test only | Unit tests (card state); hands-on, OnePlus |
+| AC-5 | Battery card: Allow, Not now, refused in the dialog | Collapsed "Allowed", or "Not allowed. Messages may arrive late"; Continue works in every case | Unit test; hands-on, OnePlus |
 | AC-6 | Each row of the live-status table, and no usable network together with `Unlinked` with a QR, pending, and `Connecting` | The table's words, indicator and code-request column; the QR and the request stay offered without a usable network | Unit test (state → status) |
 | AC-7 | Number entry: 7 digits; 8; 15; 16; leading 0; "Other code…" with 4 digits | "Get code" enabled only for 8 to 15 in total; the 0 dropped; the other code limited to 3 digits | Unit test |
 | AC-8 | A code arrives; its countdown ends; 3 renewals; a manual request after them; a number change; a by-hand refresh; a renewal due while not ready; the core drops the code | `XXXX-XXXX` and the countdown; a new request for the same number each time up to 3; then "Code expired"; the count reset by the manual request and the number change; the button at once on a by-hand refresh; the renewal sent when ready; the card gone | Unit test (fake clock, fake core) |
 | AC-9 | Copy | The clipboard holds the 8 characters, marked sensitive on API 33 and later | Unit test (Robolectric); hands-on |
-| AC-10 | QR tab: a QR arrives, rotates, the six are spent | The QR drawn from the payload, replaced on rotation, the countdown from its lifetime; then the status's words in the tile | Unit test (fake core); hands-on, emulator with network |
+| AC-10 | QR tab: a QR arrives, rotates, the six are spent | The QR drawn from the payload, replaced on rotation, the countdown from its lifetime; then the status's words in the tile | Unit test (fake core); hands-on, OnePlus |
 | AC-11 | QR tab visible, then left | Full brightness while visible, given back after; the screen is not kept on | Unit test (window attributes, Robolectric); hands-on |
 | AC-12 | Before linking, the connection drops | The fork clears the QR and code and starts a new session; Link shows "Connecting…" with no request offered, then a fresh QR | Rust test in the fork; unit test (fake core) |
 | AC-13 | `Connected` while on Link | The morph to the check, then Syncing; reduced motion: no morph | Unit test; hands-on |
@@ -384,3 +384,6 @@ the process dies, the number field is empty.
 - 2026-12-06 (owner, plan EGM escalation P3): AC-1 is checked by unit tests of the start routing and of the
   service-start decision, and the emulator walk, instead of an instrumented test (the app has no instrumented or
   Hilt test set-up).
+- 2026-12-07 (owner, TR-032: no emulator on the development machine any more): every "hands-on, emulator" check
+  (AC-1, AC-2, AC-4, AC-5, AC-10, and AC-1's walk above) runs on the OnePlus in the owner's hands-on session, before
+  the owner links; the instrumented tests run through `scripts/phone-tests.ps1`.
