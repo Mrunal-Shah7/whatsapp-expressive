@@ -19,24 +19,33 @@ timeout_s=180
 save_log() { adb logcat -d -s zapfast:V AndroidRuntime:V DEBUG:V libc:V > "$log" 2>&1 || true; }
 fail() {
   echo "Start-up check failed: $1" >&2
+  # In CI also as an annotation: the run page shows annotations to anyone, the log only to signed-in users.
+  if [[ -n "${GITHUB_ACTIONS:-}" ]]; then echo "::error title=Start-up check failed::$1"; fi
   exit 1
 }
 
 # Never pipe adb into grep -q here: with pipefail, grep stopping early can fail the pipeline and hide a match.
 trap save_log EXIT
+# Any other failing command (set -e) names itself the same way.
+trap 'rc=$?; fail "exit $rc at line $LINENO: $BASH_COMMAND"' ERR
 
 # 1. Offline guard: airplane mode on, no default network, and no answer from the internet.
 airplane="$(adb shell settings get global airplane_mode_on | tr -d '\r')"
 no_network="$(adb shell dumpsys connectivity | tr -d '\r' | grep -c 'Active default network: none' || true)"
-if [[ "$airplane" != "1" || "$no_network" -lt 1 ]] || adb shell ping -c 1 -W 2 8.8.8.8 > /dev/null 2>&1; then
-  fail "The device is online: refusing to start the app"
+if adb shell ping -c 1 -W 2 8.8.8.8 > /dev/null 2>&1; then ping=answered; else ping=none; fi
+if [[ "$airplane" != "1" || "$no_network" -lt 1 || "$ping" != none ]]; then
+  fail "The device is online: refusing to start the app (airplane mode $airplane, no-network lines $no_network, ping $ping)"
 fi
 
 # 2. A fresh install once the package manager answers; -g grants the notification permission, so no dialog covers
 # the screen.
-for _ in $(seq 1 60); do adb shell service check package | grep -q found && break; sleep 2; done
+for _ in $(seq 1 60); do
+  pm="$(adb shell service check package 2>&1 || true)"
+  grep -q found <<< "$pm" && break
+  sleep 2
+done
 adb uninstall "$app" > /dev/null 2>&1 || true
-adb install -g "$apk" > /dev/null
+installed="$(adb install -g "$apk" 2>&1)" || fail "adb install: $(tail -n 1 <<< "$installed" | tr -d '\r')"
 adb logcat -c
 
 # 3 and 4. Open it and wait for the core (translated arm64 code starts slowly). On a freshly booted emulator the
