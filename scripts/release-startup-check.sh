@@ -68,10 +68,24 @@ done
 
 # 5. Running, drawn, no crash (the buffer was cleared in step 2 and only the app has started since).
 adb shell pidof "$app" > /dev/null || fail "The app is not running"
-adb shell uiautomator dump /sdcard/ui.xml > /dev/null
-ui="$(adb exec-out cat /sdcard/ui.xml)"
-grep -q "package=\"$app\"" <<< "$ui" || fail "The app drew nothing"
+# The core can start before the first frame (it starts from the service), so the screen is read until it shows the
+# app, for up to 60 s.
+drawn=""
+for ((waited = 0; waited <= 60; waited += 2)); do
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+  ui="$(adb exec-out cat /sdcard/ui.xml 2>/dev/null || true)"
+  if grep -q "package=\"$app\"" <<< "$ui"; then
+    drawn="$waited"
+    break
+  fi
+  sleep 2
+done
+if [[ -z "$drawn" ]]; then
+  shown="$(grep -o 'package="[^"]*"' <<< "$ui" | sort -u | tr '\n' ' ' || true)"
+  fail "The app drew nothing in 60 s (the screen showed: ${shown:-nothing readable})"
+fi
+adb shell pidof "$app" > /dev/null || fail "The app stopped after drawing"
 crash_log="$(adb logcat -d -b main,crash)"
 if grep -E -q 'FATAL EXCEPTION|Fatal signal' <<< "$crash_log"; then fail "The app crashed"; fi
 
-echo "Start-up check passed: core started after $started s"
+echo "Start-up check passed: core started after $started s, drawn $drawn s later"

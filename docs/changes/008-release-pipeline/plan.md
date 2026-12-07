@@ -396,3 +396,7 @@ release.
 - **The start-up check never pipes `adb` into `grep -q`:** under `pipefail`, `grep` stopping early can fail the
   pipeline and hide a match; outputs are captured into variables first. Its `EXIT` trap is set before the offline
   guard, so a refused run still saves its log.
+- **The start-up check waits up to 60 s for the first frame** after the core starts: in CI run 47854125068 the core
+  started 2 s after the open (it starts from the service) and the screen, read at once, did not show the app yet
+  ("The app drew nothing"). A failure now also names what the screen showed, and every failure is a CI annotation,
+  because the job log needs a sign-in.
