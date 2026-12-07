@@ -11,6 +11,27 @@ removed after it merges._
 
 None.
 
+## 2026-12-07 - leaner disk and memory, device tests on the OnePlus (TR-032, change 009)
+
+- **Done:** the owner stopped items 6 and 8 because the machine froze. About 100 GB of Rust build output deleted in
+  WSL, plus two merged worktrees, 14 merged branches and the emulator with its image (about 9 GB). WSL, cargo and
+  Gradle are capped. Instrumented tests now run on the OnePlus by USB through `scripts/phone-tests.ps1`. `CLAUDE.md`
+  has a "Resources and disk" section: one heavy job at a time, one Rust build folder, stop daemons, clean up after a
+  merge. ([build.md](changes/009-dev-resources/build.md))
+- **Left for the owner:**
+  - Give the WSL disk file's free space back (about 100 GB on D:), from a PowerShell window, when Docker Desktop
+    can stop: `wsl --shutdown`, then `wsl --manage Ubuntu-24.04 --set-sparse true --allow-unsafe`. The shutdown
+    also turns on the new `.wslconfig` limits.
+  - Quit Docker Desktop while working on ZapFast if it is not needed (about 1 GB).
+  - Items 6 (`feature/onboarding`) and 8 (`feature/release-pipeline`) are stopped with uncommitted work in their
+    worktrees; they resume one at a time for builds.
+- **Next:** resume item 6 or 8. The first device-test run checks `scripts/phone-tests.ps1` on the phone (USB cable).
+- **Still running:** nothing.
+- **Settings changed and not put back:** `%USERPROFILE%\.wslconfig` (new), `~/.cargo/config.toml` in WSL (new).
+- **Slowed down by:**
+  - Measuring folder sizes on Windows with a recursive scan took over ten minutes; `du` inside WSL was fast.
+  - The permission check refused the command that makes the WSL disk sparse.
+
 ## 2026-12-04 - the connection service (TR-028, change 006, PR 12)
 
 - **Done:** build-order item 5 on the full path. Intent, spec and plan accepted by the owner, the spec and the plan
@@ -139,28 +160,3 @@ None.
   - A `pipefail` trap in my own check script (`cargo | grep && exit || true` ignores failures); caught before use.
   - `cargo ndk` panics when `-p` names a crate the selected features leave out; a throwaway crate worked.
   - An interrupted `dpkg` in WSL needed `dpkg --configure -a`.
-
-## 2026-11-30 - toolchain on D:, GitHub remote, and the repository scaffold (TR-021, TR-002, PR 1, PR 2)
-
-- **Done:** toolchain installed on D: (TR-021; system map, "This machine"). Remote
-  `Mrunal-Shah7/whatsapp-expressive` and fork name `Mrunal-Shah7/zapfast` written into the PRD, TRD and docs.
-  PR 1 (cycle setup) merged. The scaffold (build-order item 1, [change 001](changes/001-scaffold/build.md)) built,
-  reviewed by the `reviewer` agent (2 Important, 5 Nits, fixed), CI green on its first run, merged as PR 2. compileSdk
-  is 37.1 (TRD T-18). `CLAUDE.md` now lists the real commands.
-- **Left for the owner:** whether TRD §9.2 and §11.1 should say `test` instead of `testDebugUnitTest` (build note,
-  "Departure from the TRD"); the repository is public while PRD D-06 says private; your uncommitted
-  `.claude/settings.json` change (the `git push` rule); `LW-003` core fork, `LW-004` release keystore; redraw the
-  Settings and Appearance PNGs.
-- **Next:** build-order item 2, the core fork `android-core` (full path: intent, spec, plan). It needs `LW-003` (the
-  fork `Mrunal-Shah7/zapfast` with branch `android-core`).
-- **Still running:** nothing (the emulator was shut down).
-- **Settings changed and not put back:** on purpose: `D:\AppData\Gradle\gradle.properties` points Gradle at JDK 21;
-  Gradle 9.9.3 unpacked to `D:\ProgramData\gradle-9.9.3`. Download leftovers in `D:\ProgramData\_downloads` (JDK zip,
-  two Gradle zips) can be deleted.
-- **Slowed down by:**
-  - PowerShell 5.1's downloader stalled and misread a checksum as bytes; `curl` and `sha256sum` in Git Bash worked.
-    Not likely to repeat (tools are installed now).
-  - `testDebugUnitTest` silently skips JVM modules; the commands in `CLAUDE.md` now say `test`.
-  - Two `adb` copies (scrcpy's and the SDK's) kept restarting each other; `docs/testing.md` now says to use the SDK's.
-  - Gradle's cache inside `build-logic/.gradle/` was committed once (caught in review, removed before the push);
-    `.gitignore` now ignores `.gradle/` at any depth.

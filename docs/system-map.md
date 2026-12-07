@@ -25,13 +25,13 @@ Checked 2026-11-29 with the commands shown. Tools live on D: (C: has about 20 GB
 - **JDK:** 17.0.12 on PATH and `JAVA_HOME` (left as is for other projects); **JDK 21** (Temurin 21.0.13.1) at
   `D:\ProgramData\jdk-21.0.13.1+2`, for this project (TRD §6.1). The scaffold points Gradle at it.
 - **Android SDK** at `D:\AppData\AndroidStudio\Sdk` (`ANDROID_HOME`): platforms `android-36`, `android-37.0`,
-  `android-37.1`; build-tools 35.0.0, 36.0.0, 37.0.0; platform-tools 37.0.3 (`adb`); emulator 37.3.10; system image
-  `android-35;google_apis;x86_64`; Windows NDKs 27.0 (its `package.xml` is corrupt; SDK tools warn) and 27.1.
+  `android-37.1`; build-tools 35.0.0, 36.0.0, 37.0.0; platform-tools 37.0.3 (`adb`); Windows NDKs 27.0 (its `package.xml` is corrupt; SDK tools warn) and 27.1.
   Command-line tools 23.0 are in `cmdline-tools\latest-2` (the old 22.0 in `latest` cannot read Google's current
   image index and could not be renamed while in use). Its `sdkmanager.bat` splits package names at `;`; use
   `cmdline-tools\latest-2\bin\android.exe --sdk=<sdk> sdk install "<package>"` instead.
-- **Emulator:** AVD `zapfast_api35` (Pixel 7, API 35, x86_64) in `D:\AppData\Android\avd` (`ANDROID_AVD_HOME`, user
-  variable); its data partition stays in that folder.
+- **No emulator** (removed 2026-12-07, TR-032): device tests run on the OnePlus by USB (`scripts/phone-tests.ps1`).
+- **Limits** (TR-032): `%USERPROFILE%\.wslconfig` caps WSL at 6 GB and 4 cores; `~/.cargo/config.toml` in WSL caps
+  cargo at 4 jobs; `android/gradle.properties` caps Gradle (3 GB heap, Kotlin daemon 2 GB, 4 workers).
 - **Gradle cache:** `D:\AppData\Gradle` (`GRADLE_USER_HOME`).
 - **WSL2:** distribution `Ubuntu-24.04`, disk at `D:\WSL\Ubuntu-24.04\ext4.vhdx`, default user root. Inside it:
   build-essential, clang 18, perl, make, git, python3; Rust 1.98.0 (rustup, with rustfmt, clippy and the
@@ -110,16 +110,15 @@ The toolchain is installed on this machine (see "This machine"). On another Wind
 Copied from a terminal on 2026-12-01 (TR-025), Windows PowerShell:
 
 ```
-.\scripts\wsl-build-core.ps1 -WithX86       # repository root: the core for arm64-v8a and x86_64, and its Kotlin bindings
+.\scripts\wsl-build-core.ps1               # repository root: the core for arm64-v8a, and its Kotlin bindings
 cd android
 .\gradlew :app:assembleDebug                 # app/build/outputs/apk/debug/app-debug.apk
 ```
 
-To run it: start the emulator (`D:\AppData\AndroidStudio\Sdk\emulator\emulator.exe -avd zapfast_api35`), then
-`adb install -r app\build\outputs\apk\debug\app-debug.apk` with the SDK's `adb` (see [testing.md](testing.md)). The
-app starts the real core, which talks to WhatsApp's servers; the emulator in airplane mode keeps it offline. When the
-OnePlus is also attached over wireless adb, name the device (`$env:ANDROID_SERIAL`): Gradle and `adb` otherwise use
-both or refuse.
+To run it: `adb install -r app\build\outputs\apk\debug\app-debug.apk` on the OnePlus with the SDK's `adb` (see
+[testing.md](testing.md)). The app starts the real core, which talks to WhatsApp's servers, so it runs only within
+the safety rules in `CLAUDE.md`. When more than one device is attached, name one (`$env:ANDROID_SERIAL`): Gradle and
+`adb` otherwise use all of them or refuse. Afterwards: `.\gradlew --stop` and `wsl --terminate Ubuntu-24.04`.
 
 ### Local test data
 
@@ -135,7 +134,7 @@ design mocks so screenshot tests match the PNGs (DESIGN §12). Hands-on checks r
 | Lint and format | `.\gradlew spotlessCheck detekt lint`; `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings` | pass; lint 1 warning (`MissingApplicationIcon`, until item 8) |
 | Unit tests | `.\gradlew test` | 115 tests, 0 failures (Robolectric for the design system's) |
 | Screenshot tests | `.\gradlew verifyRoborazziDebug` (Roborazzi on Robolectric, any Compose module; helper in `core:testing`) | 84 images; CI's `android` job verifies them (change 005) |
-| Instrumented tests | `.\gradlew --continue :core:bridge:connectedDebugAndroidTest :service:connectedDebugAndroidTest` (x86_64 emulator, API 35, airplane mode), then no `<failure` in the result files | 10 tests, 0 failures (smoke, Keystore, lost key, stop; notifications, network monitor) |
+| Instrumented tests | `.\scripts\phone-tests.ps1` (the OnePlus by USB, taken offline and put back; it checks the result files); CI runs them on an x86_64 emulator | 10 tests, 0 failures (smoke, Keystore, lost key, stop; notifications, network monitor) |
 | Benchmarks | Macrobenchmark on a physical device | module exists, no benchmarks (item 30) |
 | CI | `.github/workflows/ci.yml`: docs, rust (with the core's tests), android jobs on every pull request and push to `main`; `instrumented` on an offline emulator for pull requests touching the core, the bridge, the service, `core:data`, `core:model`, `core:testing`, the app or the build, and every push to `main` (TRD §11.1); it fails on any `<failure`, `tests="0"` or missing result file | green; `instrumented` from change 004, the service's tests from change 006 |
 | Hands-on | By checklist, see [testing.md](testing.md) | the link screen on the OnePlus (change 004); no checklist yet |

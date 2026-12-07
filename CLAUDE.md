@@ -17,14 +17,14 @@ from `rust/`. Each exits non-zero on failure. Output as seen on 2026-12-02 (TR-0
 
 | Check | Command | Healthy output |
 |---|---|---|
-| Build the core and its Kotlin bindings (both ABIs; needs the submodule and the WSL packages `cmake`, `clang`, `libclang-dev`, `libasound2-dev`, `libpipewire-0.3-dev`) | `.\scripts\wsl-build-core.ps1 -WithX86` | `Built:` then `libc++_shared.so` and `libzapfast_ffi.so` for `arm64-v8a` and `x86_64`, and `uniffi/uniffi/zapfast_ffi/zapfast_ffi.kt` |
+| Build the core and its Kotlin bindings (arm64-v8a, the phone's ABI; needs the submodule and the WSL packages `cmake`, `clang`, `libclang-dev`, `libasound2-dev`, `libpipewire-0.3-dev`; `-WithX86` is for CI's emulator only) | `.\scripts\wsl-build-core.ps1` | `Built:` then `libc++_shared.so` and `libzapfast_ffi.so` for `arm64-v8a`, and `uniffi/uniffi/zapfast_ffi/zapfast_ffi.kt` |
 | Build (build the core first; `checkCoreBuilt` fails and names the command otherwise) | `.\gradlew :app:assembleDebug` | `BUILD SUCCESSFUL`; `app/build/outputs/apk/debug/app-debug.apk` |
 | Lint and format | `.\gradlew spotlessCheck detekt lint` | `BUILD SUCCESSFUL`; lint's only warning is `MissingApplicationIcon` (until item 8); `detekt` also runs `expressiveOptInCheck` (only `core:designsystem` uses the experimental Expressive APIs) |
 | Fix formatting | `.\gradlew spotlessApply` | `BUILD SUCCESSFUL` |
 | Unit tests | `.\gradlew test` (not `testDebugUnitTest`, which skips `core:model`) | `BUILD SUCCESSFUL`; 115 tests in 31 classes, 0 failures (the app's, `core:bridge`'s `RealCoreBridgeTest`, `core:data`'s, the service's `ConnectionControllerTest`, `ConnectionTitleTest`, `NetworkReconnectsTest` and `WatchdogTest`, and `core:designsystem`'s theme, type, shape, haptics, icon and component tests, which run on Robolectric) |
 | Rust checks (WSL, `rust/`; they build the core too) | `cargo fmt --all --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`; the core's own tests in `core/zapfast`: `cargo test --locked --no-default-features --features core` | no output; no warnings (cargo's "patch was not used" notes are expected); `12 passed` |
 | Screenshot tests | `.\gradlew verifyRoborazziDebug` (record with `recordRoborazziDebug`; images in each module's `src/test/snapshots/`) | `BUILD SUCCESSFUL`; 84 images compared (`core:designsystem` 82, `app` 2). A changed image fails and names its file |
-| Instrumented tests (emulator `zapfast_api35` running in airplane mode, Wi-Fi and data off; set `$env:ANDROID_SERIAL = 'emulator-5554'` when the phone is also attached) | `.\gradlew --continue :core:bridge:connectedDebugAndroidTest :service:connectedDebugAndroidTest` | `BUILD SUCCESSFUL` **and** a result file per module in `core/bridge/build/outputs/androidTest-results/connected/debug/` and `service/build/outputs/…`, none with `<failure` or `tests="0"` (a crashed run, or a half-booted emulator, can still report success); 10 tests: `KeystoreSecretStoreTest` 3, `LostKeyTest` 1, `SmokeTest` 1, `StopTest` 1, `ConnectionNotificationsTest` 3, `NetworkMonitorTest` 1 |
+| Instrumented tests (on the OnePlus, attached by **USB cable**; the script switches it to airplane mode with Wi-Fi and data off, waits until it is offline, runs the tests, puts the network back and stops Gradle) | `.\scripts\phone-tests.ps1` | `PASSED: 10 tests, 0 failures.` then `Network put back (…)` (first phone run still to come, TR-032). It reads the result files itself (a crashed run can still report `BUILD SUCCESSFUL`): `KeystoreSecretStoreTest` 3, `LostKeyTest` 1, `SmokeTest` 1, `StopTest` 1, `ConnectionNotificationsTest` 3, `NetworkMonitorTest` 1. CI runs the same tests on its own emulator |
 | Docs check | `node scripts/check-docs.mjs` | `docs: no findings` |
 
 ## Conventions
@@ -46,6 +46,24 @@ from `rust/`. Each exits non-zero on failure. Output as seen on 2026-12-02 (TR-0
 - Branches `feature/…`, `fix/…`, `hotfix/…`, `chore/…` from `main`; Conventional Commits with the triage ID.
   Nothing reaches `main` without a pull request.
 - Do not commit or push unless the owner asks.
+
+## Resources and disk
+
+The development machine has 16 GB of memory and 8 cores; builds that overlap freeze it (TR-032, owner, 2026-12-07).
+
+- **One heavy job at a time** across all sessions: a core build, the Rust checks, a Gradle build or the device tests.
+  Sessions may write documents in parallel; before starting a build, check that no other session is building.
+- **Run only what the change needs.** Rust checks only when `rust/`, `core/` or `scripts/` changed; let CI run the
+  core's full test suite. The core for arm64 only (no `-WithX86`).
+- **Stop what you started when it is no longer needed:** `.\gradlew --stop` after the last Gradle run of a task,
+  `wsl --terminate Ubuntu-24.04` after the last WSL build, and no watchers or polling loops left running.
+- **One Rust build folder:** every session uses the default `~/.cache/zapfast-target` (`build-core.sh`); never a
+  per-session `CARGO_TARGET_DIR`. The fork's clone (`~/src/zapfast-fork`) builds into its own `target/`; delete it
+  (`rm -rf ~/src/zapfast-fork/target`) when the fork change is merged.
+- **Clean up when done:** experiment and probe folders when the task that made them ends; a worktree, its build
+  folders and its local branch when its pull request merges. Deletions are listed in the handover entry.
+- Limits already set on this machine: `%USERPROFILE%\.wslconfig` (WSL: 6 GB, 4 cores), `~/.cargo/config.toml` in
+  WSL (4 jobs), `android/gradle.properties` (3 GB heap, Kotlin daemon 2 GB, 4 workers).
 
 ## The cycle
 
@@ -90,6 +108,10 @@ from `rust/`. Each exits non-zero on failure. Output as seen on 2026-12-02 (TR-0
 - **Real even locally:** WhatsApp's servers (every build except `FakeCoreBridge` talks to them), link-preview
   hosts, the GIF provider, GitHub. CI and automated UI tests use `FakeCoreBridge` only; no real WhatsApp traffic
   in CI (TRD §10).
+- **Device tests run on the OnePlus only through `scripts/phone-tests.ps1`** (no local emulator, owner,
+  2026-12-07): it takes the phone offline first and puts the network back after. Never run
+  `connectedDebugAndroidTest` on the phone by hand, and never while the phone is online. Tell the owner before a
+  run: the phone has no calls or data for about 3 minutes.
 - **Test data:** fixtures in `android/core/testing` (planned) reuse the design mocks' sample names (DESIGN §12).
   Real chats, numbers and message text never go into fixtures, docs, logs, screenshots or commits.
 - **Logs** never contain message contents, phone numbers, JIDs, keys or QR/pairing payloads (PRD F-SEC-8).
