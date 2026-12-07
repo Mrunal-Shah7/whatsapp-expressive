@@ -38,8 +38,9 @@ Everything that makes the app work while closed and fit into Android: the always
 - **The connection notification** (channel `connection`, lowest importance, shown at low by Android, silent, no badge,
   public on the lock screen): its title is the state, first match wins: "Can't connect. Tap to open", "Logged out",
   "Connected", "Waiting for network", "Not linked", "Connecting…". Small icon `ic_stat_bolt` (Material Symbols).
-  [tested: ConnectionTitleTest, ConnectionNotificationsTest]
-- **Reconnects:** `AndroidNetworkMonitor` follows the default network (usable = internet, validated, not blocked),
+  The words live in `core:data` (`ConnectionStatus`, change 007), shared with the screens. [tested: ConnectionStatusTest,
+  ConnectionNotificationsTest]
+- **Reconnects:** `AndroidNetworkMonitor` (in `core:data` since change 007, shared with Link) follows the default network (usable = internet, validated, not blocked),
   starting from the one present now. The network at start asks for nothing; a usable network after none, or a
   different usable network, sends one `Reconnect`, only while the link is `Connecting`, `Connected`, `Disconnected`
   or `Unlinked`. [tested: NetworkReconnectsTest, NetworkMonitorTest; observed: one "reconnect: network changed" when
@@ -49,7 +50,8 @@ Everything that makes the app work while closed and fit into Android: the always
   can't reach WhatsApp" / "Messages may be delayed. Tap to open.") and no more forcing until `Connected` or a
   network change; it clears on `Connected`. [tested: WatchdogTest]
 - **Notifications are posted** only with `POST_NOTIFICATIONS` granted (API 33+) or notifications enabled (API 31–32);
-  the service runs either way. Onboarding asks for the permission (item 6). [code]
+  the service runs either way. Onboarding asks for the permission and the battery exemption (change 007), and the
+  service does not start before the risk acknowledgment unless already linked. [code; tested: StartPolicyTest]
 - **Logs** (tag `zapfast`): "service: started (<reason>)", "network: usable"/"not usable", "reconnect: <why>",
   "watchdog: failure notification shown/cleared", "service: … stopping", "service: stopped". [code; observed]
 
@@ -68,7 +70,7 @@ Everything that makes the app work while closed and fit into Android: the always
 
 | # | Problem | Status |
 |---|---|---|
-| 2 | "Logged out" practically never shows: the core reports `LoggedOut` and then `Connecting` in one pass of the bridge's dispatcher, and `CoreBridge.state` keeps only the latest; the linked flag clears on the `Unlinked` that follows | Open; item 6 (the link states) or item 28 (F-ONB-8), with TR-029 |
+| 2 | "Logged out" practically never shows: the core reports `LoggedOut` and then `Connecting` in one pass of the bridge's dispatcher, and `CoreBridge.state` keeps only the latest; the linked flag clears on the `Unlinked` that follows | Open; item 28 (F-ONB-8), with TR-029 (change 007 left it: Link shows the next `Unlinked` either way) |
 | 1 | A crashed instrumentation run left `connectedDebugAndroidTest` successful (exit 0): the service's test APK crashed on `MY_PACKAGE_REPLACED` through the Hilt `BootReceiver` | Fixed in change 006: the test APK's manifest drops the receiver and service; CI fails on any `<failure` in the result files |
 
 ## Questions
