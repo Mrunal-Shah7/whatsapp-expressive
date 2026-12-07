@@ -13,7 +13,7 @@ None.
 
 ## 2026-12-07 - leaner disk and memory, device tests on the OnePlus (TR-032, change 009)
 
-- **Done:** the owner stopped items 6 and 8 because the machine froze. About 100 GB of Rust build output deleted in
+- **Done** (merged as PR 14): the owner stopped items 6 and 8 because the machine froze. About 100 GB of Rust build output deleted in
   WSL, plus two merged worktrees, 14 merged branches and the emulator with its image (about 9 GB). WSL, cargo and
   Gradle are capped. Instrumented tests now run on the OnePlus by USB through `scripts/phone-tests.ps1`. `CLAUDE.md`
   has a "Resources and disk" section: one heavy job at a time, one Rust build folder, stop daemons, clean up after a

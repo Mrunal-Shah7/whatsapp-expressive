@@ -91,7 +91,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 _One line per change folder, newest first: number, title, triage IDs, path, status. Added when the folder is
 created._
 
-- [009-dev-resources](changes/009-dev-resources/build.md): leaner disk and memory use, device tests on the OnePlus. TR-032. Light. Building.
+- [009-dev-resources](changes/009-dev-resources/build.md): leaner disk and memory use, device tests on the OnePlus. TR-032. Light. Merged (PR 14).
 - [006-connection-service](changes/006-connection-service/intent.md): the connection stays alive in the background, build-order item 5. TR-028. Full. Merged (PR 12); [build.md](changes/006-connection-service/build.md).
 - [005-design-system](changes/005-design-system/intent.md): the design-system foundation, build-order item 4. TR-027. Full. Merged (PR 10); [build.md](changes/005-design-system/build.md).
 - [004-ffi-bridge](changes/004-ffi-bridge/plan.md): the app starts the core and shows its link status, build-order item 3. TR-025. Full. Merged (PR 7); [build.md](changes/004-ffi-bridge/build.md).
