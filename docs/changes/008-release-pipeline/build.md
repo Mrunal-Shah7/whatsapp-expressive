@@ -1,6 +1,6 @@
 # Build note: releases the phones can install and update (TR-031)
 
-Branch `feature/release-pipeline`, from `main` (`97236ec`, rebased from `2913854`). Built 2026-12-06 to 2026-12-07.
+Branch `feature/release-pipeline`, from `main` (`97236ec`, rebased from `2913854`). Built 2026-12-06 to 2026-12-07. Merged as [PR 16](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/16) (merge `f9e4ba7`, 2026-12-08, CI green on `e5ebd22`).
 
 ## Problem
 
@@ -86,6 +86,11 @@ signing, R8 configuration, ABI filter or launcher icon.
   TR-032.
 
 ## Found while building
+
+- CI's `instrumented` job failed once on the docs-only commit `e5ebd22` (run 47886231630, attempt 1): `LostKeyTest`,
+  `SmokeTest`, `StopTest` (`lateinit property root has not been initialized`) and
+  `NetworkMonitorTest.airplaneModeIsNotUsable`. They passed when the failed job was re-run (attempt 2). Not fixed here;
+  it looks like the emulator flake change 006 met ("Found while building"). The handover has the follow-up.
 
 - `apksigner verify` reports v2 as `false` for a minSdk-31 APK signed with v2 and v3; checked with
   `--min-sdk-version 24` (plan, "Decided while building").

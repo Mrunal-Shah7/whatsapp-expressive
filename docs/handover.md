@@ -9,7 +9,31 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `feature/release-pipeline` (TR-031, change 008): build-order item 8, the release pipeline; building (plan agreed 2026-12-06).
+None.
+
+## 2026-12-08 - the release pipeline (TR-031, change 008, PR 16)
+
+- **Done** (merged as PR 16, `f9e4ba7`): build-order item 8 on the full path. Intent, spec and plan accepted by the
+  owner, with EGM reviews of the spec and the plan. A pushed `vX.Y.Z` tag runs `release.yml`: refuse bad tags, build the
+  arm64 APK with R8 after the owner's approval in the `release` Environment, sign it (v2, v3), start it on an offline
+  emulator, and publish it with `SHA256SUMS` and the map. CI's `release-build` does the same on every pull request with a
+  single-use key. New launcher icon. PRD D-06, §1 P0, §13, §14 and TRD §11.1, §11.2 updated with the owner's approval.
+  ([build.md](changes/008-release-pipeline/build.md))
+- **Left for the owner:**
+  - Approve the launcher icon from `LauncherIcon-{dark,light}.png` (`android/app/src/test/snapshots/`).
+  - Make the release key, the `release` Environment and its secrets, then set `RELEASE_KEY_READY`
+    ([releasing.md](releasing.md), steps 1 and 2; `LW-004`).
+  - Cut `v0.1.0` when ready (step 3), then set up Obtainium on the Moto (step 5).
+- **Next:** item 6 (`feature/onboarding`). A follow-up for CI's flaky `instrumented` job (build.md, "Found while
+  building").
+- **Still running:** nothing. Gradle and WSL stopped.
+- **Settings changed and not put back:** none.
+- **Slowed down by:**
+  - GitHub job logs and artifacts need a sign-in, and the GitHub connector has no log tool. Two CI failures could only be
+    read in the owner's browser; the start-up check now reports its failure as an annotation, which anyone can read.
+  - The start-up check passed locally by timing luck and failed in CI (the screen read before the first frame).
+  - Bash heredocs passed to Python dropped backslashes again; edits went through the Edit tool or script files.
+  - CI's `instrumented` job failed once on a docs-only commit (four device tests); a re-run passed.
 
 ## 2026-12-07 - leaner disk and memory, device tests on the OnePlus (TR-032, change 009)
 
@@ -128,35 +152,3 @@ removed after it merges._
     the results on failure).
   - I drove the phone with raw `adb` before learning that MCPier offers scrcpy-mcp (`android`) and `github`; both
     are in memory for next time.
-
-## 2026-11-30 - the core fork builds for Android (TR-024, change 003, PR 5)
-
-- **Done:** build-order item 2 on the full path. Intent, spec and plan accepted, the spec and the plan each through
-  an EGM review (spec: 30 fixes; plan: 17). A local spike in WSL turned up three spec revisions (audio kept,
-  Android camera branch, `directories` kept) and 13 file-dialog commands, not 11. The fork `Mrunal-Shah7/zapfast`
-  has `android-core` = upstream `3f16d3f` + 11 commits (Mrunal-Shah7/zapfast#1, #2), Actions on, six publishing
-  workflows disabled. Here: `core/zapfast` submodule at `a554246`, `scripts/check-core.sh`, `core.yml`, TRD 1.0.5,
-  a `build-core.sh` fix. Reviewed by the `reviewer` agent (0 Important, 5 nits, all fixed). Merged as PR 5
-  ([build.md](changes/003-core-fork/build.md)).
-- **Left for the owner:** the repository is public while PRD D-06 says private; your uncommitted
-  `.claude/settings.json`; whether TRD §9.2 and §11.1 should say `test`; `LW-004` release keystore; redraw the
-  Settings and Appearance PNGs. The fork's branches `core-split` and `core-fixes` are merged and can be deleted.
-  The app declined binding PR 5 to this session (`bind_pr`); CI was watched through GitHub's API instead.
-- **Next:** build-order item 3, the FFI bridge minimum (full path). It joins `zapfast-ffi` to the core, adds the
-  core tests to the `rust` job and retires `core.yml` (TRD §11.1); it must keep audio devices out of reach until
-  items 14 and 25 (cpal needs the JavaVM; spec 003, Risks).
-- **Still running:** nothing.
-- **Settings changed and not put back:** on purpose: WSL packages `cmake`, `libclang-dev`, `libasound2-dev`,
-  `libpipewire-0.3-dev`; the fork clone `~/src/zapfast-fork` (its own git config uses Git for Windows' credential
-  manager). Can be deleted: the spike worktree (`git -C ~/src/zapfast worktree remove --force ~/spike/zapfast-core`,
-  then `rm -rf ~/spike`) and the build caches `~/.cache/zapfast-fork-target`, `~/.cache/zapfast-core-target`.
-- **Slowed down by:**
-  - CI cycles: each fork pull request took about 40 minutes (upstream's Nix and test jobs); the second one came from
-    the code review. Review before the first fork pull request next time.
-  - CMake's Android support needs `ANDROID_NDK_HOME`, which only WSL's login shell sets; non-login scripts export it.
-  - Claude in Chrome reported "not connected" until the session picked the browser (`select_browser`).
-  - PowerShell expands `$HOME` and `$?` inside `wsl -- bash -c "..."`; scripts in files avoided it (CLAUDE.md
-    already says to).
-  - A `pipefail` trap in my own check script (`cargo | grep && exit || true` ignores failures); caught before use.
-  - `cargo ndk` panics when `-p` names a crate the selected features leave out; a throwaway crate worked.
-  - An interrupted `dpkg` in WSL needed `dpkg --configure -a`.
