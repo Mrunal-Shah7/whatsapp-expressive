@@ -59,7 +59,7 @@ that WhatsApp had dropped stayed dead (TR-026, review 10 Problems #3).
 - **Screens against the design:** each image compared with `docs/design/screens/` in dark and light. Close; changed
   after the comparison: the QR chips (filled pills), the QR badge (`primary`), the QR instructions (`bodyMedium`).
   Left: numbers show as plain digits where the mocks group them (review 01 Problems #2); Syncing shows no chat and
-  message counts (spec). The owner approves the images in the pull request (AC-17).
+  message counts (spec). The owner approved the 24 images against `docs/design/screens/` (AC-17; owner, 2026-12-08, "Item 6: Approved").
 - **Hands-on** (debug build `0679cf4`, OnePlus Nord CE 4 by USB, no SIM, Wi-Fi; the owner's main account, 2026-12-08;
   the owner typed the number and entered the code):
 
