@@ -80,7 +80,7 @@ that WhatsApp had dropped stayed dead (TR-026, review 10 Problems #3).
   | AC-28 | Airplane mode while linked: one reconnect, "Connected" in 19 s |
   | AC-29 | Restart: unlocked 21:27:12; first ZapFast line 21:27:27 ("boot: starting the service (boot)"); "Connected" 21:27:29 |
   | AC-30 | Installed over itself: "boot: starting the service (update)", "Connected" in 3 s |
-  | AC-26 | See below |
+  | AC-26 | ZapFast in the background, screen off 21:27 to 21:57 (never seen awake): the same process throughout, no service stop, no reconnect, no "asleep" line, no link change |
   | AC-31 | Marker `zapcheck-velvet-42` sent in the owner's "Message yourself" chat. All log buffers searched in memory: in ZapFast's lines, 0 for the marker, 10+ digit runs, JIDs, code shapes, QR payloads, SSIDs; the marker appeared once, in `adbd`'s record of the `input text` command. One IPv4 address: see "Found while building" |
 
 - **The way back:** Back from each screen; tab switches; airplane mode before and after linking. Unlink is item 28's.
@@ -100,7 +100,12 @@ that WhatsApp had dropped stayed dead (TR-026, review 10 Problems #3).
 - A Debug line from the core logs WhatsApp's server address ("connected to <address>:443"). It is WhatsApp's server,
   not the owner's address, but spec 006 AC-19 says no IP address from the app. Not fixed here; for the owner to decide
   (it comes from the core's own diagnostics).
-- GitHub had switched Actions off on the fork ("due to the scale of GitHub Actions usage"), so fork PR 4 ran no CI.
+- GitHub had switched Actions off on the fork ("due to the scale of GitHub Actions usage"), so fork PR 4 ran no CI
+  until the owner switched them on (2026-12-08).
+- The fork's "Dependency advisories" job then failed on three `serde_json` 1.0.154 advisories published 2026-12-06
+  (RUSTSEC-2026-0649, -0650, -0659); the bridge's `rust/Cargo.lock` had the same version. Both now lock 1.0.157
+  (fork commit `eee5ed7` on PR 4; `rust/Cargo.lock` here). `cargo audit`: no vulnerabilities (allowed warnings
+  only); bridge tests 16 passed, clippy clean.
 
 ## Not checked
 
