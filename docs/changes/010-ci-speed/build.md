@@ -50,7 +50,11 @@ debug again for the UniFFI bindings. `cargo install cargo-ndk` compiled from sou
 
 ## Timings after
 
-_Filled from this branch's CI runs._
+From this pull request's runs (PR 19):
+
+| Run | Commit | `rust` | Whole run |
+|---|---|---|---|
+| 1, a cache miss (this workflow changed) | `aff298a` | 17 min 37 s (full build; "Test the core" skipped) | 21 min 07 s; `instrumented` failed on the known offline flake (`assertOffline`: the emulator still had a network) |
 
 ## Found while building
 
