@@ -45,8 +45,14 @@ debug again for the UniFFI bindings. `cargo install cargo-ndk` compiled from sou
 
 ## How it was checked
 
-- **Commands:** `node scripts/check-docs.mjs`: see the pull request. No local build: the change is CI-only.
-- **CI runs:** see "Timings after".
+- **Commands:** `node scripts/check-docs.mjs`: `docs: no findings`. No local build: the change is CI-only.
+- **CI runs:** see "Timings after". Run 2 proves the reuse path end to end: `android`, `instrumented` (the real core
+  on the emulator) and `release-build` (the arm64 release APK and its start-up check) all passed with the libraries
+  restored from the cache that run 1 saved.
+- **What to expect:** a pull request that touches none of `rust/`, `core/`, `scripts/build-core.sh` or `ci.yml` now
+  spends about 11 s in `rust` instead of 15 to 20 min; one that touches them still takes the full build (about
+  18 min). Run 2 still ran `instrumented` and `release-build` because this branch changes the workflow; a docs-only
+  pull request skips both, so its run should take about 2 minutes.
 
 ## Timings after
 
@@ -55,13 +61,20 @@ From this pull request's runs (PR 19):
 | Run | Commit | `rust` | Whole run |
 |---|---|---|---|
 | 1, a cache miss (this workflow changed) | `aff298a` | 17 min 37 s (full build; "Test the core" skipped) | 21 min 07 s; `instrumented` failed on the known offline flake (`assertOffline`: the emulator still had a network) |
+| 2, docs only: a cache hit | `5dc2ba5` | 11 s (restore and upload only) | 2 min 47 s; all six jobs green, `instrumented` and `release-build` included |
 
 ## Found while building
 
-- Nothing yet.
+- Run 1's `instrumented` failed on the known flake: `assertOffline` found the emulator still online. Run 2 passed.
+  Already noted as a follow-up in change 008's build note.
 
 ## Not checked
 
+- The first push to `main` after the merge is a cache miss (`main` cannot read this branch's cache) and takes the full
+  build once; pull requests reuse `main`'s cache after that. Not yet seen.
+- A pull request that moves the core submodule ("Test the core" runs): no such change was made here.
+- How much the prebuilt cargo-ndk saved on its own: job logs show step times only to the signed-in owner, and the
+  rust job's total on a miss (17 min 37 s) is within the old range.
 - `actionlint`: not run (no download without asking); GitHub parsed the workflow on push.
 
 ## Way back

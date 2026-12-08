@@ -92,7 +92,7 @@ _One line per change folder, newest first: number, title, triage IDs, path, stat
 created._
 
 - [009-dev-resources](changes/009-dev-resources/build.md): leaner disk and memory use, device tests on the OnePlus. TR-032. Light. Merged (PR 14).
-- [010-ci-speed](changes/010-ci-speed/build.md): CI reuses the core when nothing it is built from changed. TR-033. Light. Building.
+- [010-ci-speed](changes/010-ci-speed/build.md): CI reuses the core when nothing it is built from changed. TR-033. Light. Built (PR 19).
 - [008-release-pipeline](changes/008-release-pipeline/intent.md): releases the phones can install and update, build-order item 8. TR-031. Full. Merged (PR 16); [build.md](changes/008-release-pipeline/build.md).
 - [006-connection-service](changes/006-connection-service/intent.md): the connection stays alive in the background, build-order item 5. TR-028. Full. Merged (PR 12); [build.md](changes/006-connection-service/build.md).
 - [005-design-system](changes/005-design-system/intent.md): the design-system foundation, build-order item 4. TR-027. Full. Merged (PR 10); [build.md](changes/005-design-system/build.md).
