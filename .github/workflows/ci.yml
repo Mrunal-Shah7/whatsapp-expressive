@@ -26,6 +26,10 @@ jobs:
       # The release decisions (change 008): version, tag checks, notes, size line, certificate comparison.
       - run: node --test "scripts/*.test.mjs"
 
+  # The core and its bindings are rebuilt only when what they are built from changed (TR-033): the core's commit,
+  # rust/, the build script and this workflow. Otherwise the libraries and bindings a run already built and checked
+  # from the same inputs are restored from the cache, and the job takes about a minute. A pull request reads caches
+  # from main and from its own branch only, so a release (release.yml) always gets libraries that main's CI built.
   rust:
     runs-on: ubuntu-latest
     defaults:
@@ -35,37 +39,86 @@ jobs:
       NDK_VERSION: 30.0.16248370
     steps:
       - uses: actions/checkout@v4
+      # The key is fixed before anything is built, so build output under rust/ never changes it.
+      - name: Work out the core's cache key
+        id: key
+        working-directory: .
+        env:
+          INPUTS: ${{ hashFiles('rust/**', 'scripts/build-core.sh', '.github/workflows/ci.yml') }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          core="$(git rev-parse HEAD:core/zapfast)"
+          echo "key=core-artifacts-v1-$core-$INPUTS" >> "$GITHUB_OUTPUT"
+          # The fork's own CI (android-core.yml) runs the core-only clippy and tests on every pull request into
+          # android-core; here they run again only when this change moves the submodule.
+          base_core=""
+          if git fetch -q --depth 1 origin "$BASE" 2>/dev/null; then base_core="$(git rev-parse "$BASE:core/zapfast" 2>/dev/null || true)"; fi
+          if [[ "$base_core" == "$core" ]]; then echo "core-moved=false" >> "$GITHUB_OUTPUT"; else echo "core-moved=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Reuse the core built from the same inputs
+        id: reuse
+        uses: actions/cache/restore@v4
         with:
-          submodules: true
+          key: ${{ steps.key.outputs.key }}
+          path: |
+            android/core/bridge/src/main/jniLibs
+            android/core/bridge/src/main/uniffi
+      # Everything below up to the upload runs only when no run has built these inputs yet.
+      - if: steps.reuse.outputs.cache-hit != 'true'
+        working-directory: .
+        run: git submodule update --init --depth 1 core/zapfast
       # The core's host build needs its audio headers and bindgen's libclang; its Android build needs cmake.
       - name: Install the core's build packages
+        if: steps.reuse.outputs.cache-hit != 'true'
         working-directory: .
         run: |
           sudo apt-get update > /dev/null
           sudo apt-get install -y libasound2-dev libpipewire-0.3-dev clang libclang-dev cmake > /dev/null
       # rust/rust-toolchain.toml pins 1.98.0, its components and the Android targets; the core pins the same.
-      - run: rustup show active-toolchain || rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
+      - if: steps.reuse.outputs.cache-hit != 'true'
+        run: rustup show active-toolchain || rustup toolchain install
+      # Only main saves the build cache: pull requests restore main's, and their own saves would only push main's
+      # out of the 10 GB the repository is allowed.
+      - if: steps.reuse.outputs.cache-hit != 'true'
+        uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
             rust
             core/zapfast
-      - run: cargo fmt --all --check
-      - run: cargo clippy --locked --all-targets -- -D warnings
-      - run: cargo test --locked
-      # The core's own tests, core-only (TRD §11.1; formerly core.yml).
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - if: steps.reuse.outputs.cache-hit != 'true'
+        run: cargo fmt --all --check
+      - if: steps.reuse.outputs.cache-hit != 'true'
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - if: steps.reuse.outputs.cache-hit != 'true'
+        run: cargo test --locked
+      # The core's own tests, core-only (TRD §11.1; formerly core.yml), when this change moves the submodule.
       - name: Test the core
+        if: steps.reuse.outputs.cache-hit != 'true' && steps.key.outputs.core-moved == 'true'
         working-directory: core/zapfast
         run: cargo test --locked --no-default-features --features core
       - name: Install the Android NDK
+        if: steps.reuse.outputs.cache-hit != 'true'
         working-directory: .
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
-      - run: cargo install cargo-ndk --version 4.1.2 --locked
+      # A prebuilt binary instead of compiling it from source on every run.
+      - if: steps.reuse.outputs.cache-hit != 'true'
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk@4.1.2
       - name: Build the bridge for arm64-v8a and x86_64, and its Kotlin bindings
+        if: steps.reuse.outputs.cache-hit != 'true'
         working-directory: .
         run: CARGO_TARGET_DIR="$GITHUB_WORKSPACE/rust/target" scripts/build-core.sh --with-x86
+      # Saved only after every check above passed, so a cache hit means these inputs were checked.
+      - if: steps.reuse.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          key: ${{ steps.key.outputs.key }}
+          path: |
+            android/core/bridge/src/main/jniLibs
+            android/core/bridge/src/main/uniffi
       # Both folders sit under android/core/bridge/src/main, which becomes the artifact's root.
       - uses: actions/upload-artifact@v4
         with:
@@ -73,6 +126,7 @@ jobs:
           path: |
             android/core/bridge/src/main/jniLibs
             android/core/bridge/src/main/uniffi
+          if-no-files-found: error
 
   android:
     runs-on: ubuntu-latest
