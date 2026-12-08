@@ -131,7 +131,7 @@ design mocks so screenshot tests match the PNGs (DESIGN §12). Hands-on checks r
 | Check | Command | State (2026-12-01) |
 |---|---|---|
 | Rust tests | `cargo test --locked` in `rust/` (WSL); the core's own: `cargo test --locked --no-default-features --features core` in `core/zapfast` | 12 passed; the core's pass in CI |
-| Lint and format | `.\gradlew spotlessCheck detekt lint`; `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings` | pass; lint 1 warning (`MissingApplicationIcon`, until item 8) |
+| Lint and format | `.\gradlew spotlessCheck detekt lint`; `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings` | pass; lint warns only `GradleDependency` and `NewerVersionAvailable` |
 | Unit tests | `.\gradlew test` | 115 tests, 0 failures (Robolectric for the design system's) |
 | Screenshot tests | `.\gradlew verifyRoborazziDebug` (Roborazzi on Robolectric, any Compose module; helper in `core:testing`) | 84 images; CI's `android` job verifies them (change 005) |
 | Instrumented tests | `.\scripts\phone-tests.ps1` (the OnePlus by USB, taken offline and put back; it checks the result files); CI runs them on an x86_64 emulator | 10 tests, 0 failures (smoke, Keystore, lost key, stop; notifications, network monitor) |
@@ -141,10 +141,13 @@ design mocks so screenshot tests match the PNGs (DESIGN §12). Hands-on checks r
 
 ## How it deploys
 
-Not built yet. Planned (TRD §11.2): pushing a `v*` tag runs `release.yml`, which builds the arm64 core,
-`assembleRelease` with R8, signs with `apksigner` from CI secrets, writes `SHA256SUMS`, and creates a GitHub
-Release (a pre-release for `v0.*`). Obtainium on each phone picks up `arm64-v8a.apk`. Only the owner tags.
-Checked from outside by Obtainium offering the update and About showing the version and core commit.
+Built in change 008, not yet run: pushing a `v*` tag runs `.github/workflows/release.yml`. It refuses a tag that is
+not on `main`, whose commit has no passing CI run, that is not higher than every release, or while the key is not set
+up; then, after the owner's approval in the `release` Environment, builds the arm64 APK with R8 using that CI run's
+core, signs it with `apksigner` (v2, v3), starts it on an offline emulator, and publishes it with `SHA256SUMS` and the
+R8 map as a GitHub release (a pre-release for `v0.*`). Obtainium on the Moto picks up `arm64-v8a.apk`. Only the owner
+tags, makes the key and sets the secrets: [releasing.md](releasing.md). Checked from outside by Obtainium offering
+the update and the release page's checksum.
 
 **Rollback:** none planned in the TRD. Android does not allow installing a lower `versionCode` over a higher one
 without uninstalling, and uninstalling loses the archive and the link. Rollback is "tag a fix forward". Never

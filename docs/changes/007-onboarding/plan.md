@@ -387,3 +387,7 @@ linked, as item 5 intends.
 - 2026-12-08, left as is: a refusal of notifications "for good" is remembered by the Permissions entry only, so after
   Back to Welcome and Get started again the card offers "Allow" once more; the first tap shows no dialog and then
   "Open settings". Brightness stays up on the QR tab while it shows a status instead of a QR (the spec's rule).
+- 2026-12-08, merging `main` (change 008): `scripts/release-startup-check.sh` waited for "core started" right after
+  opening the app, but a fresh install now starts no core before Welcome's acknowledgment (AC-1). The check now waits
+  for the app to draw, taps "I understand the risk" and "Get started", then waits for the core. CI's `release-build`
+  on this pull request is its first run.

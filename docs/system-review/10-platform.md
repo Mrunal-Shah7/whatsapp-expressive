@@ -2,7 +2,7 @@
 
 _2026-11-30. Made from the product documents and, for the scaffold (change 001, TR-002), from the code and a
 run on the emulator; corrected after the drift check of the same day (change 002, TR-023); the core fork added
-by change 003 (TR-024); the bridge minimum by change 004 (TR-025, 2026-12-01); the design system by change 005 (TR-027, 2026-12-02). The
+by change 003 (TR-024); the bridge minimum by change 004 (TR-025, 2026-12-01); the design system by change 005 (TR-027, 2026-12-02); the release pipeline by change 008 (TR-031, 2026-12-07). The
 scaffold, the core fork, the bridge minimum and the design system exist: the rest of the bridge and the data layer are
 still plans. Marks: see
 [README.md](README.md)._
@@ -18,7 +18,7 @@ still plans. Marks: see
 | Build order #5 | full | Connection service owns the core (starts and stops it); `Reconnect` in the bridge; the bridge's stop fixed (Problems #4); the fork's sleep check off on Android | TR-028 | merged (PR 12) |
 | Build order #6 | full | The bridge passes the QR, sync progress and the owner's number; the fork restarts a dead pre-link session (TR-026), passes QR and code lifetimes and the code refresh, and names the device "ZapFast (Android)" ([change 007](../changes/007-onboarding/spec.md)) | TR-030 | building |
 | [009-dev-resources](../changes/009-dev-resources/build.md) | light | Leaner disk and memory on the development machine; instrumented tests run locally on the OnePlus by USB (`scripts/phone-tests.ps1`), no local emulator; Gradle and WSL limits | TR-032 | merged (PR 14) |
-| Build order #8 | full | Release pipeline: signed arm64 APK on tag, checksums, Obtainium (TRD §11.2) | — | not started |
+| Build order #8 | full | Release pipeline: a release tag builds, start-up checks and publishes a signed arm64 APK with `SHA256SUMS` as a GitHub (pre-)release for Obtainium; version from the tag; CI reports the release size ([change 008](../changes/008-release-pipeline/spec.md), TRD §11.2) | TR-031 | merged (PR 16) |
 | Build order #29 | full | Empty, error and offline states, accessibility audit, motion polish (PRD §10.8, §10.9) | — | not started |
 | Build order #30 | full | Hardening: Baseline Profile, Macrobenchmarks, 7-day soak, size check (NFR-1–8) | — | not started |
 | TR-022 | light | detekt 1.23.8 → 2.x before Gradle 10 | TR-022 | open |
@@ -89,7 +89,7 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   core's own summaries (`zapfast::diagnostics`). [code; observed]
 - **App:** `ZapFastApplication` starts nothing; the connection service (review 08) starts and stops the core;
   `MainActivity` hosts onboarding (review 01) and starts the service only after the risk acknowledgment or when
-  linked (`shouldStartService`, change 007; change 004's link screen is gone). The debug APK (159 MB) carries the library
+  linked (`shouldStartService`, change 007; change 004's link screen is gone). The debug APK (125 MB since change 008) carries the library
   for arm64-v8a and x86_64. [observed]
 - **Design system (`core:designsystem`, change 005):** `ZapTheme(prefs, source)` resolves light or dark from the
   theme choice (System, Light, Dark; the app passes System until item 28), takes the wallpaper scheme or, if the system
@@ -119,9 +119,34 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   on PR 7. `core.yml` and
   `check-core.sh` are gone. [observed] In the fork, upstream's `ci` and `policy` and the fork's `android-core.yml` run on
   pull requests into `android-core`; the six publishing and housekeeping workflows are disabled. [code]
+- **Release build (change 008):** `assembleRelease` makes an unsigned arm64-v8a APK shrunk by R8 (full mode, resource
+  shrinking); the keep rules for JNA and the UniFFI bindings travel with `core:bridge` (`consumer-rules.pro`). Debug
+  builds keep arm64-v8a and x86_64 only. The version comes from Gradle properties `zapfast.versionName` and
+  `zapfast.versionCode` (set only by `release.yml` from the tag; otherwise `0.0.0-dev`, code 1); `BuildConfig.CORE_COMMIT`
+  is the core submodule's commit. The adaptive launcher icon (cookie and bolt, with a themed layer) is in `app`.
+  [code; tested: BuildConfigTest, LauncherIconScreenshotTest]
+- **Release scripts:** `scripts/release.mjs` decides (version from a tag, the checks before a release, notes, size
+  line, certificate comparison; `release.test.mjs`); `release-sign.sh` signs after the build (zipalign, apksigner v2
+  and v3, arm64 only); `release-startup-check.sh` installs the signed arm64 APK on an offline emulator (ARM
+  translation) and passes when the app draws, the core starts after it taps through Welcome's acknowledgment (change
+  007), and nothing crashes; `make-single-use-key.sh` makes a key
+  for one run. [code; observed: the start-up check on the local emulator, 2026-12-06]
+- **CI `release-build`** (pull requests touching `android/`, `rust/`, `core/`, `scripts/` or the workflows, and every
+  push to `main`): the release build signed with a single-use key, its `SHA256SUMS`, map, size line in the summary,
+  the notes a release would have, a refused second key, and the start-up check. [code]
+- **`release.yml`** (tag `v*`): `check` (tag, on `main`, CI passed for the commit, not released, higher, key ready),
+  `build` in the `release` Environment (the owner's approval; reuses that CI run's core; signs; same certificate as the
+  previous release; start-up check), `publish` (the only job that can write: a draft, files checked, checks repeated,
+  published). The owner's steps: [docs/releasing.md](../releasing.md). [code; not yet run]
 
 ## Rules it enforces
 
+- Releases come only from a `vMAJOR.MINOR.PATCH` tag on a commit of `main` whose CI passed, with a version higher than
+  every published release, signed with the release key, which only `v*` tags in the `release` Environment can read and
+  which is never an input of the Gradle build; from the second release on, with the previous release's certificate. A
+  release is never visible without its APK and `SHA256SUMS`. [tested: release.test.mjs; code: release.yml]
+- A release APK holds arm64-v8a libraries only, signed v2 and v3, and starts offline with the core running before it
+  ships. [code: release-sign.sh, release-startup-check.sh; observed locally 2026-12-06]
 - The application ID is `com.xenostar.zapfast` and must never change (PRD D-02): `ApplicationIdTest` in `app`
   compares the built app's `BuildConfig.APPLICATION_ID` with `Product.APPLICATION_ID`. [tested: ApplicationIdTest,
   ProductTest]
@@ -164,7 +189,7 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 | # | Problem | Status |
 |---|---|---|
 | 1 | detekt 1.23.8 uses Gradle APIs removed in Gradle 10 and 11 and needs its own Kotlin 2.0.21 | Open, TR-022 |
-| 2 | The debug APK is 159 MB: two unstripped core libraries, `libc++_shared.so` twice, and JNA's libraries for six ABIs (mips, armeabi among them) | Open; the release size is item 8's, ABI filters with it |
+| 2 | The debug APK is 159 MB: two unstripped core libraries, `libc++_shared.so` twice, and JNA's libraries for six ABIs (mips, armeabi among them) | Change 008: debug filtered to two ABIs (125 MB); the release APK is 45.2 MB, 0.2 MB over NFR-8's 45 MB (reported, not failed, owner 2026-12-06); item 30 owns the size |
 | 3 | When the connection drops before linking (WhatsApp ends an unlinked session after its QR codes; the phone sleeps), the status stays "Not linked" and a pairing request fails at once with "Could not link by phone number" | Fixed in change 007 (TR-026): the fork clears the QR and code and starts a new pairing session; not yet seen on the phone |
 | 4 | Shutdown, not used by the app yet: events the core queues while stopping are dropped; after a shutdown that returns false, `CoreBridge.state` keeps its last `Running` value; `shutdown` on the main thread while the sink waits in `runBlocking` to emit an error would deadlock (`core.rs`, `RealCoreBridge.kt`) | Fixed in change 006: the dispatcher reads `stopping` before it polls and the backend stays until it has drained, so queued events arrive; a missed deadline leaves `CoreState.Failed` and the service ends the process; `stop` runs on the lifecycle dispatcher, never the main thread |
 | 5 | The core's cache root is `cacheDir/zapfast`, where the core keeps media, while TRD §12.1 wants media in `filesDir` | Open; the item that brings media decides |
@@ -185,9 +210,10 @@ The commands in `CLAUDE.md` ("Commands"); hands-on, install the debug APK on the
 
 ## Not yet checked
 
-- Linking for real: change 007's hands-on run on the OnePlus is still to come.
-- The Moto Edge 40 Neo; a release build; the core after a device reboot or a Keystore reset.
-- Everything after the bridge minimum: the other commands and events, the data layer, releases.
+- Linking by QR (change 007 linked by pairing code on the OnePlus; its `build.md` lists the rest).
+- The Moto Edge 40 Neo; a release build on a phone; the core after a device reboot or a Keystore reset.
+- `release.yml` end to end (first run is the owner's `v0.1.0`); Obtainium installing and updating.
+- Everything after the bridge minimum: the other commands and events, the data layer.
 - The design system on a phone beyond the theme: the components are seen only in screenshots and JVM tests until the
   items that place them (haptics never felt; the composer on a real keyboard; the doodle's parallax in a real list;
   the fallback scheme on a ROM without dynamic colour; 200 % font on a device; TalkBack).
