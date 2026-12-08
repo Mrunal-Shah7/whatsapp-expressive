@@ -9,7 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-None.
+- `chore/ci-speed` (TR-033, change 010): CI reuses the core when no Rust changed; PR open, waiting for the owner.
 
 ## 2026-12-08 - the release pipeline (TR-031, change 008, PR 16)
 
