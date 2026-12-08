@@ -66,11 +66,15 @@ try {
     & $adb shell svc wifi disable | Out-Null
     & $adb shell svc data disable | Out-Null
     $offline = $false
+    # ping's "Network is unreachable" on stderr is the answer we wait for; under 'Stop', Windows PowerShell turns a
+    # native command's stderr into a terminating error, so the check runs under 'Continue' (first phone run, TR-030).
+    $ErrorActionPreference = 'Continue'
     foreach ($i in 1..30) {
         & $adb shell ping -c 1 -W 2 8.8.8.8 *> $null
         if ($LASTEXITCODE -ne 0) { $offline = $true; break }
         Start-Sleep -Seconds 1
     }
+    $ErrorActionPreference = 'Stop'
     if (-not $offline) { throw 'The phone is still online after 30 s; not running the tests.' }
     Write-Output "Phone $Serial is offline; running the instrumented tests."
 
