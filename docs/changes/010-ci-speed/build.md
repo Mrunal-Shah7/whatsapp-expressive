@@ -1,6 +1,7 @@
 # Build note: faster CI on pull requests (TR-033)
 
-Branch `chore/ci-speed`, from `main` (`42944f3`). Built 2026-12-08.
+Branch `chore/ci-speed`, from `main` (`42944f3`). Built 2026-12-08. Merged as
+[PR 19](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/19) (merge `bd2d0f7`), CI 6 of 6 green.
 
 ## Problem
 
