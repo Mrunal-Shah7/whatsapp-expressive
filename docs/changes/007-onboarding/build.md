@@ -104,7 +104,7 @@ that WhatsApp had dropped stayed dead (TR-026, review 10 Problems #3).
   until the owner switched them on (2026-12-08).
 - The fork's "Dependency advisories" job then failed on three `serde_json` 1.0.154 advisories published 2026-12-06
   (RUSTSEC-2026-0649, -0650, -0659); the bridge's `rust/Cargo.lock` had the same version. Both now lock 1.0.157
-  (fork commit `eee5ed7` on PR 4; `rust/Cargo.lock` here). `cargo audit`: no vulnerabilities (allowed warnings
+  (fork commit `eee5ed7` on PR 4, merged as `28b0c8e`, where `core/zapfast` now points; `rust/Cargo.lock` here). `cargo audit`: no vulnerabilities (allowed warnings
   only); bridge tests 16 passed, clippy clean.
 - Merging `main` (change 008, release pipeline): its start-up check waited for the core right after opening the app,
   which AC-1 now forbids before the acknowledgment. It now taps through Welcome first (plan). After the merge: `test` 204 tests in 47 classes, 0 failures; `verifyRoborazziDebug` 112 images (`app` has 2, not the 4 main's CLAUDE.md said); `spotlessCheck detekt lint` clean.
