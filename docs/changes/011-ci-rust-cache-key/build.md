@@ -25,15 +25,24 @@ This is likely why even docs-only pull requests took about 19 minutes before cha
 ## How it was checked
 
 - **Commands:** `node scripts/check-docs.mjs`: `docs: no findings`. No local build: the change is CI-only.
-- **CI runs:** see "Timings".
+- **CI runs:** see "Timings". Read in the job log through the owner's Chrome.
 
 ## Timings
 
-_Filled from this branch's CI runs._
+| Run | `rust` | Whole run |
+|---|---|---|
+| PR 21, run 1 (`fc4e917`): both caches missed (the workflow changed; rust-cache's key is new) | 59 min 07 s | 61 min 38 s, all six jobs green |
+
+In that run the toolchain step uninstalled `stable-x86_64-unknown-linux-gnu` and listed only
+`1.98.0-x86_64-unknown-linux-gnu (active, default)`; rust-cache's "Environment considered" listed one Rust version,
+1.98.0, and the key `v0-rust-rust-Linux-x64-c134099d`. Pull requests do not save rust-cache, so the restore itself
+can only show on `main`'s first run after the merge and the pull requests after it.
 
 ## Found while building
 
-- Nothing yet.
+- A full rebuild with no build cache takes about an hour in `rust` (clippy, tests, two Android targets and the
+  host build, all from scratch). It happens once per change to the core's inputs on `main` now, not on every runner
+  update.
 
 ## Not checked
 
