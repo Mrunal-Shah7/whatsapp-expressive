@@ -32,6 +32,7 @@ This is likely why even docs-only pull requests took about 19 minutes before cha
 | Run | `rust` | Whole run |
 |---|---|---|
 | PR 21, run 1 (`fc4e917`): both caches missed (the workflow changed; rust-cache's key is new) | 59 min 07 s | 61 min 38 s, all six jobs green |
+| PR 21, run 2 (`b39c0b0`, docs only): the core reused | 14 s | 3 min 53 s; `instrumented` failed on the known offline flake and passed on a re-run |
 
 In that run the toolchain step uninstalled `stable-x86_64-unknown-linux-gnu` and listed only
 `1.98.0-x86_64-unknown-linux-gnu (active, default)`; rust-cache's "Environment considered" listed one Rust version,
@@ -40,9 +41,11 @@ can only show on `main`'s first run after the merge and the pull requests after 
 
 ## Found while building
 
-- A full rebuild with no build cache takes about an hour in `rust` (clippy, tests, two Android targets and the
-  host build, all from scratch). It happens once per change to the core's inputs on `main` now, not on every runner
-  update.
+- With no build cache at all, `rust` takes about an hour (clippy, the tests, two Android targets and the host build
+  from scratch). That now happens only when rust-cache's own key changes (a lockfile, a `Cargo.toml` or the pinned
+  toolchain), not on every runner-image update; other changes to the core's inputs restore `main`'s build cache.
+- Run 2's `instrumented` hit the known flake: `assertOffline` found the emulator online, and three tests then failed
+  on `lateinit property root` (the pattern seen after PR 16). Run 1 passed with the same libraries; a re-run passed.
 
 ## Not checked
 
