@@ -9,7 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-None.
+- `fix/ci-rust-cache-key` (TR-034, change 011): rust-cache keyed on the pinned toolchain only; PR open.
 
 ## 2026-12-09 - faster CI on pull requests (TR-033, change 010, PR 19)
 
