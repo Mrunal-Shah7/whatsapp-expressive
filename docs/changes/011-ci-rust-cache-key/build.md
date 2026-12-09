@@ -1,6 +1,7 @@
 # Build note: CI's build cache keys only on the pinned Rust (TR-034)
 
-Branch `fix/ci-rust-cache-key`, from `main` (`cd0d497`). Built 2026-12-09.
+Branch `fix/ci-rust-cache-key`, from `main` (`cd0d497`). Built 2026-12-09. Merged as
+[PR 21](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/21) (merge `2dc1481`), CI 6 of 6 green.
 
 ## Problem
 
