@@ -74,8 +74,17 @@ jobs:
           sudo apt-get update > /dev/null
           sudo apt-get install -y libasound2-dev libpipewire-0.3-dev clang libclang-dev cmake > /dev/null
       # rust/rust-toolchain.toml pins 1.98.0, its components and the Android targets; the core pins the same.
+      # The runner's own stable Rust is removed: rust-cache keys on every installed toolchain, so each runner-image
+      # update of stable would otherwise miss main's build cache and compile everything again (TR-034).
       - if: steps.reuse.outputs.cache-hit != 'true'
-        run: rustup show active-toolchain || rustup toolchain install
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          pinned="$(rustup show active-toolchain | cut -d' ' -f1)"
+          rustup default "$pinned"
+          for t in $(rustup toolchain list | cut -d' ' -f1); do
+            if [[ "$t" != "$pinned" ]]; then rustup toolchain uninstall "$t"; fi
+          done
+          rustup toolchain list
       # Only main saves the build cache: pull requests restore main's, and their own saves would only push main's
       # out of the 10 GB the repository is allowed.
       - if: steps.reuse.outputs.cache-hit != 'true'
