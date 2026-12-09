@@ -111,8 +111,10 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   2.0.21, pinned in `android/build.gradle.kts`), Android lint. [code]
 - **JDK:** `android/gradle/gradle-daemon-jvm.properties` makes the Gradle daemon run on JDK 21. [code]
 - **Rust tests:** sixteen in `zapfast-ffi` (mapping, the store, redaction, the log filter, the dispatcher's drain); the core's own tests run in
-  CI's `rust` job. [code]
-- **CI:** `docs`, `rust` (with the core's tests and the Android build of the bridge), `android`, `changes` and
+  the fork's `android-core.yml`, and again in CI's `rust` job when a change moves the submodule (TR-033). [code]
+- **CI:** `docs`, `rust` (fmt, clippy, tests and the Android build of the bridge; skipped, with the libraries restored
+  from a cache filled by `main`, when the core's commit, `rust/`, `build-core.sh` and `ci.yml` match a run that built
+  them, TR-033), `android`, `changes` and
   `instrumented` (the bridge's and the service's tests on an API 35 emulator in airplane mode, for pull requests
   touching the core, the bridge, the service, `core:data`, `core:model`, `core:testing`, the app or the build, and
   every push to `main`; it fails on any `<failure`, `tests="0"` or missing result file, change 006); all five passed

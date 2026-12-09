@@ -9,7 +9,25 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `feature/onboarding` (TR-030, change 007): onboarding and linking; built, unit and screenshot tests, lint and detekt pass (2026-12-07). Fork PR 4 (`fix/android-onboarding-link`) is open with no CI: GitHub has switched Actions off on the fork, and the owner must switch it back on. Left: the reviewer's findings, `phone-tests.ps1` and the hands-on run on the OnePlus with the owner, build.md, the PR and the record-merge PR.
+- `feature/onboarding` (TR-030, change 007): onboarding and linking; PR 18 open, fork PR 4 merged and the core pointer moved, `main` merged in (2026-12-09). Left: PR 18's CI green, its merge and the record-merge PR.
+
+## 2026-12-09 - faster CI on pull requests (TR-033, change 010, PR 19)
+
+- **Done** (merged as PR 19, `bd2d0f7`): CI's `rust` job restores the core's libraries and bindings from a cache keyed on
+  the core's commit, `rust/`, `build-core.sh` and `ci.yml`, and skips its build and checks on a hit. A docs-only push
+  went from 20 min 28 s (PR 17) to 2 min 47 s, `rust` from 19 min to 11 s. Core-only tests run only when the submodule
+  moves (the fork's `android-core.yml` runs them); cargo-ndk is prebuilt; `rust-cache` saves only from `main`.
+  ([build.md](changes/010-ci-speed/build.md))
+- **Left for the owner:** nothing.
+- **Next:** the first `main` run after the merge is a one-time full build that fills `main`'s cache; later pull requests
+  reuse it. The flaky `instrumented` offline check failed once more (run 1 of PR 19).
+- **Still running:** nothing. No local builds were run.
+- **Settings changed and not put back:** none.
+- **Slowed down by:**
+  - `gh` is not installed, so the app could not track the PR; CI was read through the GitHub connector at fixed waits.
+  - The GitHub connector's create and edit pull request tools showed forms the owner could not see; the PR was opened
+    and edited through Claude in Chrome instead.
+  - Job logs need a sign-in; the `instrumented` failure was read in the owner's Chrome.
 
 ## 2026-12-08 - the release pipeline (TR-031, change 008, PR 16)
 
@@ -121,34 +139,3 @@ removed after it merges._
     convention declared it.
   - Material Color Utilities 0.4.0 does not load in Node (extensionless imports); 0.3.0 used.
   - Lint failed with `Could not initialize class ...PluginEnabler` after many builds until `.\gradlew --stop`.
-
-## 2026-12-01 - the app starts the core and shows its link status (TR-025, change 004, PR 7)
-
-- **Done:** build-order item 3 on the full path. Intent, spec and plan accepted, the spec and the plan each through an
-  EGM review (spec: 29 fixes; plan: 32). Built: `zapfast-ffi` over the core-only `Backend` (UniFFI 0.33), `core:bridge`
-  (`RealCoreBridge`, `KeystoreSecretStore`), `LinkRepository`, a plain Material 3 link screen; CI gained the core's
-  tests and an offline emulator job, `core.yml` is gone. Hands-on on the OnePlus: a pairing code for the owner's own
-  number, not entered; no number, code or QR in logcat. Reviewed by the `reviewer` agent (1 Important, 5 nits; fixed
-  or recorded). TRD 1.0.6, PRD 1.0.4 (F-ACT-3, F-CON-1). Merged as PR 7
-  ([build.md](changes/004-ffi-bridge/build.md)).
-- **Left for the owner:**
-  - The debug app on the OnePlus keeps an unlinked archive and its key; uninstalling it deletes the key (your call).
-  - Whether the emulator job's path filter should add `android/core/model/` and the root Gradle files (spec 004
-    keeps them out; build.md, "Not checked").
-  - Still open from before: the repository is public while PRD D-06 says private; your uncommitted
-    `.claude/settings.json`; `LW-004` release keystore; the Settings and Appearance PNGs.
-- **Next:** build-order item 4, the design-system foundation (`ZapTheme`, full path). TR-026 (a dead connection
-  still shows "Not linked") waits for item 6. Platform review Problems #2 to #5 name the items that own them.
-- **Still running:** nothing. The emulator `zapfast_api35` was shut down.
-- **Settings changed and not put back:** none new. WSL now also uses `clang` (already installed).
-- **Slowed down by:**
-  - The first `rust` CI run took 80 minutes with a cold cache (the core is built for the host twice and for Android);
-    17 minutes warm.
-  - Two failures only a device shows: `libc++_shared.so` missing at run time, and a UniFFI error field named
-    `message` that broke the Kotlin build. Both fixed in the bridge's build.
-  - The OnePlus stays attached over wireless adb: `adb` and Gradle need `ANDROID_SERIAL`, or they refuse or use both.
-  - The app started behind the lock screen had no network; the first hands-on attempt needed the phone unlocked.
-  - GitHub's job logs need a signed-in session; Gradle's connected-test output names no failing test (CI now prints
-    the results on failure).
-  - I drove the phone with raw `adb` before learning that MCPier offers scrcpy-mcp (`android`) and `github`; both
-    are in memory for next time.
