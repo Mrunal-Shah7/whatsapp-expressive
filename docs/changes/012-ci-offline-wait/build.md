@@ -33,7 +33,11 @@ radio was down by then was luck. The `release-build` job, which has not flaked, 
 
 ## Timings and runs
 
-_Filled from this branch's CI runs._
+| Run | `instrumented` | Whole run |
+|---|---|---|
+| PR 23, run 1 (`64578a4`) | passed (2 min 43 s) | 19 min 52 s, all six jobs green; `rust` 17 min 07 s (rebuild, `ci.yml` changed) |
+
+Still to do: re-run `instrumented` a few times and read "offline after N tries" in its log.
 
 ## Found while building
 
