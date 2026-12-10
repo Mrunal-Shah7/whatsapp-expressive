@@ -108,6 +108,10 @@ that WhatsApp had dropped stayed dead (TR-026, review 10 Problems #3).
   only); bridge tests 16 passed, clippy clean.
 - Merging `main` (change 008, release pipeline): its start-up check waited for the core right after opening the app,
   which AC-1 now forbids before the acknowledgment. It now taps through Welcome first (plan). After the merge: `test` 204 tests in 47 classes, 0 failures; `verifyRoborazziDebug` 112 images (`app` has 2, not the 4 main's CLAUDE.md said); `spotlessCheck detekt lint` clean.
+- CI's `release-build` (run 48337790221, both attempts): "I understand the risk" was not on the screen. Welcome is
+  taller than CI's emulator screen and uiautomator sees only what is visible, so the check now scrolls down between
+  reads and names the texts it saw when it fails. The `instrumented` failures in the same run are the offline-wait
+  flake that TR-035 (PR 23) fixes.
 
 ## Not checked
 

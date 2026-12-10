@@ -32,7 +32,21 @@ read_screen() {
   ui="$(adb exec-out cat /sdcard/ui.xml 2>/dev/null || true)"
 }
 
-# Taps the middle of the first element whose text is exactly $1, reading the screen for up to 30 s.
+# The texts on the screen, for failure messages.
+shown_texts() { grep -o 'text="[^"]\+"' <<< "$ui" | sed 's/^text="//; s/"$//' | head -n 12 | tr '\n' '|' || true; }
+
+# Swipes the screen up by about a third: Welcome is taller than CI's emulator screen, and uiautomator sees only what
+# is visible.
+scroll_down() {
+  local size w h
+  size="$(adb shell wm size | tr -d '\r' | grep -o '[0-9]\+x[0-9]\+' | tail -n 1)"
+  w="${size%x*}"
+  h="${size#*x}"
+  adb shell input swipe $((w / 2)) $((h * 2 / 3)) $((w / 2)) $((h / 3)) 300
+}
+
+# Taps the middle of the first element whose text is exactly $1, reading the screen for up to 30 s and scrolling down
+# when it is not there.
 tap_text() {
   local pattern="text=\"$1\"[^>]*bounds=\"\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]\""
   for _ in $(seq 1 15); do
@@ -41,9 +55,10 @@ tap_text() {
       adb shell input tap $(((BASH_REMATCH[1] + BASH_REMATCH[3]) / 2)) $(((BASH_REMATCH[2] + BASH_REMATCH[4]) / 2))
       return 0
     fi
+    scroll_down
     sleep 2
   done
-  fail "\"$1\" was not on the screen in 30 s"
+  fail "\"$1\" was not on the screen in 30 s (the screen showed: $(shown_texts))"
 }
 
 # Never pipe adb into grep -q here: with pipefail, grep stopping early can fail the pipeline and hide a match.
@@ -88,7 +103,7 @@ for ((waited = 0; waited <= timeout_s; waited += 2)); do
 done
 if [[ -z "$drawn" ]]; then
   shown="$(grep -o 'package="[^"]*"' <<< "$ui" | sort -u | tr '\n' ' ' || true)"
-  fail "The app drew nothing in $timeout_s s (the screen showed: ${shown:-nothing readable})"
+  fail "The app drew nothing in $timeout_s s (the screen showed: ${shown:-nothing readable} $(shown_texts))"
 fi
 
 # 4. Welcome's risk acknowledgment: "Get started" starts the connection service, which starts the core (change 007).
