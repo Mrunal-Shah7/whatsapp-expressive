@@ -60,7 +60,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 | 4 | Design-system foundation: `ZapTheme`, dynamic colour and AMOLED, Roboto Flex, shapes and morphs, motion, haptics, floating nav bar, Roborazzi set-up | PRD §10; TRD §8; DESIGN §2–§9, `00-Design-language` | 10 | 1 | TR-027 | merged (PR 10) |
 | 5 | Connection foreground service: start on boot and update, network monitor, reconnect, watchdog, minimal notification | PRD F-NOT-1/2, D-12; TRD §6.3, §7.2 | 08 | 3 | TR-028 | merged (PR 12) |
 | 6 | Onboarding and linking: welcome, permissions, pairing code, QR, live link status, sync progress | PRD §9.1 F-ONB-1–7, §11.1; DESIGN Welcome to Syncing; also item 5's OnePlus checks (spec 006 AC-2, AC-5, AC-12 to AC-19) | 01 | 3, 4, 5 | TR-030 | building |
-| 7 | Chat list read-only: rows, pinned first, connection subtitle, top-level navigation shell | PRD F-CHL-1/2/9, §8, §11.2; DESIGN Chats | 02 | 4, 6 | — | not started |
+| 7 | Chat list read-only: rows, pinned first, connection subtitle, top-level navigation shell | PRD F-CHL-1/2/9, §8, §11.2; DESIGN Chats | 02 | 4, 6 | TR-036 | building |
 | 8 | Release pipeline: signed arm64 APK on tag, checksums, GitHub pre-release, Obtainium | PRD D-13, §13; TRD §9.3, §11.2, §11.3 | 10 | 1 | TR-031 | merged (PR 16) |
 | 9 | Conversation reading: bubbles, formatting, quotes, history paging, date pills, system messages, receipts, presence | PRD F-CNV-1–9/12/14, §11.3; DESIGN Conv, ConvGroup | 03 | 7 | — | not started |
 | 10 | Composer and text sending: pill, mic↔send morph, reply, edit, drafts, composing presence, pending and failed, link preview | PRD F-CMP-1–4/6/9–11, F-CNV-5; DESIGN Conv, ComposerReply | 03 | 9 | — | not started |
@@ -91,6 +91,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 _One line per change folder, newest first: number, title, triage IDs, path, status. Added when the folder is
 created._
 
+- [013-chat-list](changes/013-chat-list/intent.md): the owner's chats, read-only, in the main shell, build-order item 7. TR-036. Full. Intent accepted; spec next.
 - [009-dev-resources](changes/009-dev-resources/build.md): leaner disk and memory use, device tests on the OnePlus. TR-032. Light. Merged (PR 14).
 - [010-ci-speed](changes/010-ci-speed/build.md): CI reuses the core when nothing it is built from changed. TR-033. Light. Merged (PR 19).
 - [011-ci-rust-cache-key](changes/011-ci-rust-cache-key/build.md): CI's build cache keys only on the pinned Rust. TR-034. Light. Merged (PR 21).
@@ -125,6 +126,11 @@ _Every open question, grouped by topic, each pointing at the document that holds
 write the answer into that document and remove the line here._
 
 The 18 setup questions (TR-003 to TR-020) were answered on 2026-11-29 and written into the PRD, TRD and DESIGN.md.
+
+### Chat list (change 013)
+
+[spec 013](changes/013-chat-list/spec.md), "Questions for the owner": typing in groups without the name; a silent
+row tap until item 9; the placeholder tabs' words.
 
 ## Later work (agreed, not scheduled)
 
