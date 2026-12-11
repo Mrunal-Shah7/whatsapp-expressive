@@ -4,31 +4,44 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.lifecycleScope
+import com.xenostar.zapfast.core.data.AcknowledgmentStore
+import com.xenostar.zapfast.core.data.LinkedStore
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
-import com.xenostar.zapfast.link.LinkRoute
+import com.xenostar.zapfast.feature.onboarding.OnboardingHost
 import com.xenostar.zapfast.service.ConnectionServiceStarter
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 /**
- * The single activity (PRD D-25). For now it shows the core's link status (change 004) on ZapTheme (change 005), with
- * the defaults (System, AMOLED off) until Settings › Appearance exists (item 28); the onboarding screens replace this
- * one in item 6.
+ * The single activity (PRD D-25): onboarding and Home (change 007) on ZapTheme (change 005), with the defaults
+ * (System, AMOLED off) until Settings › Appearance exists (item 28).
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @Inject lateinit var acknowledgment: AcknowledgmentStore
+
+    @Inject lateinit var linked: LinkedStore
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             ZapTheme {
-                LinkRoute()
+                OnboardingHost(onExit = ::finish)
             }
         }
     }
 
     override fun onStart() {
         super.onStart()
-        // The connection service owns the core; opening the screen starts it (TRD §6.3, change 006).
-        ConnectionServiceStarter.start(this, ConnectionServiceStarter.ACTION_SCREEN)
+        // The connection service owns the core (change 006); nothing reaches WhatsApp before the risk is acknowledged
+        // (change 007), except on an install that is already linked.
+        lifecycleScope.launch {
+            if (shouldStartService(acknowledgment.isAcknowledged(), linked.isLinked())) {
+                ConnectionServiceStarter.start(this@MainActivity, ConnectionServiceStarter.ACTION_SCREEN)
+            }
+        }
     }
 }

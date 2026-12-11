@@ -128,7 +128,7 @@ fn every_link_status_maps() {
 }
 
 #[test]
-fn unlinked_keeps_only_the_pairing_code() {
+fn unlinked_carries_the_qr_and_the_code() {
     let event = Event::Link(LinkStatus::Unlinked {
         qr: Some("qr-payload".to_owned()),
         pair_code: Some("ABCD1234".to_owned()),
@@ -138,10 +138,106 @@ fn unlinked_keeps_only_the_pairing_code() {
         map::event(event),
         Some(FfiEvent::Link {
             status: FfiLinkStatus::Unlinked {
+                qr: Some("qr-payload".to_owned()),
                 pair_code: Some("ABCD1234".to_owned())
             }
         })
     );
+}
+
+#[test]
+fn pairing_and_sync_events_map() {
+    assert_eq!(
+        map::event(Event::PairingLifetimes {
+            qr_secs: Some(20),
+            code_secs: None
+        }),
+        Some(FfiEvent::PairingLifetimes {
+            qr_secs: Some(20),
+            code_secs: None
+        })
+    );
+    assert_eq!(
+        map::event(Event::PairCodeRefresh { by_hand: true }),
+        Some(FfiEvent::PairCodeRefresh { by_hand: true })
+    );
+    assert_eq!(
+        map::event(Event::Syncing(true)),
+        Some(FfiEvent::Syncing { running: true })
+    );
+    assert_eq!(
+        map::event(Event::SyncProgress(40)),
+        Some(FfiEvent::SyncProgress { percent: 40 })
+    );
+}
+
+#[test]
+fn the_account_number_is_digits_only() {
+    let me = |id: &str| Event::Me {
+        id: id.to_owned(),
+        lid: None,
+        name: Some("Someone".to_owned()),
+        about: None,
+    };
+    assert_eq!(
+        map::event(me("15550001111@s.whatsapp.net")),
+        Some(FfiEvent::Account {
+            number: Some("15550001111".to_owned())
+        })
+    );
+    assert_eq!(
+        map::event(me("123456789@lid")),
+        Some(FfiEvent::Account { number: None })
+    );
+    assert_eq!(
+        map::event(me("me")),
+        Some(FfiEvent::Account { number: None })
+    );
+}
+
+#[test]
+fn debug_hides_the_qr_the_code_and_the_number() {
+    let status = FfiLinkStatus::Unlinked {
+        qr: Some("qr-payload".to_owned()),
+        pair_code: Some("ABCD1234".to_owned()),
+    };
+    let account = FfiEvent::Account {
+        number: Some("15550001111".to_owned()),
+    };
+    let printed = format!(
+        "{status:?} {:?} {account:?}",
+        FfiEvent::Link {
+            status: status.clone()
+        }
+    );
+    for secret in ["qr-payload", "ABCD1234", "15550001111"] {
+        assert!(!printed.contains(secret), "{secret} leaked");
+    }
+    assert!(printed.contains("<redacted>"));
+}
+
+/// The words a failed code request can carry reach the screen: they hold no phone number and no JID.
+#[test]
+fn request_failure_words_carry_no_number() {
+    let words = [
+        "Not connected to WhatsApp yet".to_owned(),
+        format!(
+            "Could not link by phone number: {}",
+            "Synthetic refusal (rate-overlimit)"
+        ),
+    ];
+    for message in words {
+        let Some(FfiEvent::Error { message }) = map::event(Event::Error(message)) else {
+            panic!("an error event");
+        };
+        let longest_digits = message
+            .split(|c: char| !c.is_ascii_digit())
+            .map(str::len)
+            .max()
+            .unwrap_or(0);
+        assert!(longest_digits < 7, "{message}");
+        assert!(!message.contains('@'), "{message}");
+    }
 }
 
 #[test]
@@ -152,8 +248,6 @@ fn errors_map_and_other_events_are_not_heard() {
             message: "Not connected to WhatsApp yet".to_owned()
         })
     );
-    assert_eq!(map::event(Event::Syncing(true)), None);
-    assert_eq!(map::event(Event::SyncProgress(40)), None);
     assert_eq!(map::event(Event::Info("hello".to_owned())), None);
 }
 

@@ -19,5 +19,6 @@ dependencies {
     api(libs.androidx.test.ext.junit)
     api(libs.junit4)
     implementation(project(":core:bridge"))
+    implementation(project(":core:data"))
     implementation(libs.kotlinx.coroutines.android)
 }

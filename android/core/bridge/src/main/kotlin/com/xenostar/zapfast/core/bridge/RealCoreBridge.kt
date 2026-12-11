@@ -1,11 +1,16 @@
 package com.xenostar.zapfast.core.bridge
 
 import android.util.Log
+import com.xenostar.zapfast.core.model.CodeRefresh
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
+import com.xenostar.zapfast.core.model.PairingCode
+import com.xenostar.zapfast.core.model.PairingQr
+import com.xenostar.zapfast.core.model.SyncState
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -37,6 +42,10 @@ constructor(
     private val mutableErrors = MutableSharedFlow<String>()
     override val state: StateFlow<CoreState> = mutableState.asStateFlow()
     override val errors: SharedFlow<String> = mutableErrors.asSharedFlow()
+    private val mutableSync = MutableStateFlow(SyncState())
+    private val mutableOwnNumber = MutableStateFlow<String?>(null)
+    override val sync: StateFlow<SyncState> = mutableSync.asStateFlow()
+    override val ownNumber: StateFlow<String?> = mutableOwnNumber.asStateFlow()
 
     /** One start or stop at a time, in call order, on IO worker threads. */
     private val lifecycle = Dispatchers.IO.limitedParallelism(1)
@@ -77,6 +86,8 @@ constructor(
         val finished = running.shutdown(deadline.inWholeMilliseconds.toUInt())
         if (finished) {
             core = null
+            mutableSync.value = SyncState()
+            mutableOwnNumber.value = null
             mutableState.value = CoreState.Stopped
         } else {
             mutableState.value = CoreState.Failed(NOT_STOPPED)
@@ -84,17 +95,55 @@ constructor(
         finished
     }
 
-    /** Called on the bridge's event thread, in order; it may block (TRD §5.5). */
+    /**
+     * Called on the bridge's event thread, in order; it may block (TRD §5.5). One sink per started core, so what it
+     * remembers (the lifetimes, a pending code refresh) starts empty with each core. It never logs an event: the
+     * generated UniFFI classes print the QR, the code and the number (change 007).
+     */
     private inner class Sink : EventSink {
+        private var link: FfiLinkStatus? = null
+        private var lifetimes: FfiEvent.PairingLifetimes? = null
+        private var refresh: CodeRefresh? = null
+
         override fun onEvent(event: FfiEvent) {
             try {
                 when (event) {
-                    is FfiEvent.Link -> mutableState.value = CoreState.Running(event.status.toModel())
+                    is FfiEvent.Link -> {
+                        val status = event.status
+                        // A refresh holds until a new code shows, or the link leaves `Unlinked`.
+                        if (status !is FfiLinkStatus.Unlinked || status.pairCode != null) refresh = null
+                        link = status
+                        publish()
+                    }
+
+                    is FfiEvent.PairingLifetimes -> {
+                        lifetimes = event
+                        if (link is FfiLinkStatus.Unlinked) publish()
+                    }
+
+                    is FfiEvent.PairCodeRefresh -> {
+                        refresh = if (event.byHand) CodeRefresh.ByHand else CodeRefresh.Automatic
+                        if (link is FfiLinkStatus.Unlinked) publish()
+                    }
+
+                    is FfiEvent.Syncing -> mutableSync.value = mutableSync.value.copy(running = event.running)
+
+                    is FfiEvent.SyncProgress ->
+                        mutableSync.value =
+                            mutableSync.value.copy(percent = event.percent.toInt())
+
+                    is FfiEvent.Account -> mutableOwnNumber.value = event.number
+
                     is FfiEvent.Error -> runBlocking { mutableErrors.emit(event.message) }
                 }
             } catch (@Suppress("TooGenericExceptionCaught") error: Throwable) {
                 Log.e(TAG, "an event could not be delivered: ${error.javaClass.simpleName}")
             }
+        }
+
+        private fun publish() {
+            val status = link ?: return
+            mutableState.value = CoreState.Running(status.toModel(lifetimes, refresh))
         }
     }
 
@@ -104,13 +153,30 @@ constructor(
     }
 }
 
-/** The core's link status as the app's own type. */
-internal fun FfiLinkStatus.toModel(): LinkStatus = when (this) {
+/**
+ * The core's link status as the app's own type. An `Unlinked` gets the last lifetimes the core reported, each only
+ * where its QR or code is present, and a pending code refresh.
+ */
+internal fun FfiLinkStatus.toModel(
+    lifetimes: FfiEvent.PairingLifetimes? = null,
+    refresh: CodeRefresh? = null
+): LinkStatus = when (this) {
     FfiLinkStatus.Starting -> LinkStatus.Starting
-    is FfiLinkStatus.Unlinked -> LinkStatus.Unlinked(pairCode)
+
+    is FfiLinkStatus.Unlinked ->
+        LinkStatus.Unlinked(
+            qr = qr?.let { PairingQr(it, lifetimes?.qrSecs?.toLong()?.seconds) },
+            code = pairCode?.let { PairingCode(it, lifetimes?.codeSecs?.toLong()?.seconds) },
+            refresh = refresh
+        )
+
     FfiLinkStatus.Connecting -> LinkStatus.Connecting
+
     FfiLinkStatus.Connected -> LinkStatus.Connected
+
     is FfiLinkStatus.Disconnected -> LinkStatus.Disconnected(reason)
+
     FfiLinkStatus.LoggedOut -> LinkStatus.LoggedOut
+
     is FfiLinkStatus.Failed -> LinkStatus.Failed(reason)
 }

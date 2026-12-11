@@ -217,6 +217,15 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
             status: link(status),
         }),
         Event::Error(message) => Some(FfiEvent::Error { message }),
+        Event::PairingLifetimes { qr_secs, code_secs } => {
+            Some(FfiEvent::PairingLifetimes { qr_secs, code_secs })
+        }
+        Event::PairCodeRefresh { by_hand } => Some(FfiEvent::PairCodeRefresh { by_hand }),
+        Event::Syncing(running) => Some(FfiEvent::Syncing { running }),
+        Event::SyncProgress(percent) => Some(FfiEvent::SyncProgress { percent }),
+        Event::Me { id, .. } => Some(FfiEvent::Account {
+            number: phone_number(&id),
+        }),
         Event::Blocklist { .. }
         | Event::BlocklistMapped { .. }
         | Event::LinkPreviewsDisabled(..)
@@ -225,7 +234,6 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
         | Event::PollCreated { .. }
         | Event::ForwardLimit { .. }
         | Event::PollVoted { .. }
-        | Event::Me { .. }
         | Event::Chats(..)
         | Event::Labels(..)
         | Event::Drafts(..)
@@ -268,8 +276,6 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
         | Event::UploadProgress { .. }
         | Event::UploadEnded { .. }
         | Event::Motion { .. }
-        | Event::Syncing(..)
-        | Event::SyncProgress(..)
         | Event::OlderFetched { .. }
         | Event::ReceiptsPrivacy { .. }
         | Event::AccountPrivacy { .. }
@@ -306,11 +312,18 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
     }
 }
 
-/// The core's link status, without the QR and the typed number.
+/// The digits of a phone-number account id (`<digits>@s.whatsapp.net`); `None` for a privacy id or `"me"`.
+pub(crate) fn phone_number(id: &str) -> Option<String> {
+    id.strip_suffix("@s.whatsapp.net")
+        .filter(|digits| !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()))
+        .map(str::to_owned)
+}
+
+/// The core's link status, without the typed number.
 pub(crate) fn link(status: LinkStatus) -> FfiLinkStatus {
     match status {
         LinkStatus::Starting => FfiLinkStatus::Starting,
-        LinkStatus::Unlinked { pair_code, .. } => FfiLinkStatus::Unlinked { pair_code },
+        LinkStatus::Unlinked { qr, pair_code, .. } => FfiLinkStatus::Unlinked { qr, pair_code },
         LinkStatus::Connecting => FfiLinkStatus::Connecting,
         LinkStatus::Connected => FfiLinkStatus::Connected,
         LinkStatus::Disconnected { reason } => FfiLinkStatus::Disconnected { reason },

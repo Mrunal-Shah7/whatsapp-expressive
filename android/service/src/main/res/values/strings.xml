@@ -1,12 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The connection notification's titles (spec 006, "The connection notification"). -->
-    <string name="title_cant_connect">Can\'t connect. Tap to open</string>
-    <string name="title_logged_out">Logged out</string>
-    <string name="title_connected">Connected</string>
-    <string name="title_waiting_for_network">Waiting for network</string>
-    <string name="title_not_linked">Not linked</string>
-    <string name="title_connecting">Connecting…</string>
+    <!-- The notification's titles are core:data's connection words (change 007). -->
 
     <!-- Notification channels (PRD F-NOT-8). -->
     <string name="channel_connection">Connection</string>

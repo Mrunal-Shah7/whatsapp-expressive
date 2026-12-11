@@ -2,6 +2,7 @@ package com.xenostar.zapfast.core.testing
 
 import com.xenostar.zapfast.core.bridge.CoreBridge
 import com.xenostar.zapfast.core.model.CoreState
+import com.xenostar.zapfast.core.model.SyncState
 import kotlin.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -12,6 +13,8 @@ import uniffi.zapfast_ffi.FfiCommand
 class FakeCoreBridge : CoreBridge {
     override val state = MutableStateFlow<CoreState>(CoreState.Stopped)
     override val errors = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    override val sync = MutableStateFlow(SyncState())
+    override val ownNumber = MutableStateFlow<String?>(null)
     val sent = mutableListOf<FfiCommand>()
     var starts = 0
     var stops = 0

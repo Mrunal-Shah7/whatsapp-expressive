@@ -11,6 +11,8 @@ import androidx.core.app.ServiceCompat
 import com.xenostar.zapfast.core.bridge.ApplicationScope
 import com.xenostar.zapfast.core.bridge.CoreBridge
 import com.xenostar.zapfast.core.data.LinkedStore
+import com.xenostar.zapfast.core.data.connectionStatus
+import com.xenostar.zapfast.core.data.network.NetworkMonitor
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -66,7 +68,7 @@ class ConnectionService : Service() {
     }
 
     private fun startInForeground(): Boolean {
-        val title = connectionTitle(bridge.state.value, monitor.currentSnapshot().usable)
+        val title = connectionStatus(bridge.state.value, monitor.currentSnapshot().usable)
         val notification = notifications.foreground(title)
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

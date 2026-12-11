@@ -13,7 +13,7 @@ stopped. How work moves and every document's format: [SDLC-GUIDE.md](SDLC-GUIDE.
 ## Commands
 
 Gradle runs from `android/`; the core build and the docs check from the repository root; Rust checks inside WSL2
-from `rust/`. Each exits non-zero on failure. Output as seen on 2026-12-02 (TR-027, TR-028).
+from `rust/`. Each exits non-zero on failure. Output as seen on 2026-12-07 (TR-030).
 
 | Check | Command | Healthy output |
 |---|---|---|
@@ -21,9 +21,9 @@ from `rust/`. Each exits non-zero on failure. Output as seen on 2026-12-02 (TR-0
 | Build (build the core first; `checkCoreBuilt` fails and names the command otherwise) | `.\gradlew :app:assembleDebug` | `BUILD SUCCESSFUL`; `app/build/outputs/apk/debug/app-debug.apk` |
 | Lint and format | `.\gradlew spotlessCheck detekt lint` | `BUILD SUCCESSFUL`; lint warns only `GradleDependency` and `NewerVersionAvailable` (newer library versions, moved by the monthly check); `detekt` also runs `expressiveOptInCheck` (only `core:designsystem` uses the experimental Expressive APIs) |
 | Fix formatting | `.\gradlew spotlessApply` | `BUILD SUCCESSFUL` |
-| Unit tests | `.\gradlew test` (not `testDebugUnitTest`, which skips `core:model`) | `BUILD SUCCESSFUL`; 118 tests in 33 classes, 0 failures (the app's, `core:bridge`'s `RealCoreBridgeTest`, `core:data`'s, the service's `ConnectionControllerTest`, `ConnectionTitleTest`, `NetworkReconnectsTest` and `WatchdogTest`, and `core:designsystem`'s theme, type, shape, haptics, icon and component tests, which run on Robolectric) |
-| Rust checks (WSL, `rust/`; they build the core too) | `cargo fmt --all --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`; the core's own tests in `core/zapfast`: `cargo test --locked --no-default-features --features core` | no output; no warnings (cargo's "patch was not used" notes are expected); `12 passed` |
-| Screenshot tests | `.\gradlew verifyRoborazziDebug` (record with `recordRoborazziDebug`; images in each module's `src/test/snapshots/`) | `BUILD SUCCESSFUL`; 86 images compared (`core:designsystem` 82, `app` 4). A changed image fails and names its file |
+| Unit tests | `.\gradlew test` (not `testDebugUnitTest`, which skips `core:model`) | `BUILD SUCCESSFUL`; 204 tests in 47 classes, 0 failures (the app's, `core:bridge`'s `RealCoreBridgeTest`, `core:data`'s, the service's `ConnectionControllerTest`, `ConnectionTitleTest`, `NetworkReconnectsTest` and `WatchdogTest`, `core:designsystem`'s theme, type, shape, haptics, icon and component tests, and `feature:onboarding`'s rules, view models and routes; the Compose ones run on Robolectric) |
+| Rust checks (WSL, `rust/`; they build the core too) | `cargo fmt --all --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`; the core's own tests in `core/zapfast`: `cargo test --locked --no-default-features --features core` | no output; no warnings (cargo's "patch was not used" notes are expected); `16 passed` |
+| Screenshot tests | `.\gradlew verifyRoborazziDebug` (record with `recordRoborazziDebug`; images in each module's `src/test/snapshots/`) | `BUILD SUCCESSFUL`; 112 images compared (`core:designsystem` 86, `feature:onboarding` 24, `app` 2). A changed image fails and names its file |
 | Instrumented tests (on the OnePlus, attached by **USB cable**; the script switches it to airplane mode with Wi-Fi and data off, waits until it is offline, runs the tests, puts the network back and stops Gradle) | `.\scripts\phone-tests.ps1` | `PASSED: 10 tests, 0 failures.` then `Network put back (…)` (first phone run still to come, TR-032). It reads the result files itself (a crashed run can still report `BUILD SUCCESSFUL`): `KeystoreSecretStoreTest` 3, `LostKeyTest` 1, `SmokeTest` 1, `StopTest` 1, `ConnectionNotificationsTest` 3, `NetworkMonitorTest` 1. CI runs the same tests on its own emulator |
 | Release build (unsigned; signing and the start-up check run in CI, change 008) | `.\gradlew :app:assembleRelease` | `BUILD SUCCESSFUL`; `app/build/outputs/apk/release/app-release-unsigned.apk`, arm64-v8a only, about 45 MB |
 | Release scripts' tests | `node --test "scripts/*.test.mjs"` | `ℹ pass 11`, `ℹ fail 0` |
