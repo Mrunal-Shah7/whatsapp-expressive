@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Permissions asks for the battery exemption with Android's own dialog (change 007, F-ONB-3). Lint's
+         BatteryLife warning is accepted: the app is sideloaded, with no store policy to meet. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
     <!-- No backup or device transfer of any kind (PRD F-SEC-1, TRD §7.1). -->
     <application
         android:name=".ZapFastApplication"

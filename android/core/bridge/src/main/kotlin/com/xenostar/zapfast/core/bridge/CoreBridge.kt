@@ -1,6 +1,7 @@
 package com.xenostar.zapfast.core.bridge
 
 import com.xenostar.zapfast.core.model.CoreState
+import com.xenostar.zapfast.core.model.SyncState
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.SharedFlow
@@ -14,6 +15,12 @@ import uniffi.zapfast_ffi.FfiCommand
 interface CoreBridge {
     val state: StateFlow<CoreState>
     val errors: SharedFlow<String>
+
+    /** The history sync's state (change 007); back to its default when the core stops. */
+    val sync: StateFlow<SyncState>
+
+    /** The linked account's phone number, digits only, once the core knows it; never logged (PRD F-SEC-8). */
+    val ownNumber: StateFlow<String?>
 
     /** Queues a start on the bridge's lifecycle dispatcher; it starts the core if the state is `Stopped` then. */
     fun start()

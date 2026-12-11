@@ -1,5 +1,6 @@
 package com.xenostar.zapfast.service
 
+import com.xenostar.zapfast.core.data.network.NetworkSnapshot
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
 import kotlinx.coroutines.flow.flowOf
@@ -56,7 +57,7 @@ class NetworkReconnectsTest {
         assertTrue(CoreState.Running(LinkStatus.Connecting).acceptsReconnect())
         assertTrue(CoreState.Running(LinkStatus.Connected).acceptsReconnect())
         assertTrue(CoreState.Running(LinkStatus.Disconnected("eof")).acceptsReconnect())
-        assertTrue(CoreState.Running(LinkStatus.Unlinked(null)).acceptsReconnect())
+        assertTrue(CoreState.Running(LinkStatus.Unlinked()).acceptsReconnect())
         assertFalse(CoreState.Running(LinkStatus.Starting).acceptsReconnect())
         assertFalse(CoreState.Running(LinkStatus.LoggedOut).acceptsReconnect())
         assertFalse(CoreState.Running(LinkStatus.Failed("ban")).acceptsReconnect())

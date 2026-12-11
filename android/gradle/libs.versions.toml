@@ -28,6 +28,9 @@ roborazzi = "1.80.0"
 robolectric = "4.18.1"
 # Explicit because the design system calls it directly; newer than the 1.0.1 Material 3 1.5.0 declares (lint).
 graphicsShapes = "1.1.0"
+# Onboarding (change 007, TR-030): the screens' back stack (TRD T-07) and the QR encoder.
+navigation3 = "1.2.0"
+zxing = "3.5.3"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -57,6 +60,10 @@ roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = 
 roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 androidx-lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", version.ref = "lifecycle" }
+androidx-lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }
+androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
+androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 androidx-datastore = { module = "androidx.datastore:datastore", version.ref = "datastore" }
 
 # Gradle plugins, as libraries for build-logic (compileOnly).

@@ -348,3 +348,7 @@ Read in the core at the submodule's commit, the bridge and the app:
   owner's account and everything checked while linked, including the 30 minutes with the screen off that shows the
   fork's `link_watch` change on a phone), move to build-order item 6, which links the phone anyway. Item 5 merges on
   its automated tests and the emulator run (AC-1, AC-10).
+- 2026-12-06 (owner, change 007 spec question 2): the service and the core no longer start on the first open: they
+  wait for onboarding's risk acknowledgment ("Get started"). AC-1 and AC-2's first-open expectation are replaced by
+  [spec 007](../007-onboarding/spec.md) AC-1 and AC-22; AC-16 is run without the battery exemption, before it is
+  granted (spec 007 AC-24).

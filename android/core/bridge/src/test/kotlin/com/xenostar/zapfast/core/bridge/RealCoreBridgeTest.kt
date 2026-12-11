@@ -1,10 +1,15 @@
 package com.xenostar.zapfast.core.bridge
 
+import com.xenostar.zapfast.core.model.CodeRefresh
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
+import com.xenostar.zapfast.core.model.PairingCode
+import com.xenostar.zapfast.core.model.PairingQr
+import com.xenostar.zapfast.core.model.SyncState
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -109,6 +114,75 @@ class RealCoreBridgeTest {
         assertEquals(listOf(FfiCommand.PairWithPhone("15550001111"), FfiCommand.Reconnect), handle.sent.toList())
     }
 
+    @Test
+    fun lifetimesAttachToTheUnlinkedThatFollows() {
+        val sink = started()
+        sink.onEvent(FfiEvent.PairingLifetimes(qrSecs = 60u, codeSecs = null))
+        sink.onEvent(FfiEvent.Link(FfiLinkStatus.Unlinked(qr = "qr", pairCode = null)))
+        assertEquals(
+            CoreState.Running(LinkStatus.Unlinked(qr = PairingQr("qr", 60.seconds))),
+            bridge.state.value
+        )
+    }
+
+    @Test
+    fun lateLifetimesReEmitTheState() {
+        val sink = started()
+        sink.onEvent(FfiEvent.Link(FfiLinkStatus.Unlinked(qr = null, pairCode = "ABCD1234")))
+        assertEquals(
+            CoreState.Running(LinkStatus.Unlinked(code = PairingCode("ABCD1234", null))),
+            bridge.state.value
+        )
+        sink.onEvent(FfiEvent.PairingLifetimes(qrSecs = null, codeSecs = 180u))
+        assertEquals(
+            CoreState.Running(LinkStatus.Unlinked(code = PairingCode("ABCD1234", 180.seconds))),
+            bridge.state.value
+        )
+    }
+
+    @Test
+    fun refreshIsKeptUntilACodeArrives() {
+        val sink = started()
+        sink.onEvent(FfiEvent.Link(FfiLinkStatus.Unlinked(qr = "qr", pairCode = "ABCD1234")))
+        sink.onEvent(FfiEvent.PairCodeRefresh(byHand = false))
+        sink.onEvent(FfiEvent.Link(FfiLinkStatus.Unlinked(qr = "qr", pairCode = null)))
+        assertEquals(CodeRefresh.Automatic, unlinked().refresh)
+        sink.onEvent(FfiEvent.Link(FfiLinkStatus.Unlinked(qr = "qr2", pairCode = null)))
+        assertEquals(CodeRefresh.Automatic, unlinked().refresh)
+        sink.onEvent(FfiEvent.Link(FfiLinkStatus.Unlinked(qr = "qr2", pairCode = "EFGH5678")))
+        assertEquals(null, unlinked().refresh)
+    }
+
+    @Test
+    fun syncAndNumberFlows() {
+        val sink = started()
+        sink.onEvent(FfiEvent.Syncing(running = true))
+        sink.onEvent(FfiEvent.SyncProgress(percent = 62u))
+        assertEquals(SyncState(running = true, percent = 62), bridge.sync.value)
+        sink.onEvent(FfiEvent.Syncing(running = false))
+        assertEquals(SyncState(running = false, percent = 62), bridge.sync.value)
+        sink.onEvent(FfiEvent.Account(number = "15550001111"))
+        assertEquals("15550001111", bridge.ownNumber.value)
+    }
+
+    @Test
+    fun stoppedResetsEverything() = runBlocking {
+        val sink = started()
+        sink.onEvent(FfiEvent.SyncProgress(percent = 62u))
+        sink.onEvent(FfiEvent.Account(number = "15550001111"))
+        assertTrue(bridge.stop())
+        assertEquals(SyncState(), bridge.sync.value)
+        assertEquals(null, bridge.ownNumber.value)
+    }
+
+    private fun started(): EventSink {
+        bridge.start()
+        waitUntil { launcher.handles.size == 1 }
+        return launcher.handles.single().sink
+    }
+
+    private fun unlinked(): LinkStatus.Unlinked = (bridge.state.value as CoreState.Running).link as LinkStatus.Unlinked
+
     private inner class FakeLauncher : CoreLauncher {
         val handles: MutableList<FakeHandle> = Collections.synchronizedList(mutableListOf())
         var duringShutdown: (EventSink) -> Unit = {}
@@ -120,7 +194,7 @@ class RealCoreBridgeTest {
             return FakeHandle(sink).also { handles += it }
         }
 
-        inner class FakeHandle(private val sink: EventSink) : CoreHandle {
+        inner class FakeHandle(val sink: EventSink) : CoreHandle {
             val sent: MutableList<FfiCommand> = Collections.synchronizedList(mutableListOf())
 
             @Volatile var shutdownThread: String? = null

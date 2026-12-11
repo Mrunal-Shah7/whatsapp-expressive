@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import androidx.core.app.NotificationManagerCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.xenostar.zapfast.core.data.ConnectionStatus
 import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -52,7 +53,7 @@ class ConnectionNotificationsTest {
 
     @Test
     fun eachTitleIsPostedOnTheConnectionChannel() {
-        for (title in ConnectionTitle.entries) {
+        for (title in ConnectionStatus.entries) {
             notifications.showTitle(title)
             val expected = context.getString(title.text)
             // Android rate-limits an app's notification updates, so on a slow emulator an update lands late (CI,

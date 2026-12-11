@@ -9,7 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-None.
+- `feature/onboarding` (TR-030, change 007): onboarding and linking; PR 18 open, fork PR 4 merged and the core pointer moved, `main` merged in (2026-12-09). Left: PR 18's CI green, its merge and the record-merge PR.
 
 ## 2026-12-09 - CI's build cache survives runner updates (TR-034, change 011, PR 21)
 

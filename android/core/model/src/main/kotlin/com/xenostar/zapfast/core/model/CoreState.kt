@@ -11,11 +11,15 @@ sealed interface CoreState {
     data class Failed(val reason: String) : CoreState
 }
 
-/** The core's link to the phone. `Unlinked` carries only the pairing code; the QR and the number stay in the core. */
+/**
+ * The core's link to the phone. `Unlinked` carries the QR and the pairing code shown, with their lifetimes, and a
+ * pending code refresh (change 007); the typed number stays in the core.
+ */
 sealed interface LinkStatus {
     data object Starting : LinkStatus
 
-    data class Unlinked(val pairCode: String?) : LinkStatus
+    data class Unlinked(val qr: PairingQr? = null, val code: PairingCode? = null, val refresh: CodeRefresh? = null) :
+        LinkStatus
 
     data object Connecting : LinkStatus
 

@@ -1,18 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ZapFast</string>
-
-    <!-- The link status screen (change 004): the spec's words. -->
-    <string name="status_not_started">Not started</string>
-    <string name="status_starting">Starting…</string>
-    <string name="status_not_linked">Not linked</string>
-    <string name="status_connecting">Connecting…</string>
-    <string name="status_connected">Connected</string>
-    <string name="status_disconnected">Disconnected: %1$s</string>
-    <string name="status_logged_out">Logged out</string>
-    <string name="status_failed">Failed: %1$s</string>
-    <string name="phone_label">Phone number with country code</string>
-    <string name="request_code">Request pairing code</string>
-    <string name="requesting">Requesting…</string>
-    <string name="pairing_code">Pairing code: %1$s</string>
 </resources>

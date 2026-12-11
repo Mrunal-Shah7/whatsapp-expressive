@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Also in core:bridge's manifest; declared here for the network monitor, which lint checks per module. -->
+    <!-- Also in core:data's manifest, where the network monitor lives; the service's lint sees the monitor too. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application>
