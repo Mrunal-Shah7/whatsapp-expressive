@@ -9,7 +9,31 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `feature/onboarding` (TR-030, change 007): onboarding and linking; PR 18 open, fork PR 4 merged and the core pointer moved, `main` merged in (2026-12-09). Left: PR 18's CI green, its merge and the record-merge PR.
+- `chore/faster-cycle` (TR-036, change 013): the faster-cycle rules and item 6's merge record; pull request open.
+
+## 2026-12-12 - item 6 merged; a faster cycle (TR-030, TR-036, change 013)
+
+- **Done:**
+  - Item 6, onboarding and linking (change 007), merged as PR 18 (`d7b56a7`) with all six CI jobs green on `704effe`.
+    Before that, `release-build` failed twice: an emulator download error, then Welcome's checkbox sat below the fold
+    on CI's small emulator screen. The start-up check now scrolls to it and names the texts it saw when it fails.
+  - The owner approved the launcher icon (change 008, AC-13).
+  - `CLAUDE.md` gained the faster-cycle rules ([build.md](changes/013-faster-cycle/build.md)).
+  - Deleted: item 6's worktree, item 5's old worktree (`great-roentgen-64698c`), item 8's empty worktree folder, and the
+    local branches `feature/onboarding`, `claude/onboarding-cdfda2` and `claude/connection-service-625c0a`. The fork
+    clone had no `target/` left.
+- **Left for the owner:** make the release key, the `release` Environment and its secrets, then cut `v0.1.0`
+  ([releasing.md](releasing.md)).
+- **Next:** item 7 (TR-038, change 015) is being built, and item 9's intent and spec (TR-039, change 016) are being
+  written alongside it. CI saving the built core from pull requests is TR-037 (change 014). PR 23 (TR-035) fixes the
+  flaky `instrumented` offline wait.
+- **Still running:** nothing from this session. WSL is stopped.
+- **Settings changed and not put back:** none.
+- **Slowed down by:**
+  - Three full core rebuilds in CI for PR 18, about an hour each.
+  - The GitHub connector's pull request edit form never reached the owner, so PR 18's description still carries a
+    stale "Before merging" note. The merge happened in Chrome.
+  - Sessions sit idle while CI runs: nothing wakes them when it ends.
 
 ## 2026-12-09 - CI's build cache survives runner updates (TR-034, change 011, PR 21)
 
@@ -90,36 +114,3 @@ removed after it merges._
 - **Slowed down by:**
   - Measuring folder sizes on Windows with a recursive scan took over ten minutes; `du` inside WSL was fast.
   - The permission check refused the command that makes the WSL disk sparse.
-
-## 2026-12-04 - the connection service (TR-028, change 006, PR 12)
-
-- **Done:** build-order item 5 on the full path. Intent, spec and plan accepted by the owner, the spec and the plan
-  each through an EGM review (spec: 1 blocker, 25 major, 29 fixed, 5 escalated and answered; plan: 2 blocker, 23
-  major, 36 fixed). Built: the `remoteMessaging` connection service (linked always, unlinked only while on screen),
-  boot and update starts, network reconnects, the bounded watchdog and the failure notification, the connection
-  notification; the bridge's `Reconnect` and a stop that loses no event and never runs on the main thread; the linked
-  flag in DataStore. The fork's `link_watch` change merged (`Mrunal-Shah7/zapfast#3`, squash `d5c218d`, owner's
-  go-ahead) and the submodule moved. Rebased on item 4. 115 unit and 10 instrumented tests pass; emulator hands-on AC-1
-  and AC-10. Verifier and reviewer run; the reviewer's Important fixed. PR 9 closed in favour of PR 12 (a force-push
-  was not allowed). CI on PR 12 failed twice for test-setup reasons (a rate-limited notification update; an emulator
-  still online), both fixed; merged as PR 12 (`4a68b27`) with CI green. ([build.md](changes/006-connection-service/build.md))
-- **Left for the owner:**
-  - Item 6 now carries item 5's OnePlus checks (spec 006 "Revisions": AC-2, AC-5, AC-12 to AC-19), which link your
-    account. Until then nothing linked has been seen on a phone.
-  - TR-029: a logout wipes the archive with nobody asked (item 28).
-  - The debug app on the OnePlus is this build, unlinked and force-stopped; notification permission granted by hand.
-  - Still open from before: the repository is public while PRD D-06 says private; your uncommitted
-    `.claude/settings.json`; `LW-004` release keystore; the Settings and Appearance PNGs.
-- **Next:** build-order item 6, onboarding and linking, with item 5's phone checks.
-- **Still running:** the emulator `zapfast_api35`, in airplane mode.
-- **Settings changed and not put back:** the fork clone's git `user.name`/`user.email` (your GitHub noreply address),
-  set because a commit went out with an empty email.
-- **Slowed down by:**
-  - Two silent passes of `connectedDebugAndroidTest`: a crashed run (Hilt receiver in the test APK) and a half-booted
-    emulator (0 tests) both reported `BUILD SUCCESSFUL`. CI and `CLAUDE.md` now read the result files.
-  - The rebase on item 4: `core:testing` became a Compose and Robolectric module, so the offline check moved back
-    into the instrumented tests and two modules needed the Compose BOM.
-  - Force-pushes were refused by the tool (the fork commit's email, and the rebased PR branch): a squash merge and a
-    new PR stood in.
-  - The core builds in WSL took 17 to 20 minutes each; a separate `CARGO_TARGET_DIR` kept them from fighting item 4's.
-  - The built-in browser was not signed in to GitHub, so the fork merge went through the GitHub connector.

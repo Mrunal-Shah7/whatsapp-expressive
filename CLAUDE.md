@@ -47,7 +47,9 @@ from `rust/`. Each exits non-zero on failure. Output as seen on 2026-12-07 (TR-0
   so they are not mistaken for ours (owner, 2026-11-29).
 - Branches `feature/…`, `fix/…`, `hotfix/…`, `chore/…` from `main`; Conventional Commits with the triage ID.
   Nothing reaches `main` without a pull request.
-- Do not commit or push unless the owner asks.
+- **Standing go-ahead** (owner, 2026-12-12): commit and push a task's own branch, open its pull request, and merge it
+  once CI is fully green and the owner has accepted what the cycle asks for (the spec and plan of a full change; the
+  screenshots and any other approval the change names). Everything else still needs the owner's word: see Safety.
 
 ## Resources and disk
 
@@ -57,6 +59,13 @@ The development machine has 16 GB of memory and 8 cores; builds that overlap fre
   Sessions may write documents in parallel; before starting a build, check that no other session is building.
 - **Run only what the change needs.** Rust checks only when `rust/`, `core/` or `scripts/` changed; let CI run the
   core's full test suite. The core for arm64 only (no `-WithX86`).
+- **Module first, then everything** (TR-036): compile and lint the modules you changed (`.\gradlew
+  :feature:chats:compileDebugKotlin :feature:chats:detekt :feature:chats:testDebugUnitTest`), fix, repeat; run the
+  full `spotlessCheck detekt lint test verifyRoborazziDebug` once those are clean. Every full run that fails on a
+  compile or lint error costs 15–30 minutes (change 007 had six).
+- **Bundle core changes** (TR-036): every pull request that moves `core/zapfast` rebuilds the core in CI (about an
+  hour without a cache). Decide an item's fork changes in its plan, make them in one fork pull request, and move the
+  pointer once.
 - **Stop what you started when it is no longer needed:** `.\gradlew --stop` after the last Gradle run of a task,
   `wsl --terminate Ubuntu-24.04` after the last WSL build, and no watchers or polling loops left running.
 - **One Rust build folder:** every session uses the default `~/.cache/zapfast-target` (`build-core.sh`); never a
@@ -82,9 +91,13 @@ The development machine has 16 GB of memory and 8 cores; builds that overlap fre
    and ask the owner.
 7. When a branch is cut, add it under "In progress" in `docs/handover.md`. At the end of a session, write the
    handover entry, ending with "Slowed down by".
-8. Never guess a product decision. Ask, or write the assumption down as an assumption.
+8. Never guess a product decision. Ask, or write the assumption down as an assumption. **Batch the questions**
+   (TR-036): ask every owner question a document raises in one message, not one at a time as they come up.
 9. Product intent is in the documents listed under "Product documents" in `docs/README.md`; read the section a
    change comes from. Build order: `docs/README.md`, "Build order".
+10. **Documents ahead** (TR-036): while one build-order item is built, a second session may write the next item's
+    intent and spec (and its plan once what it builds on is merged). It writes documents only, never builds, and
+    every approval gate still applies.
 
 ## Done means
 
@@ -105,8 +118,9 @@ The development machine has 16 GB of memory and 8 cores; builds that overlap fre
   that run, never to or in front of other people. Never block, report, leave a group, change privacy settings or
   profile, or clear or delete a real chat unless the owner asks for that action in that run.
 - **Never run without the owner's go-ahead in that session:** Unlink or Relink, wipe or "start over" of the
-  archive, anything that deletes the Keystore key, `scripts/sync-upstream.sh` (pushes the fork), pushing or
-  tagging (`v*` tags start a release), anything touching the release keystore or CI secrets.
+  archive, anything that deletes the Keystore key, `scripts/sync-upstream.sh` (pushes the fork), pushing
+  anything but a task's own branch (the standing go-ahead in "Conventions" covers that branch, its pull request and
+  its merge), tagging (`v*` tags start a release), anything touching the release keystore or CI secrets.
 - **Real even locally:** WhatsApp's servers (every build except `FakeCoreBridge` talks to them), link-preview
   hosts, the GIF provider, GitHub. CI and automated UI tests use `FakeCoreBridge` only; no real WhatsApp traffic
   in CI (TRD §10).
