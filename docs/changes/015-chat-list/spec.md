@@ -121,16 +121,16 @@ DESIGN §6 "Chat row":
 - **Line 2:** the preview (one line, ellipsized), then, at the end, in this order: the disappearing-messages timer
   icon (timer on), the mute icon (muted), the pin icon (pinned), the unread badge.
 - **Name:** the core's best known name for the chat, as it is.
-- **Preview,** in this order:
-  1. In a group, the sender: "You: " for the owner's messages, otherwise the sender's name and ": " when the core
-     knows it. In a one-to-one chat, no prefix.
-  2. For the owner's own last message, its receipt: a clock (waiting to go out), one tick (sent), two ticks
+- **Preview,** in this order (the mock's order; revision 1):
+  1. For the owner's own last message, its receipt: a clock (waiting to go out), one tick (sent), two ticks
      (delivered), two ticks in `primary` (read or played), an `error` icon (failed).
-  3. When the core marks the summary as starting with a content label (its `labelled` flag; labels such as "Photo"
+  2. When the core marks the summary as starting with a content label (its `labelled` flag; labels such as "Photo"
      or "Voice message", matched longest first as the core does), the label's icon: photo, video, GIF, video
      message, voice message, audio, document, sticker, location (and live location), contact, poll, deleted
      message, view-once, voice or video call (missed calls in `error`). A typed message that merely starts with
      such a word ("Location: home") gets no icon.
+  3. In a group, the sender: "You: " for the owner's messages, otherwise the sender's name and ": " when the core
+     knows it. In a one-to-one chat, no prefix.
   4. The core's one-line summary text, as it is.
   - A chat with no last message shows an empty second line (the icons still show).
 - **Typing:** while anyone types in the chat, the preview is replaced by "typing…" in `primary`; while anyone
@@ -158,13 +158,14 @@ DESIGN §6 "Chat row":
 
 ### The bridge and the data (Platform)
 
-**Data flow:** core → bridge (drops left-out chats, works out muted, unread and the content kind) → one chat-list
+**Data flow:** core → bridge (drops left-out chats, works out the content kind) → one chat-list
 repository in `core:data`, fed from the moment the core starts, whatever screen is open (it orders the list and
 expires typing) → the Chats screen's state → the screen. `feature:chats` never depends on `core:bridge`
 (TRD §6.2).
 
 **What the bridge carries per listed chat:** id; name; kind (one-to-one, group, broadcast list); last activity
-time; unread count and whether marked unread; pin time (or not pinned); muted or not; disappearing timer on or
+time; unread count and whether marked unread; pin time (or not pinned); the mute's end (none, a time, or no end; the screen decides each minute whether it
+still applies, revision 2); disappearing timer on or
 not; and of the last message: from the owner or not, the sender's name (groups), the one-line summary, its content
 kind, its receipt. Plus: a chat removed; typing and recording (chat, person, started or stopped). Nothing else: no
 message bodies beyond the one-line summary, no participants, no label names, no avatars, nothing of left-out chats.
@@ -292,4 +293,7 @@ any bridge, model or screen state, in Rust or Kotlin (PRD F-SEC-8); text forms s
 
 ## Revisions
 
-None.
+1. 2026-12-12 (owner, plan 015's EGM review): the preview shows the receipt and the content icon before the group
+   sender prefix, as the Chats mock draws them ("✓✓ [poll] You: Poll · …"), instead of prefix first.
+2. 2026-12-12 (owner, plan 015's EGM review): the bridge carries the mute's end rather than a muted flag, and the
+   screen decides each minute, so a mute that ends while the list is open clears ("Muted" rule unchanged).
