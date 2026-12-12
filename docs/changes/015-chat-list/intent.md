@@ -1,7 +1,7 @@
 # Intent: the owner's chats, read-only, in the app's main shell
 
 **Status:** Accepted (owner, 2026-12-12)
-**Triage:** [TR-036](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-12 by Claude, with the owner
+**Triage:** [TR-038](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-12 by Claude, with the owner
 **From:** [PRD §9.2](../../../PRD.md#92-chat-list-chl) F-CHL-1, F-CHL-2, F-CHL-9, F-CHL-14; [PRD §8](../../../PRD.md#8-information-architecture-and-navigation) (Main, floating nav bar, navigation rules); [PRD §11.2](../../../PRD.md#112-chats); DESIGN §6, §10 and §11 "Chats" (`Chats`, `ChatsEmpty`); [module 02](../../system-review/02-chat-list-and-organization.md)
 **Build order:** 7
 

@@ -1,7 +1,7 @@
 # Spec: the owner's chats, read-only, in the app's main shell
 
 **Status:** Draft
-**Triage:** [TR-036](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-12
+**Triage:** [TR-038](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-12
 **Modules:** [02 Chat list and organization](../../system-review/02-chat-list-and-organization.md),
 [10 Platform](../../system-review/10-platform.md), [01 Onboarding and linking](../../system-review/01-onboarding-and-linking.md)
 **EGM review:** not run
