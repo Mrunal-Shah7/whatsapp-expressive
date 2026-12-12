@@ -4,8 +4,14 @@ import com.xenostar.zapfast.core.data.network.AndroidNetworkMonitor
 import com.xenostar.zapfast.core.data.network.NetworkMonitor
 import dagger.Binds
 import dagger.Module
+import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import java.time.Clock
+import java.time.ZoneId
+import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -21,4 +27,21 @@ abstract class DataModule {
 
     @Binds
     abstract fun networkMonitor(monitor: AndroidNetworkMonitor): NetworkMonitor
+
+    @Binds
+    abstract fun chatRepository(repository: DefaultChatRepository): ChatRepository
+
+    companion object {
+        /** UTC instants; the zone is read separately, each time (spec 015, "Time"). */
+        @Provides
+        fun clock(): Clock = Clock.systemUTC()
+
+        @Provides
+        fun zoneProvider(): ZoneProvider = ZoneProvider { ZoneId.systemDefault() }
+
+        @Provides
+        @Singleton
+        @TypingDispatcher
+        fun typingDispatcher(): CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
+    }
 }

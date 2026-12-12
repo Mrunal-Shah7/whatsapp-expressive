@@ -1,20 +1,30 @@
 package com.xenostar.zapfast.core.bridge
 
+import com.xenostar.zapfast.core.model.ChatActivity
+import com.xenostar.zapfast.core.model.ChatId
+import com.xenostar.zapfast.core.model.ChatKind
+import com.xenostar.zapfast.core.model.ChatSummary
 import com.xenostar.zapfast.core.model.CodeRefresh
+import com.xenostar.zapfast.core.model.ContentKind
 import com.xenostar.zapfast.core.model.CoreState
+import com.xenostar.zapfast.core.model.LastMessage
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.PairingCode
 import com.xenostar.zapfast.core.model.PairingQr
+import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.SyncState
+import com.xenostar.zapfast.core.model.TypingEvent
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -22,9 +32,15 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import uniffi.zapfast_ffi.EventSink
+import uniffi.zapfast_ffi.FfiChat
+import uniffi.zapfast_ffi.FfiChatActivity
+import uniffi.zapfast_ffi.FfiChatKind
 import uniffi.zapfast_ffi.FfiCommand
+import uniffi.zapfast_ffi.FfiContentKind
 import uniffi.zapfast_ffi.FfiEvent
+import uniffi.zapfast_ffi.FfiLastMessage
 import uniffi.zapfast_ffi.FfiLinkStatus
+import uniffi.zapfast_ffi.FfiReceipt
 
 /** The bridge's lifecycle with a fake core: order, the stop's thread, events while stopping, a missed deadline. */
 class RealCoreBridgeTest {
@@ -174,6 +190,95 @@ class RealCoreBridgeTest {
         assertEquals(SyncState(), bridge.sync.value)
         assertEquals(null, bridge.ownNumber.value)
     }
+
+    @Test
+    fun chatEventsFoldIntoTheList() {
+        val sink = started()
+        sink.onEvent(FfiEvent.ChatUpdated(chat("a")))
+        assertEquals(null, bridge.chats.value)
+        sink.onEvent(FfiEvent.Chats(listOf(chat("a"), chat("b"))))
+        assertEquals(setOf(ChatId("a"), ChatId("b")), bridge.chats.value!!.keys)
+        sink.onEvent(FfiEvent.ChatUpdated(chat("c", unread = 4u)))
+        assertEquals(4, bridge.chats.value!![ChatId("c")]!!.unread)
+        sink.onEvent(FfiEvent.ChatRemoved("a"))
+        assertEquals(setOf(ChatId("b"), ChatId("c")), bridge.chats.value!!.keys)
+    }
+
+    @Test
+    fun loggedOutAndUnlinkedClearTheChats() {
+        val sink = started()
+        sink.onEvent(FfiEvent.Chats(listOf(chat("a"))))
+        sink.onEvent(FfiEvent.Link(FfiLinkStatus.LoggedOut))
+        assertEquals(null, bridge.chats.value)
+        sink.onEvent(FfiEvent.Chats(listOf(chat("a"))))
+        sink.onEvent(FfiEvent.Link(FfiLinkStatus.Unlinked(qr = null, pairCode = null)))
+        assertEquals(null, bridge.chats.value)
+        sink.onEvent(FfiEvent.Chats(listOf(chat("a"))))
+        sink.onEvent(FfiEvent.Link(FfiLinkStatus.Connected))
+        assertEquals(1, bridge.chats.value!!.size)
+    }
+
+    @Test
+    fun stopClearsTheChats() = runBlocking {
+        val sink = started()
+        sink.onEvent(FfiEvent.Chats(listOf(chat("a"))))
+        assertTrue(bridge.stop())
+        assertEquals(null, bridge.chats.value)
+    }
+
+    @Test
+    fun typingIsPassedOn() = runBlocking {
+        val sink = started()
+        // Undispatched, so it is subscribed before the event is sent.
+        val first = async(start = CoroutineStart.UNDISPATCHED) { bridge.typing.first() }
+        sink.onEvent(FfiEvent.Typing(chat = "a", sender = "s", activity = FfiChatActivity.RECORDING))
+        assertEquals(TypingEvent(ChatId("a"), "s", ChatActivity.Recording), first.await())
+    }
+
+    @Test
+    fun chatFieldsMapToTheModel() {
+        val mapped =
+            FfiChat(
+                id = "g",
+                name = "Design Club",
+                kind = FfiChatKind.GROUP,
+                lastActivityMs = 5L,
+                unread = 0u,
+                markedUnread = true,
+                pinnedAtMs = 7L,
+                mutedUntilMs = 0L,
+                disappearing = true,
+                last = FfiLastMessage(true, null, "Poll: Next meetup venue?", FfiContentKind.POLL, FfiReceipt.READ)
+            ).toModel()
+        assertEquals(
+            ChatSummary(
+                ChatId("g"),
+                "Design Club",
+                ChatKind.Group,
+                5L,
+                0,
+                true,
+                7L,
+                0L,
+                true,
+                LastMessage(true, null, "Poll: Next meetup venue?", ContentKind.Poll, Receipt.Read)
+            ),
+            mapped
+        )
+    }
+
+    private fun chat(id: String, unread: UInt = 0u) = FfiChat(
+        id = id,
+        name = "Maya Rodriguez",
+        kind = FfiChatKind.DIRECT,
+        lastActivityMs = 1_000L,
+        unread = unread,
+        markedUnread = false,
+        pinnedAtMs = null,
+        mutedUntilMs = null,
+        disappearing = false,
+        last = null
+    )
 
     private fun started(): EventSink {
         bridge.start()

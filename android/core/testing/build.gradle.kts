@@ -21,4 +21,5 @@ dependencies {
     implementation(project(":core:bridge"))
     implementation(project(":core:data"))
     implementation(libs.kotlinx.coroutines.android)
+    api(libs.kotlinx.coroutines.test)
 }

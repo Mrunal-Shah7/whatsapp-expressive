@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The connection's state in words: the notification's titles (spec 006) and Home's banner (change 007). -->
+    <!-- The connection's state in words: the notification's titles (spec 006) and the chat list's subtitle (change 015). -->
     <string name="connection_cant_connect">Can\'t connect. Tap to open</string>
     <string name="connection_logged_out">Logged out</string>
     <string name="connection_connected">Connected</string>

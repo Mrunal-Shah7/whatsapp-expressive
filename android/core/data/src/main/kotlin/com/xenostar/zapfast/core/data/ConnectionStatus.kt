@@ -5,7 +5,8 @@ import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
 
 /**
- * The connection's state in words: the connection notification's titles (spec 006) and Home's banner (change 007).
+ * The connection's state in words: the connection notification's titles (spec 006) and the chat list's subtitle
+ * (change 015).
  */
 enum class ConnectionStatus(@param:StringRes val text: Int) {
     CantConnect(R.string.connection_cant_connect),

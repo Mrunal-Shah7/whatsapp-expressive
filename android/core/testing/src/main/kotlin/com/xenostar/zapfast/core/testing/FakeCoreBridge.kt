@@ -1,8 +1,11 @@
 package com.xenostar.zapfast.core.testing
 
 import com.xenostar.zapfast.core.bridge.CoreBridge
+import com.xenostar.zapfast.core.model.ChatId
+import com.xenostar.zapfast.core.model.ChatSummary
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.SyncState
+import com.xenostar.zapfast.core.model.TypingEvent
 import kotlin.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -15,6 +18,8 @@ class FakeCoreBridge : CoreBridge {
     override val errors = MutableSharedFlow<String>(extraBufferCapacity = 8)
     override val sync = MutableStateFlow(SyncState())
     override val ownNumber = MutableStateFlow<String?>(null)
+    override val chats = MutableStateFlow<Map<ChatId, ChatSummary>?>(null)
+    override val typing = MutableSharedFlow<TypingEvent>(extraBufferCapacity = 64)
     val sent = mutableListOf<FfiCommand>()
     var starts = 0
     var stops = 0

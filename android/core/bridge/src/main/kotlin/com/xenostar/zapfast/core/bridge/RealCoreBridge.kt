@@ -1,18 +1,27 @@
 package com.xenostar.zapfast.core.bridge
 
 import android.util.Log
+import com.xenostar.zapfast.core.model.ChatActivity
+import com.xenostar.zapfast.core.model.ChatId
+import com.xenostar.zapfast.core.model.ChatKind
+import com.xenostar.zapfast.core.model.ChatSummary
 import com.xenostar.zapfast.core.model.CodeRefresh
+import com.xenostar.zapfast.core.model.ContentKind
 import com.xenostar.zapfast.core.model.CoreState
+import com.xenostar.zapfast.core.model.LastMessage
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.PairingCode
 import com.xenostar.zapfast.core.model.PairingQr
+import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.SyncState
+import com.xenostar.zapfast.core.model.TypingEvent
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -23,9 +32,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import uniffi.zapfast_ffi.EventSink
+import uniffi.zapfast_ffi.FfiChat
+import uniffi.zapfast_ffi.FfiChatActivity
+import uniffi.zapfast_ffi.FfiChatKind
 import uniffi.zapfast_ffi.FfiCommand
+import uniffi.zapfast_ffi.FfiContentKind
 import uniffi.zapfast_ffi.FfiEvent
+import uniffi.zapfast_ffi.FfiLastMessage
 import uniffi.zapfast_ffi.FfiLinkStatus
+import uniffi.zapfast_ffi.FfiReceipt
 
 /**
  * Starts and stops the core one step at a time on its lifecycle dispatcher, and turns its events into [state] and
@@ -46,6 +61,14 @@ constructor(
     private val mutableOwnNumber = MutableStateFlow<String?>(null)
     override val sync: StateFlow<SyncState> = mutableSync.asStateFlow()
     override val ownNumber: StateFlow<String?> = mutableOwnNumber.asStateFlow()
+    private val mutableChats = MutableStateFlow<Map<ChatId, ChatSummary>?>(null)
+    private val mutableTyping =
+        MutableSharedFlow<TypingEvent>(
+            extraBufferCapacity = TYPING_BUFFER,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST
+        )
+    override val chats: StateFlow<Map<ChatId, ChatSummary>?> = mutableChats.asStateFlow()
+    override val typing: SharedFlow<TypingEvent> = mutableTyping.asSharedFlow()
 
     /** One start or stop at a time, in call order, on IO worker threads. */
     private val lifecycle = Dispatchers.IO.limitedParallelism(1)
@@ -88,6 +111,7 @@ constructor(
             core = null
             mutableSync.value = SyncState()
             mutableOwnNumber.value = null
+            mutableChats.value = null
             mutableState.value = CoreState.Stopped
         } else {
             mutableState.value = CoreState.Failed(NOT_STOPPED)
@@ -108,13 +132,7 @@ constructor(
         override fun onEvent(event: FfiEvent) {
             try {
                 when (event) {
-                    is FfiEvent.Link -> {
-                        val status = event.status
-                        // A refresh holds until a new code shows, or the link leaves `Unlinked`.
-                        if (status !is FfiLinkStatus.Unlinked || status.pairCode != null) refresh = null
-                        link = status
-                        publish()
-                    }
+                    is FfiEvent.Link -> onLink(event.status)
 
                     is FfiEvent.PairingLifetimes -> {
                         lifetimes = event
@@ -135,9 +153,38 @@ constructor(
                     is FfiEvent.Account -> mutableOwnNumber.value = event.number
 
                     is FfiEvent.Error -> runBlocking { mutableErrors.emit(event.message) }
+
+                    is FfiEvent.Chats, is FfiEvent.ChatUpdated, is FfiEvent.ChatRemoved, is FfiEvent.Typing ->
+                        onChatEvent(event)
                 }
             } catch (@Suppress("TooGenericExceptionCaught") error: Throwable) {
                 Log.e(TAG, "an event could not be delivered: ${error.javaClass.simpleName}")
+            }
+        }
+
+        private fun onLink(status: FfiLinkStatus) {
+            // A refresh holds until a new code shows, or the link leaves `Unlinked`.
+            if (status !is FfiLinkStatus.Unlinked || status.pairCode != null) refresh = null
+            link = status
+            // An unlinked or logged-out account keeps nothing of its chats (spec 015).
+            if (status is FfiLinkStatus.Unlinked || status == FfiLinkStatus.LoggedOut) mutableChats.value = null
+            publish()
+        }
+
+        /** The list folds only once the core has sent one since it started (spec 015). */
+        private fun onChatEvent(event: FfiEvent) {
+            when (event) {
+                is FfiEvent.Chats -> mutableChats.value = event.chats.associate { ChatId(it.id) to it.toModel() }
+
+                is FfiEvent.ChatUpdated ->
+                    mutableChats.value = mutableChats.value?.plus(ChatId(event.chat.id) to event.chat.toModel())
+
+                is FfiEvent.ChatRemoved -> mutableChats.value = mutableChats.value?.minus(ChatId(event.id))
+
+                is FfiEvent.Typing ->
+                    mutableTyping.tryEmit(TypingEvent(ChatId(event.chat), event.sender, event.activity?.toModel()))
+
+                else -> Unit
             }
         }
 
@@ -150,6 +197,7 @@ constructor(
     private companion object {
         const val TAG = "zapfast"
         const val NOT_STOPPED = "The core did not stop in time"
+        const val TYPING_BUFFER = 64
     }
 }
 
@@ -179,4 +227,63 @@ internal fun FfiLinkStatus.toModel(
     FfiLinkStatus.LoggedOut -> LinkStatus.LoggedOut
 
     is FfiLinkStatus.Failed -> LinkStatus.Failed(reason)
+}
+
+/** A listed chat as the app's own type (change 015). */
+internal fun FfiChat.toModel(): ChatSummary = ChatSummary(
+    id = ChatId(id),
+    name = name,
+    kind = kind.toModel(),
+    lastActivityMs = lastActivityMs,
+    unread = unread.toInt(),
+    markedUnread = markedUnread,
+    pinnedAtMs = pinnedAtMs,
+    mutedUntilMs = mutedUntilMs,
+    disappearing = disappearing,
+    last = last?.toModel()
+)
+
+internal fun FfiLastMessage.toModel(): LastMessage =
+    LastMessage(fromMe, senderName, summary, content?.toModel(), receipt.toModel())
+
+internal fun FfiChatKind.toModel(): ChatKind = when (this) {
+    FfiChatKind.DIRECT -> ChatKind.Direct
+    FfiChatKind.GROUP -> ChatKind.Group
+    FfiChatKind.BROADCAST -> ChatKind.Broadcast
+}
+
+// One branch per kind: a plain one-to-one mapping, not a complex function.
+@Suppress("CyclomaticComplexMethod")
+internal fun FfiContentKind.toModel(): ContentKind = when (this) {
+    FfiContentKind.PHOTO -> ContentKind.Photo
+    FfiContentKind.VIDEO -> ContentKind.Video
+    FfiContentKind.GIF -> ContentKind.Gif
+    FfiContentKind.VIDEO_MESSAGE -> ContentKind.VideoMessage
+    FfiContentKind.VOICE_MESSAGE -> ContentKind.VoiceMessage
+    FfiContentKind.AUDIO -> ContentKind.Audio
+    FfiContentKind.DOCUMENT -> ContentKind.Document
+    FfiContentKind.STICKER -> ContentKind.Sticker
+    FfiContentKind.LOCATION -> ContentKind.Location
+    FfiContentKind.CONTACT -> ContentKind.Contact
+    FfiContentKind.POLL -> ContentKind.Poll
+    FfiContentKind.DELETED -> ContentKind.Deleted
+    FfiContentKind.VIEW_ONCE -> ContentKind.ViewOnce
+    FfiContentKind.VOICE_CALL -> ContentKind.VoiceCall
+    FfiContentKind.VIDEO_CALL -> ContentKind.VideoCall
+    FfiContentKind.MISSED_VOICE_CALL -> ContentKind.MissedVoiceCall
+    FfiContentKind.MISSED_VIDEO_CALL -> ContentKind.MissedVideoCall
+}
+
+internal fun FfiReceipt.toModel(): Receipt = when (this) {
+    FfiReceipt.NONE -> Receipt.None
+    FfiReceipt.PENDING -> Receipt.Pending
+    FfiReceipt.SENT -> Receipt.Sent
+    FfiReceipt.DELIVERED -> Receipt.Delivered
+    FfiReceipt.READ -> Receipt.Read
+    FfiReceipt.FAILED -> Receipt.Failed
+}
+
+internal fun FfiChatActivity.toModel(): ChatActivity = when (this) {
+    FfiChatActivity.TYPING -> ChatActivity.Typing
+    FfiChatActivity.RECORDING -> ChatActivity.Recording
 }
