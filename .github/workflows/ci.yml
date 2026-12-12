@@ -30,8 +30,11 @@ jobs:
   # rust/, the build script and this job's own lines of the workflow. Otherwise the libraries and bindings a run already built and checked
   # from the same inputs are restored from the cache, and the job takes about a minute. A pull request reads caches
   # from main and from its own branch only, so a release (release.yml) always gets libraries that main's CI built.
+  # A pull request that changes only documents skips it, and every job that needs the core with it (TR-041).
   rust:
     runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     defaults:
       run:
         working-directory: rust
@@ -144,7 +147,8 @@ jobs:
 
   android:
     runs-on: ubuntu-latest
-    needs: rust
+    needs: [rust, changes]
+    if: needs.changes.outputs.code == 'true'
     defaults:
       run:
         working-directory: android
@@ -174,10 +178,12 @@ jobs:
 
   # Whether the instrumented job is worth its emulator: pull requests that touch the core, the bridge, the service, the
   # data and test modules, the app or the build; every push to main. The release build (change 008) runs for any change
-  # under android/ too, since R8 can break code in any module.
+  # under android/ too, since R8 can break code in any module. A pull request whose every file is under docs/ or ends in
+  # .md is documents only (code=false): the core, the Android checks and both emulator jobs are skipped (TR-041).
   changes:
     runs-on: ubuntu-latest
     outputs:
+      code: ${{ steps.filter.outputs.code }}
       run: ${{ steps.filter.outputs.run }}
       release: ${{ steps.filter.outputs.release }}
     steps:
@@ -187,8 +193,12 @@ jobs:
       - id: filter
         run: |
           if [[ "${{ github.event_name }}" != "pull_request" ]]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"; echo "release=true" >> "$GITHUB_OUTPUT"; exit 0
+            echo "code=true" >> "$GITHUB_OUTPUT"; echo "run=true" >> "$GITHUB_OUTPUT"; echo "release=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
+          # An empty list (no files) counts as code, so nothing is skipped by mistake.
+          files="$(git diff --name-only "${{ github.event.pull_request.base.sha }}"...HEAD)"
+          if [[ -n "$files" ]] && ! grep -qvE '^docs/|\.md$' <<< "$files"
+          then echo "code=false" >> "$GITHUB_OUTPUT"; else echo "code=true" >> "$GITHUB_OUTPUT"; fi
           if git diff --name-only "${{ github.event.pull_request.base.sha }}"...HEAD \
             | grep -qE '^(android/|rust/|core/|scripts/|\.github/workflows/|\.gitmodules)'
           then echo "release=true" >> "$GITHUB_OUTPUT"; else echo "release=false" >> "$GITHUB_OUTPUT"; fi
