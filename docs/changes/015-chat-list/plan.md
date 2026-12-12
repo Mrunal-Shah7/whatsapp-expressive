@@ -223,4 +223,21 @@ account.
 
 ## Decided while building
 
-None.
+- **Sample order (2026-12-12).** The mock lists the unpinned "Weekend hiking crew" between the pinned Maya and Dad,
+  which the spec's order rule (pinned first) does not allow. `SampleChats` keeps the spec's order (Maya, Dad, then
+  the crew), so the Chats images differ from `docs/design/screens/` in that one place; the pull request says so.
+- **`MainDispatcherRule`** moved to `core:testing` with `api(libs.kotlinx.coroutines.test)`, as planned; onboarding's
+  two view-model tests import it from there.
+- **`ZapLargeTitleBar`'s subtitle slot** takes the icon size, `subtitle: (@Composable (iconSize: Dp) -> Unit)?`, so
+  the caller's indicator or icon shrinks from 24 to 16 dp with the collapse. The bar itself fades the subtitle in and
+  out and closes its space (`zapSpatial`, instant under reduced motion), since the slot going null would otherwise
+  make the bar jump; `ChatsScreen` needs no `AnimatedVisibility`.
+- **The row's spoken preview** reads the prefix and the core's summary as shown. The summary already starts with the
+  content's label ("Photo", "Voice message (0:42)"), so no separate content names are added.
+- **The unread badge grows with the font** (`heightIn(min = 22.dp)`, a pill shape) instead of a fixed 22 dp height:
+  at 2.0× the fixed height clipped the figure (AC-18, seen in `Chats-dark-font200`).
+- **`chats_you` and `chats_sender` are quoted** (`"You: "`): Android drops a string resource's trailing space, so the
+  screen showed "You:Poll" (found by `RowDescriptionTest`).
+- **`RealCoreBridge`'s sink** moves the link handling and the four chat events into `onLink` and `onChatEvent`, to stay
+  under detekt's complexity limit; the plain one-to-one `FfiContentKind` and `ContentKind` icon tables carry a
+  `@Suppress("CyclomaticComplexMethod")`.

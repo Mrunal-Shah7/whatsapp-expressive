@@ -21,7 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -67,7 +67,7 @@ internal fun contentIcon(kind: ContentKind): ZapIcon = when (kind) {
 @Composable
 fun ChatRow(row: ChatRowUi, is24Hour: Boolean, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    val res = LocalContext.current.resources
+    val res = LocalResources.current
     val locale = LocalConfiguration.current.locales[0]
     val timeText = row.time?.let { formatTime(it, is24Hour, locale, res) }
     val description = rowDescription(row, timeText, res)
@@ -129,7 +129,7 @@ private fun PreviewLine(preview: Preview) {
         Preview.Empty -> Text("", style = style)
 
         is Preview.Text -> {
-            val res = LocalContext.current.resources
+            val res = LocalResources.current
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
                 preview.receipt?.let { ReceiptIcon(it) }
                 preview.content?.let { kind ->
