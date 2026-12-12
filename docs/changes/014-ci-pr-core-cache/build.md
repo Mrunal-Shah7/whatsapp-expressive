@@ -1,6 +1,7 @@
 # Build note: CI keeps the built core when another job changes (TR-037)
 
-Branch `chore/ci-pr-core-cache`, from `main` (`f01231a`). Built 2026-12-12.
+Branch `chore/ci-pr-core-cache`, from `main` (`f01231a`, then `80ece6c` merged in). Built 2026-12-12. It also records
+PR 24's merge (TR-036, change 013).
 
 ## Problem
 
@@ -34,7 +35,8 @@ pull request's.
 - Restore-or-build stays exact: the key still covers everything the core is built from and the job's own steps (the
   toolchain, NDK version, build commands and checks are all inside the job), and an entry is still saved only after
   fmt, clippy, the tests and the build passed. `Swatinem/rust-cache` still saves only from `main`.
-- **Docs:** triage (TR-037), the platform review (CI), the index, the handover.
+- **Docs:** triage (TR-037), the platform review (CI), the index, the handover; PR 24's merge recorded (TR-036 in
+  triage, the index, 013's build note).
 
 ## Cache storage and eviction
 
@@ -44,10 +46,19 @@ total about 2.8 GB over several generations; a `core-artifacts` entry is 32 MB.
 
 - GitHub evicts the least recently used entries once the total passes 10 GB and deletes any entry unused for 7 days. A
   pull request's `core-artifacts` entries cost 32 MB each and age out on their own.
-- The risk is `rust-cache`: it is restored only when the core has to be rebuilt, so between such builds it is the
-  least recently used large entry and may be evicted. The next rebuild then starts cold (about an hour) and `main`'s
-  run after it saves a fresh one. Not changed here: shrinking it (for example by not caching the x86_64 target) or
-  pruning Gradle's older generations would be a separate change.
+- `rust-cache` is restored only when the core has to be rebuilt, so between such builds it can become the least
+  recently used large entry and be evicted. **This change lets that happen, on purpose.** What it costs: one rebuild
+  that starts cold, about an hour instead of about 25 minutes (PR 21's first run: 59 min cold; PR 23's: 17 min warm,
+  plus the Android build), after which `main`'s next run saves a fresh entry. When it can happen: only on a change to
+  the core's inputs (`rust/`, the core's commit, `build-core.sh` or the `rust` job), which after this change no longer
+  includes edits to other jobs, so cold rebuilds stay rare.
+- Why not keep it alive by deleting other entries from CI: the other large entries are Gradle's, and
+  `gradle/actions/setup-gradle` stores its Gradle home as one entry that refers to several content-keyed entries
+  (`gradle-dependencies-…`, `gradle-transforms-…`); deleting them by name from a workflow could break the current
+  restore, and the cleanup job would need `actions: write`, a wider token than CI holds today (`contents: read`). The
+  superseded `core-artifacts` entries are 32 MB each, too small to matter.
+- If cold rebuilds turn out frequent, the next step is a smaller `rust-cache` (for example leaving out the x86_64
+  target, which only the emulator needs), as its own change.
 
 ## How it was checked
 
