@@ -9,6 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
+- `chore/ci-docs-skip` (TR-041, change 017): CI skips the core on docs-only pull requests; pull request open.
 - `feature/chat-list` (TR-038, change 015): build-order item 7, the chat list; built; pull request open, waiting for CI and the owner's approval of the screenshots.
 
 ## 2026-12-12 - item 9's intent and spec (TR-039, TR-040, change 016, PR 26)
