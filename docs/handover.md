@@ -9,6 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
+- `docs/conversation-spec` (TR-039, TR-040, change 016): item 9's intent and accepted spec; pull request to open and merge. The plan waits on item 7.
 - `chore/faster-cycle` (TR-036, change 013): the faster-cycle rules and item 6's merge record; pull request open.
 
 ## 2026-12-12 - item 6 merged; a faster cycle (TR-030, TR-036, change 013)
