@@ -91,7 +91,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 _One line per change folder, newest first: number, title, triage IDs, path, status. Added when the folder is
 created._
 
-- [016-conversation](changes/016-conversation/intent.md): reading a conversation, build-order item 9. TR-039. Full. Spec accepted; plan waits on item 7.
+- [016-conversation](changes/016-conversation/intent.md): reading a conversation, build-order item 9. TR-039. Full. Spec accepted (PR 26); plan waits on item 7.
 - [009-dev-resources](changes/009-dev-resources/build.md): leaner disk and memory use, device tests on the OnePlus. TR-032. Light. Merged (PR 14).
 - [013-faster-cycle](changes/013-faster-cycle/build.md): faster cycle without fewer checks: batched questions, standing merge go-ahead, the next item's documents ahead, a module-first local loop. TR-036. Light. Building.
 - [010-ci-speed](changes/010-ci-speed/build.md): CI reuses the core when nothing it is built from changed. TR-033. Light. Merged (PR 19).
