@@ -1,6 +1,6 @@
 # Build note: CI skips the core on docs-only pull requests (TR-041)
 
-Branch `chore/ci-docs-skip`, from `main` (`571d349`). Built 2026-12-13.
+Branch `chore/ci-docs-skip`, from `main` (`571d349`). Built 2026-12-13. Merged as [PR 30](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/30) (merge `de9b659`, 2026-12-13).
 
 ## Problem
 

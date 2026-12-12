@@ -9,22 +9,21 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `chore/ci-docs-skip` (TR-041, change 017): CI skips the core on docs-only pull requests; pull request open.
-
 ## 2026-12-13 - item 7 merged: the chat list (TR-038, change 015, PR 28)
 
 - **Done** (merged as PR 28, `571d349`): a linked install opens on Chats, the owner's real chats read-only in the
   main shell with Updates, Calls and Settings placeholders ([build note](changes/015-chat-list/build.md)). Spec
   revision 3 (owner): ZapFast shows the owner online while on screen, so "typing…" arrives. The bridge masks
   WhatsApp IDs and long numbers in the core's log lines. The owner approved the screenshots; CI green on all six
-  jobs. PR 25's merge (TR-037) is recorded too.
+  jobs. PR 25's merge (TR-037) is recorded too. Then CI skips the core and the Android checks on docs-only pull
+  requests (TR-041, change 017, PR 30, `de9b659`): PR 29, docs only, had rebuilt the core for 17 minutes.
 - **Left for the owner:** nothing.
 - **Next:** item 9's plan (change 016); check its spec's "Assumptions" against what item 7 merged
   (`ChatRepository.setOnline`, `ShowOnline`, per-chat presence still to subscribe).
 - **Still running:** nothing. Gradle stopped; WSL terminated.
 - **Settings changed and not put back:** none. The OnePlus runs the release build signed with the debug key (before
   the review fixes); a debug build installs over it and keeps the link.
-- **Cleaned up:** the `chat-list-2e2e3b` worktree, its build folders and the local `feature/chat-list` branch.
+- **Cleaned up:** the `chat-list-2e2e3b` worktree, its build folders and the local branches of PRs 28 to 31.
 - **Slowed down by:**
   - Typing never arrived until the owner was shown online: a spec revision mid-build.
   - The collapsed title-bar images had been recorded before the collapse fix and had to be re-recorded.
