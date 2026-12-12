@@ -2,6 +2,27 @@
 
 _Entries moved from [handover.md](handover.md) once it holds more than five, newest first, unchanged._
 
+## 2026-12-07 - leaner disk and memory, device tests on the OnePlus (TR-032, change 009)
+
+- **Done** (merged as PR 14): the owner stopped items 6 and 8 because the machine froze. About 100 GB of Rust build output deleted in
+  WSL, plus two merged worktrees, 14 merged branches and the emulator with its image (about 9 GB). WSL, cargo and
+  Gradle are capped. Instrumented tests now run on the OnePlus by USB through `scripts/phone-tests.ps1`. `CLAUDE.md`
+  has a "Resources and disk" section: one heavy job at a time, one Rust build folder, stop daemons, clean up after a
+  merge. ([build.md](changes/009-dev-resources/build.md))
+- **Left for the owner:**
+  - Give the WSL disk file's free space back (about 100 GB on D:), from a PowerShell window, when Docker Desktop
+    can stop: `wsl --shutdown`, then `wsl --manage Ubuntu-24.04 --set-sparse true --allow-unsafe`. The shutdown
+    also turns on the new `.wslconfig` limits.
+  - Quit Docker Desktop while working on ZapFast if it is not needed (about 1 GB).
+  - Items 6 (`feature/onboarding`) and 8 (`feature/release-pipeline`) are stopped with uncommitted work in their
+    worktrees; they resume one at a time for builds.
+- **Next:** resume item 6 or 8. The first device-test run checks `scripts/phone-tests.ps1` on the phone (USB cable).
+- **Still running:** nothing.
+- **Settings changed and not put back:** `%USERPROFILE%\.wslconfig` (new), `~/.cargo/config.toml` in WSL (new).
+- **Slowed down by:**
+  - Measuring folder sizes on Windows with a recursive scan took over ten minutes; `du` inside WSL was fast.
+  - The permission check refused the command that makes the WSL disk sparse.
+
 ## 2026-12-04 - the connection service (TR-028, change 006, PR 12)
 
 - **Done:** build-order item 5 on the full path. Intent, spec and plan accepted by the owner, the spec and the plan
