@@ -74,7 +74,14 @@ total about 2.8 GB over several generations; a `core-artifacts` entry is 32 MB.
 | Run | `rust` | Whole run |
 |---|---|---|
 | PR 25, run 1 (`770f83f`): new key prefix, so the core was rebuilt and saved under `core-artifacts-v2-…` | 43 min 07 s | 45 min 52 s, all six jobs green |
-| PR 25, run 2 (docs only): the pull request's own `v2` entry | _see below_ | |
+| PR 25, run 2 (`e036822`, docs only): the pull request's own `v2` entry | 19 s | about 4 min; `android` green, emulator jobs then cancelled by the next push |
+
+Run 2's log: "Cache restored from key: core-artifacts-v2-28b0c8e…-e796a9f…-ba0e389594c259ad". The last part is the `rust`
+job's hash, the same value as the local check computed for this `ci.yml` (`ba0e389594c259ad`), so CI and the check
+hash the job alike.
+
+After the merge, `main`'s first run builds the core once (about 45 minutes): `main` cannot read a pull request's
+caches. It then saves the `v2` entry that later pull requests restore.
 
 ## Found while building
 
