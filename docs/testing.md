@@ -13,19 +13,35 @@ emulator (TRD §11.1). The **Moto Edge 40
 Neo** gets periodic full passes, and one before each release (PRD §12, §14.1; owner, 2026-11-29). Automated tests use `FakeCoreBridge`, which never talks to WhatsApp. Hands-on checks of real
 messaging run on the owner's main account (owner's choice, 2026-11-29) within the safety rules in `../CLAUDE.md`.
 
-What Claude can do once there is a build: drive the OnePlus through the scrcpy MCP server (Android) reached via MCPier
-(owner, 2026-11-29), and fall back to `adb` (install, `adb shell input`, `uiautomator dump`, `adb exec-out screencap
--p`, `adb logcat`). What it cannot do: scan a QR with another phone, type the pairing code on the
+What Claude can do once there is a build: drive the OnePlus through two MCPier servers, `adb-mcp` (the UI tree, taps
+by text, logs, app state; owner, 2026-12-12) and `scrcpy-mcp` (screen mirroring and gestures; called `android` until
+2026-12-12), and fall back to `adb` (install, `adb shell input`, `uiautomator dump`, `adb exec-out screencap -p`,
+`adb logcat`). What it cannot do: scan a QR with another phone, type the pairing code on the
 primary phone, hold a phone to the ear, judge call audio, or feel haptics.
 
 ## Tools
 
 | Need | Tool | Note |
 |---|---|---|
-| Acting (click, type) | scrcpy MCP server via MCPier; `adb shell input tap/text/swipe/keyevent` as fallback | `adb` 1.0.41 is installed (scrcpy's copy and the SDK's). Check with MCPier's server list that the scrcpy server is connected before a run |
-| Looking (screenshot, page text, UI tree) | `adb exec-out screencap -p`, `adb shell uiautomator dump`, scrcpy 3.3.3 | Compare screens with `docs/design/screens/` |
-| Logs | `adb logcat` filtered to the app's tags | Read them in the same step as the screenshot; most bugs show there first. Release builds log no message content (F-SEC-8) |
+| Acting (click, type) | `adb-mcp`: `tap_on_text`, `tap_element`, `wait_for_text`, `run_sequence` (several steps in one call), `press_key`, `long_press`; `scrcpy-mcp` for gestures; `adb shell input tap/text/swipe/keyevent` as fallback | Tap by text or resource id rather than by coordinates. `adb` 1.0.41 is installed (scrcpy's copy and the SDK's). Check with MCPier's server list that both servers are ready before a run |
+| Looking (screenshot, page text, UI tree) | `adb-mcp`: `describe_ui`, `screenshot`, `start_screen_record`/`stop_screen_record`, `set_status_bar` (demo mode for clean images), `stay_awake`; scrcpy 3.3.3 to watch live | Compare screens with `docs/design/screens/`. `describe_ui` sees only what is on screen: scroll for what is below |
+| Logs and crashes | `adb-mcp`: `clear_logcat`, `logcat` (`since="2m"`), `start_logcat_capture`/`stop_logcat_capture` with a filter, `last_crash` | Read them in the same step as the screenshot; most bugs show there first. Search the capture for the owner's marker text, digit runs of 10 or more, `@s.whatsapp.net`, `@lid` and the QR prefix (F-SEC-8). Release builds log no message content |
+| App state | `adb-mcp`: `app_state`, `get_app_details`, `list_packages`, `install_app`, `launch_app`, `stop_app`, `grant_permission`/`revoke_permission` (ZapFast's debug build only) | `render_stats` reports frame jank and view counts, for the performance items |
 | Database | None | The archive is SQLCipher inside the app sandbox; it is not opened by hand. Check state through the UI and logs |
+
+**`adb-mcp` tools that are off limits** on the OnePlus unless the owner asks for that action in that run:
+
+- `run_instrumented_tests`: it runs the device tests on an online phone. They run only through
+  `scripts/phone-tests.ps1`, which takes the phone offline first (TRD §10).
+- `clear_app_data` and `uninstall_app` on ZapFast: they delete the archive and the Keystore key, which unlinks the
+  account (CLAUDE.md, Safety).
+- `set_device_lock` and `clear_device_lock` (the owner's lock screen), `set_battery` (fakes the battery state), and
+  `connect_wireless` (wireless adb drops when Wi-Fi goes off).
+- `input_text` for the owner's phone number or the pairing code: the owner types those.
+
+Not used: its Gradle tools (`gradle_build`, `build_and_run`, `run_unit_tests`, `get_coverage_report`), which repeat
+`gradlew` outside the one-heavy-job rule; the emulator-only tools (there is no local emulator); and the Expo and
+React Native tools.
 
 ## Set up once
 
