@@ -1,6 +1,6 @@
 # Build note: the owner's chats, read-only, in the app's main shell (TR-038)
 
-Branch `feature/chat-list`, from `main` (`3acb2c5`'s base, then `d53ba70` merged in). Built 2026-12-12 to 2026-12-13.
+Branch `feature/chat-list`, from `main` (`3acb2c5`'s base, then `d53ba70` merged in). Built 2026-12-12 to 2026-12-13. Merged as [PR 28](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/28) (merge `571d349`, 2026-12-13).
 
 ## Problem
 

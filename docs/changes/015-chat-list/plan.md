@@ -1,6 +1,6 @@
 # Plan: the owner's chats, read-only, in the app's main shell
 
-**Status:** Built (agreed by the engineer, 2026-12-12)
+**Status:** Merged (PR 28) (agreed by the engineer, 2026-12-12; built 2026-12-13; merged 2026-12-13)
 **Triage:** [TR-038](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/chat-list` from `main`
 (`f01231a`)
 **EGM review:** plan 2026-12-12: 1 blocker, 14 major, 2 nit; 14 fixed, 0 contested, 3 escalated (answered by the owner), 0 declined
