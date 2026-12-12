@@ -33,6 +33,9 @@ Also recorded here, with no change folder of their own:
 - Item 6 (TR-030, change 007) merged as PR 18 (`d7b56a7`): triage state, build-order row, the index line, the handover.
 - The owner approved the launcher icon (change 008, AC-13) on 2026-12-12.
 - Build-order item 30 says `v1.1.0`, as PRD §13 and §14 do since 2026-12-07 (change 008).
+- `docs/testing.md` names MCPier's two device servers: `scrcpy-mcp` (renamed from `android`) and the new `adb-mcp`.
+  It lists which of adb-mcp's tools to use, which are off limits on the owner's phone, and which do not apply (owner,
+  2026-12-12).
 
 ## How it was checked
 
