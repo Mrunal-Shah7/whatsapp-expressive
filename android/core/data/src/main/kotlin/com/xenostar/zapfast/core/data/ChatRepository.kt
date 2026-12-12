@@ -5,6 +5,7 @@ import com.xenostar.zapfast.core.bridge.CoreBridge
 import com.xenostar.zapfast.core.model.ChatActivity
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatSummary
+import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.TypingEvent
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -18,6 +19,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -34,6 +37,13 @@ interface ChatRepository {
 
     /** Asks the core to reconnect now (F-CHL-14). */
     fun reconnect()
+
+    /**
+     * Whether ZapFast is on screen (spec 015, revision 3): the core shows this device online while it is, and
+     * offline 10 seconds after it leaves. WhatsApp sends typing only to a device that is online. Sent again each
+     * time the core starts.
+     */
+    fun setOnline(online: Boolean)
 }
 
 /** How long a typing or recording lasts without word from the core: the desktop app's `TYPING_TIMEOUT`. */
@@ -60,7 +70,20 @@ constructor(
     private val typists = mutableMapOf<ChatId, MutableMap<String, ChatActivity>>()
     private val expiries = mutableMapOf<Pair<ChatId, String>, Job>()
 
+    /** Null until the main shell first says whether it is shown: onboarding never sends either. */
+    private val wantOnline = MutableStateFlow<Boolean?>(null)
+
     init {
+        scope.launch {
+            combine(
+                wantOnline,
+                bridge.state.map {
+                    it is CoreState.Running
+                }.distinctUntilChanged()
+            ) { online, running ->
+                online to running
+            }.collect { (online, running) -> if (running && online != null) bridge.send(FfiCommand.SetOnline(online)) }
+        }
         scope.launch(typingDispatcher) { bridge.typing.collect(::onTyping) }
         scope.launch(typingDispatcher) {
             bridge.chats.collect { if (it == null) clearTyping() }
@@ -68,6 +91,10 @@ constructor(
     }
 
     override fun reconnect() = bridge.send(FfiCommand.Reconnect)
+
+    override fun setOnline(online: Boolean) {
+        wantOnline.value = online
+    }
 
     private fun onTyping(event: TypingEvent) {
         val key = event.chat to event.sender

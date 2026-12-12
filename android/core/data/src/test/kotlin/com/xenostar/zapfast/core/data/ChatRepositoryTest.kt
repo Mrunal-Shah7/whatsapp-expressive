@@ -2,6 +2,8 @@ package com.xenostar.zapfast.core.data
 
 import com.xenostar.zapfast.core.model.ChatActivity
 import com.xenostar.zapfast.core.model.ChatId
+import com.xenostar.zapfast.core.model.CoreState
+import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.TypingEvent
 import com.xenostar.zapfast.core.testing.FakeCoreBridge
 import kotlin.time.Duration.Companion.seconds
@@ -68,6 +70,35 @@ class ChatRepositoryTest {
         bridge.chats.value = null
         runCurrent()
         assertEquals(emptyMap<ChatId, ChatActivity>(), repository.typing.value)
+    }
+
+    @Test
+    fun onlineIsSentWhileTheCoreRunsAndAgainOnEachStart() = runTest {
+        val repository = repository()
+        bridge.state.value = CoreState.Running(LinkStatus.Connecting)
+        runCurrent()
+        assertEquals("nothing before the shell says", emptyList<FfiCommand>(), bridge.sent)
+        bridge.state.value = CoreState.Stopped
+        runCurrent()
+        repository.setOnline(true)
+        runCurrent()
+        assertEquals(emptyList<FfiCommand>(), bridge.sent)
+        bridge.state.value = CoreState.Running(LinkStatus.Connecting)
+        runCurrent()
+        bridge.state.value = CoreState.Running(LinkStatus.Connected)
+        runCurrent()
+        repository.setOnline(false)
+        runCurrent()
+        bridge.state.value = CoreState.Stopped
+        runCurrent()
+        repository.setOnline(true)
+        runCurrent()
+        bridge.state.value = CoreState.Running(LinkStatus.Connecting)
+        runCurrent()
+        assertEquals(
+            listOf<FfiCommand>(FfiCommand.SetOnline(true), FfiCommand.SetOnline(false), FfiCommand.SetOnline(true)),
+            bridge.sent
+        )
     }
 
     @Test

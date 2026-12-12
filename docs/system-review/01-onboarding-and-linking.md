@@ -8,7 +8,7 @@ Marks: see [README.md](README.md)._
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
 | Build order #6 | full | Onboarding and linking (pairing code, QR, link status, sync progress) | TR-030 | building ([007](../changes/007-onboarding/intent.md)) |
-| Build order #7 | full | A linked install and Syncing's "Open chats" open Chats; the placeholder Home is removed ([change 015](../changes/015-chat-list/spec.md)) | TR-038 | spec accepted |
+| Build order #7 | full | A linked install and Syncing's "Open chats" open Chats; the placeholder Home is removed ([change 015](../changes/015-chat-list/build.md)) | TR-038 | built; pull request open |
 | Build order #28 | full | Unlink with keep/wipe, relink, "Device unlinked" state (F-ONB-8, F-SET-7) | — | not started |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
@@ -20,15 +20,15 @@ First run and the link to WhatsApp: the risk acknowledgment, notification and ba
 ## Who uses it, and where
 
 - **People:** the owner, the only user ([PRD §4.1](../../PRD.md#41-user)).
-- **Screens:** Welcome, Permissions, Link (code and QR tabs), Syncing, and a placeholder Home until the chat list
-  (item 7), in `android/feature/onboarding` [code]. Unlinked and LinkedDevice come with item 28. Reference PNGs:
+- **Screens:** Welcome, Permissions, Link (code and QR tabs) and Syncing, in `android/feature/onboarding`; once
+  linked, the app's main shell (`MainKey`, drawn by the app's `MainShell`, change 015) [code]. Unlinked and LinkedDevice come with item 28. Reference PNGs:
   `docs/design/screens/<Name>-{dark,light}.png`; specs: [DESIGN.md §11](../design/DESIGN.md).
 - **Code:** `OnboardingHost` (Navigation 3 `NavDisplay`) inside `MainActivity`; one view model per screen;
   `LinkRepository`, `AcknowledgmentStore` and `ConnectionStarter` from `core:data` [code].
 
 ## How it works
 
-- **Where the app opens:** linked → Home; else acknowledged → Link; else Welcome (`startKey`). The back stack is
+- **Where the app opens:** linked → the main shell (Chats); else acknowledged → Link; else Welcome (`startKey`). The back stack is
   rebuilt from these two stored flags at each start, not saved [tested: `OnboardingKeysTest`,
   `OnboardingViewModelTest.theStackStartsWhereTheFlagsSay`].
 - **Nothing reaches WhatsApp before the acknowledgment:** `MainActivity` starts the connection service only when
@@ -57,12 +57,13 @@ First run and the link to WhatsApp: the risk acknowledgment, notification and ba
   starts a new pairing session; Link shows "Connecting…", then a fresh QR; a code must be asked for again [code:
   `core/zapfast/src/backend/worker.rs`; fork tests].
 - **Linked:** Link waits about 700 ms for the morph, then replaces itself with Syncing; if the first state seen is
-  already linked it goes to Home [tested: `LinkViewModelTest.connectedMovesToSyncing`, `.firstSeenConnectedGoesHome`].
+  already linked it goes to the chats [tested: `LinkViewModelTest.connectedMovesToSyncing`,
+  `.firstSeenConnectedGoesToTheChats`].
 - **Syncing:** "You're linked", the number as typed (country code apart) and the device name "ZapFast (Android)",
   the core's percentage on a wavy bar that never goes down, 100% when the core says the sync stopped (or after 20 quiet seconds when nothing is syncing); "Open chats"
-  replaces the stack with Home [tested: `SyncingViewModelTest`, `DisplayNumberTest`].
-- **Home (placeholder):** the connection's words (item 5's) and the sync figure while it runs. When the link is lost
-  with Home on top, Link replaces it [tested: `HomeViewModelTest`, `OnboardingViewModelTest.theLinkLostOnHomeOpensLink`].
+  replaces the stack with the main shell [tested: `SyncingViewModelTest`, `DisplayNumberTest`].
+- **The main shell:** when the link is lost with the shell on top, Link replaces it [tested:
+  `ViewModelsTest.theLinkLostOnTheChatsOpensLink`]. Change 007's placeholder Home is gone (change 015).
 - **Data:** `onboarding.pb` (one flag: acknowledged) and item 5's `connection.pb` (linked). Nothing typed on Link is
   saved with the screen [tested: `AcknowledgmentStoreTest`, `RoutesTest.aRestoredLinkKeepsNoNumber`].
 

@@ -120,6 +120,16 @@ class RealCoreBridgeTest {
     }
 
     @Test
+    fun aCommandSentWhileTheCoreStartsIsNotDropped() = runBlocking {
+        launcher.duringLaunch = { bridge.send(FfiCommand.SetOnline(true)) }
+        bridge.start()
+        waitUntil { launcher.handles.size == 1 }
+        val handle = launcher.handles.single()
+        waitUntil { handle.sent.isNotEmpty() }
+        assertEquals(listOf<FfiCommand>(FfiCommand.SetOnline(true)), handle.sent.toList())
+    }
+
+    @Test
     fun commandsReachTheCoreInOrder() = runBlocking {
         bridge.start()
         waitUntil { launcher.handles.size == 1 }
@@ -294,8 +304,12 @@ class RealCoreBridgeTest {
         var shutdownResult = true
         var failWith: Throwable? = null
 
+        /** Runs inside `launch`, before it returns: as the core's first events can. */
+        var duringLaunch: () -> Unit = {}
+
         override fun launch(sink: EventSink): CoreHandle {
             failWith?.let { throw it }
+            duringLaunch()
             return FakeHandle(sink).also { handles += it }
         }
 

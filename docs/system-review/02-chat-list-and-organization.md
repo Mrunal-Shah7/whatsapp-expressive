@@ -1,13 +1,13 @@
 # 02. Chat list and organization
 
-_2026-11-29. Made from the product documents; **nothing is built yet**, so no statement here is marked [code],
-[observed] or [tested]. Marks: see [README.md](README.md)._
+_2026-11-29, made from the product documents; 2026-12-13, the read-only chat list built (change 015). Marks: see
+[README.md](README.md)._
 
 ## Planned changes
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| Build order #7 | full | Chat list read-only, top-level navigation, connection subtitle, pull to reconnect (F-CHL-1/2/9/14; [change 015](../changes/015-chat-list/spec.md)) | TR-038 | spec accepted |
+| [015-chat-list](../changes/015-chat-list/build.md) (build order #7) | full | Chat list read-only, top-level navigation, connection subtitle, pull to reconnect, online while on screen (F-CHL-1/2/9/14) | TR-038 | built; pull request open |
 | Build order #17 | full | Chat-list actions, swipe, archive, favorites, filters, labels, drafts, mute (F-CHL-3/5–8/10/11, F-ORG-3–6) | — | not started |
 | [016-conversation](../changes/016-conversation/spec.md) (build order #9) | full | A chat row opens its conversation; reading a chat clears its unread count | TR-039 | spec accepted |
 | Build order #18 | full | Global and in-chat search, starred messages (F-CHL-4, F-ORG-1/2) | — | not started |
@@ -26,17 +26,42 @@ The Chats tab: the flat list of chats with previews, badges and live presence, f
 
 ## How it works
 
-Not built yet.
+- **Where it opens.** A linked install opens on the main shell (`app/shell/MainShell.kt`): Chats, Updates, Calls and
+  Settings under the floating nav bar; the last three are placeholders. Back from another tab returns to Chats; Back
+  from Chats leaves the app. [tested] `MainShellTest`
+- **The data.** The core's list (`Event::Chats`, `ChatUpdated`, `ChatRemoved`) and typing (`Event::Typing`) reach
+  `rust/zapfast-ffi/src/chats.rs`, which drops archived, locked, channel, status and never-messaged chats and works
+  out the content kind; `RealCoreBridge` keeps the map; `DefaultChatRepository` (`core:data`) orders it (pinned
+  first by pin time, then newest) and expires typing after 12 s. [tested] Rust bridge tests (`rust/zapfast-ffi/src/tests.rs`), `ChatOrderTest`,
+  `ChatRepositoryTest`
+- **The screen.** `ChatsViewModel` turns the list into rows (`ChatRows.kt`) and the connection into the subtitle;
+  `ChatsScreen` draws the collapsing large title (`ZapLargeTitleBar`), pull to reconnect (`ZapPullToRefresh`) and the
+  rows (`ChatRow`). Rows do nothing on tap or long-press yet. [tested] `ChatsViewModelTest`, `ChatsScreenTest`,
+  `ChatsScreenshotTest`
+- **Online while on screen.** `ShowOnline` (`app/shell/PresenceViewModel.kt`) tells the repository the shell is started or
+  stopped; the repository sends the core's `SetOnline` while the core runs, again on each start; the core announces
+  offline 10 s after the shell stops. WhatsApp sends typing only to an online device. [tested]
+  `ChatRepositoryTest.onlineIsSentWhileTheCoreRunsAndAgainOnEachStart`
 
 ## Rules it enforces
 
-Not built yet.
+- Pinned chats first, newest pin first; then by last activity, newest first. [tested] `ChatOrderTest`
+- Archived, locked, channel, status and never-messaged chats are not listed. [tested] Rust bridge tests (`rust/zapfast-ffi/src/tests.rs`)
+- The subtitle: "Waiting for network…", "Connecting…", "Syncing n%" (never going down), "Can't connect"; none when
+  connected and not syncing. [tested] `ChatsViewModelTest`; [observed] on the OnePlus, 2026-12-12
+- Unread: the count, "99+" past 99, a dot when marked unread; muted chats in muted colours. [tested] `ChatRowsTest`
+- A pull reconnects only with the core running and no history sync; at most one at a time. [tested]
+  `ChatsViewModelTest`
+- No chat name, preview, sender or id in any text form, and none in the bridge's or the app's log lines; in the core's
+  own lines the bridge masks IDs and runs of 7 or more digits (names are not masked; the core does not log them
+  today). [tested] Rust `log_lines_lose_jids_and_numbers`, `ChatSummaryTest`
 
 ## Problems found
 
 | # | Problem | Status |
 |---|---|---|
-| — | None yet (not built) | |
+| 1 | One-to-one "typing…" may need a presence subscription the core makes only when a chat is opened | open: item 9 opens chats |
+| 2 | The title sat about 28 dp higher in Robolectric images than in the mock (no status bar inset in tests) | known; the phone shows it in place |
 
 ## Questions
 
@@ -47,8 +72,10 @@ None open. Answered by the owner on 2026-11-29:
 
 ## How to test it
 
-Not built yet. Checklist: none yet.
+`.\gradlew :feature:chats:testDebugUnitTest :core:data:testDebugUnitTest :app:testDebugUnitTest`, the Roborazzi
+images (`feature/chats/src/test/snapshots/`), the Rust tests in `rust/`, and the hands-on rows of
+[change 015's build note](../changes/015-chat-list/build.md). Checklist: none yet.
 
 ## Not yet checked
 
-Everything: nothing is built.
+Search, filters, actions, the Archived row, the FAB and starred messages: not built (items 17 and 18).

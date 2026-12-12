@@ -12,13 +12,15 @@ pub(crate) fn command(command: FfiCommand) -> Command {
     match command {
         FfiCommand::PairWithPhone { number } => Command::PairWithPhone(number),
         FfiCommand::Reconnect => Command::Reconnect,
+        FfiCommand::SetOnline { online } => Command::SetOnline(online),
     }
 }
 
-/// Whether the app may send this core command. Only `PairWithPhone` (change 004) and `Reconnect` (change 006).
+/// Whether the app may send this core command. Only `PairWithPhone` (change 004), `Reconnect` (change 006) and
+/// `SetOnline` (change 015).
 pub(crate) fn exposed(command: &Command) -> bool {
     match command {
-        Command::PairWithPhone(..) | Command::Reconnect => true,
+        Command::PairWithPhone(..) | Command::Reconnect | Command::SetOnline(..) => true,
         Command::FetchBlocklist
         | Command::SetBlocked { .. }
         | Command::BlocklistFetched { .. }
@@ -176,7 +178,6 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::Relink
         | Command::SetProxy(..)
         | Command::StartOverArchive
-        | Command::SetOnline(..)
         | Command::Shutdown
         | Command::Sent { .. }
         | Command::Downloaded { .. }

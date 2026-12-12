@@ -11,6 +11,7 @@ import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.feature.onboarding.OnboardingHost
 import com.xenostar.zapfast.service.ConnectionServiceStarter
 import com.xenostar.zapfast.shell.MainShell
+import com.xenostar.zapfast.shell.ShowOnline
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -30,7 +31,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             ZapTheme {
-                OnboardingHost(onExit = ::finish, main = { MainShell() })
+                OnboardingHost(onExit = ::finish, main = {
+                    ShowOnline()
+                    MainShell()
+                })
             }
         }
     }

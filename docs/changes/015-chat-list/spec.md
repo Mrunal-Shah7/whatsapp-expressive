@@ -1,6 +1,6 @@
 # Spec: the owner's chats, read-only, in the app's main shell
 
-**Status:** Accepted (owner, 2026-12-12)
+**Status:** Accepted (owner, 2026-12-12; revision 3 accepted by the owner, 2026-12-13)
 **Triage:** [TR-038](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-12
 **Modules:** [02 Chat list and organization](../../system-review/02-chat-list-and-organization.md),
 [10 Platform](../../system-review/10-platform.md), [01 Onboarding and linking](../../system-review/01-onboarding-and-linking.md)
@@ -179,13 +179,29 @@ message bodies beyond the one-line summary, no participants, no label names, no 
   nothing of the old account stays in memory or reappears after relinking.
 
 **Privacy:** no chat name, preview, sender or id appears in logs or in the text form (`toString`, debug text) of
-any bridge, model or screen state, in Rust or Kotlin (PRD F-SEC-8); text forms show counts and flags only.
+any bridge, model or screen state, in Rust or Kotlin (PRD F-SEC-8); text forms show counts and flags only. The
+bridge masks WhatsApp IDs and runs of seven or more digits in every log line the core writes outside the protocol
+stack, whose lines it already replaces with fixed summaries (revision 3).
+
+### Online while on screen (revision 3)
+
+WhatsApp sends typing and recording only to a device that is online, so without this "typing…" never shows. While
+the main shell is on screen (started), ZapFast tells the core it is online; when the shell stops (another app, the
+screen off, Back out of the app), it tells the core it is offline, and the core announces offline 10 seconds later,
+so a quick switch does not flap (the core's `SetOnline`, as the desktop app does with window focus). The wish is
+sent again each time the core starts. Onboarding never sets it.
+
+What the owner gives up while ZapFast is on screen: contacts who may see the owner's last seen and online can see
+"online", and the primary phone holds back its own notifications, as with WhatsApp Web.
+
+One-to-one typing may still need a presence subscription to that contact, which the core makes when a chat is
+opened (item 9); group typing does not.
 
 ## What will not change
 
-- **The account.** Nothing here changes anything on WhatsApp's servers: no mark read, pin, mute, archive, delete,
-  presence or typing of ours. The only command the app adds is `Reconnect` from a pull, which re-opens the
-  connection.
+- **The account.** Nothing here changes anything on WhatsApp's servers: no mark read, pin, mute, archive, delete or
+  typing of ours. The app adds two commands: `Reconnect` from a pull, which re-opens the connection, and
+  `SetOnline` while on screen (revision 3), which shows the owner online.
 - **The core:** the `core/zapfast` submodule pointer is unchanged. Its desktop list rules are ported (above).
 - **Onboarding:** Welcome, Permissions, Link and Syncing behave as change 007 built them, apart from where "Open
   chats" goes and where a linked install opens.
@@ -269,6 +285,8 @@ any bridge, model or screen state, in Rust or Kotlin (PRD F-SEC-8); text forms s
 | AC-23 | Scrolling the owner's whole list | The owner sees no stutter | Hands-on, OnePlus |
 | AC-24 | Logcat during AC-20 to AC-22 | No chat name, preview, number or chat id | Hands-on, OnePlus (logcat filtered on the app) |
 | AC-25 | A row's accessibility text; a tap and a long-press on a row | One item with the parts "Accessibility" lists; nothing happens | Compose test |
+| AC-26 | The core running, stopped and started again while the shell is shown and hidden | `SetOnline(true)` while shown and running, `SetOnline(false)` once hidden, sent again on each start; nothing before the core runs | Unit test |
+| AC-27 | A core log line with a phone-number JID, a LID, a group id and a bare number | Each replaced by `<jid>` or `<number>`; counts and short numbers kept | Rust unit test; logcat during AC-21 |
 
 ## Concerns
 
@@ -297,3 +315,7 @@ any bridge, model or screen state, in Rust or Kotlin (PRD F-SEC-8); text forms s
    sender prefix, as the Chats mock draws them ("✓✓ [poll] You: Poll · …"), instead of prefix first.
 2. 2026-12-12 (owner, plan 015's EGM review): the bridge carries the mute's end rather than a muted flag, and the
    screen decides each minute, so a mute that ends while the list is open clears ("Muted" rule unchanged).
+3. 2026-12-13 (owner, the hands-on check): "typing…" never showed on the OnePlus because WhatsApp sends typing only
+   to an online device. ZapFast now shows online while on screen ("Online while on screen", AC-26), which "What will
+   not change" ruled out before. The same check found the core's own debug lines writing JIDs and numbers to
+   logcat (AC-24); the bridge now masks them (AC-27).

@@ -21,17 +21,68 @@ fn bridge_version_is_the_crate_version() {
 }
 
 #[test]
-fn the_exposed_commands_are_pair_with_phone_and_reconnect() {
+fn the_exposed_commands_are_pair_with_phone_reconnect_and_set_online() {
     let command = map::command(FfiCommand::PairWithPhone {
         number: "15550001111".to_owned(),
     });
     assert!(matches!(&command, Command::PairWithPhone(number) if number == "15550001111"));
     assert!(map::exposed(&command));
     assert!(map::exposed(&Command::Reconnect));
-    assert!(!map::exposed(&Command::SetOnline(true)));
+    assert!(map::exposed(&Command::SetOnline(true)));
     assert!(!map::exposed(&Command::Shutdown));
     assert!(!map::exposed(&Command::Unlink));
     assert!(!map::exposed(&Command::Relink));
+}
+
+#[test]
+fn set_online_becomes_the_core_command() {
+    assert!(matches!(
+        map::command(FfiCommand::SetOnline { online: true }),
+        Command::SetOnline(true)
+    ));
+    assert!(matches!(
+        map::command(FfiCommand::SetOnline { online: false }),
+        Command::SetOnline(false)
+    ));
+}
+
+#[test]
+fn log_lines_lose_jids_and_numbers() {
+    let line = "receipt Read from 1234567890123@lid (chat 15550001111@s.whatsapp.net, from me: false) for [\"AC77B8C3\"]";
+    let scrubbed = logging::scrubbed(line);
+    assert_eq!(
+        scrubbed,
+        "receipt Read from <jid> (chat <jid>, from me: false) for [\"AC77B8C3\"]"
+    );
+    assert_eq!(
+        logging::scrubbed("group 120363000000000000@g.us moved"),
+        "group <jid> moved"
+    );
+    assert_eq!(
+        logging::scrubbed("call +1 555 0001111 now"),
+        "call +1 555 <number> now"
+    );
+    assert_eq!(
+        logging::scrubbed("number 15550001111 left"),
+        "number <number> left"
+    );
+    assert_eq!(
+        logging::scrubbed("moved 1 of 12 messages"),
+        "moved 1 of 12 messages"
+    );
+    assert_eq!(logging::scrubbed("status@broadcast"), "<jid>");
+    assert_eq!(
+        logging::scrubbed("to 15550001111@s.whatsapp.net."),
+        "to <jid>."
+    );
+    assert_eq!(
+        logging::scrubbed("from 15550001111:12@s.whatsapp.net"),
+        "from <jid>"
+    );
+    assert_eq!(
+        logging::scrubbed("at 15550001111@hosted.lid"),
+        "at <number>@hosted.lid"
+    );
 }
 
 #[test]

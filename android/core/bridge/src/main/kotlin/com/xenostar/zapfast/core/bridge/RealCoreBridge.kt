@@ -93,11 +93,20 @@ constructor(
 
     override fun send(command: FfiCommand) {
         val running = core
-        if (running == null) {
-            scope.launch { mutableErrors.emit("The core is not running") }
+        if (running != null) {
+            scope.launch(commands) { running.send(command) }
             return
         }
-        scope.launch(commands) { running.send(command) }
+        // The core's first event can publish `Running` before `launch` returns and sets `core`: a command sent then
+        // waits for the start to finish on the lifecycle dispatcher instead of being dropped (change 015).
+        scope.launch(lifecycle) {
+            val started = core
+            if (started == null) {
+                mutableErrors.emit("The core is not running")
+            } else {
+                withContext(commands) { started.send(command) }
+            }
+        }
     }
 
     override suspend fun stop(deadline: Duration): Boolean = withContext(lifecycle) {

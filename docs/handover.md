@@ -9,10 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-<<<<<<< HEAD
-- `fix/ci-offline-wait` (TR-035, change 012): the `instrumented` job waits for no active network; PR open.
-- `feature/chat-list` (TR-038, change 015): build-order item 7, the chat list; plan agreed, building.
-=======
+- `feature/chat-list` (TR-038, change 015): build-order item 7, the chat list; built; pull request open, waiting for CI and the owner's approval of the screenshots.
 
 ## 2026-12-12 - item 9's intent and spec (TR-039, TR-040, change 016, PR 26)
 
@@ -53,7 +50,6 @@ removed after it merges._
   - The GitHub connector's pull request edit form never reached the owner, so PR 18's description still carries a
     stale "Before merging" note. The merge happened in Chrome.
   - Sessions sit idle while CI runs: nothing wakes them when it ends.
->>>>>>> origin/main
 
 ## 2026-12-09 - CI's build cache survives runner updates (TR-034, change 011, PR 21)
 

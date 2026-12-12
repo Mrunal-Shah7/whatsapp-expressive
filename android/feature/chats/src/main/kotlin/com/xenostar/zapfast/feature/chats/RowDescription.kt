@@ -1,11 +1,6 @@
 package com.xenostar.zapfast.feature.chats
 
 import android.content.res.Resources
-import java.util.Locale
-
-/** [label] in the phone's language and 12/24-hour setting (spec 015, "Time"). */
-fun formatTime(label: TimeLabel, is24Hour: Boolean, locale: Locale, res: Resources): String =
-    TimeFormats(locale, is24Hour, res.getString(R.string.chats_yesterday)).format(label)
 
 /** The preview's sender prefix as the row shows it. */
 fun prefixText(prefix: Prefix?, res: Resources): String = when (prefix) {

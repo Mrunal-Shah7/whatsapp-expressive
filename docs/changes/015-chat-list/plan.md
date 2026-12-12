@@ -1,6 +1,6 @@
 # Plan: the owner's chats, read-only, in the app's main shell
 
-**Status:** Building (agreed by the engineer, 2026-12-12)
+**Status:** Built (agreed by the engineer, 2026-12-12)
 **Triage:** [TR-038](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/chat-list` from `main`
 (`f01231a`)
 **EGM review:** plan 2026-12-12: 1 blocker, 14 major, 2 nit; 14 fixed, 0 contested, 3 escalated (answered by the owner), 0 declined
@@ -196,6 +196,8 @@ commit. Nothing else builds while one of these runs (CLAUDE.md, "Resources and d
 | AC-19 | Rust `debug_text_hides_chat_content`; `ChatSummaryTest.textFormsHideNamesAndIds`; `ChatsViewModelTest.stateTextHidesNames` |
 | AC-20 to AC-24 | Hands-on run on the OnePlus, logged in `build.md` |
 | AC-25 | `RowDescriptionTest`; `ChatsScreenTest.rowReadsAsOneItem`, `tapAndLongPressDoNothing` |
+| AC-26 | `ChatRepositoryTest.onlineIsSentWhileTheCoreRunsAndAgainOnEachStart`; `RealCoreBridgeTest.aCommandSentWhileTheCoreStartsIsNotDropped`; hands-on ("typing…" on the phone) |
+| AC-27 | Rust `log_lines_lose_jids_and_numbers`; logcat on the phone |
 
 Commands: "Order of work", steps 1 and 7. Hands-on: the OnePlus, linked to the owner's account: open → the list →
 scroll → airplane mode on and off → pull → cold start offline (airplane mode, force-stop, open) → the other tabs
@@ -241,3 +243,23 @@ account.
 - **`RealCoreBridge`'s sink** moves the link handling and the four chat events into `onLink` and `onChatEvent`, to stay
   under detekt's complexity limit; the plain one-to-one `FfiContentKind` and `ContentKind` icon tables carry a
   `@Suppress("CyclomaticComplexMethod")`.
+- **The title bar did not collapse on the phone (2026-12-12).** `collapsedFraction` read `heightOffsetLimit`, a plain
+  field, before the observed `heightOffset`, so the bar never recomposed as the list scrolled. It now reads the offset
+  first; `ZapLargeTitleBarScrollTest` and `ChatsScreenTest.titleCollapsesOnScroll` failed before the fix. The dark
+  collapsed images had been recorded with the bar expanded and are re-recorded.
+- **Less work per row (2026-12-13, AC-23).** The owner saw the list stutter. A list avatar no longer builds the hero
+  morph it never draws and builds its initials style once per size; the time formatters (`TimeFormats`, in
+  `TimeLabel.kt`) are built once per locale and 12/24-hour setting and shared by every row, which remembers its time
+  text and spoken description. Smoothness is judged on the release build, signed locally with the standard debug key
+  so it installs over the debug install with the link kept; no build type is added.
+- **Spec revision 3 (2026-12-13).** `FfiCommand::SetOnline { online }`, exposed by `map::exposed`;
+  `ChatRepository.setOnline`, which sends the wish while the core runs and again on each start; `ShowOnline`
+  (`app/shell/PresenceViewModel.kt`, a `LifecycleStartEffect` through `PresenceViewModel`) next to `MainShell` in
+  `MainActivity`. The bridge's `logging::scrubbed` masks WhatsApp IDs and runs of 7 or more digits in the core's
+  non-protocol lines. Tests: `ChatRepositoryTest.onlineIsSentWhileTheCoreRunsAndAgainOnEachStart`; Rust
+  `set_online_becomes_the_core_command` and `log_lines_lose_jids_and_numbers`.
+- **Smaller departures (2026-12-13).** The typing dispatcher's qualifier lives in `ZoneProvider.kt`, not a
+  `TypingDispatcher.kt` of its own. There is no `blocklist_mapped_carries_listed_chats`: `BlocklistMapped` shares
+  the `Chats` arm in `map.rs`, and a test would need the core's blocklist state types. `RealCoreBridge.send` holds a
+  command sent while the core starts until the start finishes (found by review: the core's first event can publish
+  `Running` before `core` is set).

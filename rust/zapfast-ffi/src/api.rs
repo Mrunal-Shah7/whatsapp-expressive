@@ -35,13 +35,16 @@ pub trait SecretStore: Send + Sync {
     fn delete(&self, service: String, user: String) -> Result<(), FfiError>;
 }
 
-/// The commands the app sends (changes 004 and 006).
+/// The commands the app sends (changes 004, 006 and 015).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum FfiCommand {
     /// Requests a pairing code for this number (digits, country code first).
     PairWithPhone { number: String },
     /// Reconnects at once; with no client, starts one; while the archive could not be opened, tries it again.
     Reconnect,
+    /// Announces this device online while ZapFast is on screen, offline once it leaves (spec 015, revision 3).
+    /// WhatsApp sends typing only to a device that is online.
+    SetOnline { online: bool },
 }
 
 /// The core's events the app hears (changes 004 and 007). `Debug` hides the QR, the code and the number.

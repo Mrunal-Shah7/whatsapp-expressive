@@ -19,7 +19,7 @@ still plans. Marks: see
 | Build order #5 | full | Connection service owns the core (starts and stops it); `Reconnect` in the bridge; the bridge's stop fixed (Problems #4); the fork's sleep check off on Android | TR-028 | merged (PR 12) |
 | Build order #6 | full | The bridge passes the QR, sync progress and the owner's number; the fork restarts a dead pre-link session (TR-026), passes QR and code lifetimes and the code refresh, and names the device "ZapFast (Android)" ([change 007](../changes/007-onboarding/spec.md)) | TR-030 | building |
 | [009-dev-resources](../changes/009-dev-resources/build.md) | light | Leaner disk and memory on the development machine; instrumented tests run locally on the OnePlus by USB (`scripts/phone-tests.ps1`), no local emulator; Gradle and WSL limits | TR-032 | merged (PR 14) |
-| Build order #7 | full | The bridge carries the listed chats, changes, removals and typing, applying the desktop's list rules with the core's `Chat` helpers; a chat-list repository in `core:data`; the four-destination shell; pull-to-refresh and collapsing top bar wrappers in the design system ([change 015](../changes/015-chat-list/spec.md)) | TR-038 | spec accepted |
+| Build order #7 | full | The bridge carries the listed chats, changes, removals and typing, applying the desktop's list rules with the core's `Chat` helpers; a chat-list repository in `core:data`; the four-destination shell; pull-to-refresh and collapsing top bar wrappers in the design system; `SetOnline` while on screen; the core's log lines masked ([change 015](../changes/015-chat-list/build.md)) | TR-038 | built; pull request open |
 | Build order #8 | full | Release pipeline: a release tag builds, start-up checks and publishes a signed arm64 APK with `SHA256SUMS` as a GitHub (pre-)release for Obtainium; version from the tag; CI reports the release size ([change 008](../changes/008-release-pipeline/spec.md), TRD §11.2) | TR-031 | merged (PR 16) |
 | Build order #29 | full | Empty, error and offline states, accessibility audit, motion polish (PRD §10.8, §10.9) | — | not started |
 | Build order #30 | full | Hardening: Baseline Profile, Macrobenchmarks, 7-day soak, size check (NFR-1–8) | — | not started |
@@ -69,7 +69,9 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 - **Bridge:** `ZapCore.start(config, sink, secrets)` refuses a second start in the process, creates the folders,
   installs a `keyring-core` store that calls Kotlin's `SecretStore`, and spawns the core; one dispatcher thread
   (`zapfast-ffi-events`) drains the core's queue and calls `EventSink.onEvent` in order. `send` maps
-  `FfiCommand` to the core's `Command` (`PairWithPhone` since change 004, `Reconnect` since change 006); since
+  `FfiCommand` to the core's `Command` (`PairWithPhone` since change 004, `Reconnect` since change 006, `SetOnline`
+  since change 015); since change 015 it also carries the listed chats, their updates and removals, and typing
+  (`chats.rs`); since
   change 007 it passes the QR, the pairing code with its lifetime, the code refresh, the sync progress and the
   owner's number, and the fork sends `PairingLifetimes` before the `Unlinked` they belong to; `map.rs` matches every core command and event
   exhaustively, so a new upstream variant breaks the build. `shutdown(ms)` asks the core to stop and waits. [code]
@@ -112,7 +114,8 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   `android/.editorconfig`), detekt 1.23.8 on every module (`android/config/detekt/detekt.yml`; it runs its own Kotlin
   2.0.21, pinned in `android/build.gradle.kts`), Android lint. [code]
 - **JDK:** `android/gradle/gradle-daemon-jvm.properties` makes the Gradle daemon run on JDK 21. [code]
-- **Rust tests:** sixteen in `zapfast-ffi` (mapping, the store, redaction, the log filter, the dispatcher's drain); the core's own tests run in
+- **Rust tests:** in `zapfast-ffi` (mapping, the chat list's rules, the store, redaction and masking, the log filter,
+  the dispatcher's drain); the core's own tests run in
   the fork's `android-core.yml`, and again in CI's `rust` job when a change moves the submodule (TR-033). [code]
 - **CI:** `docs`, `rust` (fmt, clippy, tests and the Android build of the bridge; skipped, with the libraries restored
   from a cache filled by `main` or by earlier runs of the same pull request, when the core's commit, `rust/`,
@@ -167,6 +170,10 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 - The secret is never stored in plain form. [tested: KeystoreSecretStoreTest]
 - The bridge's logs carry no number, pairing code or QR payload (PRD F-SEC-8). [tested: the redaction test in
   `tests.rs`; observed: logcat after the hands-on run, change 004 AC-9]
+- The core's own lines (outside the protocol stack, whose lines become fixed summaries) have WhatsApp IDs replaced
+  by `<jid>` and runs of 7 or more digits by `<number>` (`logging::scrubbed`, change 015). Before, debug builds wrote
+  receipt lines with chat JIDs and numbers to logcat (seen on the OnePlus, 2026-12-12). [tested:
+  `log_lines_lose_jids_and_numbers`]
 - No test talks to WhatsApp: every instrumented test that starts the real core first fails if the device has an
   active network (`assertOffline` in `@Before`), so neither CI nor a phone attached by mistake reaches it. [tested:
   SmokeTest, LostKeyTest]

@@ -92,14 +92,13 @@ class RowDescriptionTest {
 
     @Test
     fun timesFollowTheSetting() {
-        val us = Locale.US
-        assertEquals(
-            "12:48 PM",
-            formatTime(TimeLabel.TimeOfDay(LocalTime.of(12, 48)), false, us, res).replace('\u202f', ' ')
-        )
-        assertEquals("12:48", formatTime(TimeLabel.TimeOfDay(LocalTime.of(12, 48)), true, us, res))
-        assertEquals("Yesterday", formatTime(TimeLabel.Yesterday, true, us, res))
-        assertEquals("Mon", formatTime(TimeLabel.Weekday(DayOfWeek.MONDAY), true, us, res))
-        assertEquals("12/3/26", formatTime(TimeLabel.Date(LocalDate.of(2026, 12, 3)), true, us, res))
+        val yesterday = res.getString(R.string.chats_yesterday)
+        val h12 = TimeFormats(Locale.US, false, yesterday)
+        val h24 = TimeFormats(Locale.US, true, yesterday)
+        assertEquals("12:48 PM", h12.format(TimeLabel.TimeOfDay(LocalTime.of(12, 48))).replace('\u202f', ' '))
+        assertEquals("12:48", h24.format(TimeLabel.TimeOfDay(LocalTime.of(12, 48))))
+        assertEquals("Yesterday", h24.format(TimeLabel.Yesterday))
+        assertEquals("Mon", h24.format(TimeLabel.Weekday(DayOfWeek.MONDAY)))
+        assertEquals("12/3/26", h24.format(TimeLabel.Date(LocalDate.of(2026, 12, 3))))
     }
 }
