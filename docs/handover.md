@@ -10,6 +10,7 @@ _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Ad
 removed after it merges._
 
 - `fix/ci-offline-wait` (TR-035, change 012): the `instrumented` job waits for no active network; PR open.
+- `feature/chat-list` (TR-038, change 015): build-order item 7, the chat list; plan agreed, building.
 
 ## 2026-12-09 - CI's build cache survives runner updates (TR-034, change 011, PR 21)
 
