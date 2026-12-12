@@ -225,9 +225,11 @@ jobs:
           working-directory: android
           script: |
             # Airplane mode can take a while to drop the network on a fresh emulator (change 006: assertOffline failed
-            # after a fixed 5 s). Apply it until a ping fails, for up to a minute, then refuse to run online.
-            for i in $(seq 1 30); do adb shell cmd connectivity airplane-mode enable; adb shell svc wifi disable; adb shell svc data disable; if ! adb shell ping -c 1 -W 2 8.8.8.8 > /dev/null 2>&1; then echo "offline after $i tries"; break; fi; sleep 2; done
-            if adb shell ping -c 1 -W 2 8.8.8.8 > /dev/null 2>&1; then echo "the emulator is still online"; exit 1; fi
+            # after a fixed 5 s). Ping proves nothing here: the runner blocks it, so it failed on the first try while
+            # Android still had an active network (TR-035). Apply airplane mode until Android reports no active network
+            # three reads in a row, for up to two minutes, then refuse to run online.
+            ok=0; for i in $(seq 1 60); do adb shell cmd connectivity airplane-mode enable; adb shell svc wifi disable; adb shell svc data disable; if adb shell dumpsys connectivity | grep -q 'Active default network: none'; then ok=$((ok + 1)); else ok=0; fi; if [ "$ok" -ge 3 ]; then echo "offline after $i tries"; break; fi; sleep 2; done
+            if ! adb shell dumpsys connectivity | grep -q 'Active default network: none'; then echo "the emulator is still online"; adb shell dumpsys connectivity | grep 'Active default network'; exit 1; fi
             ./gradlew --continue :core:bridge:connectedDebugAndroidTest :service:connectedDebugAndroidTest || { cat core/bridge/build/outputs/androidTest-results/connected/debug/*.xml service/build/outputs/androidTest-results/connected/debug/*.xml; exit 1; }
             # A crashed instrumentation run can leave Gradle successful (change 006), so the results are read too. The
             # runner executes each line on its own, so these lines repeat the paths.
