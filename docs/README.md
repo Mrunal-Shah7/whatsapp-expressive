@@ -60,7 +60,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 | 4 | Design-system foundation: `ZapTheme`, dynamic colour and AMOLED, Roboto Flex, shapes and morphs, motion, haptics, floating nav bar, Roborazzi set-up | PRD §10; TRD §8; DESIGN §2–§9, `00-Design-language` | 10 | 1 | TR-027 | merged (PR 10) |
 | 5 | Connection foreground service: start on boot and update, network monitor, reconnect, watchdog, minimal notification | PRD F-NOT-1/2, D-12; TRD §6.3, §7.2 | 08 | 3 | TR-028 | merged (PR 12) |
 | 6 | Onboarding and linking: welcome, permissions, pairing code, QR, live link status, sync progress | PRD §9.1 F-ONB-1–7, §11.1; DESIGN Welcome to Syncing; also item 5's OnePlus checks (spec 006 AC-2, AC-5, AC-12 to AC-19) | 01 | 3, 4, 5 | TR-030 | merged (PR 18) |
-| 7 | Chat list read-only: rows, pinned first, connection subtitle, top-level navigation shell | PRD F-CHL-1/2/9, §8, §11.2; DESIGN Chats | 02 | 4, 6 | TR-038 | built (feature/chat-list) |
+| 7 | Chat list read-only: rows, pinned first, connection subtitle, top-level navigation shell | PRD F-CHL-1/2/9, §8, §11.2; DESIGN Chats | 02 | 4, 6 | TR-038 | merged (PR 28) |
 | 8 | Release pipeline: signed arm64 APK on tag, checksums, GitHub pre-release, Obtainium | PRD D-13, §13; TRD §9.3, §11.2, §11.3 | 10 | 1 | TR-031 | merged (PR 16) |
 | 9 | Conversation reading: bubbles, formatting, quotes, history paging, date pills, system messages, receipts, presence | PRD F-CNV-1–9/12/14, §11.3; DESIGN Conv, ConvGroup | 03 | 7 | TR-039 | spec accepted |
 | 10 | Composer and text sending: pill, mic↔send morph, reply, edit, drafts, composing presence, pending and failed, link preview | PRD F-CMP-1–4/6/9–11, F-CNV-5; DESIGN Conv, ComposerReply | 03 | 9 | — | not started |
@@ -91,7 +91,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 _One line per change folder, newest first: number, title, triage IDs, path, status. Added when the folder is
 created._
 
-- [015-chat-list](changes/015-chat-list/intent.md): the owner's chats, read-only, in the main shell, build-order item 7. TR-038. Full. Built; pull request open (spec revision 3: online while on screen).
+- [015-chat-list](changes/015-chat-list/intent.md): the owner's chats, read-only, in the main shell, build-order item 7. TR-038. Full. Merged (PR 28; spec revision 3: online while on screen).
 - [016-conversation](changes/016-conversation/intent.md): reading a conversation, build-order item 9. TR-039. Full. Spec accepted (PR 26); plan waits on item 7.
 - [009-dev-resources](changes/009-dev-resources/build.md): leaner disk and memory use, device tests on the OnePlus. TR-032. Light. Merged (PR 14).
 - [017-ci-docs-skip](changes/017-ci-docs-skip/build.md): CI skips the core and the Android checks on a pull request that changes only documents. TR-041. Light. Pull request open.
