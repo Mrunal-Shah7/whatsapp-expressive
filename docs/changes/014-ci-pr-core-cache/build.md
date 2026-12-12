@@ -71,7 +71,10 @@ total about 2.8 GB over several generations; a `core-artifacts` entry is 32 MB.
 
 ## Timings
 
-_Filled from this branch's CI runs._
+| Run | `rust` | Whole run |
+|---|---|---|
+| PR 25, run 1 (`770f83f`): new key prefix, so the core was rebuilt and saved under `core-artifacts-v2-…` | 43 min 07 s | 45 min 52 s, all six jobs green |
+| PR 25, run 2 (docs only): the pull request's own `v2` entry | _see below_ | |
 
 ## Found while building
 
