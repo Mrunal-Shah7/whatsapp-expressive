@@ -9,7 +9,26 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `feature/chat-list` (TR-038, change 015): build-order item 7, the chat list; built; pull request open, waiting for CI and the owner's approval of the screenshots.
+
+## 2026-12-13 - item 7 merged: the chat list (TR-038, change 015, PR 28)
+
+- **Done** (merged as PR 28, `571d349`): a linked install opens on Chats, the owner's real chats read-only in the
+  main shell with Updates, Calls and Settings placeholders ([build note](changes/015-chat-list/build.md)). Spec
+  revision 3 (owner): ZapFast shows the owner online while on screen, so "typing…" arrives. The bridge masks
+  WhatsApp IDs and long numbers in the core's log lines. The owner approved the screenshots; CI green on all six
+  jobs. PR 25's merge (TR-037) is recorded too.
+- **Left for the owner:** nothing.
+- **Next:** item 9's plan (change 016); check its spec's "Assumptions" against what item 7 merged
+  (`ChatRepository.setOnline`, `ShowOnline`, per-chat presence still to subscribe).
+- **Still running:** nothing. Gradle stopped; WSL terminated.
+- **Settings changed and not put back:** none. The OnePlus runs the release build signed with the debug key (before
+  the review fixes); a debug build installs over it and keeps the link.
+- **Cleaned up:** the `chat-list-2e2e3b` worktree, its build folders and the local `feature/chat-list` branch.
+- **Slowed down by:**
+  - Typing never arrived until the owner was shown online: a spec revision mid-build.
+  - The collapsed title-bar images had been recorded before the collapse fix and had to be re-recorded.
+  - A merge of `main` left conflict markers in two docs, caught only by the review.
+  - The app could not bind the pull request (no `gh`), so CI was read through MCPier.
 
 ## 2026-12-12 - item 9's intent and spec (TR-039, TR-040, change 016, PR 26)
 
@@ -85,27 +104,3 @@ removed after it merges._
   - The GitHub connector's create and edit pull request tools showed forms the owner could not see; the PR was opened
     and edited through Claude in Chrome instead.
   - Job logs need a sign-in; the `instrumented` failure was read in the owner's Chrome.
-
-## 2026-12-08 - the release pipeline (TR-031, change 008, PR 16)
-
-- **Done** (merged as PR 16, `f9e4ba7`): build-order item 8 on the full path. Intent, spec and plan accepted by the
-  owner, with EGM reviews of the spec and the plan. A pushed `vX.Y.Z` tag runs `release.yml`: refuse bad tags, build the
-  arm64 APK with R8 after the owner's approval in the `release` Environment, sign it (v2, v3), start it on an offline
-  emulator, and publish it with `SHA256SUMS` and the map. CI's `release-build` does the same on every pull request with a
-  single-use key. New launcher icon. PRD D-06, §1 P0, §13, §14 and TRD §11.1, §11.2 updated with the owner's approval.
-  ([build.md](changes/008-release-pipeline/build.md))
-- **Left for the owner:**
-  - Approve the launcher icon from `LauncherIcon-{dark,light}.png` (`android/app/src/test/snapshots/`).
-  - Make the release key, the `release` Environment and its secrets, then set `RELEASE_KEY_READY`
-    ([releasing.md](releasing.md), steps 1 and 2; `LW-004`).
-  - Cut `v0.1.0` when ready (step 3), then set up Obtainium on the Moto (step 5).
-- **Next:** item 6 (`feature/onboarding`). A follow-up for CI's flaky `instrumented` job (build.md, "Found while
-  building").
-- **Still running:** nothing. Gradle and WSL stopped.
-- **Settings changed and not put back:** none.
-- **Slowed down by:**
-  - GitHub job logs and artifacts need a sign-in, and the GitHub connector has no log tool. Two CI failures could only be
-    read in the owner's browser; the start-up check now reports its failure as an annotation, which anyone can read.
-  - The start-up check passed locally by timing luck and failed in CI (the screen read before the first frame).
-  - Bash heredocs passed to Python dropped backslashes again; edits went through the Edit tool or script files.
-  - CI's `instrumented` job failed once on a docs-only commit (four device tests); a re-run passed.
