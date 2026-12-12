@@ -9,8 +9,23 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `docs/conversation-spec` (TR-039, TR-040, change 016): item 9's intent and accepted spec; pull request to open and merge. The plan waits on item 7.
-- `chore/faster-cycle` (TR-036, change 013): the faster-cycle rules and item 6's merge record; pull request open.
+None.
+
+## 2026-12-12 - item 9's intent and spec (TR-039, TR-040, change 016, PR 26)
+
+- **Done** (merged as PR 26, `062ba68`): item 9, reading a conversation, has its accepted
+  [intent](changes/016-conversation/intent.md) and [spec](changes/016-conversation/spec.md), written while item 7 is
+  built. The spec's EGM review found 1 blocker, 13 major, 14 nit: 21 fixed, 3 escalated and answered by the owner
+  (the owner shows online while a chat is visible; unread loads back up to 300; background history for the open
+  chat), 4 nits declined. Group-change and security-code rows need a fork change: TR-040, open.
+- **Left for the owner:** nothing.
+- **Next:** item 9's plan, once item 7 (TR-038, change 015) merges; check the spec's "Assumptions" against what item
+  7 merged.
+- **Still running:** nothing. No local builds were run.
+- **Settings changed and not put back:** none.
+- **Slowed down by:**
+  - The usage limit stopped the EGM reviewers twice; each was resumed after the reset.
+  - Two sessions handed out different TR and change numbers at first; settled by the parent session's split.
 
 ## 2026-12-12 - item 6 merged; a faster cycle (TR-030, TR-036, change 013)
 
@@ -94,24 +109,3 @@ removed after it merges._
   - The start-up check passed locally by timing luck and failed in CI (the screen read before the first frame).
   - Bash heredocs passed to Python dropped backslashes again; edits went through the Edit tool or script files.
   - CI's `instrumented` job failed once on a docs-only commit (four device tests); a re-run passed.
-
-## 2026-12-07 - leaner disk and memory, device tests on the OnePlus (TR-032, change 009)
-
-- **Done** (merged as PR 14): the owner stopped items 6 and 8 because the machine froze. About 100 GB of Rust build output deleted in
-  WSL, plus two merged worktrees, 14 merged branches and the emulator with its image (about 9 GB). WSL, cargo and
-  Gradle are capped. Instrumented tests now run on the OnePlus by USB through `scripts/phone-tests.ps1`. `CLAUDE.md`
-  has a "Resources and disk" section: one heavy job at a time, one Rust build folder, stop daemons, clean up after a
-  merge. ([build.md](changes/009-dev-resources/build.md))
-- **Left for the owner:**
-  - Give the WSL disk file's free space back (about 100 GB on D:), from a PowerShell window, when Docker Desktop
-    can stop: `wsl --shutdown`, then `wsl --manage Ubuntu-24.04 --set-sparse true --allow-unsafe`. The shutdown
-    also turns on the new `.wslconfig` limits.
-  - Quit Docker Desktop while working on ZapFast if it is not needed (about 1 GB).
-  - Items 6 (`feature/onboarding`) and 8 (`feature/release-pipeline`) are stopped with uncommitted work in their
-    worktrees; they resume one at a time for builds.
-- **Next:** resume item 6 or 8. The first device-test run checks `scripts/phone-tests.ps1` on the phone (USB cable).
-- **Still running:** nothing.
-- **Settings changed and not put back:** `%USERPROFILE%\.wslconfig` (new), `~/.cargo/config.toml` in WSL (new).
-- **Slowed down by:**
-  - Measuring folder sizes on Windows with a recursive scan took over ten minutes; `du` inside WSL was fast.
-  - The permission check refused the command that makes the WSL disk sparse.
