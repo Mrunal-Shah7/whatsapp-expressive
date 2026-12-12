@@ -93,7 +93,8 @@ created._
 
 - [016-conversation](changes/016-conversation/intent.md): reading a conversation, build-order item 9. TR-039. Full. Spec accepted (PR 26); plan waits on item 7.
 - [009-dev-resources](changes/009-dev-resources/build.md): leaner disk and memory use, device tests on the OnePlus. TR-032. Light. Merged (PR 14).
-- [013-faster-cycle](changes/013-faster-cycle/build.md): faster cycle without fewer checks: batched questions, standing merge go-ahead, the next item's documents ahead, a module-first local loop. TR-036. Light. Building.
+- [014-ci-pr-core-cache](changes/014-ci-pr-core-cache/build.md): CI keeps the built core when another job of the workflow changes. TR-037. Light. Building.
+- [013-faster-cycle](changes/013-faster-cycle/build.md): faster cycle without fewer checks: batched questions, standing merge go-ahead, the next item's documents ahead, a module-first local loop. TR-036. Light. Merged (PR 24).
 - [010-ci-speed](changes/010-ci-speed/build.md): CI reuses the core when nothing it is built from changed. TR-033. Light. Merged (PR 19).
 - [011-ci-rust-cache-key](changes/011-ci-rust-cache-key/build.md): CI's build cache keys only on the pinned Rust. TR-034. Light. Merged (PR 21).
 - [012-ci-offline-wait](changes/012-ci-offline-wait/build.md): CI's emulator waits until Android reports no network. TR-035. Light. Merged (PR 23).

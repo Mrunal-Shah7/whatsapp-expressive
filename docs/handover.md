@@ -9,7 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-None.
+- `chore/ci-pr-core-cache` (TR-037, change 014): the built core keyed on the `rust` job's own lines; records PR 24's merge; pull request open.
 
 ## 2026-12-12 - item 9's intent and spec (TR-039, TR-040, change 016, PR 26)
 

@@ -114,8 +114,9 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 - **Rust tests:** sixteen in `zapfast-ffi` (mapping, the store, redaction, the log filter, the dispatcher's drain); the core's own tests run in
   the fork's `android-core.yml`, and again in CI's `rust` job when a change moves the submodule (TR-033). [code]
 - **CI:** `docs`, `rust` (fmt, clippy, tests and the Android build of the bridge; skipped, with the libraries restored
-  from a cache filled by `main`, when the core's commit, `rust/`, `build-core.sh` and `ci.yml` match a run that built
-  them, TR-033), `android`, `changes` and
+  from a cache filled by `main` or by earlier runs of the same pull request, when the core's commit, `rust/`,
+  `build-core.sh` and the `rust` job's own lines of `ci.yml` match a run that built them, TR-033, TR-037), `android`,
+  `changes` and
   `instrumented` (the bridge's and the service's tests on an API 35 emulator in airplane mode, started only once
   `dumpsys connectivity` reports no active network three reads in a row, TR-035; for pull requests
   touching the core, the bridge, the service, `core:data`, `core:model`, `core:testing`, the app or the build, and

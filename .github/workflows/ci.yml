@@ -27,7 +27,7 @@ jobs:
       - run: node --test "scripts/*.test.mjs"
 
   # The core and its bindings are rebuilt only when what they are built from changed (TR-033): the core's commit,
-  # rust/, the build script and this workflow. Otherwise the libraries and bindings a run already built and checked
+  # rust/, the build script and this job's own lines of the workflow. Otherwise the libraries and bindings a run already built and checked
   # from the same inputs are restored from the cache, and the job takes about a minute. A pull request reads caches
   # from main and from its own branch only, so a release (release.yml) always gets libraries that main's CI built.
   rust:
@@ -44,11 +44,16 @@ jobs:
         id: key
         working-directory: .
         env:
-          INPUTS: ${{ hashFiles('rust/**', 'scripts/build-core.sh', '.github/workflows/ci.yml') }}
+          INPUTS: ${{ hashFiles('rust/**', 'scripts/build-core.sh') }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           core="$(git rev-parse HEAD:core/zapfast)"
-          echo "key=core-artifacts-v1-$core-$INPUTS" >> "$GITHUB_OUTPUT"
+          # Of this workflow only the rust job's own lines count, from "  rust:" to the next job: a change to another
+          # job keeps the core (TR-037). A pull request runs on its merge with main, so main's changes count too.
+          section="$(awk '/^  rust:$/ {on=1; print; next} on && /^  [A-Za-z0-9_-]+:$/ {exit} on {print}' .github/workflows/ci.yml)"
+          if [[ -z "$section" ]]; then echo "no rust job found in ci.yml: the cache key would ignore it"; exit 1; fi
+          job="$(printf '%s\n' "$section" | sha256sum | cut -c1-16)"
+          echo "key=core-artifacts-v2-$core-$INPUTS-$job" >> "$GITHUB_OUTPUT"
           # The fork's own CI (android-core.yml) runs the core-only clippy and tests on every pull request into
           # android-core; here they run again only when this change moves the submodule.
           base_core=""

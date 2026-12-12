@@ -1,6 +1,6 @@
 # Build note: a faster cycle without fewer checks (TR-036)
 
-Branch `chore/faster-cycle`, from `main` (`d7b56a7`). Built 2026-12-12.
+Branch `chore/faster-cycle`, from `main` (`d7b56a7`). Built 2026-12-12. Merged as [PR 24](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/24) (merge `80ece6c`, 2026-12-12).
 
 ## Problem
 
