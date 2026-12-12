@@ -62,14 +62,11 @@ class ZapLargeTitleBarState internal constructor(internal val behavior: TopAppBa
     /** 0 when expanded, 1 when collapsed. */
     val collapsedFraction: Float
         get() {
+            // The offset is read first, always: it is the observable state. The limit is a plain field, and returning
+            // before reading the offset (while the limit is still unset) left the bar deaf to every later scroll.
+            val offset = behavior.state.heightOffset
             val limit = behavior.state.heightOffsetLimit
-            return if (limit == 0f ||
-                limit == -Float.MAX_VALUE
-            ) {
-                0f
-            } else {
-                (behavior.state.heightOffset / limit).coerceIn(0f, 1f)
-            }
+            return if (limit == 0f || limit == -Float.MAX_VALUE) 0f else (offset / limit).coerceIn(0f, 1f)
         }
 
     /** Collapses the bar at once (for screenshots). */
