@@ -1,6 +1,6 @@
 # Plan: first run, linking and the initial sync
 
-**Status:** Building (agreed by the owner, 2026-12-06)
+**Status:** Merged (PR 18) (agreed by the owner, 2026-12-06; built 2026-12-08; merged 2026-12-11)
 **Triage:** [TR-030](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/onboarding` from `origin/main` (`2913854`); in the fork, `fix/android-onboarding-link` from `android-core` (`d5c218d`)
 **EGM review:** plan 2026-12-06: 3 blocker, 15 major, 2 nit (consolidated from 3, 33, 25); 17 fixed, 1 contested, 2 escalated (answered), 1 declined in part
 

@@ -2,6 +2,60 @@
 
 _Entries moved from [handover.md](handover.md) once it holds more than five, newest first, unchanged._
 
+## 2026-12-07 - leaner disk and memory, device tests on the OnePlus (TR-032, change 009)
+
+- **Done** (merged as PR 14): the owner stopped items 6 and 8 because the machine froze. About 100 GB of Rust build output deleted in
+  WSL, plus two merged worktrees, 14 merged branches and the emulator with its image (about 9 GB). WSL, cargo and
+  Gradle are capped. Instrumented tests now run on the OnePlus by USB through `scripts/phone-tests.ps1`. `CLAUDE.md`
+  has a "Resources and disk" section: one heavy job at a time, one Rust build folder, stop daemons, clean up after a
+  merge. ([build.md](changes/009-dev-resources/build.md))
+- **Left for the owner:**
+  - Give the WSL disk file's free space back (about 100 GB on D:), from a PowerShell window, when Docker Desktop
+    can stop: `wsl --shutdown`, then `wsl --manage Ubuntu-24.04 --set-sparse true --allow-unsafe`. The shutdown
+    also turns on the new `.wslconfig` limits.
+  - Quit Docker Desktop while working on ZapFast if it is not needed (about 1 GB).
+  - Items 6 (`feature/onboarding`) and 8 (`feature/release-pipeline`) are stopped with uncommitted work in their
+    worktrees; they resume one at a time for builds.
+- **Next:** resume item 6 or 8. The first device-test run checks `scripts/phone-tests.ps1` on the phone (USB cable).
+- **Still running:** nothing.
+- **Settings changed and not put back:** `%USERPROFILE%\.wslconfig` (new), `~/.cargo/config.toml` in WSL (new).
+- **Slowed down by:**
+  - Measuring folder sizes on Windows with a recursive scan took over ten minutes; `du` inside WSL was fast.
+  - The permission check refused the command that makes the WSL disk sparse.
+
+## 2026-12-04 - the connection service (TR-028, change 006, PR 12)
+
+- **Done:** build-order item 5 on the full path. Intent, spec and plan accepted by the owner, the spec and the plan
+  each through an EGM review (spec: 1 blocker, 25 major, 29 fixed, 5 escalated and answered; plan: 2 blocker, 23
+  major, 36 fixed). Built: the `remoteMessaging` connection service (linked always, unlinked only while on screen),
+  boot and update starts, network reconnects, the bounded watchdog and the failure notification, the connection
+  notification; the bridge's `Reconnect` and a stop that loses no event and never runs on the main thread; the linked
+  flag in DataStore. The fork's `link_watch` change merged (`Mrunal-Shah7/zapfast#3`, squash `d5c218d`, owner's
+  go-ahead) and the submodule moved. Rebased on item 4. 115 unit and 10 instrumented tests pass; emulator hands-on AC-1
+  and AC-10. Verifier and reviewer run; the reviewer's Important fixed. PR 9 closed in favour of PR 12 (a force-push
+  was not allowed). CI on PR 12 failed twice for test-setup reasons (a rate-limited notification update; an emulator
+  still online), both fixed; merged as PR 12 (`4a68b27`) with CI green. ([build.md](changes/006-connection-service/build.md))
+- **Left for the owner:**
+  - Item 6 now carries item 5's OnePlus checks (spec 006 "Revisions": AC-2, AC-5, AC-12 to AC-19), which link your
+    account. Until then nothing linked has been seen on a phone.
+  - TR-029: a logout wipes the archive with nobody asked (item 28).
+  - The debug app on the OnePlus is this build, unlinked and force-stopped; notification permission granted by hand.
+  - Still open from before: the repository is public while PRD D-06 says private; your uncommitted
+    `.claude/settings.json`; `LW-004` release keystore; the Settings and Appearance PNGs.
+- **Next:** build-order item 6, onboarding and linking, with item 5's phone checks.
+- **Still running:** the emulator `zapfast_api35`, in airplane mode.
+- **Settings changed and not put back:** the fork clone's git `user.name`/`user.email` (your GitHub noreply address),
+  set because a commit went out with an empty email.
+- **Slowed down by:**
+  - Two silent passes of `connectedDebugAndroidTest`: a crashed run (Hilt receiver in the test APK) and a half-booted
+    emulator (0 tests) both reported `BUILD SUCCESSFUL`. CI and `CLAUDE.md` now read the result files.
+  - The rebase on item 4: `core:testing` became a Compose and Robolectric module, so the offline check moved back
+    into the instrumented tests and two modules needed the Compose BOM.
+  - Force-pushes were refused by the tool (the fork commit's email, and the rebased PR branch): a squash merge and a
+    new PR stood in.
+  - The core builds in WSL took 17 to 20 minutes each; a separate `CARGO_TARGET_DIR` kept them from fighting item 4's.
+  - The built-in browser was not signed in to GitHub, so the fork merge went through the GitHub connector.
+
 ## 2026-12-02 - the design-system foundation (TR-027, change 005, PR 10)
 
 - **Done:** build-order item 4 on the full path. Intent, spec and plan accepted by the owner, the spec and the plan

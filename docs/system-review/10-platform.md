@@ -14,6 +14,7 @@ still plans. Marks: see
 | Build order #1 | light | Scaffold: repository layout, Gradle modules, Rust workspace, lint and test commands, CI skeleton | TR-002 | merged (PR 2) |
 | Build order #2 | full | Core fork `android-core`: feature `core`, builds for aarch64-linux-android (TRD §4) | TR-024 | merged (PR 5) |
 | Build order #3 | full | FFI bridge minimum: `ZapCore`, events, Keystore secret store, bindings, the app shows the link status and requests a pairing code; core tests and an offline emulator job in CI (TRD §5, §12.2) | TR-025 | merged (PR 7) |
+| [016-conversation](../changes/016-conversation/spec.md) (build order #9) | full | The bridge carries a chat's message pages, live message updates, older-history requests, mark-read, presence, typing and the read-receipts setting | TR-039 | spec accepted |
 | Build order #4 | full | Design-system foundation: theme, AMOLED, Roboto Flex, shapes and morphs, motion, haptics, icons, the TRD §8.6 components, screenshot tests; the link screen moves onto the theme ([change 005](../changes/005-design-system/spec.md), TRD §8) | TR-027 | merged (PR 10) |
 | Build order #5 | full | Connection service owns the core (starts and stops it); `Reconnect` in the bridge; the bridge's stop fixed (Problems #4); the fork's sleep check off on Android | TR-028 | merged (PR 12) |
 | Build order #6 | full | The bridge passes the QR, sync progress and the owner's number; the fork restarts a dead pre-link session (TR-026), passes QR and code lifetimes and the code refresh, and names the device "ZapFast (Android)" ([change 007](../changes/007-onboarding/spec.md)) | TR-030 | building |
@@ -114,8 +115,9 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 - **Rust tests:** sixteen in `zapfast-ffi` (mapping, the store, redaction, the log filter, the dispatcher's drain); the core's own tests run in
   the fork's `android-core.yml`, and again in CI's `rust` job when a change moves the submodule (TR-033). [code]
 - **CI:** `docs`, `rust` (fmt, clippy, tests and the Android build of the bridge; skipped, with the libraries restored
-  from a cache filled by `main`, when the core's commit, `rust/`, `build-core.sh` and `ci.yml` match a run that built
-  them, TR-033), `android`, `changes` and
+  from a cache filled by `main` or by earlier runs of the same pull request, when the core's commit, `rust/`,
+  `build-core.sh` and the `rust` job's own lines of `ci.yml` match a run that built them, TR-033, TR-037), `android`,
+  `changes` and
   `instrumented` (the bridge's and the service's tests on an API 35 emulator in airplane mode, started only once
   `dumpsys connectivity` reports no active network three reads in a row, TR-035; for pull requests
   touching the core, the bridge, the service, `core:data`, `core:model`, `core:testing`, the app or the build, and

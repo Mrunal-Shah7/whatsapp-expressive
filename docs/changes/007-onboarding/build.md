@@ -1,7 +1,9 @@
 # Build note: first run, linking and the initial sync (TR-030)
 
 Branch `feature/onboarding`, from `main` (`97236ec`). Built 2026-12-06 to 2026-12-08. The core change is fork pull
-request Mrunal-Shah7/zapfast#4 (`fix/android-onboarding-link`, commit `7fe7049`).
+request Mrunal-Shah7/zapfast#4 (`fix/android-onboarding-link`, commit `7fe7049`, merged as `28b0c8e`). Merged as
+[PR 18](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/18) (merge `d7b56a7`, 2026-12-11), CI 6 of 6 green on
+`704effe`.
 
 ## Problem
 
