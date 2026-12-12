@@ -4,6 +4,7 @@
 uniffi::setup_scaffolding!();
 
 mod api;
+mod chats;
 mod core;
 mod logging;
 mod map;
@@ -12,7 +13,8 @@ mod store;
 mod tests;
 
 pub use api::{
-    CoreConfig, EventSink, FfiCommand, FfiError, FfiEvent, FfiLinkStatus, LogLevel, SecretStore,
+    CoreConfig, EventSink, FfiChat, FfiChatActivity, FfiChatKind, FfiCommand, FfiContentKind,
+    FfiError, FfiEvent, FfiLastMessage, FfiLinkStatus, FfiReceipt, LogLevel, SecretStore,
 };
 pub use core::ZapCore;
 

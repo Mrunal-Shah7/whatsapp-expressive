@@ -8,9 +8,12 @@ use std::sync::{Arc, Barrier, Mutex};
 use keyring_core::api::CredentialStoreApi;
 use zapfast::backend::{Command, Event, LinkStatus};
 
-use crate::api::{FfiCommand, FfiError, FfiEvent, FfiLinkStatus, SecretStore};
+use crate::api::{
+    FfiChatActivity, FfiChatKind, FfiCommand, FfiContentKind, FfiError, FfiEvent, FfiLinkStatus,
+    FfiReceipt, SecretStore,
+};
 use crate::store::BridgeStore;
-use crate::{core, logging, map};
+use crate::{chats, core, logging, map};
 
 #[test]
 fn bridge_version_is_the_crate_version() {
@@ -339,4 +342,271 @@ fn protocol_lines_are_summarised_by_target_or_module_path() {
 fn the_filter_follows_the_build() {
     assert!(logging::filter(crate::api::LogLevel::Info).starts_with("warn,"));
     assert!(logging::filter(crate::api::LogLevel::Debug).contains("zapfast=debug"));
+}
+
+// Change 015: the chat list's rules and fields.
+
+fn sample_chat(id: &str) -> zapfast::model::Chat {
+    let mut chat = zapfast::model::Chat::new(id.to_owned(), "Maya Rodriguez".to_owned());
+    chat.last_activity = 1_765_000_000;
+    chat.last = Some(last_message("Sounds great", false));
+    chat
+}
+
+fn last_message(summary: &str, labelled: bool) -> zapfast::model::LastMessage {
+    zapfast::model::LastMessage {
+        from_me: false,
+        sender: "15550001111@s.whatsapp.net".to_owned(),
+        sender_name: None,
+        summary: summary.to_owned(),
+        full: summary.to_owned(),
+        labelled,
+        status: zapfast::model::Delivery::None,
+    }
+}
+
+const PERSON: &str = "15550001111@s.whatsapp.net";
+
+#[test]
+fn listed_keeps_ordinary_chats_and_groups() {
+    assert!(chats::listed(&sample_chat(PERSON)));
+    assert!(chats::listed(&sample_chat("120363000000000000@g.us")));
+}
+
+#[test]
+fn listed_leaves_out_archived_locked_channels_and_status() {
+    let mut archived = sample_chat(PERSON);
+    archived.archived = true;
+    let mut locked = sample_chat(PERSON);
+    locked.locked = true;
+    for chat in [
+        archived,
+        locked,
+        sample_chat("120363000000000001@newsletter"),
+        sample_chat("status@broadcast"),
+    ] {
+        assert!(!chats::listed(&chat), "{chat:?} should be left out");
+    }
+}
+
+#[test]
+fn listed_leaves_out_a_person_never_written_to_unless_kept() {
+    let stranger = zapfast::model::Chat::new(PERSON.to_owned(), "+55∙∙∙∙12".to_owned());
+    assert!(!chats::listed(&stranger));
+    let mut pinned = stranger.clone();
+    pinned.pinned = true;
+    let mut favorite = stranger.clone();
+    favorite.favorite = true;
+    let mut unread = stranger.clone();
+    unread.marked_unread = true;
+    let mut labelled = stranger.clone();
+    labelled.labels = vec!["label-1".to_owned()];
+    for chat in [pinned, favorite, unread, labelled] {
+        assert!(chats::listed(&chat));
+    }
+    // A group with no messages yet is still listed, as on the desktop.
+    assert!(chats::listed(&zapfast::model::Chat::new(
+        "120363000000000000@g.us".to_owned(),
+        "Group".to_owned()
+    )));
+}
+
+#[test]
+fn chat_maps_each_field() {
+    let mut chat = sample_chat("120363000000000000@g.us");
+    chat.unread = 3;
+    chat.marked_unread = true;
+    chat.pinned = true;
+    chat.pinned_at = 1_765_000_000_123;
+    chat.muted_until = Some(1_765_100_000);
+    chat.ephemeral_expiration = Some(86_400);
+    let mut last = last_message("Photo", true);
+    last.from_me = true;
+    last.sender_name = Some("Jonas".to_owned());
+    last.status = zapfast::model::Delivery::Played;
+    chat.last = Some(last);
+    let mapped = chats::chat(chat);
+    assert_eq!(mapped.kind, FfiChatKind::Group);
+    assert_eq!(mapped.last_activity_ms, 1_765_000_000_000);
+    assert_eq!(mapped.unread, 3);
+    assert!(mapped.marked_unread);
+    assert_eq!(mapped.pinned_at_ms, Some(1_765_000_000_123));
+    assert_eq!(mapped.muted_until_ms, Some(1_765_100_000_000));
+    assert!(mapped.disappearing);
+    let last = mapped.last.unwrap();
+    assert!(last.from_me);
+    assert_eq!(last.sender_name.as_deref(), Some("Jonas"));
+    assert_eq!(last.summary, "Photo");
+    assert_eq!(last.content, Some(FfiContentKind::Photo));
+    assert_eq!(last.receipt, FfiReceipt::Read);
+}
+
+#[test]
+fn chat_maps_mutes_pins_and_timers_that_are_off() {
+    let mut chat = sample_chat(PERSON);
+    chat.muted_until = Some(0);
+    chat.pinned_at = 99;
+    chat.ephemeral_expiration = Some(0);
+    let mapped = chats::chat(chat);
+    assert_eq!(mapped.muted_until_ms, Some(0));
+    assert_eq!(mapped.pinned_at_ms, None);
+    assert!(!mapped.disappearing);
+    assert_eq!(
+        chats::chat(zapfast::model::Chat::new(PERSON.to_owned(), "A".to_owned())).last,
+        None
+    );
+}
+
+#[test]
+fn receipts_map_with_played_as_read() {
+    use zapfast::model::Delivery;
+    let cases = [
+        (Delivery::None, FfiReceipt::None),
+        (Delivery::Pending, FfiReceipt::Pending),
+        (Delivery::Sent, FfiReceipt::Sent),
+        (Delivery::Delivered, FfiReceipt::Delivered),
+        (Delivery::Read, FfiReceipt::Read),
+        (Delivery::Played, FfiReceipt::Read),
+        (Delivery::Failed, FfiReceipt::Failed),
+    ];
+    for (status, receipt) in cases {
+        let mut chat = sample_chat(PERSON);
+        chat.last.as_mut().unwrap().status = status;
+        assert_eq!(chats::chat(chat).last.unwrap().receipt, receipt);
+    }
+}
+
+#[test]
+fn content_kind_takes_the_longest_label() {
+    let cases = [
+        ("Photo", Some(FfiContentKind::Photo)),
+        ("Photo: sunset", Some(FfiContentKind::Photo)),
+        ("Video message", Some(FfiContentKind::VideoMessage)),
+        ("Voice message (0:42)", Some(FfiContentKind::VoiceMessage)),
+        ("GIF", Some(FfiContentKind::Gif)),
+        (
+            "Document: Rent receipt – November.pdf",
+            Some(FfiContentKind::Document),
+        ),
+        ("Sticker pack", Some(FfiContentKind::Sticker)),
+        ("Live location ended", Some(FfiContentKind::Location)),
+        ("Poll: Next meetup venue?", Some(FfiContentKind::Poll)),
+        ("This message was deleted", Some(FfiContentKind::Deleted)),
+        ("View once voice message", Some(FfiContentKind::ViewOnce)),
+        ("Missed video call", Some(FfiContentKind::MissedVideoCall)),
+        ("Voice call", Some(FfiContentKind::VoiceCall)),
+        ("Message on your phone", None),
+        ("Unsupported message", None),
+        ("Photographs", None),
+    ];
+    for (summary, kind) in cases {
+        assert_eq!(
+            chats::content_kind(&last_message(summary, true)),
+            kind,
+            "{summary}"
+        );
+    }
+}
+
+#[test]
+fn content_kind_ignores_typed_text() {
+    assert_eq!(
+        chats::content_kind(&last_message("Location: home", false)),
+        None
+    );
+}
+
+#[test]
+fn chat_events_map_and_drop_what_is_not_listed() {
+    let mut archived = sample_chat("2@s.whatsapp.net");
+    archived.archived = true;
+    let listed = sample_chat(PERSON);
+    let Some(FfiEvent::Chats { chats }) =
+        map::event(Event::Chats(vec![listed.clone(), archived.clone()]))
+    else {
+        panic!("not a chat list");
+    };
+    assert_eq!(chats.len(), 1);
+    assert_eq!(chats[0].id, PERSON);
+    assert!(matches!(
+        map::event(Event::ChatUpdated(Box::new(listed))),
+        Some(FfiEvent::ChatUpdated { chat }) if chat.id == PERSON
+    ));
+    assert_eq!(
+        map::event(Event::ChatUpdated(Box::new(archived))),
+        Some(FfiEvent::ChatRemoved {
+            id: "2@s.whatsapp.net".to_owned()
+        })
+    );
+    assert_eq!(
+        map::event(Event::ChatRemoved {
+            chat: PERSON.to_owned()
+        }),
+        Some(FfiEvent::ChatRemoved {
+            id: PERSON.to_owned()
+        })
+    );
+}
+
+#[test]
+fn typing_maps_with_recording_and_stops() {
+    let typing = |activity| Event::Typing {
+        chat: PERSON.to_owned(),
+        sender: PERSON.to_owned(),
+        activity,
+    };
+    let expect = |activity| {
+        Some(FfiEvent::Typing {
+            chat: PERSON.to_owned(),
+            sender: PERSON.to_owned(),
+            activity,
+        })
+    };
+    use zapfast::model::ChatActivity;
+    assert_eq!(
+        map::event(typing(Some(ChatActivity::Typing))),
+        expect(Some(FfiChatActivity::Typing))
+    );
+    assert_eq!(
+        map::event(typing(Some(ChatActivity::RecordingAudio))),
+        expect(Some(FfiChatActivity::Recording))
+    );
+    assert_eq!(map::event(typing(None)), expect(None));
+}
+
+#[test]
+fn debug_text_hides_chat_content() {
+    let mut chat = sample_chat(PERSON);
+    let mut last = last_message("Sounds great, see you at 7", false);
+    last.sender_name = Some("Jonas Weber".to_owned());
+    chat.last = Some(last);
+    let mapped = chats::chat(chat);
+    let texts = [
+        format!(
+            "{:?}",
+            FfiEvent::Chats {
+                chats: vec![mapped.clone()]
+            }
+        ),
+        format!("{:?}", FfiEvent::ChatUpdated { chat: mapped }),
+        format!(
+            "{:?}",
+            FfiEvent::ChatRemoved {
+                id: PERSON.to_owned()
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiEvent::Typing {
+                chat: PERSON.to_owned(),
+                sender: PERSON.to_owned(),
+                activity: Some(FfiChatActivity::Typing)
+            }
+        ),
+    ];
+    for text in texts {
+        for secret in ["Maya", "Sounds", "Jonas", "15550001111"] {
+            assert!(!text.contains(secret), "{text} shows {secret}");
+        }
+    }
 }

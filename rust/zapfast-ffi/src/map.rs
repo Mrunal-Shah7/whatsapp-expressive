@@ -5,6 +5,7 @@
 use zapfast::backend::{Command, Event, LinkStatus};
 
 use crate::api::{FfiCommand, FfiEvent, FfiLinkStatus};
+use crate::chats;
 
 /// The core command for a bridge command.
 pub(crate) fn command(command: FfiCommand) -> Command {
@@ -226,15 +227,37 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
         Event::Me { id, .. } => Some(FfiEvent::Account {
             number: phone_number(&id),
         }),
+        Event::Chats(list) | Event::BlocklistMapped { chats: list, .. } => Some(FfiEvent::Chats {
+            chats: list
+                .into_iter()
+                .filter(chats::listed)
+                .map(chats::chat)
+                .collect(),
+        }),
+        Event::ChatUpdated(chat) => Some(if chats::listed(&chat) {
+            FfiEvent::ChatUpdated {
+                chat: chats::chat(*chat),
+            }
+        } else {
+            FfiEvent::ChatRemoved { id: chat.id }
+        }),
+        Event::ChatRemoved { chat } => Some(FfiEvent::ChatRemoved { id: chat }),
+        Event::Typing {
+            chat,
+            sender,
+            activity,
+        } => Some(FfiEvent::Typing {
+            chat,
+            sender,
+            activity: activity.map(chats::activity),
+        }),
         Event::Blocklist { .. }
-        | Event::BlocklistMapped { .. }
         | Event::LinkPreviewsDisabled(..)
         | Event::LinkPreview { .. }
         | Event::InteractiveReplyState { .. }
         | Event::PollCreated { .. }
         | Event::ForwardLimit { .. }
         | Event::PollVoted { .. }
-        | Event::Chats(..)
         | Event::Labels(..)
         | Event::Drafts(..)
         | Event::Stars { .. }
@@ -244,7 +267,6 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
         | Event::ChatShared { .. }
         | Event::ChatSharedChanged(..)
         | Event::ChatMedia { .. }
-        | Event::ChatUpdated(..)
         | Event::Pins { .. }
         | Event::PinChanged { .. }
         | Event::Messages { .. }
@@ -257,11 +279,9 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
         | Event::Incoming { .. }
         | Event::Contacts(..)
         | Event::SearchHits { .. }
-        | Event::Typing { .. }
         | Event::Presence { .. }
         | Event::Avatar { .. }
         | Event::MessageDeleted { .. }
-        | Event::ChatRemoved { .. }
         | Event::ChatCleared { .. }
         | Event::Gifs { .. }
         | Event::GifAnimated { .. }
