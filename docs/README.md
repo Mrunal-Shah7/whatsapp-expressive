@@ -95,6 +95,7 @@ created._
 - [013-faster-cycle](changes/013-faster-cycle/build.md): faster cycle without fewer checks: batched questions, standing merge go-ahead, the next item's documents ahead, a module-first local loop. TR-036. Light. Building.
 - [010-ci-speed](changes/010-ci-speed/build.md): CI reuses the core when nothing it is built from changed. TR-033. Light. Merged (PR 19).
 - [011-ci-rust-cache-key](changes/011-ci-rust-cache-key/build.md): CI's build cache keys only on the pinned Rust. TR-034. Light. Merged (PR 21).
+- [012-ci-offline-wait](changes/012-ci-offline-wait/build.md): CI's emulator waits until Android reports no network. TR-035. Light. Merged (PR 23).
 - [008-release-pipeline](changes/008-release-pipeline/intent.md): releases the phones can install and update, build-order item 8. TR-031. Full. Merged (PR 16); [build.md](changes/008-release-pipeline/build.md).
 - [007-onboarding](changes/007-onboarding/intent.md): first run, linking and the initial sync, build-order item 6. TR-030. Full. Merged (PR 18); [build.md](changes/007-onboarding/build.md).
 - [006-connection-service](changes/006-connection-service/intent.md): the connection stays alive in the background, build-order item 5. TR-028. Full. Merged (PR 12); [build.md](changes/006-connection-service/build.md).

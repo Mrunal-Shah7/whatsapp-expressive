@@ -25,8 +25,8 @@ removed after it merges._
 - **Left for the owner:** make the release key, the `release` Environment and its secrets, then cut `v0.1.0`
   ([releasing.md](releasing.md)).
 - **Next:** item 7 (TR-038, change 015) is being built, and item 9's intent and spec (TR-039, change 016) are being
-  written alongside it. CI saving the built core from pull requests is TR-037 (change 014). PR 23 (TR-035) fixes the
-  flaky `instrumented` offline wait.
+  written alongside it. CI saving the built core from pull requests is TR-037 (change 014). PR 23 (TR-035, the
+  `instrumented` job's offline wait) merged as `f01231a`; it is recorded here too.
 - **Still running:** nothing from this session. WSL is stopped.
 - **Settings changed and not put back:** none.
 - **Slowed down by:**
