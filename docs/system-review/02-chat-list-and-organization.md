@@ -7,7 +7,7 @@ _2026-11-29. Made from the product documents; **nothing is built yet**, so no st
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| Build order #7 | full | Chat list read-only, top-level navigation, connection state (F-CHL-1/2/9) | — | not started |
+| Build order #7 | full | Chat list read-only, top-level navigation, connection subtitle, pull to reconnect (F-CHL-1/2/9/14; [change 015](../changes/015-chat-list/spec.md)) | TR-038 | spec written |
 | Build order #17 | full | Chat-list actions, swipe, archive, favorites, filters, labels, drafts, mute (F-CHL-3/5–8/10/11, F-ORG-3–6) | — | not started |
 | Build order #18 | full | Global and in-chat search, starred messages (F-CHL-4, F-ORG-1/2) | — | not started |
 

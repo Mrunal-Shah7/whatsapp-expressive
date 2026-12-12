@@ -127,11 +127,6 @@ write the answer into that document and remove the line here._
 
 The 18 setup questions (TR-003 to TR-020) were answered on 2026-11-29 and written into the PRD, TRD and DESIGN.md.
 
-### Chat list (change 015)
-
-[spec 015](changes/015-chat-list/spec.md), "Questions for the owner": typing in groups without the name; a silent
-row tap until item 9; the placeholder tabs' words.
-
 ## Later work (agreed, not scheduled)
 
 _Each gets a triage line when it is picked up._
