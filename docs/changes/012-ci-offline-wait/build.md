@@ -1,6 +1,8 @@
 # Build note: CI's emulator waits until Android reports no network (TR-035)
 
-Branch `fix/ci-offline-wait`, from `main` (`6b7fb10`). Built 2026-12-09.
+Branch `fix/ci-offline-wait`, from `main` (`6b7fb10`). Built 2026-12-09. Merged as
+[PR 23](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/23) (merge `f01231a`, 2026-12-12), CI 6 of 6 green on
+`7348fff`, `instrumented` included.
 
 ## Problem
 

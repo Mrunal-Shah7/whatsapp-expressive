@@ -59,7 +59,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 | 3 | FFI bridge minimum: `ZapCore` start and shutdown, `EventSink`, Keystore `SecretStore`, bindings generation, `CoreBridge`; the app shows `LinkStatus` | PRD §13 M0; TRD §5, §6.3, §12.2, §15 M0 done list | 10 | 2 | TR-025 | merged (PR 7) |
 | 4 | Design-system foundation: `ZapTheme`, dynamic colour and AMOLED, Roboto Flex, shapes and morphs, motion, haptics, floating nav bar, Roborazzi set-up | PRD §10; TRD §8; DESIGN §2–§9, `00-Design-language` | 10 | 1 | TR-027 | merged (PR 10) |
 | 5 | Connection foreground service: start on boot and update, network monitor, reconnect, watchdog, minimal notification | PRD F-NOT-1/2, D-12; TRD §6.3, §7.2 | 08 | 3 | TR-028 | merged (PR 12) |
-| 6 | Onboarding and linking: welcome, permissions, pairing code, QR, live link status, sync progress | PRD §9.1 F-ONB-1–7, §11.1; DESIGN Welcome to Syncing; also item 5's OnePlus checks (spec 006 AC-2, AC-5, AC-12 to AC-19) | 01 | 3, 4, 5 | TR-030 | building |
+| 6 | Onboarding and linking: welcome, permissions, pairing code, QR, live link status, sync progress | PRD §9.1 F-ONB-1–7, §11.1; DESIGN Welcome to Syncing; also item 5's OnePlus checks (spec 006 AC-2, AC-5, AC-12 to AC-19) | 01 | 3, 4, 5 | TR-030 | merged (PR 18) |
 | 7 | Chat list read-only: rows, pinned first, connection subtitle, top-level navigation shell | PRD F-CHL-1/2/9, §8, §11.2; DESIGN Chats | 02 | 4, 6 | — | not started |
 | 8 | Release pipeline: signed arm64 APK on tag, checksums, GitHub pre-release, Obtainium | PRD D-13, §13; TRD §9.3, §11.2, §11.3 | 10 | 1 | TR-031 | merged (PR 16) |
 | 9 | Conversation reading: bubbles, formatting, quotes, history paging, date pills, system messages, receipts, presence | PRD F-CNV-1–9/12/14, §11.3; DESIGN Conv, ConvGroup | 03 | 7 | — | not started |
@@ -83,7 +83,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 | 27 | Chat export: text or ZIP, progress and cancel, save or share, allow-export setting | PRD §9.16 F-EXP-*; TRD §7.9; DESIGN ExportChat | 05 | 21 | — | not started |
 | 28 | Settings screens: profile, appearance, notifications, storage and data, linked device with unlink and relink, proxy, diagnostics, About | PRD §9.17 F-SET-*, F-ONB-8, §11.7; DESIGN Settings to About, Unlinked | 09, 01 | 16, 23 | — | not started |
 | 29 | Empty, loading, error and offline states; accessibility audit; motion polish | PRD §10.5, §10.8, §10.9; DESIGN ChatsEmpty | all | 17–28 | — | not started |
-| 30 | Hardening: Baseline Profile, Macrobenchmarks, 7-day soak, APK size check, v1.0 | PRD §12, §13 M8, §14; TRD §13 | 10 | all | — | not started |
+| 30 | Hardening: Baseline Profile, Macrobenchmarks, 7-day soak, APK size check, v1.1.0 (owner, 2026-12-07) | PRD §12, §13 M8, §14; TRD §13 | 10 | all | — | not started |
 | 31 | P2 items: group calls (F-CAL-9), Quick Settings tile (F-SYS-6), Updates empty state (F-UPD-4) | PRD §9.13, §9.18, §9.12 | 06, 08, 07 | 26, 5, 24 | — | not started |
 
 ## Changes (`changes/`)
@@ -92,11 +92,12 @@ _One line per change folder, newest first: number, title, triage IDs, path, stat
 created._
 
 - [009-dev-resources](changes/009-dev-resources/build.md): leaner disk and memory use, device tests on the OnePlus. TR-032. Light. Merged (PR 14).
+- [013-faster-cycle](changes/013-faster-cycle/build.md): faster cycle without fewer checks: batched questions, standing merge go-ahead, the next item's documents ahead, a module-first local loop. TR-036. Light. Building.
 - [010-ci-speed](changes/010-ci-speed/build.md): CI reuses the core when nothing it is built from changed. TR-033. Light. Merged (PR 19).
 - [011-ci-rust-cache-key](changes/011-ci-rust-cache-key/build.md): CI's build cache keys only on the pinned Rust. TR-034. Light. Merged (PR 21).
-- [012-ci-offline-wait](changes/012-ci-offline-wait/build.md): CI's emulator waits until Android reports no network. TR-035. Light. Building.
+- [012-ci-offline-wait](changes/012-ci-offline-wait/build.md): CI's emulator waits until Android reports no network. TR-035. Light. Merged (PR 23).
 - [008-release-pipeline](changes/008-release-pipeline/intent.md): releases the phones can install and update, build-order item 8. TR-031. Full. Merged (PR 16); [build.md](changes/008-release-pipeline/build.md).
-- [007-onboarding](changes/007-onboarding/intent.md): first run, linking and the initial sync, build-order item 6. TR-030. Full. Plan agreed; building.
+- [007-onboarding](changes/007-onboarding/intent.md): first run, linking and the initial sync, build-order item 6. TR-030. Full. Merged (PR 18); [build.md](changes/007-onboarding/build.md).
 - [006-connection-service](changes/006-connection-service/intent.md): the connection stays alive in the background, build-order item 5. TR-028. Full. Merged (PR 12); [build.md](changes/006-connection-service/build.md).
 - [005-design-system](changes/005-design-system/intent.md): the design-system foundation, build-order item 4. TR-027. Full. Merged (PR 10); [build.md](changes/005-design-system/build.md).
 - [004-ffi-bridge](changes/004-ffi-bridge/plan.md): the app starts the core and shows its link status, build-order item 3. TR-025. Full. Merged (PR 7); [build.md](changes/004-ffi-bridge/build.md).
