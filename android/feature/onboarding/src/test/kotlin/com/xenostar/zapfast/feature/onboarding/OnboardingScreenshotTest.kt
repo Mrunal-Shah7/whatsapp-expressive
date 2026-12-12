@@ -6,11 +6,8 @@ import android.provider.Settings
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.xenostar.zapfast.core.data.ConnectionStatus
 import com.xenostar.zapfast.core.testing.Variant
 import com.xenostar.zapfast.core.testing.captureScreen
-import com.xenostar.zapfast.feature.onboarding.home.HomeScreen
-import com.xenostar.zapfast.feature.onboarding.home.HomeUiState
 import com.xenostar.zapfast.feature.onboarding.link.COUNTRIES
 import com.xenostar.zapfast.feature.onboarding.link.LinkActions
 import com.xenostar.zapfast.feature.onboarding.link.LinkScreen
@@ -83,10 +80,5 @@ class OnboardingScreenshotTest {
     @Test
     fun syncing() = rule.captureScreen("Syncing", all) {
         SyncingScreen(SyncUiState(number = "+1 4155550132", percent = 62), {})
-    }
-
-    @Test
-    fun home() = rule.captureScreen("Home", all) {
-        HomeScreen(HomeUiState(status = ConnectionStatus.Connecting, syncPercent = 62))
     }
 }

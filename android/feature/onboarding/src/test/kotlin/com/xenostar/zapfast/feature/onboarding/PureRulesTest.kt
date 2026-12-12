@@ -23,10 +23,11 @@ class OnboardingKeysTest {
     fun acknowledgedOpensLink() = assertEquals(LinkKey, startKey(acknowledged = true, linked = false))
 
     @Test
-    fun linkedOpensHome() = assertEquals(HomeKey, startKey(acknowledged = true, linked = true))
+    fun linkedOpensTheChats() = assertEquals(MainKey, startKey(acknowledged = true, linked = true))
 
     @Test
-    fun linkedWithoutAcknowledgmentOpensHome() = assertEquals(HomeKey, startKey(acknowledged = false, linked = true))
+    fun linkedWithoutAcknowledgmentOpensTheChats() =
+        assertEquals(MainKey, startKey(acknowledged = false, linked = true))
 }
 
 /** AC-4, AC-5: the permission cards' forms. */

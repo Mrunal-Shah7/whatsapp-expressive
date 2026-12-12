@@ -10,18 +10,17 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import com.xenostar.zapfast.feature.onboarding.home.HomeRoute
 import com.xenostar.zapfast.feature.onboarding.link.LinkRoute
 import com.xenostar.zapfast.feature.onboarding.permissions.PermissionsRoute
 import com.xenostar.zapfast.feature.onboarding.sync.SyncingRoute
 import com.xenostar.zapfast.feature.onboarding.welcome.WelcomeRoute
 
 /**
- * The app's screens until the chat list (change 007): Welcome, Permissions, Link, Syncing and Home on one back stack.
- * [onExit] runs when Back leaves the last screen.
+ * The app's screens (change 007): Welcome, Permissions, Link, Syncing and, once linked, [main] (the app's main shell,
+ * change 015) on one back stack. [onExit] runs when Back leaves the last screen.
  */
 @Composable
-fun OnboardingHost(onExit: () -> Unit, viewModel: OnboardingViewModel = hiltViewModel()) {
+fun OnboardingHost(onExit: () -> Unit, main: @Composable () -> Unit, viewModel: OnboardingViewModel = hiltViewModel()) {
     val stack = viewModel.backStack
     if (stack == null) {
         // The two flags are read in a few milliseconds; nothing to show until then.
@@ -40,7 +39,7 @@ fun OnboardingHost(onExit: () -> Unit, viewModel: OnboardingViewModel = hiltView
                 entry<PermissionsKey> { PermissionsRoute(navigate, onBack = { viewModel.back() }) }
                 entry<LinkKey> { LinkRoute(navigate, onBack = { if (!viewModel.back()) onExit() }) }
                 entry<SyncKey> { SyncingRoute(navigate) }
-                entry<HomeKey> { HomeRoute() }
+                entry<MainKey> { main() }
             }
     )
 }

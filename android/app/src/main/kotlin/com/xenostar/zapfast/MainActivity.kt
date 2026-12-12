@@ -10,13 +10,14 @@ import com.xenostar.zapfast.core.data.LinkedStore
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.feature.onboarding.OnboardingHost
 import com.xenostar.zapfast.service.ConnectionServiceStarter
+import com.xenostar.zapfast.shell.MainShell
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 
 /**
- * The single activity (PRD D-25): onboarding and Home (change 007) on ZapTheme (change 005), with the defaults
- * (System, AMOLED off) until Settings › Appearance exists (item 28).
+ * The single activity (PRD D-25): onboarding (change 007), then the main shell with the chat list (change 015), on
+ * ZapTheme (change 005), with the defaults (System, AMOLED off) until Settings › Appearance exists (item 28).
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -29,7 +30,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             ZapTheme {
-                OnboardingHost(onExit = ::finish)
+                OnboardingHost(onExit = ::finish, main = { MainShell() })
             }
         }
     }

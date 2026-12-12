@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.xenostar.zapfast.core.data.LinkRepository
 import com.xenostar.zapfast.core.model.SyncState
-import com.xenostar.zapfast.feature.onboarding.HomeKey
+import com.xenostar.zapfast.feature.onboarding.MainKey
 import com.xenostar.zapfast.feature.onboarding.Navigate
 import com.xenostar.zapfast.feature.onboarding.link.EnteredCountry
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -62,7 +62,7 @@ constructor(repository: LinkRepository, entered: EnteredCountry) : ViewModel() {
     }
 
     fun onOpenChats() {
-        viewModelScope.launch { moves.send(Navigate(HomeKey, replace = true)) }
+        viewModelScope.launch { moves.send(Navigate(MainKey, replace = true)) }
     }
 
     private fun onSync(sync: SyncState) {
