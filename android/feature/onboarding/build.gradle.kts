@@ -1,4 +1,4 @@
-// Onboarding and linking (change 007): Welcome, Permissions, Link, Syncing, and Home until the chat list (item 7).
+// Onboarding and linking (change 007): Welcome, Permissions, Link and Syncing, then the chat list's shell (change 015).
 plugins {
     alias(libs.plugins.zapfast.android.library)
     alias(libs.plugins.zapfast.android.compose)

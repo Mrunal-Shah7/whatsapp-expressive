@@ -1,0 +1,75 @@
+package com.xenostar.zapfast.core.model
+
+/**
+ * A chat's id as the core gives it (a WhatsApp JID). Never logged: its text form hides it (PRD F-SEC-8, change 015).
+ */
+@JvmInline
+value class ChatId(val value: String) {
+    override fun toString(): String = "ChatId(<redacted>)"
+}
+
+enum class ChatKind { Direct, Group, Broadcast }
+
+/** What a labelled last message stands for, for its icon (change 015). */
+enum class ContentKind {
+    Photo,
+    Video,
+    Gif,
+    VideoMessage,
+    VoiceMessage,
+    Audio,
+    Document,
+    Sticker,
+    Location,
+    Contact,
+    Poll,
+    Deleted,
+    ViewOnce,
+    VoiceCall,
+    VideoCall,
+    MissedVoiceCall,
+    MissedVideoCall
+}
+
+/** The receipt of the owner's own message; [None] for someone else's. */
+enum class Receipt { None, Pending, Sent, Delivered, Read, Failed }
+
+enum class ChatActivity { Typing, Recording }
+
+/** A chat's last message as its one-line preview. The text form hides the sender and the summary. */
+data class LastMessage(
+    val fromMe: Boolean,
+    val senderName: String?,
+    val summary: String,
+    val content: ContentKind?,
+    val receipt: Receipt
+) {
+    override fun toString(): String = "LastMessage(fromMe=$fromMe, content=$content, receipt=$receipt)"
+}
+
+/**
+ * A listed chat (change 015). Times are epoch milliseconds: [lastActivityMs] 0 when there is none; [pinnedAtMs] set
+ * only when pinned (0 in older archives); [mutedUntilMs] null when not muted, 0 when muted with no end. The text form
+ * shows kind, counts and flags only.
+ */
+data class ChatSummary(
+    val id: ChatId,
+    val name: String,
+    val kind: ChatKind,
+    val lastActivityMs: Long,
+    val unread: Int,
+    val markedUnread: Boolean,
+    val pinnedAtMs: Long?,
+    val mutedUntilMs: Long?,
+    val disappearing: Boolean,
+    val last: LastMessage?
+) {
+    override fun toString(): String =
+        "ChatSummary(kind=$kind, unread=$unread, markedUnread=$markedUnread, pinned=${pinnedAtMs != null}, " +
+            "muted=${mutedUntilMs != null}, disappearing=$disappearing, last=$last)"
+}
+
+/** Someone started ([activity] set) or stopped typing or recording in [chat]. The text form hides who and where. */
+data class TypingEvent(val chat: ChatId, val sender: String, val activity: ChatActivity?) {
+    override fun toString(): String = "TypingEvent(activity=$activity)"
+}

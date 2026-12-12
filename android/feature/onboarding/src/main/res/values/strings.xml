@@ -84,8 +84,4 @@
     <string name="sync_older">Older messages load from your phone as you scroll.</string>
     <string name="sync_open_chats">Open chats</string>
 
-    <!-- Home, until the chat list (item 7). -->
-    <string name="home_title">Chats</string>
-    <string name="home_empty_title">No chats yet</string>
-    <string name="home_empty_body">Your chats will appear here in a later version.</string>
 </resources>

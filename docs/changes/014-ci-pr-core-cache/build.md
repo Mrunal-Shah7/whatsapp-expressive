@@ -1,6 +1,6 @@
 # Build note: CI keeps the built core when another job changes (TR-037)
 
-Branch `chore/ci-pr-core-cache`, from `main` (`f01231a`, then `80ece6c` merged in). Built 2026-12-12. It also records
+Branch `chore/ci-pr-core-cache`, from `main` (`f01231a`, then `80ece6c` merged in). Built 2026-12-12. Merged as [PR 25](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/25) (merge `d53ba70`, 2026-12-12). It also records
 PR 24's merge (TR-036, change 013).
 
 ## Problem

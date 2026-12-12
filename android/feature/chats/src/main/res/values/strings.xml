@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chats_title">Chats</string>
+    <string name="chats_cant_connect">Can\'t connect</string>
+    <string name="chats_syncing_percent">Syncing %1$d%%</string>
+    <string name="chats_syncing">Syncing…</string>
+    <string name="chats_waiting_for_network">Waiting for network…</string>
+    <string name="chats_connecting">Connecting…</string>
+    <string name="chats_you">"You: "</string>
+    <string name="chats_sender">"%1$s: "</string>
+    <string name="chats_typing">typing…</string>
+    <string name="chats_recording">recording audio…</string>
+    <string name="chats_yesterday">Yesterday</string>
+    <string name="chats_empty_title">No chats yet</string>
+    <string name="chats_empty_body">Chats from your phone appear here as they sync.</string>
+    <string name="chats_badge_many">99+</string>
+    <string name="chats_a11y_unread">unread</string>
+    <plurals name="chats_unread">
+        <item quantity="one">%d unread message</item>
+        <item quantity="other">%d unread messages</item>
+    </plurals>
+    <string name="chats_a11y_pinned">pinned</string>
+    <string name="chats_a11y_muted">muted</string>
+    <string name="chats_a11y_disappearing">disappearing messages</string>
+    <string name="chats_a11y_typing">typing</string>
+    <string name="chats_a11y_recording">recording audio</string>
+</resources>

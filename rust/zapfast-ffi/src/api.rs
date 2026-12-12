@@ -35,13 +35,16 @@ pub trait SecretStore: Send + Sync {
     fn delete(&self, service: String, user: String) -> Result<(), FfiError>;
 }
 
-/// The commands the app sends (changes 004 and 006).
+/// The commands the app sends (changes 004, 006 and 015).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum FfiCommand {
     /// Requests a pairing code for this number (digits, country code first).
     PairWithPhone { number: String },
     /// Reconnects at once; with no client, starts one; while the archive could not be opened, tries it again.
     Reconnect,
+    /// Announces this device online while ZapFast is on screen, offline once it leaves (spec 015, revision 3).
+    /// WhatsApp sends typing only to a device that is online.
+    SetOnline { online: bool },
 }
 
 /// The core's events the app hears (changes 004 and 007). `Debug` hides the QR, the code and the number.
@@ -74,6 +77,132 @@ pub enum FfiEvent {
     Account {
         number: Option<String>,
     },
+    /// Every listed chat (change 015), sent from the archive at start and after each history batch. Chats the list
+    /// leaves out (archived, locked, channels, status, people never written to) never cross the bridge.
+    Chats {
+        chats: Vec<FfiChat>,
+    },
+    /// One listed chat changed.
+    ChatUpdated {
+        chat: FfiChat,
+    },
+    /// A chat left the list: deleted, or no longer listed (archived, locked).
+    ChatRemoved {
+        id: String,
+    },
+    /// Someone started or stopped typing or recording in a chat; `None` is a stop.
+    Typing {
+        chat: String,
+        sender: String,
+        activity: Option<FfiChatActivity>,
+    },
+}
+
+/// A listed chat as the chat list shows it (change 015). Times are epoch milliseconds (TRD §5.2). `Debug` hides
+/// the id and the name.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct FfiChat {
+    pub id: String,
+    pub name: String,
+    pub kind: FfiChatKind,
+    /// The latest activity; 0 when there is none.
+    pub last_activity_ms: i64,
+    pub unread: u32,
+    /// Marked unread here or on another device, with no count.
+    pub marked_unread: bool,
+    /// When it was pinned, only for a pinned chat; 0 in older archives.
+    pub pinned_at_ms: Option<i64>,
+    /// `None`: not muted; `Some(0)`: muted with no end; otherwise the mute's end.
+    pub muted_until_ms: Option<i64>,
+    /// The disappearing-messages timer is on.
+    pub disappearing: bool,
+    pub last: Option<FfiLastMessage>,
+}
+
+/// A chat's last message, as its one-line preview. `Debug` hides the sender's name and the summary.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct FfiLastMessage {
+    pub from_me: bool,
+    /// The sender's name in a group, when the core knows it.
+    pub sender_name: Option<String>,
+    /// The core's one-line summary ("Photo", "Voice message (0:42)", or the text's first line).
+    pub summary: String,
+    /// The kind behind a content label at the summary's start; `None` for plain text.
+    pub content: Option<FfiContentKind>,
+    pub receipt: FfiReceipt,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiChatKind {
+    Direct,
+    Group,
+    /// A broadcast list.
+    Broadcast,
+}
+
+/// What a labelled summary stands for, for its icon.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiContentKind {
+    Photo,
+    Video,
+    Gif,
+    VideoMessage,
+    VoiceMessage,
+    Audio,
+    Document,
+    Sticker,
+    Location,
+    Contact,
+    Poll,
+    Deleted,
+    ViewOnce,
+    VoiceCall,
+    VideoCall,
+    MissedVoiceCall,
+    MissedVideoCall,
+}
+
+/// The receipt of the owner's own message; `None` for someone else's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiReceipt {
+    None,
+    Pending,
+    Sent,
+    Delivered,
+    Read,
+    Failed,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiChatActivity {
+    Typing,
+    Recording,
+}
+
+impl std::fmt::Debug for FfiChat {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FfiChat")
+            .field("id", &REDACTED)
+            .field("name", &REDACTED)
+            .field("kind", &self.kind)
+            .field("unread", &self.unread)
+            .field("marked_unread", &self.marked_unread)
+            .field("pinned", &self.pinned_at_ms.is_some())
+            .field("muted", &self.muted_until_ms.is_some())
+            .field("disappearing", &self.disappearing)
+            .field("last", &self.last)
+            .finish()
+    }
+}
+
+impl std::fmt::Debug for FfiLastMessage {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FfiLastMessage")
+            .field("from_me", &self.from_me)
+            .field("content", &self.content)
+            .field("receipt", &self.receipt)
+            .finish()
+    }
 }
 
 /// The core's link status. `Unlinked` carries the QR payload and the pairing code; the typed number stays in the
@@ -147,6 +276,21 @@ impl std::fmt::Debug for FfiEvent {
             Self::Account { number } => f
                 .debug_struct("Account")
                 .field("number", &redacted(number))
+                .finish(),
+            Self::Chats { chats } => f
+                .debug_struct("Chats")
+                .field("count", &chats.len())
+                .finish(),
+            Self::ChatUpdated { chat } => {
+                f.debug_struct("ChatUpdated").field("chat", chat).finish()
+            }
+            Self::ChatRemoved { .. } => f
+                .debug_struct("ChatRemoved")
+                .field("id", &REDACTED)
+                .finish(),
+            Self::Typing { activity, .. } => f
+                .debug_struct("Typing")
+                .field("activity", activity)
                 .finish(),
         }
     }

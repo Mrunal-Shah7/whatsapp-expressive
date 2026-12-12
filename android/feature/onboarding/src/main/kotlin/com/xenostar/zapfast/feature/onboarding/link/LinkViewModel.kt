@@ -6,7 +6,7 @@ import com.xenostar.zapfast.core.data.LinkRepository
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.PairingCode
-import com.xenostar.zapfast.feature.onboarding.HomeKey
+import com.xenostar.zapfast.feature.onboarding.MainKey
 import com.xenostar.zapfast.feature.onboarding.Navigate
 import com.xenostar.zapfast.feature.onboarding.SyncKey
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -25,8 +25,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Link (spec 007, F-ONB-4 to F-ONB-6): the pairing session the core shows, the owner's code requests with their
- * renewal (plan 007's table), the live status, and the move to Syncing (or Home, when already linked on arrival).
- * Countdowns are counted in whole seconds by a ticker that runs only while a code or a QR shows.
+ * renewal (plan 007's table), the live status, and the move to Syncing (or the chat list, when already linked on
+ * arrival). Countdowns are counted in whole seconds by a ticker that runs only while a code or a QR shows.
  */
 // One handler per input (core state, network, errors, the owner's controls, the ticker) on one shared state;
 // splitting them across classes would only pass that state around.
@@ -242,7 +242,7 @@ constructor(private val repository: LinkRepository, private val entered: Entered
         mutableState.update { it.copy(status = LinkStatusLine.Linked, pending = false) }
         viewModelScope.launch {
             if (!home) delay(LINKED_PAUSE_MILLIS)
-            moves.send(Navigate(if (home) HomeKey else SyncKey, replace = true))
+            moves.send(Navigate(if (home) MainKey else SyncKey, replace = true))
         }
     }
 

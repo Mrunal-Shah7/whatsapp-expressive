@@ -7,8 +7,8 @@ import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.PairingCode
 import com.xenostar.zapfast.core.model.PairingQr
 import com.xenostar.zapfast.core.testing.FakeLinkRepository
-import com.xenostar.zapfast.feature.onboarding.HomeKey
-import com.xenostar.zapfast.feature.onboarding.MainDispatcherRule
+import com.xenostar.zapfast.core.testing.MainDispatcherRule
+import com.xenostar.zapfast.feature.onboarding.MainKey
 import com.xenostar.zapfast.feature.onboarding.Navigate
 import com.xenostar.zapfast.feature.onboarding.SyncKey
 import kotlin.time.Duration.Companion.seconds
@@ -234,11 +234,11 @@ class LinkViewModelTest {
     }
 
     @Test
-    fun firstSeenConnectedGoesHome() = linkTest {
+    fun firstSeenConnectedGoesToTheChats() = linkTest {
         repository.state.value = CoreState.Running(LinkStatus.Connected)
         val viewModel = LinkViewModel(repository, entered).also(created::add)
         runCurrent()
-        assertEquals(Navigate(HomeKey, replace = true), viewModel.effects.first())
+        assertEquals(Navigate(MainKey, replace = true), viewModel.effects.first())
     }
 
     @Test

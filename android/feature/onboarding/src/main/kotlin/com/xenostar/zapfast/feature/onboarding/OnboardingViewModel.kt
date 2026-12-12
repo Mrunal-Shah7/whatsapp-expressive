@@ -20,7 +20,7 @@ data class Navigate(val key: OnboardingKey, val replace: Boolean)
 
 /**
  * The onboarding back stack (change 007), scoped to the activity. It is read from the two stored flags once, then
- * moved by the screens; when the link is lost while Home is on top, Link replaces it.
+ * moved by the screens; when the link is lost while the main shell is on top, Link replaces it.
  */
 // The back stack is a snapshot list inside a state, so changes to either recompose (lint's warning does not apply).
 @SuppressLint("MutableCollectionMutableState")
@@ -38,7 +38,7 @@ constructor(acknowledgment: AcknowledgmentStore, linked: LinkedStore) : ViewMode
             backStack = stack
             var wasLinked: Boolean? = null
             linked.linked.distinctUntilChanged().collect { now ->
-                if (wasLinked == true && !now && stack.lastOrNull() == HomeKey) {
+                if (wasLinked == true && !now && stack.lastOrNull() == MainKey) {
                     stack.clear()
                     stack.add(LinkKey)
                 }

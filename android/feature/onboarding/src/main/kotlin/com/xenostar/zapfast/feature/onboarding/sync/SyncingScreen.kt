@@ -114,7 +114,7 @@ private fun LinkedHero() {
     }
 }
 
-/** The sync card, on Syncing and on Home while the history syncs. */
+/** The sync card, on Syncing while the history syncs. */
 @Composable
 internal fun SyncCard(percent: Int?, finished: Boolean, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
