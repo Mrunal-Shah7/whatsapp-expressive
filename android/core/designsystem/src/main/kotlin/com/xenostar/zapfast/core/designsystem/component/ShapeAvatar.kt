@@ -70,12 +70,21 @@ fun ShapeAvatar(
     val (container, onContainer) = toneFor(chatId)
     var pressed by remember { mutableStateOf(false) }
     val progress by rememberMorphProgress(pressed)
-    val morph = remember(chatId) { Morph(heroShapeFor(chatId).polygon(), CirclePolygon) }
-    val shape: Shape = if (hero) MorphShape(morph, progress) else CircleShape
+    // Only a hero morphs: a list avatar skips building the morph, which is costly for each row scrolled into view.
+    val morph = remember(chatId, hero) { if (hero) Morph(heroShapeFor(chatId).polygon(), CirclePolygon) else null }
+    val shape: Shape = if (morph != null) MorphShape(morph, progress) else CircleShape
     val rotation = if (hero && motion == AvatarMotion.Rotate) rememberZapRotation(ROTATION_MILLIS).value else 0f
     val breath = if (hero && motion == AvatarMotion.Breathe) rememberZapBreathing().value else 1f
     val initials = remember(name) { initialsOf(name) }
     val fontScale = LocalDensity.current.fontScale
+    val base = MaterialTheme.typography.titleMedium
+    // Built once per size, not on every composition of every row.
+    val initialsStyle =
+        remember(base, hero, size, fontScale) {
+            base
+                .withAxes(INITIALS_WEIGHT)
+                .copy(fontSize = ((if (hero) HERO_INITIALS_RATIO else INITIALS_RATIO) * size.value / fontScale).sp)
+        }
 
     Box(
         modifier
@@ -115,15 +124,7 @@ fun ShapeAvatar(
                         initials,
                         color = onContainer,
                         // Fixed against font scale: the avatar does not grow with it.
-                        style =
-                            MaterialTheme.typography.titleMedium
-                                .withAxes(INITIALS_WEIGHT)
-                                .copy(
-                                    fontSize = (
-                                        (if (hero) HERO_INITIALS_RATIO else INITIALS_RATIO) * size.value /
-                                            fontScale
-                                        ).sp
-                                )
+                        style = initialsStyle
                     )
 
                 else -> Icon(ZapIcons.Person.painter(), null, Modifier.size(size * ICON_RATIO), tint = onContainer)

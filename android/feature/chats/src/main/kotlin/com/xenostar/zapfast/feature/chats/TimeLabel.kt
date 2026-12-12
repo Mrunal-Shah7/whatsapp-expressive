@@ -1,10 +1,15 @@
 package com.xenostar.zapfast.feature.chats
 
+import android.text.format.DateFormat
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.time.format.TextStyle
+import java.util.Locale
 
 /** A row's time (spec 015, "Time"): formatted in the row, in the phone's language and 12/24-hour setting. */
 sealed interface TimeLabel {
@@ -30,5 +35,22 @@ fun timeLabel(ms: Long, nowMs: Long, zone: ZoneId): TimeLabel? {
         day == today.minusDays(1) -> TimeLabel.Yesterday
         !day.isBefore(today.minusDays(WEEK_DAYS)) && day.isBefore(today) -> TimeLabel.Weekday(day.dayOfWeek)
         else -> TimeLabel.Date(day)
+    }
+}
+
+/**
+ * The formatters for a row's time in the phone's language and 12/24-hour setting (spec 015, "Time"), built once per
+ * setting and shared by every row: building them looks up locale patterns, too slow to do for each row as it scrolls.
+ */
+class TimeFormats(val locale: Locale, is24Hour: Boolean, val yesterday: String) {
+    private val timeOfDay =
+        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, if (is24Hour) "Hm" else "hm"), locale)
+    private val date = DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).withLocale(locale)
+
+    fun format(label: TimeLabel): String = when (label) {
+        is TimeLabel.TimeOfDay -> timeOfDay.format(label.time)
+        TimeLabel.Yesterday -> yesterday
+        is TimeLabel.Weekday -> label.day.getDisplayName(TextStyle.SHORT, locale)
+        is TimeLabel.Date -> date.format(label.date)
     }
 }

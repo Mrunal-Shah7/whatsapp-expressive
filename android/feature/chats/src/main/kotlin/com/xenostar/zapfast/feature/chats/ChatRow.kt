@@ -17,10 +17,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -65,12 +65,11 @@ internal fun contentIcon(kind: ContentKind): ZapIcon = when (kind) {
  * mute and pin icons and the unread badge. Read as one item; tapping does nothing until item 9.
  */
 @Composable
-fun ChatRow(row: ChatRowUi, is24Hour: Boolean, modifier: Modifier = Modifier) {
+fun ChatRow(row: ChatRowUi, formats: TimeFormats, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val res = LocalResources.current
-    val locale = LocalConfiguration.current.locales[0]
-    val timeText = row.time?.let { formatTime(it, is24Hour, locale, res) }
-    val description = rowDescription(row, timeText, res)
+    val timeText = remember(row.time, formats) { row.time?.let(formats::format) }
+    val description = remember(row, timeText, res) { rowDescription(row, timeText, res) }
     Row(
         modifier
             .fillMaxWidth()

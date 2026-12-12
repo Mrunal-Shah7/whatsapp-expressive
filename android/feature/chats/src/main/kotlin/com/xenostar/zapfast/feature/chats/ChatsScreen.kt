@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -155,14 +156,18 @@ fun ChatsScreen(
                             )
                         }
 
-                    else ->
+                    else -> {
+                        val locale = LocalConfiguration.current.locales[0]
+                        val yesterday = stringResource(R.string.chats_yesterday)
+                        val formats = remember(locale, is24Hour, yesterday) { TimeFormats(locale, is24Hour, yesterday) }
                         LazyColumn(
                             scroll.fillMaxSize(),
                             state = listState,
                             contentPadding = PaddingValues(bottom = bottomPadding)
                         ) {
-                            items(rows, key = { it.id.value }) { row -> ChatRow(row, is24Hour) }
+                            items(rows, key = { it.id.value }) { row -> ChatRow(row, formats) }
                         }
+                    }
                 }
             }
         }
