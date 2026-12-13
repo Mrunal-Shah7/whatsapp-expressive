@@ -9,7 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-_None._
+- `feature/composer` (TR-042, change 018): build in plan 018's order; the fork change (with item 12's four changes) first.
 
 ## 2026-12-13 - item 9 merged: reading a conversation (TR-039, change 016, PR 33)
 

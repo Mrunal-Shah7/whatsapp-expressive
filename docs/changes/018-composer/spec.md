@@ -1,6 +1,6 @@
 # Spec: the composer and sending text
 
-**Status:** Accepted (owner, 2026-12-13)
+**Status:** Accepted (owner, 2026-12-13; revision 1, 2026-12-14)
 **Triage:** [TR-042](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-13
 **From:** [PRD §9.4](../../../PRD.md#94-composer-and-sending-cmp) F-CMP-1 to F-CMP-4, F-CMP-6, F-CMP-9 to F-CMP-11; [PRD §9.3](../../../PRD.md#93-conversation-reading-cnv) F-CNV-5; [PRD §11.3](../../../PRD.md#113-conversation); PRD §5 principle 2; F-SEC-8 · [DESIGN.md](../../design/DESIGN.md) §3.4, §6, §7, §8, §11 "Conversation" (Conv, ComposerReply), §11 "Chats" (draft preview), §13 · [build order](../../README.md#build-order) item 10
 **Modules:** [03 Conversation and messaging](../../system-review/03-conversation-and-messaging.md), [02 Chat list and organization](../../system-review/02-chat-list-and-organization.md), [10 Platform](../../system-review/10-platform.md)
@@ -231,8 +231,7 @@ As a caller of the bridge sees it (names are the plan's):
   text); store a draft (chat, text); typing on or off (chat); fetch a link's preview (link).
 - **From the core:** every draft at start; the answer to a preview fetch (title, description, picture, or nothing);
   the phone's "Disable link previews" setting; a refused send with the text, quote and reason (blocked,
-  quote unavailable, not writable; the last is the core's fixed read-only error, which the bridge turns into a
-  reason); the core's errors (for edits that fail); a chat's writability (admins only, left, broadcast) and the
+  quote unavailable, not writable); a typed edit failure (with whether the contact is blocked); a chat's writability (admins only, left, broadcast) and the
   blocklist; a text message's attached preview.
 - **The fake core** does all of this with sample data, so tests and CI never reach WhatsApp.
 - Nothing typed, no draft, link, title or id appears in the bridge's `Debug` or log output.
@@ -334,9 +333,8 @@ As a caller of the bridge sees it (names are the plan's):
 - **Drafts are personal data on this device:** they sit in the encrypted archive and never reach a log.
 - **Typing that never stops:** if ZapFast is killed while typing is on, the others' "typing…" is expected to end by
   WhatsApp's own timeout.
-- **A send refused only by an error:** the core reports "not writable" and "not ready yet" as one fixed error text,
-  which the bridge recognises; if the fork ever changes that text, such a refusal would lose the typed text. A bridge
-  test pins the text.
+- **Refusals are typed in the fork** (revision 1): a send to a chat that is not writable comes back as a typed
+  refusal with its text, and a send while the core is not ready yet is queued; fork tests cover both.
 
 ## Acceptance criteria
 
@@ -346,7 +344,7 @@ As a caller of the bridge sees it (names are the plan's):
 | AC-2 | The owner types, then deletes the text; blank text | The button morphs mic → send → mic with a haptic tick each way; spaces and blank lines keep the mic | UI test; unit test of sendable text |
 | AC-3 | Text of 1, 6 and 10 lines; 70,000 characters pasted | The field grows to six lines then scrolls; the text is cut at 65,536 | UI test |
 | AC-4 | The owner sends while connected | The core is asked to send the sendable text to the open chat; the field clears; a pending bubble shows at the bottom and the list scrolls there; the ticks follow sent, delivered, read | UI test on the fake core; hands-on |
-| AC-5 | The core refuses a send as blocked, quote unavailable, or with its read-only error; a refusal while edit mode is open | The text and its reply card come back with the snackbar for that reason; in edit mode the text joins the put-aside text; a bridge test pins the read-only error text | ViewModel tests on the fake core |
+| AC-5 | The core refuses a send as blocked, quote unavailable, or with its read-only error; a refusal while edit mode is open | The text and its reply card come back with the snackbar for that reason; in edit mode the text joins the put-aside text; fork and bridge tests cover the typed read-only refusal | ViewModel tests on the fake core |
 | AC-5b | Three messages sent offline in two chats, one a reply with a preview; ZapFast and the phone restart; the connection returns; one chat stopped being writable meanwhile | Each shows at once with the clock; all survive the restart; on reconnect they go out in the order sent, with quote and preview, before later messages; the one to the unwritable chat ends failed; nothing expires | Core tests (if in the fork); ViewModel tests on the fake core; hands-on (airplane mode) |
 | AC-6 | A message fails; the owner taps it twice; a message handed to WhatsApp stays pending a minute while connected; ZapFast restarts with one pending; a status for it arrives later; a message waiting for the connection | "Not sent" in `error`; each tap sends its text and quote as a new pending bubble; the old one stays failed; the one-minute and the pre-restart pending ones show as failed and can be retried, and the later status replaces "Not sent"; the waiting one keeps its clock | ViewModel and UI tests on the fake core |
 | AC-7 | Swipe right on a message; long press then Reply; close; send | The reply card shows "Replying to <name>" (1:1, group, yourself) and the summary; close keeps the text; sending sends with the quote and clears the card; deleted, pending and failed messages and system chips cannot be replied to | UI tests; screenshot test of ComposerReply |
@@ -385,8 +383,8 @@ As a caller of the bridge sees it (names are the plan's):
 8. **The fork:** `SendText`, `EditText`, `SaveDraft`, `Drafts`, `Composing`, `FetchLinkPreview`, `LinkPreview`,
    `LinkPreviewsDisabled` and `SendRefused` exist in the core at the pinned commit. The offline queue (spec Q2) is
    not there, and keeping waiting messages in the archive across restarts most likely needs a fork change; stuck
-   pending messages (spec Q3) may be handled there too. A send the core refuses only with its fixed read-only error
-   is recognised by the bridge. Who decides: the plan, with every fork change in one fork pull request (TR-036).
+   pending messages (spec Q3) may be handled there too. The read-only refusal and edit failures become typed in the
+   fork (revision 1). Who decides: the plan, with every fork change in one fork pull request (TR-036).
 9. **F-CMP-9 recording presence** is item 14's. Who decides: no one; the build order already says so.
 
 ## Questions for the owner
@@ -418,4 +416,6 @@ As a caller of the bridge sees it (names are the plan's):
 
 ## Revisions
 
-None.
+- 2026-12-14, revision 1 (owner, at the plan): the core's read-only refusal and edit failures are typed in the fork
+  (`Refusal::ReadOnly`, `EditFailed` with a blocked flag) instead of being recognised by their error text ("What the
+  bridge carries", Risks, AC-5, Concern 8). What the owner sees is unchanged.
