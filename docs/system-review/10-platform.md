@@ -11,6 +11,7 @@ still plans. Marks: see
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
+| [018-composer](../changes/018-composer/spec.md) (build order #10) | full | The bridge carries send, edit, draft, typing and link-preview commands; refusals, drafts, preview answers, writability and the blocklist | TR-042 | spec |
 | Build order #1 | light | Scaffold: repository layout, Gradle modules, Rust workspace, lint and test commands, CI skeleton | TR-002 | merged (PR 2) |
 | Build order #2 | full | Core fork `android-core`: feature `core`, builds for aarch64-linux-android (TRD §4) | TR-024 | merged (PR 5) |
 | Build order #3 | full | FFI bridge minimum: `ZapCore`, events, Keystore secret store, bindings, the app shows the link status and requests a pairing code; core tests and an offline emulator job in CI (TRD §5, §12.2) | TR-025 | merged (PR 7) |
