@@ -35,8 +35,8 @@ pub trait SecretStore: Send + Sync {
     fn delete(&self, service: String, user: String) -> Result<(), FfiError>;
 }
 
-/// The commands the app sends (changes 004, 006 and 015).
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+/// The commands the app sends (changes 004, 006, 015 and 016). `Debug` prints the variant only.
+#[derive(Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum FfiCommand {
     /// Requests a pairing code for this number (digits, country code first).
     PairWithPhone { number: String },
@@ -45,6 +45,33 @@ pub enum FfiCommand {
     /// Announces this device online while ZapFast is on screen, offline once it leaves (spec 015, revision 3).
     /// WhatsApp sends typing only to a device that is online.
     SetOnline { online: bool },
+    /// Asks for a chat's newest page; on a 1:1 chat the core also subscribes to the contact's presence.
+    OpenChat { chat: String },
+    /// Asks for the page before a message, from the archive.
+    LoadOlder {
+        chat: String,
+        before_ms: i64,
+        before_id: String,
+    },
+    /// Asks the primary phone for older history, as asked by the owner.
+    FetchOlder { chat: String },
+    /// Marks a chat read; the core sends receipts as the account's setting allows.
+    MarkRead { chat: String },
+}
+
+impl std::fmt::Debug for FfiCommand {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::PairWithPhone { .. } => "PairWithPhone",
+            Self::Reconnect => "Reconnect",
+            Self::SetOnline { online: true } => "SetOnline(true)",
+            Self::SetOnline { online: false } => "SetOnline(false)",
+            Self::OpenChat { .. } => "OpenChat",
+            Self::LoadOlder { .. } => "LoadOlder",
+            Self::FetchOlder { .. } => "FetchOlder",
+            Self::MarkRead { .. } => "MarkRead",
+        })
+    }
 }
 
 /// The core's events the app hears (changes 004 and 007). `Debug` hides the QR, the code and the number.
@@ -76,6 +103,8 @@ pub enum FfiEvent {
     /// The linked account's phone number, digits only; `None` when the core knows only a privacy id.
     Account {
         number: Option<String>,
+        /// The account's own ids (its phone id and, when known, its privacy id), to tell "You" apart.
+        ids: Vec<String>,
     },
     /// Every listed chat (change 015), sent from the archive at start and after each history batch. Chats the list
     /// leaves out (archived, locked, channels, status, people never written to) never cross the bridge.
@@ -96,7 +125,181 @@ pub enum FfiEvent {
         sender: String,
         activity: Option<FfiChatActivity>,
     },
+    /// A page of a chat's messages, oldest first (change 016). `older`: the page before one already sent.
+    /// `complete`: nothing older is in the archive. Each live message arrives alone, `older` and `complete` false.
+    Messages {
+        chat: String,
+        messages: Vec<FfiMessage>,
+        older: bool,
+        complete: bool,
+    },
+    /// A message changed: a receipt, a reaction, an edit, a deletion for everyone.
+    MessageUpdated {
+        message: FfiMessage,
+    },
+    /// A message is gone from this device (deleted for me).
+    MessageRemoved {
+        chat: String,
+        id: String,
+    },
+    /// A chat was cleared through this time.
+    ChatCleared {
+        chat: String,
+        through_ms: i64,
+    },
+    /// The primary phone answered or gave up on a request for older history. `more`: page the archive again.
+    /// `silent`: a background request's outcome.
+    OlderFetched {
+        chat: String,
+        more: bool,
+        silent: bool,
+    },
+    /// A contact's presence.
+    Presence {
+        id: String,
+        online: bool,
+        last_seen_ms: Option<i64>,
+    },
+    /// Contacts' names, as the core learns them.
+    Contacts {
+        contacts: Vec<FfiContact>,
+    },
 }
+
+/// A chat message as the conversation shows it (change 016). `Debug` prints kinds and flags only.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct FfiMessage {
+    pub id: String,
+    pub chat: String,
+    pub sender: String,
+    /// The sender's push name at receipt, in groups.
+    pub sender_name: Option<String>,
+    pub from_me: bool,
+    pub time_ms: i64,
+    pub content: FfiContent,
+    pub receipt: FfiReceipt,
+    pub quote: Option<FfiQuote>,
+    pub reactions: Vec<FfiReaction>,
+    pub edited: bool,
+    pub forwarded: bool,
+    pub mentions: Vec<FfiMention>,
+    /// Text of at most three emoji, drawn large.
+    pub emoji_only: bool,
+}
+
+/// What a message holds, as far as this change draws it.
+#[derive(Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiContent {
+    Text {
+        text: String,
+    },
+    /// A message with buttons or a card; its text only.
+    Interactive {
+        text: String,
+    },
+    /// A kind drawn as its icon and the core's label, then its caption. `phone_only`: only the primary phone can
+    /// open it.
+    Labelled {
+        kind: Option<FfiContentKind>,
+        label: String,
+        caption: Option<String>,
+        phone_only: bool,
+    },
+    /// Deleted for everyone.
+    Deleted,
+    /// The disappearing-messages timer changed; `duration` is the core's English wording ("7 days").
+    Timer {
+        seconds: u32,
+        duration: String,
+    },
+    /// A call; `length` is the core's English wording, only for an answered call.
+    Call {
+        video: bool,
+        missed: bool,
+        length: Option<String>,
+    },
+}
+
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct FfiQuote {
+    pub id: String,
+    pub sender: String,
+    pub sender_name: Option<String>,
+    pub summary: String,
+    pub kind: Option<FfiContentKind>,
+}
+
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct FfiReaction {
+    pub sender: String,
+    pub from_me: bool,
+    pub emoji: String,
+}
+
+/// A mention: the token in the text (`user`) and the canonical id it stands for.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct FfiMention {
+    pub user: String,
+    pub id: String,
+}
+
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct FfiContact {
+    pub id: String,
+    pub full_name: Option<String>,
+    pub first_name: Option<String>,
+    pub push_name: Option<String>,
+}
+
+impl std::fmt::Debug for FfiMessage {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FfiMessage")
+            .field("from_me", &self.from_me)
+            .field("content", &self.content)
+            .field("receipt", &self.receipt)
+            .field("quote", &self.quote.is_some())
+            .field("reactions", &self.reactions.len())
+            .field("edited", &self.edited)
+            .field("forwarded", &self.forwarded)
+            .field("mentions", &self.mentions.len())
+            .finish()
+    }
+}
+
+impl std::fmt::Debug for FfiContent {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Text { .. } => f.write_str("Text"),
+            Self::Interactive { .. } => f.write_str("Interactive"),
+            Self::Labelled {
+                kind, phone_only, ..
+            } => f
+                .debug_struct("Labelled")
+                .field("kind", kind)
+                .field("phone_only", phone_only)
+                .finish(),
+            Self::Deleted => f.write_str("Deleted"),
+            Self::Timer { .. } => f.write_str("Timer"),
+            Self::Call { video, missed, .. } => f
+                .debug_struct("Call")
+                .field("video", video)
+                .field("missed", missed)
+                .finish(),
+        }
+    }
+}
+
+macro_rules! redacted_debug {
+    ($($name:ident),*) => {$(
+        impl std::fmt::Debug for $name {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str(stringify!($name))
+            }
+        }
+    )*};
+}
+
+redacted_debug!(FfiQuote, FfiReaction, FfiMention, FfiContact);
 
 /// A listed chat as the chat list shows it (change 015). Times are epoch milliseconds (TRD §5.2). `Debug` hides
 /// the id and the name.
@@ -117,6 +320,8 @@ pub struct FfiChat {
     /// The disappearing-messages timer is on.
     pub disappearing: bool,
     pub last: Option<FfiLastMessage>,
+    /// A group's canonical member ids; empty for other chats (change 016).
+    pub members: Vec<String>,
 }
 
 /// A chat's last message, as its one-line preview. `Debug` hides the sender's name and the summary.
@@ -191,6 +396,7 @@ impl std::fmt::Debug for FfiChat {
             .field("muted", &self.muted_until_ms.is_some())
             .field("disappearing", &self.disappearing)
             .field("last", &self.last)
+            .field("members", &self.members.len())
             .finish()
     }
 }
@@ -273,9 +479,10 @@ impl std::fmt::Debug for FfiEvent {
                 .debug_struct("SyncProgress")
                 .field("percent", percent)
                 .finish(),
-            Self::Account { number } => f
+            Self::Account { number, ids } => f
                 .debug_struct("Account")
                 .field("number", &redacted(number))
+                .field("ids", &ids.len())
                 .finish(),
             Self::Chats { chats } => f
                 .debug_struct("Chats")
@@ -291,6 +498,35 @@ impl std::fmt::Debug for FfiEvent {
             Self::Typing { activity, .. } => f
                 .debug_struct("Typing")
                 .field("activity", activity)
+                .finish(),
+            Self::Messages {
+                messages,
+                older,
+                complete,
+                ..
+            } => f
+                .debug_struct("Messages")
+                .field("count", &messages.len())
+                .field("older", older)
+                .field("complete", complete)
+                .finish(),
+            Self::MessageUpdated { message } => f
+                .debug_struct("MessageUpdated")
+                .field("message", message)
+                .finish(),
+            Self::MessageRemoved { .. } => f.write_str("MessageRemoved"),
+            Self::ChatCleared { .. } => f.write_str("ChatCleared"),
+            Self::OlderFetched { more, silent, .. } => f
+                .debug_struct("OlderFetched")
+                .field("more", more)
+                .field("silent", silent)
+                .finish(),
+            Self::Presence { online, .. } => {
+                f.debug_struct("Presence").field("online", online).finish()
+            }
+            Self::Contacts { contacts } => f
+                .debug_struct("Contacts")
+                .field("count", &contacts.len())
                 .finish(),
         }
     }

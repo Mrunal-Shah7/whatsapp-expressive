@@ -25,6 +25,11 @@ pub(crate) fn listed(chat: &Chat) -> bool {
 /// The chat's fields the list uses, with the core's seconds as milliseconds.
 pub(crate) fn chat(chat: Chat) -> FfiChat {
     let disappearing = chat.disappearing_timer().is_some();
+    let members = if chat.kind == ChatKind::Group {
+        chat.participants.clone()
+    } else {
+        Vec::new()
+    };
     FfiChat {
         kind: match chat.kind {
             ChatKind::Direct => FfiChatKind::Direct,
@@ -47,6 +52,7 @@ pub(crate) fn chat(chat: Chat) -> FfiChat {
         last: chat.last.map(last_message),
         id: chat.id,
         name: chat.name,
+        members,
     }
 }
 
@@ -60,7 +66,7 @@ fn last_message(last: LastMessage) -> FfiLastMessage {
     }
 }
 
-fn receipt(status: Delivery) -> FfiReceipt {
+pub(crate) fn receipt(status: Delivery) -> FfiReceipt {
     match status {
         Delivery::None => FfiReceipt::None,
         Delivery::Pending => FfiReceipt::Pending,
@@ -117,10 +123,15 @@ pub(crate) fn content_kind(last: &LastMessage) -> Option<FfiContentKind> {
     if !last.labelled {
         return None;
     }
+    kind_of_summary(&last.summary)
+}
+
+/// The kind behind the content label a labelled summary starts with.
+pub(crate) fn kind_of_summary(summary: &str) -> Option<FfiContentKind> {
     LABELS
         .iter()
         .filter(|(label, _)| {
-            last.summary.strip_prefix(label).is_some_and(|rest| {
+            summary.strip_prefix(label).is_some_and(|rest| {
                 rest.is_empty() || rest.starts_with(": ") || rest.starts_with(" (")
             })
         })

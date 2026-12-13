@@ -1,0 +1,276 @@
+package com.xenostar.zapfast.feature.conversation
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.xenostar.zapfast.core.data.Conversation
+import com.xenostar.zapfast.core.data.PhoneHistory
+import com.xenostar.zapfast.core.data.VisibleChat
+import com.xenostar.zapfast.core.model.ChatActivity
+import com.xenostar.zapfast.core.model.ChatId
+import com.xenostar.zapfast.core.model.ChatMessage
+import com.xenostar.zapfast.core.model.CoreState
+import com.xenostar.zapfast.core.model.LinkStatus
+import com.xenostar.zapfast.core.model.Presence
+import com.xenostar.zapfast.core.testing.FakeChatRepository
+import com.xenostar.zapfast.core.testing.FakeConversationRepository
+import com.xenostar.zapfast.core.testing.FakeLinkRepository
+import com.xenostar.zapfast.core.testing.MainDispatcherRule
+import com.xenostar.zapfast.core.testing.SampleChats
+import com.xenostar.zapfast.core.testing.SampleConversations
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** AC-1, AC-6, AC-10 to AC-15, AC-19 (spec 016): opening, history, the jump count, read marks and the status line. */
+@RunWith(AndroidJUnit4::class)
+class ConversationViewModelTest {
+    @get:Rule
+    val main = MainDispatcherRule()
+
+    private val conversations = FakeConversationRepository()
+    private val maya = SampleConversations.maya.copy(unread = 0)
+    private val group = SampleConversations.hikingCrew
+    private val chats = FakeChatRepository().apply { this.chats.value = listOf(maya, group) }
+    private val link = FakeLinkRepository()
+    private val visible = VisibleChat()
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    private fun viewModel(chat: ChatId = maya.id) =
+        ConversationViewModel(chat.value, conversations, chats, link, visible, {
+            SampleChats.ZONE
+        }, context, main.dispatcher)
+
+    private fun test(chat: ChatId = maya.id, block: suspend TestScope.(ConversationViewModel) -> Unit) =
+        runTest(main.dispatcher) {
+            val vm = viewModel(chat)
+            backgroundScope.launch { vm.state.collect {} }
+            runCurrent()
+            block(vm)
+        }
+
+    private fun window(chat: ChatId = maya.id) = conversations.window(chat)
+
+    private fun connect() {
+        link.state.value = CoreState.Running(LinkStatus.Connected)
+    }
+
+    private fun many(n: Int, from: Int = 0): List<ChatMessage> =
+        (from until from + n).map { SampleConversations.mayaMessages[0].copy(id = "n$it", timeMs = it * 1_000L) }
+
+    @Test
+    fun opensAtNewest() = test { vm ->
+        window().value = SampleConversations.mayaConversation
+        runCurrent()
+        assertEquals(OpenAt.Newest, vm.state.value.openAt)
+        assertEquals(1, conversations.count("open"))
+    }
+
+    @Test
+    fun dividerIsFrozen() {
+        chats.chats.value = listOf(maya.copy(unread = 2))
+        test { vm ->
+            window().value = SampleConversations.mayaConversation
+            runCurrent()
+            assertEquals(OpenAt.Divider("m5"), vm.state.value.openAt)
+            val arrived = SampleConversations.mayaMessages[5].copy(
+                id = "m7",
+                timeMs =
+                    SampleConversations.mayaMessages[5].timeMs + 60_000
+            )
+            window().value = SampleConversations.mayaConversation.copy(
+                messages = SampleConversations.mayaMessages + arrived,
+                latestIncomingId = "m7"
+            )
+            runCurrent()
+            val divider = vm.state.value.items.indexOfFirst { it is ConvItem.Divider }
+            assertEquals("m:m5", vm.state.value.items[divider - 1].key)
+        }
+    }
+
+    @Test
+    fun opensAtDividerWithinFourOlderPages() {
+        chats.chats.value = listOf(maya.copy(unread = 70))
+        test { vm ->
+            window().value = Conversation(many(60, 100), loaded = true)
+            runCurrent()
+            assertEquals(1, conversations.count("loadOlder"))
+            assertNull(vm.state.value.openAt)
+            window().value = Conversation(many(120, 40), loaded = true)
+            runCurrent()
+            assertEquals(OpenAt.Divider("n90"), vm.state.value.openAt)
+        }
+    }
+
+    @Test
+    fun beyondThreeHundredOpensAtNewest() {
+        chats.chats.value = listOf(maya.copy(unread = 1_000))
+        test { vm ->
+            for (page in 1..5) {
+                window().value = Conversation(many(page * 60, 1_000 - page * 60), loaded = true)
+                runCurrent()
+            }
+            assertEquals(4, conversations.count("loadOlder"))
+            assertEquals(OpenAt.Newest, vm.state.value.openAt)
+        }
+    }
+
+    @Test
+    fun markedUnreadHasNoDivider() {
+        chats.chats.value = listOf(maya.copy(unread = 0, markedUnread = true))
+        test { vm ->
+            window().value = SampleConversations.mayaConversation
+            runCurrent()
+            assertEquals(OpenAt.Newest, vm.state.value.openAt)
+            assertEquals(0, conversations.count("loadOlder"))
+        }
+    }
+
+    @Test
+    fun emptyChatAsksThePhoneOnce() = test {
+        window().value = Conversation(loaded = true, archiveComplete = true)
+        runCurrent()
+        window().value = Conversation(loaded = true, archiveComplete = true, phone = PhoneHistory.NoAnswer)
+        runCurrent()
+        assertEquals(1, conversations.count("askPhone"))
+    }
+
+    @Test
+    fun topReachedPagesThenAsks() = test { vm ->
+        window().value = SampleConversations.mayaConversation
+        runCurrent()
+        vm.onTopReached()
+        assertEquals(1, conversations.count("loadOlder"))
+        window().value = SampleConversations.mayaConversation.copy(archiveComplete = true)
+        runCurrent()
+        vm.onTopReached()
+        assertEquals(1, conversations.count("askPhone"))
+        window().value = SampleConversations.mayaConversation.copy(archiveComplete = true, phone = PhoneHistory.NoMore)
+        runCurrent()
+        vm.onTopReached()
+        assertEquals(1, conversations.count("askPhone"))
+        vm.onTryAgain()
+        assertEquals(2, conversations.count("askPhone"))
+    }
+
+    @Test
+    fun marksReadOnlyWhenVisibleConnectedAndOnTop() = test { vm ->
+        window().value = SampleConversations.mayaConversation
+        runCurrent()
+        assertEquals(0, conversations.count("markRead"))
+        vm.visible(true)
+        runCurrent()
+        assertEquals(0, conversations.count("markRead"))
+        connect()
+        runCurrent()
+        assertEquals(1, conversations.count("markRead"))
+        assertEquals(maya.id, visible.chat.value)
+        vm.onTop(false)
+        runCurrent()
+        assertNull(visible.chat.value)
+        window().value = SampleConversations.mayaConversation.copy(latestIncomingId = "new")
+        runCurrent()
+        assertEquals(1, conversations.count("markRead"))
+        vm.onTop(true)
+        runCurrent()
+        assertEquals(2, conversations.count("markRead"))
+    }
+
+    @Test
+    fun marksEveryArrival() = test { vm ->
+        connect()
+        vm.visible(true)
+        window().value = SampleConversations.mayaConversation
+        runCurrent()
+        vm.onScrolledAway()
+        window().value = SampleConversations.mayaConversation.copy(latestIncomingId = "n1")
+        runCurrent()
+        assertEquals(2, conversations.count("markRead"))
+    }
+
+    @Test
+    fun jumpCount() = test { vm ->
+        window().value = SampleConversations.mayaConversation
+        runCurrent()
+        window().value = SampleConversations.mayaConversation.copy(latestIncomingId = "a")
+        runCurrent()
+        assertEquals(0, vm.state.value.jumpCount)
+        vm.onScrolledAway()
+        window().value = SampleConversations.mayaConversation.copy(latestIncomingId = "b")
+        runCurrent()
+        window().value = SampleConversations.mayaConversation.copy(latestIncomingId = "c")
+        runCurrent()
+        assertEquals(2, vm.state.value.jumpCount)
+        vm.onAtBottom()
+        runCurrent()
+        assertEquals(0, vm.state.value.jumpCount)
+    }
+
+    @Test
+    fun jumpReopensATrimmedWindow() = test { vm ->
+        window().value = SampleConversations.mayaConversation.copy(newestTrimmed = true)
+        runCurrent()
+        vm.onJump()
+        assertEquals(1, conversations.count("reopenNewest"))
+    }
+
+    @Test
+    fun statusLine() = test { vm ->
+        window().value = SampleConversations.mayaConversation
+        runCurrent()
+        assertEquals(StatusLine.None, vm.state.value.status)
+        connect()
+        conversations.presence.value = mapOf(maya.id.value to Presence(online = false, lastSeenMs = 5L))
+        runCurrent()
+        assertEquals(StatusLine.LastSeenAt(5L), vm.state.value.status)
+        conversations.presence.value = SampleConversations.mayaOnline
+        runCurrent()
+        assertEquals(StatusLine.Online, vm.state.value.status)
+        chats.typists.value = mapOf(maya.id to mapOf(maya.id.value to ChatActivity.Recording))
+        runCurrent()
+        assertEquals(StatusLine.Recording(null), vm.state.value.status)
+    }
+
+    @Test
+    fun groupTyping() = test(group.id) { vm ->
+        conversations.contacts.value = SampleConversations.contacts
+        conversations.ownIds.value = setOf(SampleConversations.OWN_ID)
+        window(group.id).value = SampleConversations.groupConversation
+        connect()
+        runCurrent()
+        assertEquals(StatusLine.Members("Jonas, Maya, Nina, Sam, You"), vm.state.value.status)
+        chats.typists.value = SampleConversations.groupTypists
+        runCurrent()
+        assertEquals(StatusLine.Typing("Jonas"), vm.state.value.status)
+        chats.typists.value =
+            mapOf(
+                group.id to
+                    mapOf(
+                        SampleConversations.JONAS to ChatActivity.Typing,
+                        SampleConversations.NINA to ChatActivity.Typing
+                    )
+            )
+        runCurrent()
+        assertEquals(StatusLine.Several(2), vm.state.value.status)
+    }
+
+    @Test
+    fun selfChat() {
+        val self = maya.copy(id = ChatId(SampleConversations.OWN_ID))
+        chats.chats.value = listOf(self)
+        test(self.id) { vm ->
+            conversations.ownIds.value = setOf(SampleConversations.OWN_ID)
+            conversations.presence.value = mapOf(SampleConversations.OWN_ID to Presence(true, null))
+            connect()
+            window(self.id).value = Conversation(loaded = true)
+            runCurrent()
+            assertEquals(StatusLine.None, vm.state.value.status)
+        }
+    }
+}

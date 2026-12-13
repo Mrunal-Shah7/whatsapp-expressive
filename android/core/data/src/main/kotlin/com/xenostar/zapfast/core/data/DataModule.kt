@@ -31,6 +31,9 @@ abstract class DataModule {
     @Binds
     abstract fun chatRepository(repository: DefaultChatRepository): ChatRepository
 
+    @Binds
+    abstract fun conversationRepository(repository: DefaultConversationRepository): ConversationRepository
+
     companion object {
         /** UTC instants; the zone is read separately, each time (spec 015, "Time"). */
         @Provides
@@ -43,5 +46,10 @@ abstract class DataModule {
         @Singleton
         @TypingDispatcher
         fun typingDispatcher(): CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
+
+        @Provides
+        @Singleton
+        @ConversationDispatcher
+        fun conversationDispatcher(): CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
     }
 }

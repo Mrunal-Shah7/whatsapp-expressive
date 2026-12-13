@@ -1,6 +1,10 @@
 package com.xenostar.zapfast.feature.chats
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,18 +20,27 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.xenostar.zapfast.core.designsystem.component.ShapeAvatar
+import com.xenostar.zapfast.core.designsystem.component.contentIcon
+import com.xenostar.zapfast.core.designsystem.component.sharedAvatar
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
@@ -41,31 +54,12 @@ private val SmallIcon = 18.dp
 private val BadgeHeight = 22.dp
 private val DotSize = 10.dp
 
-/** The icon for a preview's content kind (plan 015, "Content icons"). A one-to-one table, not complex logic. */
-@Suppress("CyclomaticComplexMethod")
-internal fun contentIcon(kind: ContentKind): ZapIcon = when (kind) {
-    ContentKind.Photo -> ZapIcons.PhotoCamera
-    ContentKind.Video, ContentKind.VideoMessage, ContentKind.VideoCall -> ZapIcons.Videocam
-    ContentKind.Gif -> ZapIcons.Movie
-    ContentKind.VoiceMessage -> ZapIcons.Mic
-    ContentKind.Audio -> ZapIcons.MusicNote
-    ContentKind.Document -> ZapIcons.Description
-    ContentKind.Sticker -> ZapIcons.StickyNote2
-    ContentKind.Location -> ZapIcons.LocationOn
-    ContentKind.Contact -> ZapIcons.Person
-    ContentKind.Poll -> ZapIcons.Ballot
-    ContentKind.Deleted -> ZapIcons.Block
-    ContentKind.ViewOnce -> ZapIcons.Counter1
-    ContentKind.VoiceCall -> ZapIcons.Call
-    ContentKind.MissedVoiceCall, ContentKind.MissedVideoCall -> ZapIcons.CallMissed
-}
-
 /**
  * One chat in the list (DESIGN §6 "Chat row", spec 015): the avatar, the name and time, the preview, then the timer,
- * mute and pin icons and the unread badge. Read as one item; tapping does nothing until item 9.
+ * mute and pin icons and the unread badge. Read as one item; a tap opens the chat (change 016).
  */
 @Composable
-fun ChatRow(row: ChatRowUi, formats: TimeFormats, modifier: Modifier = Modifier) {
+fun ChatRow(row: ChatRowUi, formats: TimeFormats, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
     val colors = MaterialTheme.colorScheme
     val res = LocalResources.current
     val timeText = remember(row.time, formats) { row.time?.let(formats::format) }
@@ -74,12 +68,13 @@ fun ChatRow(row: ChatRowUi, formats: TimeFormats, modifier: Modifier = Modifier)
         modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 72.dp)
+            .tapOnly(onClick)
             .semantics(mergeDescendants = true) { contentDescription = description }
             .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        ShapeAvatar(row.id.value, row.name, AvatarSize)
+        ShapeAvatar(row.id.value, row.name, AvatarSize, Modifier.sharedAvatar("avatar-${row.id.value}"))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -201,4 +196,33 @@ private fun UnreadBadge(badge: Badge, muted: Boolean) {
             }
         }
     }
+}
+
+/**
+ * A tap calls [onClick], with the ripple and TalkBack's click; a long press does nothing (spec 016: message and chat
+ * actions are item 11's). `clickable` would call [onClick] when a long press is released.
+ */
+@Composable
+private fun Modifier.tapOnly(onClick: () -> Unit): Modifier {
+    val latest by rememberUpdatedState(onClick)
+    val interactions = remember { MutableInteractionSource() }
+    return indication(interactions, ripple())
+        .pointerInput(Unit) {
+            detectTapGestures(
+                onPress = { offset ->
+                    val press = PressInteraction.Press(offset)
+                    interactions.emit(press)
+                    val released = tryAwaitRelease()
+                    interactions.emit(if (released) PressInteraction.Release(press) else PressInteraction.Cancel(press))
+                },
+                onLongPress = {},
+                onTap = { latest() }
+            )
+        }.semantics {
+            role = Role.Button
+            onClick {
+                latest()
+                true
+            }
+        }
 }

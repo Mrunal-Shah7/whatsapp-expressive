@@ -2,7 +2,10 @@ package com.xenostar.zapfast.core.bridge
 
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatSummary
+import com.xenostar.zapfast.core.model.Contact
+import com.xenostar.zapfast.core.model.ConversationEvent
 import com.xenostar.zapfast.core.model.CoreState
+import com.xenostar.zapfast.core.model.Presence
 import com.xenostar.zapfast.core.model.SyncState
 import com.xenostar.zapfast.core.model.TypingEvent
 import kotlin.time.Duration
@@ -33,6 +36,21 @@ interface CoreBridge {
 
     /** Typing and recording starts and stops, as they come; not kept. */
     val typing: SharedFlow<TypingEvent>
+
+    /**
+     * The core's conversation events, in order (change 016). Not replayed: a repository collects it from its creation,
+     * in the application scope, so none is lost. Emitting suspends the bridge's event thread while the buffer is full.
+     */
+    val conversation: SharedFlow<ConversationEvent>
+
+    /** Contacts' names by id, merged as the core learns them; empty once the core stops or the link is lost. */
+    val contacts: StateFlow<Map<String, Contact>>
+
+    /** Contacts' presence by id, as the core reports it; empty once the core stops or the link is lost. */
+    val presence: StateFlow<Map<String, Presence>>
+
+    /** The account's own ids (its phone id and, when known, its privacy id); empty until the core knows them. */
+    val ownIds: StateFlow<Set<String>>
 
     /** Queues a start on the bridge's lifecycle dispatcher; it starts the core if the state is `Stopped` then. */
     fun start()

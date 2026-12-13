@@ -9,7 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `feature/conversation` (TR-039, change 016): the whole build, in the plan's order; nothing built yet.
+- `feature/conversation` (TR-039, change 016): built; pull request open; waits for CI and the owner's look at the Conv and ConvGroup images.
 
 ## 2026-12-13 - item 9's plan agreed (TR-039, change 016, PR 32)
 

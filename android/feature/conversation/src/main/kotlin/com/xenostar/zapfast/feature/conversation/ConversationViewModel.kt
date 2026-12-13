@@ -1,0 +1,309 @@
+package com.xenostar.zapfast.feature.conversation
+
+import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.xenostar.zapfast.core.data.ChatRepository
+import com.xenostar.zapfast.core.data.Conversation
+import com.xenostar.zapfast.core.data.ConversationDispatcher
+import com.xenostar.zapfast.core.data.ConversationRepository
+import com.xenostar.zapfast.core.data.ConversationStore
+import com.xenostar.zapfast.core.data.LinkRepository
+import com.xenostar.zapfast.core.data.VisibleChat
+import com.xenostar.zapfast.core.data.ZoneProvider
+import com.xenostar.zapfast.core.model.ChatActivity
+import com.xenostar.zapfast.core.model.ChatId
+import com.xenostar.zapfast.core.model.ChatKind
+import com.xenostar.zapfast.core.model.ChatMessage
+import com.xenostar.zapfast.core.model.ChatSummary
+import com.xenostar.zapfast.core.model.Contact
+import com.xenostar.zapfast.core.model.CoreState
+import com.xenostar.zapfast.core.model.LinkStatus
+import com.xenostar.zapfast.core.model.MessageContent
+import com.xenostar.zapfast.core.model.Presence
+import com.xenostar.zapfast.core.model.Reaction
+import com.xenostar.zapfast.feature.conversation.markup.MarkupMention
+import com.xenostar.zapfast.feature.conversation.markup.Span
+import com.xenostar.zapfast.feature.conversation.markup.parseMarkup
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.ZoneId
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/** What the people in a chat look like right now: names, presence, own ids, typists. */
+private data class People(
+    val contacts: Map<String, Contact>,
+    val presence: Map<String, Presence>,
+    val ownIds: Set<String>,
+    val typists: Map<String, ChatActivity>
+)
+
+/**
+ * One conversation's state (spec 016): its window, the opening position and divider, the status line, history
+ * requests, the jump count and marking read while the chat is visible.
+ */
+// The screen's actions and the rules behind them (opening, paging, jump count, read marks) live together.
+@Suppress("TooManyFunctions")
+@HiltViewModel(assistedFactory = ConversationViewModel.Factory::class)
+class ConversationViewModel
+@Suppress("LongParameterList")
+@AssistedInject
+constructor(
+    @Assisted chatId: String,
+    private val repository: ConversationRepository,
+    chats: ChatRepository,
+    link: LinkRepository,
+    private val visibleChat: VisibleChat,
+    private val zones: ZoneProvider,
+    @ApplicationContext context: Context,
+    @param:ConversationDispatcher private val dispatcher: CoroutineDispatcher
+) : ViewModel() {
+    @AssistedFactory
+    interface Factory {
+        fun create(chatId: String): ConversationViewModel
+    }
+
+    val chat = ChatId(chatId)
+    private val you = context.getString(R.string.conv_you)
+    private val unknown = context.getString(R.string.conv_unknown)
+
+    /** The unread count as the chat opened (spec 016: the divider does not move). */
+    private val unread: Int = chats.chats.value?.firstOrNull { it.id == chat }?.unread ?: 0
+    private var dividerId: String? = null
+    private var openAt: OpenAt? = null
+    private var olderPagesAsked = 0
+    private var askedBefore: String? = null
+    private var askedEmpty = false
+
+    private val visibleOnScreen = MutableStateFlow(false)
+    private val onTop = MutableStateFlow(true)
+    private val scrolledAway = MutableStateFlow(false)
+    private val jumpCount = MutableStateFlow(0)
+    private var countedLatest: String? = null
+
+    private val shownReactions = HashMap<String, List<Reaction>>()
+    private val spanCache = object : LinkedHashMap<String, List<Span>>(SPAN_CACHE, LOAD, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<Span>>?) = size > SPAN_CACHE
+    }
+
+    private val connected: Flow<Boolean> =
+        link.state.map { (it as? CoreState.Running)?.link == LinkStatus.Connected }.distinctUntilChanged()
+
+    private val conversation: StateFlow<Conversation> = repository.conversation(chat)
+
+    private val summary: Flow<ChatSummary?> = chats.chats.map { list -> list?.firstOrNull { it.id == chat } }
+
+    private val people: Flow<People> =
+        combine(repository.contacts, repository.presence, repository.ownIds, chats.typists) { c, p, o, t ->
+            People(c, p, o, t[chat].orEmpty())
+        }
+
+    val state: StateFlow<ConversationUiState> =
+        combine(conversation, summary, people, connected, jumpCount) { window, chatSummary, who, online, jumps ->
+            build(window, chatSummary, who, online, jumps)
+        }.flowOn(dispatcher)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ConversationUiState())
+
+    init {
+        repository.open(chat)
+        viewModelScope.launch { conversation.collect(::onWindow) }
+        viewModelScope.launch {
+            combine(visibleOnScreen, onTop) { visible, top -> visible && top }
+                .distinctUntilChanged()
+                .collect { if (it) visibleChat.show(chat) else visibleChat.hide(chat) }
+        }
+        viewModelScope.launch {
+            combine(visibleOnScreen, onTop, connected, conversation) { visible, top, online, window ->
+                (visible && top && online && window.loaded) to window.latestIncomingId
+            }.distinctUntilChanged().collect { (active, _) -> if (active) repository.markRead(chat) }
+        }
+    }
+
+    /** Pages back to the first unread message, decides where the list opens, and asks once for an empty chat. */
+    // The opening rules of spec 016, in their order; each condition is one of them.
+    @Suppress("CyclomaticComplexMethod")
+    private fun onWindow(window: Conversation) {
+        if (!window.loaded) return
+        countArrival(window.latestIncomingId)
+        if (dividerId == null && unread > 0) dividerId = ConversationStore.unreadStart(window.messages, unread)
+        val oldest = window.messages.firstOrNull()?.id
+        val pending = askedBefore != null && askedBefore == oldest
+        val searching = unread > 0 && dividerId == null && !window.archiveComplete && oldest != null
+        if (searching && !pending && olderPagesAsked < OPENING_OLDER_PAGES) {
+            olderPagesAsked++
+            askedBefore = oldest
+            repository.loadOlder(chat)
+            return
+        }
+        if (openAt == null && !(searching && pending)) {
+            openAt = dividerId?.let { OpenAt.Divider(it) } ?: OpenAt.Newest
+        }
+        if (!askedEmpty && window.messages.isEmpty() && window.archiveComplete) {
+            askedEmpty = true
+            repository.askPhone(chat)
+        }
+    }
+
+    private fun countArrival(latest: String?) {
+        if (latest == null || latest == countedLatest) return
+        val first = countedLatest == null
+        countedLatest = latest
+        if (!first && scrolledAway.value) jumpCount.value += 1
+    }
+
+    // Combines the screen's inputs into one state; each rule is one branch.
+    @Suppress("CyclomaticComplexMethod", "LongMethod")
+    private fun build(
+        window: Conversation,
+        chatSummary: ChatSummary?,
+        who: People,
+        online: Boolean,
+        jumps: Int
+    ): ConversationUiState {
+        val names = Names(who.contacts, who.ownIds, you, unknown)
+        val group = chatSummary?.kind == ChatKind.Group
+        val self = chat.value in who.ownIds
+        val presence = who.presence[chat.value]
+        val typists = who.typists.filterKeys { it !in who.ownIds }
+        val status = when {
+            self || !online -> StatusLine.None
+
+            group && typists.size >= 2 -> StatusLine.Several(typists.size)
+
+            group && typists.isNotEmpty() -> {
+                val (id, activity) = typists.entries.first()
+                if (activity ==
+                    ChatActivity.Recording
+                ) {
+                    StatusLine.Recording(names.member(id))
+                } else {
+                    StatusLine.Typing(names.member(id))
+                }
+            }
+
+            group -> chatSummary.members.takeIf { it.isNotEmpty() }?.let { StatusLine.Members(names.membersLine(it)) }
+                ?: StatusLine.None
+
+            typists.values.any { it == ChatActivity.Recording } -> StatusLine.Recording(null)
+
+            typists.isNotEmpty() -> StatusLine.Typing(null)
+
+            presence?.online == true -> StatusLine.Online
+
+            presence?.lastSeenMs != null -> StatusLine.LastSeenAt(presence.lastSeenMs!!)
+
+            else -> StatusLine.None
+        }
+        val typist = if (group && online) typists.keys.firstOrNull()?.let { it to names.member(it) } else null
+        val zone: ZoneId = zones.zone()
+        val items = items(
+            conversation = window,
+            dividerId = dividerId,
+            unreadCount = unread,
+            group = group,
+            typist = typist,
+            names = names,
+            zone = zone,
+            spans = { message -> spansOf(message, names) },
+            captionSpans = { message, caption ->
+                cached("c:${message.id}:${caption.hashCode()}") { parseMarkup(caption, mentions(message, names)) }
+            },
+            popped = ::popped
+        )
+        return ConversationUiState(
+            title = chatSummary?.name.orEmpty(),
+            avatarId = chat.value,
+            group = group,
+            online = !self && online && presence?.online == true && !group,
+            status = status,
+            items = items,
+            openAt = openAt,
+            jumpCount = jumps,
+            loaded = window.loaded
+        )
+    }
+
+    private fun mentions(message: ChatMessage, names: Names) =
+        message.mentions.map { MarkupMention(it.user, names.mention(it)) }
+
+    private fun spansOf(message: ChatMessage, names: Names): List<Span> {
+        val text = when (val content = message.content) {
+            is MessageContent.Text -> content.text
+            is MessageContent.Interactive -> content.text
+            else -> return emptyList()
+        }
+        val mentions = mentions(message, names)
+        return cached("t:${message.id}:${text.hashCode()}:${mentions.hashCode()}") { parseMarkup(text, mentions) }
+    }
+
+    private fun cached(key: String, parse: () -> List<Span>): List<Span> =
+        synchronized(spanCache) { spanCache[key] } ?: parse().also { synchronized(spanCache) { spanCache[key] = it } }
+
+    /** The reactions changed since the bubble was last built: its pill pops (spec 016, DESIGN §7). */
+    private fun popped(message: ChatMessage): Boolean = synchronized(shownReactions) {
+        val before = shownReactions.put(message.id, message.reactions)
+        before != null && before != message.reactions && message.reactions.isNotEmpty()
+    }
+
+    /** The screen is resumed, focused and unlocked. */
+    fun visible(on: Boolean) {
+        visibleOnScreen.value = on
+    }
+
+    /** This conversation is the shell's top entry. */
+    fun onTop(on: Boolean) {
+        onTop.value = on
+    }
+
+    fun onTopReached() {
+        val window = conversation.value
+        if (!window.loaded) return
+        if (!window.archiveComplete) {
+            repository.loadOlder(chat)
+        } else if (historyRow(window) == null) {
+            repository.askPhone(chat)
+        }
+    }
+
+    fun onTryAgain() = repository.askPhone(chat)
+
+    fun onScrolledAway() {
+        scrolledAway.value = true
+    }
+
+    fun onAtBottom() {
+        scrolledAway.value = false
+        jumpCount.value = 0
+    }
+
+    /** The jump button: a window whose newest end was trimmed reads its newest page again. */
+    fun onJump() {
+        if (conversation.value.newestTrimmed) repository.reopenNewest(chat)
+    }
+
+    override fun onCleared() {
+        visibleChat.hide(chat)
+        repository.close(chat)
+    }
+
+    private companion object {
+        /** The newest page and four older ones: 300 messages, the core's `PAGE` being 60 (spec 016). */
+        const val OPENING_OLDER_PAGES = 4
+        const val SPAN_CACHE = 500
+        const val LOAD = 0.75f
+        const val STOP_TIMEOUT_MS = 5_000L
+    }
+}

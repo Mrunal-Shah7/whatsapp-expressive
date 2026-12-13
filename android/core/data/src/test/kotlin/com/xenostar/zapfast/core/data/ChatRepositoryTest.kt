@@ -101,6 +101,21 @@ class ChatRepositoryTest {
         )
     }
 
+    /** Spec 016, AC-15: who types, per sender, expiring as the chat's typing does. */
+    @Test
+    fun typistsExpire() = runTest {
+        val repository = repository()
+        send("a", ChatActivity.Typing)
+        send("b", ChatActivity.Recording)
+        assertEquals(
+            mapOf(chat to mapOf("a" to ChatActivity.Typing, "b" to ChatActivity.Recording)),
+            repository.typists.value
+        )
+        advanceTimeBy(13.seconds)
+        runCurrent()
+        assertEquals(emptyMap<ChatId, Map<String, ChatActivity>>(), repository.typists.value)
+    }
+
     @Test
     fun reconnectSendsTheCommand() = runTest {
         repository().reconnect()

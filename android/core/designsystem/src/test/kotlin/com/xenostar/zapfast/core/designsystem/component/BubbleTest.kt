@@ -119,6 +119,36 @@ class BubbleTest {
         assertEquals(listOf(HapticFeedbackType.LongPress), haptics.played)
     }
 
+    /** Change 016: a bubble that is not interactive neither replies, long-presses nor offers the Reply action. */
+    @Test
+    fun notInteractiveHasNoGestures() {
+        rule.setContent {
+            ZapTheme(source = SchemeSource.Preview) {
+                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                    MessageBubble(
+                        outgoing = false,
+                        position = BubblePosition.Single,
+                        onReply = { replies++ },
+                        onLongPress = { longPresses++ },
+                        interactive = false
+                    ) { Text("Sounds great, see you at 7 at the trailhead") }
+                }
+            }
+        }
+        val bubble = rule.onNodeWithTag(BUBBLE_TAG, useUnmergedTree = true)
+        bubble.performTouchInput { longClick() }
+        bubble.performTouchInput {
+            down(center)
+            repeat(STEPS) { moveBy(Offset(30f * density, 0f)) }
+            up()
+        }
+        rule.waitForIdle()
+        assertEquals(0, replies)
+        assertEquals(0, longPresses)
+        assertEquals(emptyList<HapticFeedbackType>(), haptics.played)
+        assertEquals(false, SemanticsActions.CustomActions in bubble.fetchSemanticsNode().config)
+    }
+
     private companion object {
         const val STEPS = 8
     }

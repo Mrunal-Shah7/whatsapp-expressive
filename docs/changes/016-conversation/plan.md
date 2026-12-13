@@ -563,4 +563,15 @@ No instrumented test changes; CI runs the existing ones.
 
 ## Decided while building
 
-None.
+- **The markup port works on UTF-8 bytes,** not UTF-16 indices: the core's scans index bytes, and porting them on
+  the same bytes keeps every look-ahead and the read counter (`a_long_line_is_read_a_fixed_number_of_times`) exactly
+  the core's. Rust's `is_alphanumeric` and `is_whitespace` are reproduced, since Java's differ.
+- **`ConversationEvent` sits in `core:model`'s `Message.kt`** with the message types, not a file of its own.
+- **`ConversationRoute(chatId, onTop: Boolean, onBack)`:** the shell passes whether the conversation is its top entry
+  as a value; `feature:conversation` cannot see the app's `ShellKey`. `MainShellViewModel.top` replaces the planned
+  `onTop` flow.
+- **`QuoteBlock` is a design-system component** (`ConversationChips.kt`): its overlay colours (DESIGN §8) would
+  otherwise be hard-coded in the feature.
+- **The view model takes `@ConversationDispatcher`** for building the state (parsing included), so tests drive it;
+  it does not take `Clock`: the screen reads the time for "last seen" and the date pills.
+- **Group typing names the member by first name** ("Jonas is typing…"), as the members line does.
