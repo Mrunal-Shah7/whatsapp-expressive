@@ -2,6 +2,23 @@
 
 _Entries moved from [handover.md](handover.md) once it holds more than five, newest first, unchanged._
 
+## 2026-12-09 - CI's build cache survives runner updates (TR-034, change 011, PR 21)
+
+- **Done** (merged as PR 21, `2dc1481`): PR 20's `rust` took 46 min because `Swatinem/rust-cache` hashes every installed
+  toolchain and the runner's stable had moved to 1.100.1, so `main`'s cache no longer matched. CI now uninstalls every
+  toolchain but the pinned 1.98.0 before rust-cache runs; the key depends only on it and the lockfiles.
+  ([build.md](changes/011-ci-rust-cache-key/build.md))
+- **Left for the owner:** nothing.
+- **Next:** `main`'s first run after the merge builds from scratch (about an hour) and saves the build cache under the
+  new key; check that the pull request after it restores it ("Cache restored" in rust-cache's step). The flaky
+  `instrumented` offline check failed again (PR 21, run 2; a re-run passed): it now fails often enough to deserve its
+  own fix.
+- **Still running:** nothing. No local builds were run.
+- **Settings changed and not put back:** none.
+- **Slowed down by:**
+  - A full CI run with no cache takes about an hour, and three were needed (PR 20, PR 21's first run, `main`).
+  - The GitHub connector lost its connection once while CI was read; PR pages and job logs were read in Chrome.
+
 ## 2026-12-09 - faster CI on pull requests (TR-033, change 010, PR 19)
 
 - **Done** (merged as PR 19, `bd2d0f7`): CI's `rust` job restores the core's libraries and bindings from a cache keyed on

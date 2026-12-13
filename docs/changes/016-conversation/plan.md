@@ -1,6 +1,6 @@
 # Plan: reading a conversation
 
-**Status:** Building (agreed: owner, 2026-12-13)
+**Status:** Merged (PR 33) (agreed: owner, 2026-12-13; built 2026-12-13; merged 2026-12-13)
 **Triage:** [TR-039](../../triage.md) · **Spec:** [spec.md](spec.md) (revision 3) · **Branch:** `feature/conversation`
 from `main` (`d07ef44`)
 **EGM review:** plan 2026-12-13: 5 blocker, 36 major, 37 nit (3 reviewers, many duplicates); 76 fixed, 0 contested, 2 escalated (answered by the owner), 0 declined

@@ -1,6 +1,6 @@
 # Build note: reading a conversation (TR-039)
 
-Branch `feature/conversation`, from `main` (`2d1c588`). Built 2026-12-13.
+Branch `feature/conversation`, from `main` (`2d1c588`). Built 2026-12-13. Merged as [PR 33](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/33) (merge `c8e124a`, 2026-12-13).
 
 ## Problem
 
