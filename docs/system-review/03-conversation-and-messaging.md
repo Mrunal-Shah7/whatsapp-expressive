@@ -10,6 +10,7 @@ Marks: see [README.md](README.md)._
 | [016-conversation](../changes/016-conversation/spec.md) (build order #9) | full | Conversation reading: bubbles, formatting, history paging, date pills, system rows, receipts, presence (F-CNV-1–9/12/14); quotes and reactions display only; other kinds as labelled placeholders; composer drawn disabled | TR-039 | merged (PR 33) |
 | Build order #10 | full | Composer and text sending: reply, edit, drafts, composing presence, link preview (F-CMP-1–4/6/9–11) | — | not started |
 | Build order #11 | full | Message actions: reactions, selection, forward, star, pin, delete, info (F-ACT-1–3, F-CNV-3/4/10) | — | not started |
+| [019-media-receive](../changes/019-media-receive/spec.md) (build order #12) | full | Photo, video, GIF and document bubbles replace item 9's labelled placeholders for those kinds | TR-043 | spec |
 | Build order #20 | full | Polls, interactive messages, view-once, location, contact cards (F-POL-*, F-CNV-11/13/15/16, F-CMP-13) | — | not started |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).

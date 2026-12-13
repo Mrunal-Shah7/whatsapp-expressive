@@ -7,7 +7,7 @@ _2026-11-29. Made from the product documents; **nothing is built yet**, so no st
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| Build order #12 | full | Media receive and viewer, auto-download, progress, GIF-MP4 (F-MED-1–7/11) | — | not started |
+| [019-media-receive](../changes/019-media-receive/spec.md) (build order #12) | full | Media receive and viewer: inline photos, videos, GIFs and documents, automatic downloads on screen, progress with cancel and retry, the viewer, the player with picture-in-picture (F-MED-1–7/11/12) | TR-043 | spec |
 | Build order #13 | full | Media send: attach sheet, photo picker, documents, camera, send preview, clipboard (F-CMP-7/8/12, F-ACT-4) | — | not started |
 | Build order #14 | full | Voice notes: record, lock, playback, waveform, speed, proximity, mini player (F-VOI-*) | — | not started |
 | Build order #19 | full | Emoji, stickers and GIFs, sticker packs and maker (F-STK-*), round video, motion photos (F-MED-8/10) | — | not started |
