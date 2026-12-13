@@ -56,13 +56,13 @@ import com.xenostar.zapfast.core.model.ChatId
 
 /**
  * The Chats destination with its view model (change 015). [navBarScroll] is the nav bar's scroll connection and
- * [bottomPadding] the room the nav bar takes. [onOpenChat] waits for item 9.
+ * [bottomPadding] the room the nav bar takes. [onOpenChat] opens a chat (change 016).
  */
 @Composable
 fun ChatsRoute(
     navBarScroll: NestedScrollConnection,
     bottomPadding: Dp,
-    @Suppress("UNUSED_PARAMETER") onOpenChat: (ChatId) -> Unit,
+    onOpenChat: (ChatId) -> Unit,
     viewModel: ChatsViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -98,7 +98,8 @@ fun ChatsRoute(
         titleBarState = rememberZapLargeTitleBarState(),
         listState = rememberLazyListState(),
         navBarScroll = navBarScroll,
-        bottomPadding = bottomPadding
+        bottomPadding = bottomPadding,
+        onOpenChat = onOpenChat
     )
 }
 
@@ -112,7 +113,8 @@ fun ChatsScreen(
     listState: LazyListState,
     navBarScroll: NestedScrollConnection,
     bottomPadding: Dp,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenChat: (ChatId) -> Unit = {}
 ) {
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize()) {
@@ -165,7 +167,9 @@ fun ChatsScreen(
                             state = listState,
                             contentPadding = PaddingValues(bottom = bottomPadding)
                         ) {
-                            items(rows, key = { it.id.value }) { row -> ChatRow(row, formats) }
+                            items(rows, key = {
+                                it.id.value
+                            }) { row -> ChatRow(row, formats, onClick = { onOpenChat(row.id) }) }
                         }
                     }
                 }

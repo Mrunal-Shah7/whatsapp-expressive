@@ -8,13 +8,15 @@ mod chats;
 mod core;
 mod logging;
 mod map;
+mod messages;
 mod store;
 #[cfg(test)]
 mod tests;
 
 pub use api::{
-    CoreConfig, EventSink, FfiChat, FfiChatActivity, FfiChatKind, FfiCommand, FfiContentKind,
-    FfiError, FfiEvent, FfiLastMessage, FfiLinkStatus, FfiReceipt, LogLevel, SecretStore,
+    CoreConfig, EventSink, FfiChat, FfiChatActivity, FfiChatKind, FfiCommand, FfiContact,
+    FfiContent, FfiContentKind, FfiError, FfiEvent, FfiLastMessage, FfiLinkStatus, FfiMention,
+    FfiMessage, FfiQuote, FfiReaction, FfiReceipt, LogLevel, SecretStore,
 };
 pub use core::ZapCore;
 

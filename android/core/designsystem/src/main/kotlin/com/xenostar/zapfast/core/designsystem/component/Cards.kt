@@ -130,16 +130,18 @@ fun FloatingOngoingCard(
 
 /**
  * The reaction pill (DESIGN §6): the emoji and count text the caller gives, on `surfaceContainerHighest` with a ring in
- * the colour behind it. Pops in from 60 % (DESIGN §7).
+ * the colour behind it. Pops in from 60 % (DESIGN §7) when [pop]; a list passes false for a pill that only scrolled
+ * into view (change 016).
  */
 @Composable
 fun ReactionPill(
     emoji: List<String>,
     countText: String,
     modifier: Modifier = Modifier,
-    ringColor: Color = MaterialTheme.colorScheme.surfaceContainerLowest
+    ringColor: Color = MaterialTheme.colorScheme.surfaceContainerLowest,
+    pop: Boolean = true
 ) {
-    val scale = remember { Animatable(POP_FROM) }
+    val scale = remember { Animatable(if (pop) POP_FROM else 1f) }
     val spec = zapSpatial<Float>()
     LaunchedEffect(Unit) { scale.animateTo(1f, spec) }
     val shape = RoundedCornerShape(PillRadius)

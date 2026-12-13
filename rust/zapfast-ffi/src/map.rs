@@ -5,7 +5,7 @@
 use zapfast::backend::{Command, Event, LinkStatus};
 
 use crate::api::{FfiCommand, FfiEvent, FfiLinkStatus};
-use crate::chats;
+use crate::{chats, messages};
 
 /// The core command for a bridge command.
 pub(crate) fn command(command: FfiCommand) -> Command {
@@ -13,14 +13,36 @@ pub(crate) fn command(command: FfiCommand) -> Command {
         FfiCommand::PairWithPhone { number } => Command::PairWithPhone(number),
         FfiCommand::Reconnect => Command::Reconnect,
         FfiCommand::SetOnline { online } => Command::SetOnline(online),
+        FfiCommand::OpenChat { chat } => Command::LoadChat { chat, before: None },
+        FfiCommand::LoadOlder {
+            chat,
+            before_ms,
+            before_id,
+        } => Command::LoadChat {
+            chat,
+            before: Some((before_ms.div_euclid(1000), before_id)),
+        },
+        FfiCommand::FetchOlder { chat } => Command::FetchOlder {
+            chat,
+            explicit: true,
+        },
+        FfiCommand::MarkRead { chat } => Command::MarkRead {
+            chat,
+            receipts: true,
+        },
     }
 }
 
-/// Whether the app may send this core command. Only `PairWithPhone` (change 004), `Reconnect` (change 006) and
-/// `SetOnline` (change 015).
+/// Whether the app may send this core command. Only `PairWithPhone` (change 004), `Reconnect` (change 006),
+/// `SetOnline` (change 015), `LoadChat`, `FetchOlder` and `MarkRead` (change 016).
 pub(crate) fn exposed(command: &Command) -> bool {
     match command {
-        Command::PairWithPhone(..) | Command::Reconnect | Command::SetOnline(..) => true,
+        Command::PairWithPhone(..)
+        | Command::Reconnect
+        | Command::SetOnline(..)
+        | Command::LoadChat { .. }
+        | Command::FetchOlder { .. }
+        | Command::MarkRead { .. } => true,
         Command::FetchBlocklist
         | Command::SetBlocked { .. }
         | Command::BlocklistFetched { .. }
@@ -45,14 +67,11 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::ChatExportProgress { .. }
         | Command::ChatExportFinished { .. }
         | Command::SaveDraft { .. }
-        | Command::MarkRead { .. }
         | Command::MarkUnread(..)
         | Command::WatchReceipts(..)
         | Command::ReadSyncFinished { .. }
         | Command::UnreadSyncFinished { .. }
-        | Command::LoadChat { .. }
         | Command::LoadPins(..)
-        | Command::FetchOlder { .. }
         | Command::ReloadHistory { .. }
         | Command::SetHistoryPrefetch { .. }
         | Command::LoadChatMedia { .. }
@@ -225,8 +244,12 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
         Event::PairCodeRefresh { by_hand } => Some(FfiEvent::PairCodeRefresh { by_hand }),
         Event::Syncing(running) => Some(FfiEvent::Syncing { running }),
         Event::SyncProgress(percent) => Some(FfiEvent::SyncProgress { percent }),
-        Event::Me { id, .. } => Some(FfiEvent::Account {
+        Event::Me { id, lid, .. } => Some(FfiEvent::Account {
             number: phone_number(&id),
+            ids: std::iter::once(id)
+                .chain(lid)
+                .filter(|id| id.contains('@'))
+                .collect(),
         }),
         Event::Chats(list) | Event::BlocklistMapped { chats: list, .. } => Some(FfiEvent::Chats {
             chats: list
@@ -252,6 +275,42 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
             sender,
             activity: activity.map(chats::activity),
         }),
+        Event::Messages {
+            chat,
+            messages,
+            older,
+            complete,
+        } => shown(&chat).then(|| FfiEvent::Messages {
+            messages: messages.into_iter().map(messages::message).collect(),
+            chat,
+            older,
+            complete,
+        }),
+        Event::MessageUpdated(message) => shown(&message.chat).then(|| FfiEvent::MessageUpdated {
+            message: messages::message(*message),
+        }),
+        Event::MessageDeleted { chat, id } => {
+            shown(&chat).then_some(FfiEvent::MessageRemoved { chat, id })
+        }
+        Event::ChatCleared { chat, through } => shown(&chat).then(|| FfiEvent::ChatCleared {
+            chat,
+            through_ms: through.saturating_mul(1000),
+        }),
+        Event::OlderFetched { chat, more, silent } => {
+            Some(FfiEvent::OlderFetched { chat, more, silent })
+        }
+        Event::Presence {
+            id,
+            online,
+            last_seen,
+        } => Some(FfiEvent::Presence {
+            id,
+            online,
+            last_seen_ms: last_seen.map(|seen| seen.saturating_mul(1000)),
+        }),
+        Event::Contacts(list) => Some(FfiEvent::Contacts {
+            contacts: list.into_iter().map(messages::contact).collect(),
+        }),
         Event::Blocklist { .. }
         | Event::LinkPreviewsDisabled(..)
         | Event::LinkPreview { .. }
@@ -270,20 +329,14 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
         | Event::ChatMedia { .. }
         | Event::Pins { .. }
         | Event::PinChanged { .. }
-        | Event::Messages { .. }
         | Event::HistoryUnavailable { .. }
-        | Event::MessageUpdated(..)
         | Event::ChatExportProgress { .. }
         | Event::ChatExportFinished { .. }
         | Event::StorageStats { .. }
         | Event::Picked { .. }
         | Event::Incoming { .. }
-        | Event::Contacts(..)
         | Event::SearchHits { .. }
-        | Event::Presence { .. }
         | Event::Avatar { .. }
-        | Event::MessageDeleted { .. }
-        | Event::ChatCleared { .. }
         | Event::Gifs { .. }
         | Event::GifAnimated { .. }
         | Event::StickerPicture { .. }
@@ -297,7 +350,6 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
         | Event::UploadProgress { .. }
         | Event::UploadEnded { .. }
         | Event::Motion { .. }
-        | Event::OlderFetched { .. }
         | Event::ReceiptsPrivacy { .. }
         | Event::AccountPrivacy { .. }
         | Event::AccountPrivacySaved { .. }
@@ -331,6 +383,12 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
         | Event::GroupSaving { .. }
         | Event::TimerSaving { .. } => None,
     }
+}
+
+/// Whether a chat's messages may cross the bridge: not the status pseudo-chat or channels, which the chat list never
+/// shows either (`chats::listed`).
+fn shown(chat: &str) -> bool {
+    chat != "status@broadcast" && !chat.ends_with("@newsletter")
 }
 
 /// The digits of a phone-number account id (`<digits>@s.whatsapp.net`); `None` for a privacy id or `"me"`.

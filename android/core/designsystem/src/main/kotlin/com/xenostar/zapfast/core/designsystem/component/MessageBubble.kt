@@ -83,21 +83,36 @@ private val TickSize = 15.dp
 
 internal const val BUBBLE_TAG = "zap-bubble"
 
-/** A message's delivery state as the meta line shows it (DESIGN §6: `done`, `done_all`, read in `primary`). */
-enum class MessageTicks { None, Sent, Delivered, Read }
+/**
+ * A message's delivery state as the meta line shows it (DESIGN §6: `done`, `done_all`, read in `primary`; change 016:
+ * `schedule` while pending, `error` in `error` when it failed).
+ */
+enum class MessageTicks { None, Pending, Sent, Delivered, Read, Failed }
 
 /** The meta line: the time and, for own messages, the ticks (DESIGN §6). The text is the caller's. */
 @Composable
 fun BubbleMeta(time: String, modifier: Modifier = Modifier, ticks: MessageTicks = MessageTicks.None) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(time, style = MaterialTheme.typography.labelSmall)
-        val icon = if (ticks == MessageTicks.Sent) ZapIcons.Done else ZapIcons.DoneAll
-        if (ticks != MessageTicks.None) {
+        val icon =
+            when (ticks) {
+                MessageTicks.None -> null
+                MessageTicks.Pending -> ZapIcons.Schedule
+                MessageTicks.Sent -> ZapIcons.Done
+                MessageTicks.Delivered, MessageTicks.Read -> ZapIcons.DoneAll
+                MessageTicks.Failed -> ZapIcons.Error
+            }
+        if (icon != null) {
             Icon(
                 icon.painter(),
                 contentDescription = null,
                 modifier = Modifier.size(TickSize),
-                tint = if (ticks == MessageTicks.Read) MaterialTheme.colorScheme.primary else LocalContentColor.current
+                tint =
+                    when (ticks) {
+                        MessageTicks.Read -> MaterialTheme.colorScheme.primary
+                        MessageTicks.Failed -> MaterialTheme.colorScheme.error
+                        else -> LocalContentColor.current
+                    }
             )
         }
     }
@@ -106,7 +121,8 @@ fun BubbleMeta(time: String, modifier: Modifier = Modifier, ticks: MessageTicks 
 /**
  * A message bubble (DESIGN §5.2, §6, §8): the shape by [position], the colours and side by direction, and slots for the
  * sender, a quote, the content, the meta line and reactions. Long press and swipe to reply call the caller; the swipe
- * is also a "Reply" accessibility action (PRD §10.8). The caller builds the spoken summary of the message.
+ * is also a "Reply" accessibility action (PRD §10.8). The caller builds the spoken summary of the message. With
+ * [interactive] false (change 016: no message actions yet) there is no long press, no swipe and no action.
  */
 // One composable keeps the swipe's state beside the bubble it moves; splitting it would only pass that state around.
 @Suppress("CyclomaticComplexMethod")
@@ -122,6 +138,7 @@ fun MessageBubble(
     quote: (@Composable () -> Unit)? = null,
     meta: @Composable () -> Unit = {},
     reactions: (@Composable () -> Unit)? = null,
+    interactive: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -145,6 +162,59 @@ fun MessageBubble(
     val springBack = remember { arrayOfNulls<Job>(1) }
     // The end side is right in left-to-right layouts and left in right-to-left ones.
     val endward = if (direction == LayoutDirection.Ltr) 1f else -1f
+
+    // Not drawn for a bubble that is not interactive (change 016): no swipe, long press or Reply action.
+    val gestures =
+        Modifier.pointerInput(Unit) {
+            detectTapGestures(onLongPress = {
+                haptics(ZapHaptic.LongPress)
+                latestLongPress()
+            })
+        }.pointerInput(direction) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                val x = coordinates[0]?.localToWindow(down.position)?.x ?: down.position.x
+                val left = gestureInsets.getLeft(density, direction)
+                val right = windowWidth - gestureInsets.getRight(density, direction)
+                // The system back gesture owns the screen's edges.
+                if (x < left || x > right) return@awaitEachGesture
+                springBack[0]?.cancel()
+                travel = 0f
+                var armed = false
+                fun follow(dx: Float) {
+                    travel = (travel + dx * endward).coerceAtLeast(0f)
+                    if (!armed && travel >= thresholdPx) {
+                        armed = true
+                        haptics(ZapHaptic.Threshold)
+                    }
+                }
+                val drag =
+                    awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
+                        change.consume()
+                        follow(over)
+                    } ?: return@awaitEachGesture
+                // False when the gesture was cancelled: then it does not reply.
+                val completed =
+                    horizontalDrag(drag.id) { change ->
+                        follow(change.positionChange().x)
+                        change.consume()
+                    }
+                if (completed && travel >= thresholdPx) latestReply()
+                springBack[0] =
+                    scope.launch { animate(travel, 0f, animationSpec = back) { v, _ -> travel = v } }
+            }
+        }.semantics {
+            customActions = listOf(
+                CustomAccessibilityAction(replyLabel) {
+                    onReply()
+                    true
+                }
+            )
+            onLongClick {
+                onLongPress()
+                true
+            }
+        }
 
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val maxBubble = maxWidth * if (media) MAX_WIDTH_MEDIA else MAX_WIDTH
@@ -176,56 +246,8 @@ fun MessageBubble(
                         .onGloballyPositioned { coordinates[0] = it }
                         .clip(bubbleShape(position, outgoing))
                         .background(container)
-                        .pointerInput(Unit) {
-                            detectTapGestures(onLongPress = {
-                                haptics(ZapHaptic.LongPress)
-                                latestLongPress()
-                            })
-                        }.pointerInput(direction) {
-                            awaitEachGesture {
-                                val down = awaitFirstDown(requireUnconsumed = false)
-                                val x = coordinates[0]?.localToWindow(down.position)?.x ?: down.position.x
-                                val left = gestureInsets.getLeft(density, direction)
-                                val right = windowWidth - gestureInsets.getRight(density, direction)
-                                // The system back gesture owns the screen's edges.
-                                if (x < left || x > right) return@awaitEachGesture
-                                springBack[0]?.cancel()
-                                travel = 0f
-                                var armed = false
-                                fun follow(dx: Float) {
-                                    travel = (travel + dx * endward).coerceAtLeast(0f)
-                                    if (!armed && travel >= thresholdPx) {
-                                        armed = true
-                                        haptics(ZapHaptic.Threshold)
-                                    }
-                                }
-                                val drag =
-                                    awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
-                                        change.consume()
-                                        follow(over)
-                                    } ?: return@awaitEachGesture
-                                // False when the gesture was cancelled: then it does not reply.
-                                val completed =
-                                    horizontalDrag(drag.id) { change ->
-                                        follow(change.positionChange().x)
-                                        change.consume()
-                                    }
-                                if (completed && travel >= thresholdPx) latestReply()
-                                springBack[0] =
-                                    scope.launch { animate(travel, 0f, animationSpec = back) { v, _ -> travel = v } }
-                            }
-                        }.semantics {
-                            customActions = listOf(
-                                CustomAccessibilityAction(replyLabel) {
-                                    onReply()
-                                    true
-                                }
-                            )
-                            onLongClick {
-                                onLongPress()
-                                true
-                            }
-                        }.padding(start = 12.dp, end = 12.dp, top = 7.dp, bottom = 6.dp)
+                        .then(if (interactive) gestures else Modifier)
+                        .padding(start = 12.dp, end = 12.dp, top = 7.dp, bottom = 6.dp)
                 ) {
                     CompositionLocalProvider(
                         LocalContentColor provides onContainer,

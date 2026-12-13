@@ -2,6 +2,7 @@ package com.xenostar.zapfast.feature.chats
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -18,6 +19,7 @@ import com.xenostar.zapfast.core.designsystem.component.ZapLargeTitleBarState
 import com.xenostar.zapfast.core.designsystem.component.rememberZapLargeTitleBarState
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.ChatId
+import com.xenostar.zapfast.core.testing.SampleChats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -41,13 +43,22 @@ class ChatsScreenTest {
     }
 
     @Test
-    fun tapAndLongPressDoNothing() {
+    fun aTapOpensTheChatAndALongPressDoesNothing() {
         var refreshes = 0
-        rule.setContent { ZapTheme { SampleChatsScreen(ChatsUiState(rows = sampleRows), onRefresh = { refreshes++ }) } }
-        rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)).assertCountEquals(0)
+        val opened = mutableListOf<ChatId>()
+        rule.setContent {
+            ZapTheme {
+                SampleChatsScreen(ChatsUiState(rows = sampleRows), onRefresh = { refreshes++ }, onOpenChat = {
+                    opened +=
+                        it
+                })
+            }
+        }
+        rule.onNodeWithContentDescription(mayaText).assert(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick))
         rule.onNodeWithContentDescription(mayaText).performClick()
+        assertEquals(listOf(SampleChats.maya), opened)
         rule.onNodeWithContentDescription(mayaText).performTouchInput { longClick() }
-        rule.onNodeWithContentDescription(mayaText).assertExists()
+        assertEquals(1, opened.size)
         assertEquals(0, refreshes)
     }
 

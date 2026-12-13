@@ -4,14 +4,22 @@ import android.util.Log
 import com.xenostar.zapfast.core.model.ChatActivity
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatKind
+import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.ChatSummary
 import com.xenostar.zapfast.core.model.CodeRefresh
+import com.xenostar.zapfast.core.model.Contact
 import com.xenostar.zapfast.core.model.ContentKind
+import com.xenostar.zapfast.core.model.ConversationEvent
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LastMessage
 import com.xenostar.zapfast.core.model.LinkStatus
+import com.xenostar.zapfast.core.model.MentionRef
+import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.PairingCode
 import com.xenostar.zapfast.core.model.PairingQr
+import com.xenostar.zapfast.core.model.Presence
+import com.xenostar.zapfast.core.model.Quote
+import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.SyncState
 import com.xenostar.zapfast.core.model.TypingEvent
@@ -36,10 +44,13 @@ import uniffi.zapfast_ffi.FfiChat
 import uniffi.zapfast_ffi.FfiChatActivity
 import uniffi.zapfast_ffi.FfiChatKind
 import uniffi.zapfast_ffi.FfiCommand
+import uniffi.zapfast_ffi.FfiContact
+import uniffi.zapfast_ffi.FfiContent
 import uniffi.zapfast_ffi.FfiContentKind
 import uniffi.zapfast_ffi.FfiEvent
 import uniffi.zapfast_ffi.FfiLastMessage
 import uniffi.zapfast_ffi.FfiLinkStatus
+import uniffi.zapfast_ffi.FfiMessage
 import uniffi.zapfast_ffi.FfiReceipt
 
 /**
@@ -69,6 +80,18 @@ constructor(
         )
     override val chats: StateFlow<Map<ChatId, ChatSummary>?> = mutableChats.asStateFlow()
     override val typing: SharedFlow<TypingEvent> = mutableTyping.asSharedFlow()
+    private val mutableConversation =
+        MutableSharedFlow<ConversationEvent>(
+            extraBufferCapacity = CONVERSATION_BUFFER,
+            onBufferOverflow = BufferOverflow.SUSPEND
+        )
+    private val mutableContacts = MutableStateFlow<Map<String, Contact>>(emptyMap())
+    private val mutablePresence = MutableStateFlow<Map<String, Presence>>(emptyMap())
+    private val mutableOwnIds = MutableStateFlow<Set<String>>(emptySet())
+    override val conversation: SharedFlow<ConversationEvent> = mutableConversation.asSharedFlow()
+    override val contacts: StateFlow<Map<String, Contact>> = mutableContacts.asStateFlow()
+    override val presence: StateFlow<Map<String, Presence>> = mutablePresence.asStateFlow()
+    override val ownIds: StateFlow<Set<String>> = mutableOwnIds.asStateFlow()
 
     /** One start or stop at a time, in call order, on IO worker threads. */
     private val lifecycle = Dispatchers.IO.limitedParallelism(1)
@@ -121,11 +144,19 @@ constructor(
             mutableSync.value = SyncState()
             mutableOwnNumber.value = null
             mutableChats.value = null
+            forgetPeople()
             mutableState.value = CoreState.Stopped
         } else {
             mutableState.value = CoreState.Failed(NOT_STOPPED)
         }
         finished
+    }
+
+    /** Contacts, presence and own ids belong to the linked account: gone when it stops or is lost (change 016). */
+    private fun forgetPeople() {
+        mutableContacts.value = emptyMap()
+        mutablePresence.value = emptyMap()
+        mutableOwnIds.value = emptySet()
     }
 
     /**
@@ -138,6 +169,8 @@ constructor(
         private var lifetimes: FfiEvent.PairingLifetimes? = null
         private var refresh: CodeRefresh? = null
 
+        // One arm per event the core sends; the arms only pass each on.
+        @Suppress("CyclomaticComplexMethod")
         override fun onEvent(event: FfiEvent) {
             try {
                 when (event) {
@@ -159,12 +192,28 @@ constructor(
                         mutableSync.value =
                             mutableSync.value.copy(percent = event.percent.toInt())
 
-                    is FfiEvent.Account -> mutableOwnNumber.value = event.number
+                    is FfiEvent.Account -> {
+                        mutableOwnNumber.value = event.number
+                        mutableOwnIds.value = event.ids.toSet()
+                    }
 
                     is FfiEvent.Error -> runBlocking { mutableErrors.emit(event.message) }
 
                     is FfiEvent.Chats, is FfiEvent.ChatUpdated, is FfiEvent.ChatRemoved, is FfiEvent.Typing ->
                         onChatEvent(event)
+
+                    is FfiEvent.Messages, is FfiEvent.MessageUpdated, is FfiEvent.MessageRemoved,
+                    is FfiEvent.ChatCleared, is FfiEvent.OlderFetched ->
+                        // Suspends this thread while the buffer is full: no page is dropped (TRD §5.5).
+                        event.toConversationEvent()?.let { runBlocking { mutableConversation.emit(it) } }
+
+                    is FfiEvent.Contacts ->
+                        mutableContacts.value =
+                            mutableContacts.value + event.contacts.associate { it.id to it.toModel() }
+
+                    is FfiEvent.Presence ->
+                        mutablePresence.value =
+                            mutablePresence.value + (event.id to Presence(event.online, event.lastSeenMs))
                 }
             } catch (@Suppress("TooGenericExceptionCaught") error: Throwable) {
                 Log.e(TAG, "an event could not be delivered: ${error.javaClass.simpleName}")
@@ -176,7 +225,10 @@ constructor(
             if (status !is FfiLinkStatus.Unlinked || status.pairCode != null) refresh = null
             link = status
             // An unlinked or logged-out account keeps nothing of its chats (spec 015).
-            if (status is FfiLinkStatus.Unlinked || status == FfiLinkStatus.LoggedOut) mutableChats.value = null
+            if (status is FfiLinkStatus.Unlinked || status == FfiLinkStatus.LoggedOut) {
+                mutableChats.value = null
+                forgetPeople()
+            }
             publish()
         }
 
@@ -207,6 +259,7 @@ constructor(
         const val TAG = "zapfast"
         const val NOT_STOPPED = "The core did not stop in time"
         const val TYPING_BUFFER = 64
+        const val CONVERSATION_BUFFER = 256
     }
 }
 
@@ -249,7 +302,8 @@ internal fun FfiChat.toModel(): ChatSummary = ChatSummary(
     pinnedAtMs = pinnedAtMs,
     mutedUntilMs = mutedUntilMs,
     disappearing = disappearing,
-    last = last?.toModel()
+    last = last?.toModel(),
+    members = members
 )
 
 internal fun FfiLastMessage.toModel(): LastMessage =

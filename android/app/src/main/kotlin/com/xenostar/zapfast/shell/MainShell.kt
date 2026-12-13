@@ -1,11 +1,17 @@
+@file:OptIn(ExperimentalSharedTransitionApi::class)
+
 package com.xenostar.zapfast.shell
 
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,18 +24,29 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import com.xenostar.zapfast.R
+import com.xenostar.zapfast.core.designsystem.component.LocalZapSharedTransition
 import com.xenostar.zapfast.core.designsystem.component.ZapNavBar
 import com.xenostar.zapfast.core.designsystem.component.ZapNavItem
+import com.xenostar.zapfast.core.designsystem.component.ZapSharedTransition
 import com.xenostar.zapfast.core.designsystem.component.rememberZapNavBarState
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
+import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.feature.chats.ChatsRoute
+import com.xenostar.zapfast.feature.conversation.ConversationRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 
+/** An entry of the shell's back stack: a top-level destination or a conversation (change 016). */
+sealed interface ShellKey
+
 /** The four top-level destinations (change 015). Plain keys: plan 015's departure from TRD §6.5. */
-sealed interface TopLevelKey
+sealed interface TopLevelKey : ShellKey
+
+/** An open conversation (change 016). */
+data class ConversationKey(val chatId: String) : ShellKey
 
 data object ChatsKey : TopLevelKey
 
@@ -50,7 +67,18 @@ internal val topLevelKeys = listOf(ChatsKey, UpdatesKey, CallsKey, SettingsKey)
 class MainShellViewModel
 @Inject
 constructor() : ViewModel() {
-    val stack = mutableStateListOf<TopLevelKey>(ChatsKey)
+    val stack = mutableStateListOf<ShellKey>(ChatsKey)
+
+    /** The top entry, for the conversation's visibility rule (spec 016, "Read receipts"). */
+    val top: ShellKey get() = stack.last()
+
+    /** Opens a conversation over the current destination, replacing a conversation already on top. */
+    fun open(chat: ChatId) {
+        val key = ConversationKey(chat.value)
+        if (stack.lastOrNull() == key) return
+        if (stack.lastOrNull() is ConversationKey) stack.removeAt(stack.lastIndex)
+        stack.add(key)
+    }
 
     fun select(key: TopLevelKey) {
         if (stack.lastOrNull() == key) return
@@ -76,8 +104,11 @@ private val NavBarRoom = 80.dp + 16.dp
 @Composable
 fun MainShell(
     viewModel: MainShellViewModel = hiltViewModel(),
-    chats: @Composable (NestedScrollConnection, Dp) -> Unit = { scroll, bottom ->
-        ChatsRoute(scroll, bottom, onOpenChat = {})
+    chats: @Composable (NestedScrollConnection, Dp, (ChatId) -> Unit) -> Unit = { scroll, bottom, open ->
+        ChatsRoute(scroll, bottom, onOpenChat = open)
+    },
+    conversation: @Composable (String, Boolean, () -> Unit) -> Unit = { chatId, onTop, onBack ->
+        ConversationRoute(chatId, onTop, onBack)
     }
 ) {
     val navBar = rememberZapNavBarState()
@@ -90,46 +121,63 @@ fun MainShell(
             ZapNavItem(ZapIcons.Settings, stringResource(R.string.nav_settings))
         )
     Box(Modifier.fillMaxSize()) {
-        NavDisplay(
-            backStack = viewModel.stack,
-            onBack = { viewModel.back() },
-            entryDecorators =
-                listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
-            entryProvider =
-                entryProvider {
-                    entry<ChatsKey> { chats(navBar.connection, bottom) }
-                    entry<UpdatesKey> {
-                        PlaceholderDestination(
-                            stringResource(R.string.nav_updates),
-                            ZapIcons.DonutLarge,
-                            stringResource(R.string.placeholder_updates)
-                        )
+        SharedTransitionLayout {
+            val shared = this
+            NavDisplay(
+                backStack = viewModel.stack,
+                onBack = { viewModel.back() },
+                entryDecorators =
+                    listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
+                entryProvider =
+                    entryProvider {
+                        entry<ChatsKey> {
+                            Shared(shared) { chats(navBar.connection, bottom) { viewModel.open(it) } }
+                        }
+                        entry<ConversationKey> { key ->
+                            Shared(shared) { conversation(key.chatId, viewModel.top == key) { viewModel.back() } }
+                        }
+                        entry<UpdatesKey> {
+                            PlaceholderDestination(
+                                stringResource(R.string.nav_updates),
+                                ZapIcons.DonutLarge,
+                                stringResource(R.string.placeholder_updates)
+                            )
+                        }
+                        entry<CallsKey> {
+                            PlaceholderDestination(
+                                stringResource(R.string.nav_calls),
+                                ZapIcons.Call,
+                                stringResource(R.string.placeholder_calls)
+                            )
+                        }
+                        entry<SettingsKey> {
+                            PlaceholderDestination(
+                                stringResource(R.string.nav_settings),
+                                ZapIcons.Settings,
+                                stringResource(R.string.placeholder_settings)
+                            )
+                        }
                     }
-                    entry<CallsKey> {
-                        PlaceholderDestination(
-                            stringResource(R.string.nav_calls),
-                            ZapIcons.Call,
-                            stringResource(R.string.placeholder_calls)
-                        )
-                    }
-                    entry<SettingsKey> {
-                        PlaceholderDestination(
-                            stringResource(R.string.nav_settings),
-                            ZapIcons.Settings,
-                            stringResource(R.string.placeholder_settings)
-                        )
-                    }
-                }
-        )
-        ZapNavBar(
-            items = items,
-            selectedIndex = topLevelKeys.indexOf(viewModel.stack.last()),
-            onSelect = { index ->
-                navBar.hidden = false
-                viewModel.select(topLevelKeys[index])
-            },
-            modifier = Modifier.align(Alignment.BottomCenter),
-            state = navBar
-        )
+            )
+        }
+        if (viewModel.top is TopLevelKey) {
+            ZapNavBar(
+                items = items,
+                selectedIndex = topLevelKeys.indexOf(viewModel.stack.last { it is TopLevelKey }),
+                onSelect = { index ->
+                    navBar.hidden = false
+                    viewModel.select(topLevelKeys[index])
+                },
+                modifier = Modifier.align(Alignment.BottomCenter),
+                state = navBar
+            )
+        }
     }
+}
+
+/** Gives an entry's content the scopes its shared avatar needs (change 016). */
+@Composable
+private fun Shared(shared: SharedTransitionScope, content: @Composable () -> Unit) {
+    val transition = ZapSharedTransition(shared, LocalNavAnimatedContentScope.current)
+    CompositionLocalProvider(LocalZapSharedTransition provides transition, content = content)
 }

@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.SolidColor
@@ -35,6 +36,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
@@ -52,6 +54,9 @@ import com.xenostar.zapfast.core.designsystem.shape.rememberMorphProgress
 
 private const val MAX_LINES = 6
 private const val ATTACH_TILT = -45f
+
+/** A disabled control, as Material draws one (change 016: the composer before sending exists). */
+private const val DISABLED_ALPHA = 0.38f
 private val PillMinHeight = 56.dp
 private val PillRadius = 28.dp
 private val SquaredRadius = 8.dp
@@ -76,12 +81,14 @@ fun ComposerPill(
     onCamera: () -> Unit,
     modifier: Modifier = Modifier,
     replyCard: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
     action: @Composable () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
         modifier
             .fillMaxWidth()
+            .then(if (enabled) Modifier else Modifier.alpha(DISABLED_ALPHA).semantics { disabled() })
             .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
             .padding(start = 8.dp, end = 8.dp, bottom = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -106,12 +113,13 @@ fun ComposerPill(
                     Modifier.heightIn(min = PillMinHeight).padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.Bottom
                 ) {
-                    IconButton(onClick = onEmoji, modifier = Modifier.padding(vertical = 4.dp)) {
+                    IconButton(onClick = onEmoji, modifier = Modifier.padding(vertical = 4.dp), enabled = enabled) {
                         Icon(ZapIcons.Mood.painter(), stringResource(R.string.zap_emoji))
                     }
                     BasicTextField(
                         value = text,
                         onValueChange = onTextChange,
+                        enabled = enabled,
                         modifier = Modifier.weight(1f).padding(vertical = 16.dp).testTag(COMPOSER_FIELD_TAG),
                         textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
                         minLines = 1,
@@ -131,14 +139,22 @@ fun ComposerPill(
                         }
                     )
                     if (text.isEmpty()) {
-                        IconButton(onClick = onAttach, modifier = Modifier.padding(vertical = 4.dp)) {
+                        IconButton(
+                            onClick = onAttach,
+                            modifier = Modifier.padding(vertical = 4.dp),
+                            enabled = enabled
+                        ) {
                             Icon(
                                 ZapIcons.AttachFile.painter(),
                                 stringResource(R.string.zap_attach),
                                 Modifier.rotate(ATTACH_TILT)
                             )
                         }
-                        IconButton(onClick = onCamera, modifier = Modifier.padding(vertical = 4.dp)) {
+                        IconButton(
+                            onClick = onCamera,
+                            modifier = Modifier.padding(vertical = 4.dp),
+                            enabled = enabled
+                        ) {
                             Icon(ZapIcons.PhotoCamera.painter(), stringResource(R.string.zap_camera))
                         }
                     }
@@ -159,7 +175,8 @@ fun MorphingActionButton(
     hasText: Boolean,
     onSend: () -> Unit,
     modifier: Modifier = Modifier,
-    micModifier: Modifier = Modifier
+    micModifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     val colors = MaterialTheme.colorScheme
     val haptics = rememberZapHaptics()
@@ -167,7 +184,9 @@ fun MorphingActionButton(
     val morph = remember { Morph(HeroShape.Cookie4.polygon(), SendSquarePolygon) }
     val label = stringResource(if (hasText) R.string.zap_send else R.string.zap_record_voice)
     val gestures =
-        if (hasText) {
+        if (!enabled) {
+            Modifier.alpha(DISABLED_ALPHA).semantics { disabled() }
+        } else if (hasText) {
             Modifier.clickable(role = Role.Button) {
                 haptics(ZapHaptic.Confirm)
                 onSend()

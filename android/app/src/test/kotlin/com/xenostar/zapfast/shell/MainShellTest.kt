@@ -1,9 +1,13 @@
 package com.xenostar.zapfast.shell
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
@@ -21,6 +25,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.Dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.designsystem.component.rememberZapLargeTitleBarState
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
@@ -59,19 +64,29 @@ class MainShellTest {
 
     @Composable
     private fun Shell(viewModel: MainShellViewModel) = ZapTheme {
-        MainShell(viewModel) { scroll, bottom ->
-            val state = rememberLazyListState()
-            listState = state
-            ChatsScreen(
-                state = ChatsUiState(rows = manyRows),
-                is24Hour = true,
-                onRefresh = {},
-                titleBarState = rememberZapLargeTitleBarState(),
-                listState = state,
-                navBarScroll = scroll,
-                bottomPadding = bottom
-            )
-        }
+        MainShell(
+            viewModel,
+            chats = { scroll, bottom, open -> Chats(scroll, bottom, open) },
+            conversation = { chatId, onTop, onBack ->
+                Text("Conversation $chatId on top $onTop", Modifier.clickable(onClick = onBack))
+            }
+        )
+    }
+
+    @Composable
+    private fun Chats(scroll: NestedScrollConnection, bottom: Dp, open: (ChatId) -> Unit) {
+        val state = rememberLazyListState()
+        listState = state
+        ChatsScreen(
+            state = ChatsUiState(rows = manyRows),
+            is24Hour = true,
+            onRefresh = {},
+            titleBarState = rememberZapLargeTitleBarState(),
+            listState = state,
+            navBarScroll = scroll,
+            bottomPadding = bottom,
+            onOpenChat = open
+        )
     }
 
     /** Taps the nav bar's item: the title can carry the same word. */
@@ -162,6 +177,31 @@ class MainShellTest {
         rule.onNode(hasText("Calls") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
         rule.waitForIdle()
         rule.onNodeWithTag(NAV_BAR_TAG).assertIsDisplayed()
+    }
+
+    @Test
+    fun openAndBack() {
+        val viewModel = show()
+        rule.onAllNodesWithText("Maya Rodriguez", useUnmergedTree = true).onFirst().performClick()
+        rule.waitForIdle()
+        assertEquals(ConversationKey("maya-0"), viewModel.top)
+        rule.onNodeWithText("Conversation maya-0 on top true").assertIsDisplayed()
+        rule.onNodeWithTag(NAV_BAR_TAG).assertDoesNotExist()
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        assertEquals(listOf(ChatsKey), viewModel.stack.toList())
+        rule.onNodeWithTag(NAV_BAR_TAG).assertIsDisplayed()
+    }
+
+    @Test
+    fun openReplacesAConversationOnTop() {
+        val viewModel = MainShellViewModel()
+        viewModel.open(ChatId("a"))
+        viewModel.open(ChatId("b"))
+        viewModel.open(ChatId("b"))
+        assertEquals(listOf(ChatsKey, ConversationKey("b")), viewModel.stack.toList())
+        viewModel.select(CallsKey)
+        assertEquals(listOf(ChatsKey, CallsKey), viewModel.stack.toList())
     }
 
     @Test

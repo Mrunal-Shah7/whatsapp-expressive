@@ -9,11 +9,11 @@ use keyring_core::api::CredentialStoreApi;
 use zapfast::backend::{Command, Event, LinkStatus};
 
 use crate::api::{
-    FfiChatActivity, FfiChatKind, FfiCommand, FfiContentKind, FfiError, FfiEvent, FfiLinkStatus,
-    FfiReceipt, SecretStore,
+    FfiChatActivity, FfiChatKind, FfiCommand, FfiContent, FfiContentKind, FfiError, FfiEvent,
+    FfiLinkStatus, FfiReceipt, SecretStore,
 };
 use crate::store::BridgeStore;
-use crate::{chats, core, logging, map};
+use crate::{chats, core, logging, map, messages};
 
 #[test]
 fn bridge_version_is_the_crate_version() {
@@ -236,16 +236,23 @@ fn the_account_number_is_digits_only() {
     assert_eq!(
         map::event(me("15550001111@s.whatsapp.net")),
         Some(FfiEvent::Account {
-            number: Some("15550001111".to_owned())
+            number: Some("15550001111".to_owned()),
+            ids: vec!["15550001111@s.whatsapp.net".to_owned()]
         })
     );
     assert_eq!(
         map::event(me("123456789@lid")),
-        Some(FfiEvent::Account { number: None })
+        Some(FfiEvent::Account {
+            number: None,
+            ids: vec!["123456789@lid".to_owned()]
+        })
     );
     assert_eq!(
         map::event(me("me")),
-        Some(FfiEvent::Account { number: None })
+        Some(FfiEvent::Account {
+            number: None,
+            ids: Vec::new()
+        })
     );
 }
 
@@ -257,6 +264,7 @@ fn debug_hides_the_qr_the_code_and_the_number() {
     };
     let account = FfiEvent::Account {
         number: Some("15550001111".to_owned()),
+        ids: vec!["15550001111@s.whatsapp.net".to_owned()],
     };
     let printed = format!(
         "{status:?} {:?} {account:?}",
@@ -657,6 +665,454 @@ fn debug_text_hides_chat_content() {
     ];
     for text in texts {
         for secret in ["Maya", "Sounds", "Jonas", "15550001111"] {
+            assert!(!text.contains(secret), "{text} shows {secret}");
+        }
+    }
+}
+
+// Change 016: the conversation's commands and events.
+
+const GROUP: &str = "120363000000000000@g.us";
+
+fn sample_message(content: zapfast::model::Content) -> zapfast::model::Message {
+    zapfast::model::Message {
+        id: "3EB0SAMPLE".to_owned(),
+        chat: PERSON.to_owned(),
+        sender: PERSON.to_owned(),
+        sender_name: Some("Maya Rodriguez".to_owned()),
+        from_me: false,
+        timestamp: 1_765_000_000,
+        history_order: None,
+        content,
+        status: zapfast::model::Delivery::None,
+        delivered_at: None,
+        read_at: None,
+        quoted: None,
+        reactions: Vec::new(),
+        edited: false,
+        mentions: Vec::new(),
+        forwarded: false,
+        thumbnail: None,
+    }
+}
+
+fn text(text: &str) -> zapfast::model::Content {
+    zapfast::model::Content::Text {
+        text: text.to_owned(),
+        preview: None,
+    }
+}
+
+fn media() -> zapfast::model::Media {
+    zapfast::model::Media {
+        mime: "image/jpeg".to_owned(),
+        size: 1,
+        width: None,
+        height: None,
+        album: None,
+        path: None,
+        state: zapfast::model::MediaState::Idle,
+    }
+}
+
+#[test]
+fn the_conversation_commands_are_exposed_and_map() {
+    let open = map::command(FfiCommand::OpenChat {
+        chat: PERSON.to_owned(),
+    });
+    assert!(matches!(&open, Command::LoadChat { chat, before: None } if chat == PERSON));
+    let older = map::command(FfiCommand::LoadOlder {
+        chat: PERSON.to_owned(),
+        before_ms: 1_765_000_000_999,
+        before_id: "3EB0".to_owned(),
+    });
+    assert!(matches!(
+        &older,
+        Command::LoadChat { before: Some((1_765_000_000, id)), .. } if id == "3EB0"
+    ));
+    let fetch = map::command(FfiCommand::FetchOlder {
+        chat: PERSON.to_owned(),
+    });
+    assert!(matches!(&fetch, Command::FetchOlder { explicit: true, .. }));
+    let read = map::command(FfiCommand::MarkRead {
+        chat: PERSON.to_owned(),
+    });
+    assert!(matches!(&read, Command::MarkRead { receipts: true, .. }));
+    for command in [&open, &older, &fetch, &read] {
+        assert!(map::exposed(command));
+    }
+    assert!(!map::exposed(&Command::MarkUnread(PERSON.to_owned())));
+    assert!(!map::exposed(&Command::SetHistoryPrefetch {
+        on: true,
+        focused: None
+    }));
+}
+
+/// AC-14: opening a chat is the core's `LoadChat`, which also subscribes to a 1:1 contact's presence.
+#[test]
+fn open_chat_is_load_chat() {
+    assert!(matches!(
+        map::command(FfiCommand::OpenChat {
+            chat: PERSON.to_owned()
+        }),
+        Command::LoadChat { before: None, .. }
+    ));
+}
+
+#[test]
+fn a_message_maps_each_field() {
+    let mut message = sample_message(text("Sounds great"));
+    message.from_me = true;
+    message.status = zapfast::model::Delivery::Played;
+    message.edited = true;
+    message.forwarded = true;
+    message.reactions = vec![zapfast::model::Reaction {
+        sender: PERSON.to_owned(),
+        from_me: false,
+        emoji: "❤️".to_owned(),
+    }];
+    message.mentions = vec![zapfast::model::MentionRef {
+        user: "15550002222".to_owned(),
+        id: "15550002222@s.whatsapp.net".to_owned(),
+    }];
+    message.quoted = Some(zapfast::model::Quoted {
+        chat: None,
+        id: "3EB0QUOTED".to_owned(),
+        sender: PERSON.to_owned(),
+        sender_name: None,
+        summary: "Photo: The view".to_owned(),
+        labelled: Some(true),
+        mentions: Vec::new(),
+    });
+    let mapped = messages::message(message);
+    assert_eq!(mapped.time_ms, 1_765_000_000_000);
+    assert_eq!(mapped.receipt, FfiReceipt::Read);
+    assert!(mapped.edited && mapped.forwarded && mapped.from_me);
+    assert_eq!(mapped.reactions[0].emoji, "❤️");
+    assert_eq!(mapped.mentions[0].id, "15550002222@s.whatsapp.net");
+    let quote = mapped.quote.unwrap();
+    assert_eq!(quote.kind, Some(FfiContentKind::Photo));
+    assert_eq!(quote.id, "3EB0QUOTED");
+    assert!(!mapped.emoji_only);
+}
+
+#[test]
+fn a_typed_quote_has_no_kind() {
+    let mut message = sample_message(text("ok"));
+    message.quoted = Some(zapfast::model::Quoted {
+        chat: None,
+        id: "q".to_owned(),
+        sender: PERSON.to_owned(),
+        sender_name: None,
+        summary: "Location: home".to_owned(),
+        labelled: Some(false),
+        mentions: Vec::new(),
+    });
+    assert_eq!(messages::message(message).quote.unwrap().kind, None);
+}
+
+#[test]
+fn up_to_three_emoji_are_emoji_only() {
+    assert!(messages::message(sample_message(text("👍"))).emoji_only);
+    assert!(messages::message(sample_message(text("😀😀😀"))).emoji_only);
+    assert!(!messages::message(sample_message(text("😀😀😀😀"))).emoji_only);
+    assert!(!messages::message(sample_message(text("ok 👍"))).emoji_only);
+}
+
+#[test]
+fn every_content_variant_maps() {
+    use zapfast::model::Content;
+    let labelled = |content: Content| match messages::content(&content) {
+        FfiContent::Labelled {
+            kind,
+            label,
+            caption,
+            phone_only,
+        } => (kind, label, caption, phone_only),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(
+        labelled(Content::Image {
+            caption: Some("The view from last time".to_owned()),
+            media: media(),
+            motion: None,
+        }),
+        (
+            Some(FfiContentKind::Photo),
+            "Photo".to_owned(),
+            Some("The view from last time".to_owned()),
+            false
+        )
+    );
+    assert_eq!(
+        labelled(Content::Audio {
+            media: media(),
+            seconds: Some(42),
+            voice_note: true,
+            waveform: Vec::new(),
+        })
+        .0,
+        Some(FfiContentKind::VoiceMessage)
+    );
+    assert_eq!(
+        labelled(Content::Video {
+            caption: None,
+            media: media(),
+            seconds: None,
+            gif: true,
+            note: false,
+        })
+        .0,
+        Some(FfiContentKind::Gif)
+    );
+    assert_eq!(
+        labelled(Content::Poll {
+            question: "Saturday plan?".to_owned(),
+            options: Vec::new(),
+            state: Default::default(),
+        }),
+        (
+            Some(FfiContentKind::Poll),
+            "Poll: Saturday plan?".to_owned(),
+            None,
+            false
+        )
+    );
+    assert_eq!(
+        labelled(Content::PhoneOnly {
+            view_once: true,
+            live_location: false,
+            once: None,
+        }),
+        (
+            Some(FfiContentKind::ViewOnce),
+            "View once message".to_owned(),
+            None,
+            true
+        )
+    );
+    assert!(
+        labelled(Content::Unsupported {
+            what: "event".to_owned()
+        })
+        .3
+    );
+    assert_eq!(messages::content(&Content::Revoked), FfiContent::Deleted);
+    assert_eq!(
+        messages::content(&Content::Interactive {
+            text: "Pick one".to_owned(),
+            card: None,
+        }),
+        FfiContent::Interactive {
+            text: "Pick one".to_owned()
+        }
+    );
+}
+
+/// AC-7: the call's label carries no length; the length comes apart.
+#[test]
+fn timer_and_call_lines() {
+    use zapfast::model::{CallStatus, Content};
+    assert_eq!(
+        messages::content(&Content::DisappearingTimer { seconds: 604_800 }),
+        FfiContent::Timer {
+            seconds: 604_800,
+            duration: "7 days".to_owned()
+        }
+    );
+    let call = |status, duration| Content::Call {
+        video: true,
+        status,
+        duration,
+        group: false,
+        participants: None,
+    };
+    let FfiContent::Call {
+        video,
+        missed,
+        length,
+    } = messages::content(&call(CallStatus::Answered, 75))
+    else {
+        panic!("a call");
+    };
+    assert!(video && !missed);
+    assert!(length.is_some());
+    assert_eq!(
+        messages::content(&call(CallStatus::Missed, 0)),
+        FfiContent::Call {
+            video: true,
+            missed: true,
+            length: None
+        }
+    );
+    assert_eq!(
+        messages::content(&call(CallStatus::Answered, 0)),
+        FfiContent::Call {
+            video: true,
+            missed: false,
+            length: None
+        }
+    );
+}
+
+#[test]
+fn conversation_events_map_with_times_in_milliseconds() {
+    let page = map::event(Event::Messages {
+        chat: PERSON.to_owned(),
+        messages: vec![sample_message(text("Hey"))],
+        older: true,
+        complete: false,
+    });
+    assert!(matches!(
+        page,
+        Some(FfiEvent::Messages { ref messages, older: true, complete: false, .. }) if messages.len() == 1
+    ));
+    assert_eq!(
+        map::event(Event::ChatCleared {
+            chat: PERSON.to_owned(),
+            through: 1_765_000_000
+        }),
+        Some(FfiEvent::ChatCleared {
+            chat: PERSON.to_owned(),
+            through_ms: 1_765_000_000_000
+        })
+    );
+    assert_eq!(
+        map::event(Event::Presence {
+            id: PERSON.to_owned(),
+            online: false,
+            last_seen: Some(1_765_000_000)
+        }),
+        Some(FfiEvent::Presence {
+            id: PERSON.to_owned(),
+            online: false,
+            last_seen_ms: Some(1_765_000_000_000)
+        })
+    );
+    assert_eq!(
+        map::event(Event::MessageDeleted {
+            chat: PERSON.to_owned(),
+            id: "3EB0".to_owned()
+        }),
+        Some(FfiEvent::MessageRemoved {
+            chat: PERSON.to_owned(),
+            id: "3EB0".to_owned()
+        })
+    );
+    assert_eq!(
+        map::event(Event::OlderFetched {
+            chat: PERSON.to_owned(),
+            more: true,
+            silent: false
+        }),
+        Some(FfiEvent::OlderFetched {
+            chat: PERSON.to_owned(),
+            more: true,
+            silent: false
+        })
+    );
+    let Some(FfiEvent::Contacts { contacts }) =
+        map::event(Event::Contacts(vec![zapfast::model::Contact {
+            id: PERSON.to_owned(),
+            full_name: Some("Maya Rodriguez".to_owned()),
+            first_name: Some("Maya".to_owned()),
+            push_name: None,
+        }]))
+    else {
+        panic!("contacts");
+    };
+    assert_eq!(contacts[0].first_name.as_deref(), Some("Maya"));
+    assert_eq!(
+        map::event(Event::Incoming {
+            chat: PERSON.to_owned(),
+            message: Box::new(sample_message(text("Hey"))),
+        }),
+        None
+    );
+}
+
+#[test]
+fn status_and_channel_messages_do_not_cross() {
+    let page = |chat: &str| {
+        map::event(Event::Messages {
+            chat: chat.to_owned(),
+            messages: Vec::new(),
+            older: false,
+            complete: true,
+        })
+    };
+    assert_eq!(page("status@broadcast"), None);
+    assert_eq!(page("120363000000000001@newsletter"), None);
+    assert!(page(GROUP).is_some());
+}
+
+#[test]
+fn a_group_carries_its_members() {
+    let mut group = sample_chat(GROUP);
+    group.kind = zapfast::model::ChatKind::Group;
+    group.participants = vec![PERSON.to_owned()];
+    assert_eq!(chats::chat(group).members, vec![PERSON.to_owned()]);
+    let mut person = sample_chat(PERSON);
+    person.participants = vec![PERSON.to_owned()];
+    assert!(chats::chat(person).members.is_empty());
+}
+
+/// AC-17: no message field reaches a log line.
+#[test]
+fn debug_hides_message_fields() {
+    let mut message = sample_message(text("Sounds great, see you at 7"));
+    message.reactions = vec![zapfast::model::Reaction {
+        sender: PERSON.to_owned(),
+        from_me: false,
+        emoji: "🦄".to_owned(),
+    }];
+    let mapped = messages::message(message);
+    let texts = [
+        format!(
+            "{:?}",
+            FfiEvent::Messages {
+                chat: PERSON.to_owned(),
+                messages: vec![mapped.clone()],
+                older: false,
+                complete: false
+            }
+        ),
+        format!("{:?}", FfiEvent::MessageUpdated { message: mapped }),
+        format!(
+            "{:?}",
+            FfiEvent::Contacts {
+                contacts: vec![crate::api::FfiContact {
+                    id: PERSON.to_owned(),
+                    full_name: Some("Maya Rodriguez".to_owned()),
+                    first_name: None,
+                    push_name: None,
+                }]
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiEvent::Presence {
+                id: PERSON.to_owned(),
+                online: true,
+                last_seen_ms: None
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiCommand::MarkRead {
+                chat: PERSON.to_owned()
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiEvent::Account {
+                number: None,
+                ids: vec![PERSON.to_owned()]
+            }
+        ),
+    ];
+    for text in texts {
+        for secret in ["Maya", "Sounds", "🦄", "15550001111", "3EB0"] {
             assert!(!text.contains(secret), "{text} shows {secret}");
         }
     }

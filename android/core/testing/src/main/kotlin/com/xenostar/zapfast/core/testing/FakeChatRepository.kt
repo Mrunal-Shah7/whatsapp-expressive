@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class FakeChatRepository(chats: List<ChatSummary>? = null) : ChatRepository {
     override val chats = MutableStateFlow(chats)
     override val typing = MutableStateFlow<Map<ChatId, ChatActivity>>(emptyMap())
+    override val typists = MutableStateFlow<Map<ChatId, Map<String, ChatActivity>>>(emptyMap())
     var reconnects = 0
     var online: Boolean? = null
 

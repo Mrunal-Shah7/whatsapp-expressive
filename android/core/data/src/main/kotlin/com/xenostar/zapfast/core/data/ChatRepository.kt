@@ -35,6 +35,9 @@ interface ChatRepository {
     /** The chats where someone types or records: recording if anyone records. */
     val typing: StateFlow<Map<ChatId, ChatActivity>>
 
+    /** Who types or records in each chat, by sender id (change 016); expires as [typing] does. */
+    val typists: StateFlow<Map<ChatId, Map<String, ChatActivity>>>
+
     /** Asks the core to reconnect now (F-CHL-14). */
     fun reconnect()
 
@@ -65,9 +68,11 @@ constructor(
 
     private val mutableTyping = MutableStateFlow<Map<ChatId, ChatActivity>>(emptyMap())
     override val typing: StateFlow<Map<ChatId, ChatActivity>> = mutableTyping.asStateFlow()
+    private val mutableTypists = MutableStateFlow<Map<ChatId, Map<String, ChatActivity>>>(emptyMap())
+    override val typists: StateFlow<Map<ChatId, Map<String, ChatActivity>>> = mutableTypists.asStateFlow()
 
     /** Touched only on [typingDispatcher], one thread at a time. */
-    private val typists = mutableMapOf<ChatId, MutableMap<String, ChatActivity>>()
+    private val active = mutableMapOf<ChatId, MutableMap<String, ChatActivity>>()
     private val expiries = mutableMapOf<Pair<ChatId, String>, Job>()
 
     /** Null until the main shell first says whether it is shown: onboarding never sends either. */
@@ -104,7 +109,7 @@ constructor(
             drop(event.chat, event.sender)
             return
         }
-        typists.getOrPut(event.chat) { mutableMapOf() }[event.sender] = activity
+        active.getOrPut(event.chat) { mutableMapOf() }[event.sender] = activity
         expiries[key] =
             scope.launch(typingDispatcher) {
                 delay(TYPING_TIMEOUT)
@@ -115,22 +120,23 @@ constructor(
     }
 
     private fun drop(chat: ChatId, sender: String) {
-        val senders = typists[chat] ?: return
+        val senders = active[chat] ?: return
         senders.remove(sender)
-        if (senders.isEmpty()) typists.remove(chat)
+        if (senders.isEmpty()) active.remove(chat)
         publish()
     }
 
     private fun clearTyping() {
         expiries.values.forEach { it.cancel() }
         expiries.clear()
-        typists.clear()
+        active.clear()
         publish()
     }
 
     private fun publish() {
+        mutableTypists.value = active.mapValues { (_, senders) -> senders.toMap() }
         mutableTyping.value =
-            typists.mapValues { (_, senders) ->
+            active.mapValues { (_, senders) ->
                 if (ChatActivity.Recording in senders.values) ChatActivity.Recording else ChatActivity.Typing
             }
     }

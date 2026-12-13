@@ -8,6 +8,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.dp
 import com.xenostar.zapfast.core.designsystem.component.ZapLargeTitleBarState
 import com.xenostar.zapfast.core.designsystem.component.rememberZapLargeTitleBarState
+import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.testing.SampleChats
 
 /** The mock's rows at the mock's "now" (DESIGN §12). */
@@ -23,7 +24,8 @@ internal val noScroll = object : NestedScrollConnection {
 internal fun SampleChatsScreen(
     state: ChatsUiState,
     titleBarState: ZapLargeTitleBarState = rememberZapLargeTitleBarState(),
-    onRefresh: () -> Unit = {}
+    onRefresh: () -> Unit = {},
+    onOpenChat: (ChatId) -> Unit = {}
 ) = ChatsScreen(
     state = state,
     is24Hour = true,
@@ -31,5 +33,6 @@ internal fun SampleChatsScreen(
     titleBarState = titleBarState,
     listState = rememberLazyListState(),
     navBarScroll = noScroll,
-    bottomPadding = 96.dp
+    bottomPadding = 96.dp,
+    onOpenChat = onOpenChat
 )

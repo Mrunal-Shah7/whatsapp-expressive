@@ -1,0 +1,168 @@
+//! A chat's messages as the conversation shows them (change 016). Labels, durations and timer lines are the core's
+//! English, as the chat list's previews are (spec 016, revision 3).
+
+use zapfast::i18n::Locale;
+use zapfast::model::{CallStatus, Contact, Content, Message};
+
+use crate::api::{
+    FfiContact, FfiContent, FfiContentKind, FfiMention, FfiMessage, FfiQuote, FfiReaction,
+};
+use crate::chats;
+
+/// Text of this many emoji or fewer is drawn large, as the desktop does.
+const BIG_EMOJI: usize = 3;
+
+pub(crate) fn message(m: Message) -> FfiMessage {
+    let emoji_only = match &m.content {
+        Content::Text { text, .. } => {
+            zapfast::emoji::only_emoji(text).is_some_and(|count| count <= BIG_EMOJI)
+        }
+        _ => false,
+    };
+    FfiMessage {
+        content: content(&m.content),
+        receipt: chats::receipt(m.status),
+        quote: m.quoted.map(|quoted| FfiQuote {
+            kind: if quoted.labelled == Some(false) {
+                None
+            } else {
+                chats::kind_of_summary(&quoted.summary)
+            },
+            id: quoted.id,
+            sender: quoted.sender,
+            sender_name: quoted.sender_name,
+            summary: quoted.summary,
+        }),
+        reactions: m
+            .reactions
+            .into_iter()
+            .map(|reaction| FfiReaction {
+                sender: reaction.sender,
+                from_me: reaction.from_me,
+                emoji: reaction.emoji,
+            })
+            .collect(),
+        mentions: m
+            .mentions
+            .into_iter()
+            .map(|mention| FfiMention {
+                user: mention.user,
+                id: mention.id,
+            })
+            .collect(),
+        time_ms: m.timestamp.saturating_mul(1000),
+        edited: m.edited,
+        forwarded: m.forwarded,
+        from_me: m.from_me,
+        emoji_only,
+        id: m.id,
+        chat: m.chat,
+        sender: m.sender,
+        sender_name: m.sender_name,
+    }
+}
+
+pub(crate) fn content(c: &Content) -> FfiContent {
+    match c {
+        Content::Text { text, .. } => FfiContent::Text { text: text.clone() },
+        Content::Interactive { text, .. } => FfiContent::Interactive { text: text.clone() },
+        Content::Revoked => FfiContent::Deleted,
+        Content::DisappearingTimer { seconds } => FfiContent::Timer {
+            seconds: *seconds,
+            duration: zapfast::util::disappearing_value(Locale::English, *seconds),
+        },
+        Content::Call {
+            video,
+            status,
+            duration,
+            ..
+        } => FfiContent::Call {
+            video: *video,
+            missed: *status == CallStatus::Missed,
+            // The core's summary already appends the length; the bubble shows it apart.
+            length: (*status == CallStatus::Answered && *duration > 0)
+                .then(|| zapfast::util::call_length(Locale::English, *duration)),
+        },
+        Content::PhoneOnly {
+            view_once,
+            live_location,
+            ..
+        } => FfiContent::Labelled {
+            kind: if *view_once {
+                Some(FfiContentKind::ViewOnce)
+            } else if *live_location {
+                Some(FfiContentKind::Location)
+            } else {
+                None
+            },
+            label: c.summary(),
+            caption: None,
+            phone_only: true,
+        },
+        Content::Unsupported { .. } => FfiContent::Labelled {
+            kind: None,
+            label: c.summary(),
+            caption: None,
+            phone_only: true,
+        },
+        Content::Image { .. }
+        | Content::Video { .. }
+        | Content::Audio { .. }
+        | Content::Document { .. }
+        | Content::Sticker { .. }
+        | Content::StickerPack { .. }
+        | Content::Location { .. }
+        | Content::LiveLocation { .. }
+        | Content::Contact { .. }
+        | Content::Poll { .. } => {
+            let (bare, caption) = without_caption(c);
+            FfiContent::Labelled {
+                kind: kind_of(c),
+                label: bare.summary(),
+                caption,
+                phone_only: false,
+            }
+        }
+    }
+}
+
+/// The content with its caption taken off, so the label does not repeat it, and the caption.
+fn without_caption(c: &Content) -> (Content, Option<String>) {
+    let mut bare = c.clone();
+    let caption = match &mut bare {
+        Content::Image { caption, .. }
+        | Content::Video { caption, .. }
+        | Content::Document { caption, .. }
+        | Content::StickerPack { caption, .. } => caption.take(),
+        _ => None,
+    };
+    (bare, caption.filter(|caption| !caption.is_empty()))
+}
+
+pub(crate) fn kind_of(c: &Content) -> Option<FfiContentKind> {
+    Some(match c {
+        Content::Image { .. } => FfiContentKind::Photo,
+        Content::Video { gif: true, .. } => FfiContentKind::Gif,
+        Content::Video { note: true, .. } => FfiContentKind::VideoMessage,
+        Content::Video { .. } => FfiContentKind::Video,
+        Content::Audio {
+            voice_note: true, ..
+        } => FfiContentKind::VoiceMessage,
+        Content::Audio { .. } => FfiContentKind::Audio,
+        Content::Document { .. } => FfiContentKind::Document,
+        Content::Sticker { .. } | Content::StickerPack { .. } => FfiContentKind::Sticker,
+        Content::Location { .. } | Content::LiveLocation { .. } => FfiContentKind::Location,
+        Content::Contact { .. } => FfiContentKind::Contact,
+        Content::Poll { .. } => FfiContentKind::Poll,
+        _ => return None,
+    })
+}
+
+pub(crate) fn contact(c: Contact) -> FfiContact {
+    FfiContact {
+        id: c.id,
+        full_name: c.full_name,
+        first_name: c.first_name,
+        push_name: c.push_name,
+    }
+}

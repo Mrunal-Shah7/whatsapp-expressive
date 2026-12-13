@@ -1,0 +1,99 @@
+package com.xenostar.zapfast.feature.conversation
+
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import com.xenostar.zapfast.core.data.Conversation
+import com.xenostar.zapfast.core.model.ChatMessage
+import com.xenostar.zapfast.core.model.MessageContent
+import com.xenostar.zapfast.core.testing.SampleChats
+import com.xenostar.zapfast.core.testing.SampleConversations
+import com.xenostar.zapfast.feature.conversation.markup.MarkupMention
+import com.xenostar.zapfast.feature.conversation.markup.parseMarkup
+import java.time.Clock
+
+internal val sampleNames =
+    Names(SampleConversations.contacts, setOf(SampleConversations.OWN_ID), "You", "Unknown") { "+$it" }
+
+private fun spans(message: ChatMessage) = when (val content = message.content) {
+    is MessageContent.Text ->
+        parseMarkup(content.text, message.mentions.map { MarkupMention(it.user, sampleNames.mention(it)) })
+
+    is MessageContent.Interactive -> parseMarkup(content.text)
+
+    else -> emptyList()
+}
+
+/** The mock's rows for [conversation], as the view model builds them. */
+internal fun sampleItems(
+    conversation: Conversation,
+    group: Boolean,
+    typist: Pair<String, String>? = null,
+    dividerId: String? = null,
+    unread: Int = 0
+) = items(
+    conversation,
+    dividerId,
+    unread,
+    group,
+    typist,
+    sampleNames,
+    SampleChats.ZONE,
+    spans = ::spans,
+    captionSpans = { _, caption -> parseMarkup(caption) },
+    popped = { false }
+)
+
+/** Conv: Maya, online (DESIGN §12). */
+internal val mayaState =
+    ConversationUiState(
+        title = "Maya Rodriguez",
+        avatarId = SampleConversations.maya.id.value,
+        online = true,
+        status = StatusLine.Online,
+        items = sampleItems(SampleConversations.mayaConversation, group = false),
+        openAt = OpenAt.Newest,
+        loaded = true
+    )
+
+/** ConvGroup: the hiking crew with Jonas typing (DESIGN §12). */
+internal val groupState =
+    ConversationUiState(
+        title = SampleConversations.hikingCrew.name,
+        avatarId = SampleConversations.hikingCrew.id.value,
+        group = true,
+        status = StatusLine.Typing("Jonas"),
+        items = sampleItems(
+            SampleConversations.groupConversation,
+            group = true,
+            typist =
+                SampleConversations.JONAS to "Jonas"
+        ),
+        openAt = OpenAt.Newest,
+        loaded = true
+    )
+
+private val sampleClock: Clock = Clock.fixed(SampleChats.NOW, SampleChats.ZONE)
+
+@Composable
+internal fun SampleConversationScreen(
+    state: ConversationUiState,
+    listState: LazyListState = rememberLazyListState(),
+    onTopReached: () -> Unit = {},
+    onTryAgain: () -> Unit = {},
+    onJump: () -> Unit = {},
+    onBack: () -> Unit = {}
+) = ConversationScreen(
+    state = state,
+    chatId = state.avatarId,
+    is24Hour = true,
+    onBack = onBack,
+    onTopReached = onTopReached,
+    onTryAgain = onTryAgain,
+    onJump = onJump,
+    onScrolledAway = {},
+    onAtBottom = {},
+    listState = listState,
+    zone = SampleChats.ZONE,
+    clock = sampleClock
+)

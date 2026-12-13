@@ -62,7 +62,9 @@ data class ChatSummary(
     val pinnedAtMs: Long?,
     val mutedUntilMs: Long?,
     val disappearing: Boolean,
-    val last: LastMessage?
+    val last: LastMessage?,
+    /** A group's canonical member ids (change 016); empty for other chats. */
+    val members: List<String> = emptyList()
 ) {
     override fun toString(): String =
         "ChatSummary(kind=$kind, unread=$unread, markedUnread=$markedUnread, pinned=${pinnedAtMs != null}, " +
