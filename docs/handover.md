@@ -9,7 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-_None._
+- `feature/media-receive` (TR-043, change 019): plan agreed 2026-12-14; building; fork changes go into item 10's fork pull request.
 
 ## 2026-12-13 - item 9 merged: reading a conversation (TR-039, change 016, PR 33)
 

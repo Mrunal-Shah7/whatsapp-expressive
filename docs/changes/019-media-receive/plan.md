@@ -1,6 +1,6 @@
 # Plan: photos, videos, GIFs and documents in a conversation
 
-**Status:** Draft
+**Status:** Building (agreed: owner, 2026-12-14)
 **Triage:** [TR-043](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/media-receive` from `main`
 (`485daee`)
 **EGM review:** plan 2026-12-14: 4 blocker, 49 major, 37 nit (3 reviewers, many duplicates); 90 fixed, 0 contested, 0 escalated, 0 declined
