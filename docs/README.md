@@ -132,9 +132,6 @@ write the answer into that document and remove the line here._
 
 The 18 setup questions (TR-003 to TR-020) were answered on 2026-11-29 and written into the PRD, TRD and DESIGN.md.
 
-- **Media (item 12):** 8 questions on inline video, GIF taps, speed steps, photo proportions, albums, unplayable
-  videos, three intent answers and where files are kept: [spec 019](changes/019-media-receive/spec.md#questions-for-the-owner).
-
 ## Later work (agreed, not scheduled)
 
 _Each gets a triage line when it is picked up._
