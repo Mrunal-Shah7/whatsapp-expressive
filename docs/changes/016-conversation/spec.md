@@ -17,7 +17,7 @@ After item 7, the chat list shows the owner's chats, but tapping a row does noth
 conversation screen: tapping a chat opens its messages, newest at the bottom, drawn as `docs/design/screens/Conv`
 and `ConvGroup` show. The owner can scroll back through the whole history: first what this device's archive holds,
 then what the primary phone sends. Ticks, presence, typing, edits and deletions update live. While a chat is on
-screen, ZapFast shows the owner as online and the people in the chat get read receipts. Nothing can be sent yet: the
+screen, the people in it get read receipts. Nothing can be sent yet: the
 composer is shown but disabled until item 10.
 
 ## Words used here
@@ -126,7 +126,7 @@ composer is shown but disabled until item 10.
 
 A normal bubble (shape, meta line, quote and reactions as above) whose content is the kind's icon and the core's own
 label for it, in `onSurfaceVariant`, then the caption, if any, as formatted text. The label is the one the core gives
-for every kind of message (its summary, in the system's language), so quotes, these bubbles and item 7's chat-list
+for every kind of message (its summary, in English as item 7's previews are; owner, 2026-12-13, revision 3), so quotes, these bubbles and item 7's chat-list
 previews use the same words: for example "Photo", "Voice message (0:42)", "Document: report.pdf", "Poll: Saturday
 plan?", "View once photo", "Live location". Messages WhatsApp delivers only to the primary phone, and interactive
 messages, add "Open on your phone" under the label. Item 12 later replaces only the content; the bubble, meta line,
@@ -136,8 +136,8 @@ quote and reactions stay.
 
 Centred chips (DESIGN §6 "System chip"), not bubbles, outside runs, with the core's own wording:
 
-- **Disappearing timer changes,** for example "You turned on disappearing messages. New messages will disappear 7 days
-  after they're sent." or "Jonas turned off disappearing messages."
+- **Disappearing timer changes,** in the core's English: for example "You changed the disappearing messages setting to
+  7 days" or "Jonas turned off disappearing messages" (owner, 2026-12-13, revision 3).
 - **Calls,** for example "Missed voice call · 12:40", "Video call · 1 min · 12:40", with the call icon; every call
   outcome the core records. They do not respond to a tap (calls are item 25).
 - **Group changes and security-code changes** are not shown: the core does not record them as messages. A fork change
@@ -149,8 +149,10 @@ Centred chips (DESIGN §6 "System chip"), not bubbles, outside runs, with the co
   (the owner's), in italics with a `block` icon, in place, and the bubble's size animates to its new content. Its
   quote, reactions and caption go; its time stays.
 - **Edited:** the text changes in place with the same animation, and "edited" appears in the meta line.
-- **Removed from this device** (deleted for me, on this device or another of the owner's, or expired by a
-  disappearing timer): the bubble fades out, and the runs and date pills around it regroup.
+- **Removed from this device** (deleted for me, on this device or another of the owner's, or a chat cleared): the
+  bubble fades out, and the runs and date pills around it regroup.
+- **Expired by a disappearing timer:** the core does not expire messages on this device, so they stay shown until it
+  removes them; disappearing messages are item 23's (owner, 2026-12-13, revision 2).
 - Under reduced motion each of these is a fade only.
 
 ### Date pills, the unread divider and the jump button (F-CNV-7)
@@ -171,10 +173,9 @@ Centred chips (DESIGN §6 "System chip"), not bubbles, outside runs, with the co
 ### History paging (F-CNV-6)
 
 - Scrolling toward the top loads the next older page from the archive before the owner reaches the top.
-- **Background history:** while a chat is open, ZapFast lets the core ask the primary phone for that chat's older
-  history in the background, so it is often in the archive before the owner scrolls to it (owner, 2026-12-12). When
-  no chat is open, ZapFast asks the core not to. Background answers make older messages available without changing
-  anything on screen.
+- **No background history in this change** (owner, 2026-12-13, revision 3): the core's background fetch would also
+  ask for pinned and recent chats, not only the open one. Older history comes from the primary phone only as asked by
+  the owner.
 - **At the archive's start,** ZapFast asks the primary phone, as asked by the owner. A row at the top of the list
   shows a loading indicator (DESIGN §8 "Loading") and "Loading older messages from your phone…". The outcomes:
   - the primary phone sends older messages: they appear above, and paging continues;
@@ -203,10 +204,10 @@ Centred chips (DESIGN §6 "System chip"), not bubbles, outside runs, with the co
 
 ### Presence and typing (F-CNV-9)
 
-- **The owner shows online while a chat is visible** (owner, 2026-12-12): ZapFast tells WhatsApp the owner is
-  available while a conversation is visible, and unavailable once none has been for 10 seconds. While available, the
-  owner's contacts see them online, and WhatsApp holds back the primary phone's own notifications, as it does for
-  WhatsApp Web. Nowhere else in ZapFast shows the owner online.
+- **The owner shows online while ZapFast is on screen,** as item 7 already does (spec 015, revision 3), and offline
+  10 seconds after it leaves (owner, 2026-12-13, revision 1). While online, the owner's contacts see them online, and
+  WhatsApp holds back the primary phone's own notifications, as it does for WhatsApp Web. This change adds nothing
+  to it.
 - Opening a 1:1 chat subscribes to the contact's presence; "online", "last seen" and typing update live while the
   chat is open.
 - In groups, a typing member shows as a typing bubble (DESIGN §8: three dots, animated) at the bottom of the list,
@@ -222,8 +223,8 @@ Centred chips (DESIGN §6 "System chip"), not bubbles, outside runs, with the co
 ### What the bridge carries (TRD §5.3)
 
 - To the core: open a chat's newest page; load the page before a message; ask the primary phone for older history,
-  as asked by the owner; allow background history for the open chat or none; mark a chat read; announce the owner
-  available or unavailable.
+  as asked by the owner; mark a chat read. (Announcing the owner
+  online is item 7's.)
 - From the core: a chat's pages and live messages, changed messages (receipts, edits, deletions for everyone,
   reactions), messages removed from this device, the outcome of a history request, presence, typing, and the names
   and avatars the screen shows.
@@ -238,7 +239,7 @@ Centred chips (DESIGN §6 "System chip"), not bubbles, outside runs, with the co
 - **No media is downloaded or shown,** no voice note is played, no link preview is fetched (items 10, 12, 14).
 - **No pinned banner** (item 11), even in chats that have pins.
 - **Notifications** are untouched: still none for messages (item 16).
-- **The archive and its sync** behave as before, apart from the background history asked for the open chat.
+- **The archive and its sync** behave as before.
 - **The connection service** (item 5) still owns starting and stopping the core.
 
 ## Rules and edge cases
@@ -273,8 +274,10 @@ Centred chips (DESIGN §6 "System chip"), not bubbles, outside runs, with the co
 - **Never send read receipts until item 23** ([intent question 4](intent.md#open-questions)). The owner chose to
   follow the account's setting, which the core already applies.
 - **Never show the owner online** (EGM review, 2026-12-12). WhatsApp then sends little or no presence or typing, so
-  the status line would stay blank. The owner chose to show online while a chat is visible, accepting that the
-  primary phone's notifications pause meanwhile.
+  the status line would stay blank. The owner chose to show online while ZapFast is on screen, as item 7 does,
+  accepting that the primary phone's notifications pause meanwhile (revision 1).
+- **Online only while a chat is visible** (the spec before revision 1). Item 7 already shows the owner online whenever
+  ZapFast is on screen, so the chat list gets typing; narrowing it would lose that. The owner kept item 7's rule.
 - **A markup parser of ZapFast's own.** Writing new rules risks showing a message differently from the core's
   client. The rules follow `markup.rs` instead; whether the app ports them or the core hands them over is the plan's
   choice.
@@ -288,14 +291,13 @@ Centred chips (DESIGN §6 "System chip"), not bubbles, outside runs, with the co
   (CLAUDE.md, Safety). Automated tests use the fake core only.
 - **A wrong "visible" rule** (marking read behind the lock screen, from a restored screen, or while offline) would send
   receipts the owner did not mean, or lose them. Checked by unit tests of the rule and on the phone (AC-11, AC-12).
-- **Showing online pauses the primary phone's notifications** while a chat is visible in ZapFast, and the owner shows
-  online to contacts. Bounded by the 10-second linger after the chat leaves the screen; checked on the phone (AC-14).
+- **Showing online pauses the primary phone's notifications** while ZapFast is on screen, and the owner shows online
+  to contacts (item 7's rule). Bounded by the 10-second linger after ZapFast leaves the screen.
 - **Personal data in logs:** message text, names, numbers and JIDs never reach logcat (F-SEC-8); failures log only
   the kind of failure. Checked by reading logcat during the run (AC-17).
 - **Scroll performance on large chats** (NFR-2, NFR-3) is measured only by item 30's benchmarks. In this change the
   hands-on run looks for visible pauses on the owner's largest chat.
-- **Older history depends on the primary phone** being online; when it is not, the row says so (F-CNV-6). Background
-  history adds requests to the primary phone while a chat is open.
+- **Older history depends on the primary phone** being online; when it is not, the row says so (F-CNV-6).
 
 ## Acceptance criteria
 
@@ -308,13 +310,13 @@ Centred chips (DESIGN §6 "System chip"), not bubbles, outside runs, with the co
 | AC-5 | The core's markup test cases; mentions, links, numbers, emails; Arabic and mixed text; emoji-only | Rendered as "Formatted text" says; a tap on a link, number or email opens the browser, dialer or mail app, and nothing else is opened; mentions do not respond | Unit tests of the parser with the core's cases; screenshot test; hands-on |
 | AC-6 | A message of each kind the core knows that this change does not build | The labelled bubble with the core's label and the caption; "Open on your phone" where it applies | Unit test over every kind; screenshot test |
 | AC-7 | Disappearing-timer and call messages | Centred chips with the core's wording | Unit tests; screenshot test |
-| AC-8 | A shown message is deleted for everyone, edited, deleted for me, or expires | It changes in place with the animation, or fades out and its neighbours regroup | UI tests on the fake core; hands-on |
+| AC-8 | A shown message is deleted for everyone, edited, or deleted for me | It changes in place with the animation, or fades out and its neighbours regroup | UI tests on the fake core; hands-on |
 | AC-9 | Messages over several days, with unread ones on opening | Date pills with the words given, sticky while their day scrolls; the unread divider with its count | Unit test of the date words; UI test |
 | AC-10 | The owner scrolls up more than a screen and messages arrive; then scrolls far beyond what was first loaded | The jump button appears with its count; a tap reaches the newest; so does scrolling down | UI tests on the fake core |
 | AC-11 | The chat is visible and connected, and a message arrives (also while scrolled up); with the account's read receipts on and off | The chat is marked read and the chat list's count clears; receipts are asked for each time | Unit tests of the visibility rule; hands-on |
 | AC-12 | A message arrives while the screen is off, the device locked, ZapFast in the background, a dialog covers the chat, or the device is offline | Nothing is marked read; once the chat is visible and connected again, it is | Unit tests of the visibility rule; hands-on, OnePlus |
 | AC-13 | Scrolling to the top of a long chat, past the archive's start, in each outcome | Older archive pages load; then the loading row, then older messages, the beginning chip, the "Couldn't get older messages" row with Try again, or the offline row; the primary phone is asked only as "How often" says | UI tests on the fake core (each outcome); hands-on |
-| AC-14 | A 1:1 contact comes online, types, goes offline; the owner opens and leaves a chat | The status line shows "online", "typing…", "last seen today at …"; the owner is announced available while the chat is visible and unavailable 10 s after it leaves | UI test on the fake core; hands-on (with a person who knows about ZapFast) |
+| AC-14 | A 1:1 contact comes online, types, goes offline; the owner opens and leaves a chat | The status line shows "online", "typing…", "last seen today at …"; opening the chat subscribes to the contact's presence | UI test on the fake core; hands-on (with a person who knows about ZapFast) |
 | AC-15 | One, then two group members type | The typing bubble and "Jonas is typing…", then "2 people are typing…"; typing clears 12 s after the last event | UI test on the fake core |
 | AC-16 | The composer, call buttons, overflow and header | The composer is drawn disabled and does not respond; the call buttons and overflow are absent; the header does not respond | UI test |
 | AC-17 | The hands-on run on the OnePlus, in the chats the owner names at its start | Each journey above works with the real account; logcat holds no message text, name, number or JID | Hands-on, OnePlus (checklist rows for module 03) |
@@ -334,7 +336,7 @@ Centred chips (DESIGN §6 "System chip"), not bubbles, outside runs, with the co
 3. **F-CNV-3, F-CNV-4 and F-CNV-9 are partly delivered:** quotes and reactions display without their taps (item 11),
    and the header does not open Chat info (item 21). The build order already places those there. Who decides: the
    owner, already decided.
-4. **Showing online pauses the primary phone's notifications** while a chat is visible (PRD §4.2 and D-07 make the
+4. **Showing online pauses the primary phone's notifications** while ZapFast is on screen (item 7's rule; PRD §4.2 and D-07 make the
    primary phone a full WhatsApp client). Accepted by the owner (2026-12-12); item 16 should read it with F-NOT-11
    (which app owns notifications). Who decides: the owner, already decided.
 
@@ -363,16 +365,26 @@ Centred chips (DESIGN §6 "System chip"), not bubbles, outside runs, with the co
    **Answer (owner, 2026-12-12):** Agreed.
 5. **Presence** (EGM review, blocker): announce the owner online while a chat is visible (contacts see them online,
    the primary phone's notifications pause), or never.
-   **Answer (owner, 2026-12-12):** Online while a chat is visible.
+   **Answer (owner, 2026-12-12):** Online while a chat is visible. Revised (owner, 2026-12-13): online whenever ZapFast
+   is on screen, as item 7 merged it.
 6. **Unread messages beyond one page** (EGM review): load back up to 300 to reach the first unread, or always open at
    the newest.
    **Answer (owner, 2026-12-12):** Load back up to 300.
 7. **Background history for the open chat** (EGM review): let the core ask the primary phone in the background while a
    chat is open.
-   **Answer (owner, 2026-12-12):** Yes, while a chat is open.
+   **Answer (owner, 2026-12-12):** Yes, while a chat is open. Revised (owner, 2026-12-13): none in this change, because
+   the core's background fetch also covers pinned and recent chats.
 
 ## Revisions
 
+- 2026-12-13, revision 3 (owner, at the plan's EGM review): no background history (the core's covers pinned and recent
+  chats too); labels and timer lines in the core's English ("Background history", "Kinds", "System rows", Risks,
+  question 7).
+- 2026-12-13, revision 2 (owner, at the plan): messages expired by a disappearing timer are not removed, because the
+  core does not expire them on this device ("Deleted, edited and removed messages", AC-8).
+- 2026-12-13, revision 1 (owner, at the plan): the owner shows online whenever ZapFast is on screen, as item 7 merged
+  it (spec 015, revision 3), not only while a chat is visible: Summary, Presence and typing, Alternatives, Risks,
+  AC-14, Concern 4, question 5. The markup rules are ported to Kotlin (the plan's choice, owner, 2026-12-13).
 - 2026-12-12: EGM review fixes applied (owner's word): receipts only while visible and connected; history outcomes and
   how often the primary phone is asked; background history; markup, labels and names follow the core; removed
   messages; presence and the owner shown online; unread beyond one page; definitions; ACs folded and AC-19 added.

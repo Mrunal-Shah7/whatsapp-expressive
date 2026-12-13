@@ -9,7 +9,7 @@ _2026-11-29, made from the product documents; 2026-12-13, the read-only chat lis
 |---|---|---|---|---|
 | [015-chat-list](../changes/015-chat-list/build.md) (build order #7) | full | Chat list read-only, top-level navigation, connection subtitle, pull to reconnect, online while on screen (F-CHL-1/2/9/14) | TR-038 | built; pull request open |
 | Build order #17 | full | Chat-list actions, swipe, archive, favorites, filters, labels, drafts, mute (F-CHL-3/5–8/10/11, F-ORG-3–6) | — | not started |
-| [016-conversation](../changes/016-conversation/spec.md) (build order #9) | full | A chat row opens its conversation; reading a chat clears its unread count | TR-039 | spec accepted |
+| [016-conversation](../changes/016-conversation/spec.md) (build order #9) | full | A chat row opens its conversation; reading a chat clears its unread count | TR-039 | building |
 | Build order #18 | full | Global and in-chat search, starred messages (F-CHL-4, F-ORG-1/2) | — | not started |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
