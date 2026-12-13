@@ -11,6 +11,22 @@ removed after it merges._
 
 - `feature/conversation` (TR-039, change 016): the whole build, in the plan's order; nothing built yet.
 
+## 2026-12-13 - item 9's plan agreed (TR-039, change 016, PR 32)
+
+- **Done** (merged as PR 32, `2d1c588`): [plan 016](changes/016-conversation/plan.md) has been agreed by the owner. Its
+  EGM review raised 5 blockers, 36 majors and 37 nits from 3 reviewers, with many duplicates; all were fixed, and 2
+  were escalated and answered. There is no fork change: the markup rules are ported to Kotlin. Spec revisions 1 to 3:
+  the owner shows online whenever ZapFast is on screen (item 7's rule); expired messages stay shown; there is no
+  background history; and labels are in the core's English.
+- **Left for the owner:** nothing until the hands-on run, which needs the chats the owner names for it.
+- **Next:** build on `feature/conversation` (cut from `2d1c588`, local only; this entry is its first commit), in the
+  plan's order. The riskiest step is the markup port (step 5).
+- **Still running:** nothing. No local builds were run.
+- **Settings changed and not put back:** none.
+- **Slowed down by:**
+  - The usage limit cut the session once, mid-plan.
+  - Writing to the CRLF spec with a script failed once; the edits were redone with the edit tool.
+
 ## 2026-12-13 - item 7 merged: the chat list (TR-038, change 015, PR 28)
 
 - **Done** (merged as PR 28, `571d349`): a linked install opens on Chats, the owner's real chats read-only in the
@@ -88,21 +104,3 @@ removed after it merges._
 - **Slowed down by:**
   - A full CI run with no cache takes about an hour, and three were needed (PR 20, PR 21's first run, `main`).
   - The GitHub connector lost its connection once while CI was read; PR pages and job logs were read in Chrome.
-
-## 2026-12-09 - faster CI on pull requests (TR-033, change 010, PR 19)
-
-- **Done** (merged as PR 19, `bd2d0f7`): CI's `rust` job restores the core's libraries and bindings from a cache keyed on
-  the core's commit, `rust/`, `build-core.sh` and `ci.yml`, and skips its build and checks on a hit. A docs-only push
-  went from 20 min 28 s (PR 17) to 2 min 47 s, `rust` from 19 min to 11 s. Core-only tests run only when the submodule
-  moves (the fork's `android-core.yml` runs them); cargo-ndk is prebuilt; `rust-cache` saves only from `main`.
-  ([build.md](changes/010-ci-speed/build.md))
-- **Left for the owner:** nothing.
-- **Next:** the first `main` run after the merge is a one-time full build that fills `main`'s cache; later pull requests
-  reuse it. The flaky `instrumented` offline check failed once more (run 1 of PR 19).
-- **Still running:** nothing. No local builds were run.
-- **Settings changed and not put back:** none.
-- **Slowed down by:**
-  - `gh` is not installed, so the app could not track the PR; CI was read through the GitHub connector at fixed waits.
-  - The GitHub connector's create and edit pull request tools showed forms the owner could not see; the PR was opened
-    and edited through Claude in Chrome instead.
-  - Job logs need a sign-in; the `instrumented` failure was read in the owner's Chrome.

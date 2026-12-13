@@ -2,6 +2,24 @@
 
 _Entries moved from [handover.md](handover.md) once it holds more than five, newest first, unchanged._
 
+## 2026-12-09 - faster CI on pull requests (TR-033, change 010, PR 19)
+
+- **Done** (merged as PR 19, `bd2d0f7`): CI's `rust` job restores the core's libraries and bindings from a cache keyed on
+  the core's commit, `rust/`, `build-core.sh` and `ci.yml`, and skips its build and checks on a hit. A docs-only push
+  went from 20 min 28 s (PR 17) to 2 min 47 s, `rust` from 19 min to 11 s. Core-only tests run only when the submodule
+  moves (the fork's `android-core.yml` runs them); cargo-ndk is prebuilt; `rust-cache` saves only from `main`.
+  ([build.md](changes/010-ci-speed/build.md))
+- **Left for the owner:** nothing.
+- **Next:** the first `main` run after the merge is a one-time full build that fills `main`'s cache; later pull requests
+  reuse it. The flaky `instrumented` offline check failed once more (run 1 of PR 19).
+- **Still running:** nothing. No local builds were run.
+- **Settings changed and not put back:** none.
+- **Slowed down by:**
+  - `gh` is not installed, so the app could not track the PR; CI was read through the GitHub connector at fixed waits.
+  - The GitHub connector's create and edit pull request tools showed forms the owner could not see; the PR was opened
+    and edited through Claude in Chrome instead.
+  - Job logs need a sign-in; the `instrumented` failure was read in the owner's Chrome.
+
 ## 2026-12-08 - the release pipeline (TR-031, change 008, PR 16)
 
 - **Done** (merged as PR 16, `f9e4ba7`): build-order item 8 on the full path. Intent, spec and plan accepted by the
