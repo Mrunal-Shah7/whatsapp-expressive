@@ -62,7 +62,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 | 6 | Onboarding and linking: welcome, permissions, pairing code, QR, live link status, sync progress | PRD §9.1 F-ONB-1–7, §11.1; DESIGN Welcome to Syncing; also item 5's OnePlus checks (spec 006 AC-2, AC-5, AC-12 to AC-19) | 01 | 3, 4, 5 | TR-030 | merged (PR 18) |
 | 7 | Chat list read-only: rows, pinned first, connection subtitle, top-level navigation shell | PRD F-CHL-1/2/9, §8, §11.2; DESIGN Chats | 02 | 4, 6 | TR-038 | merged (PR 28) |
 | 8 | Release pipeline: signed arm64 APK on tag, checksums, GitHub pre-release, Obtainium | PRD D-13, §13; TRD §9.3, §11.2, §11.3 | 10 | 1 | TR-031 | merged (PR 16) |
-| 9 | Conversation reading: bubbles, formatting, quotes, history paging, date pills, system messages, receipts, presence | PRD F-CNV-1–9/12/14, §11.3; DESIGN Conv, ConvGroup | 03 | 7 | TR-039 | built; pull request open |
+| 9 | Conversation reading: bubbles, formatting, quotes, history paging, date pills, system messages, receipts, presence | PRD F-CNV-1–9/12/14, §11.3; DESIGN Conv, ConvGroup | 03 | 7 | TR-039 | merged (PR 33) |
 | 10 | Composer and text sending: pill, mic↔send morph, reply, edit, drafts, composing presence, pending and failed, link preview | PRD F-CMP-1–4/6/9–11, F-CNV-5; DESIGN Conv, ComposerReply | 03 | 9 | — | not started |
 | 11 | Message actions: reactions, selection, copy, forward, star, pin, delete, message info | PRD F-ACT-1–3, F-CNV-3/4/10; DESIGN ConvSelect, Forward, MessageInfo | 03 | 10 | — | not started |
 | 12 | Media receive and viewer: inline images and video, documents, auto-download, viewer, video player, GIF-MP4, progress | PRD F-MED-1–7/11, §11.8; DESIGN Viewer, VideoPlayer | 04 | 9 | — | not started |
@@ -92,7 +92,7 @@ _One line per change folder, newest first: number, title, triage IDs, path, stat
 created._
 
 - [015-chat-list](changes/015-chat-list/intent.md): the owner's chats, read-only, in the main shell, build-order item 7. TR-038. Full. Merged (PR 28; spec revision 3: online while on screen).
-- [016-conversation](changes/016-conversation/intent.md): reading a conversation, build-order item 9. TR-039. Full. Spec accepted (PR 26); plan agreed; built on `feature/conversation`, pull request open.
+- [016-conversation](changes/016-conversation/intent.md): reading a conversation, build-order item 9. TR-039. Full. Merged (PR 33).
 - [009-dev-resources](changes/009-dev-resources/build.md): leaner disk and memory use, device tests on the OnePlus. TR-032. Light. Merged (PR 14).
 - [017-ci-docs-skip](changes/017-ci-docs-skip/build.md): CI skips the core and the Android checks on a pull request that changes only documents. TR-041. Light. Merged (PR 30).
 - [014-ci-pr-core-cache](changes/014-ci-pr-core-cache/build.md): CI keeps the built core when another job of the workflow changes. TR-037. Light. Merged (PR 25).

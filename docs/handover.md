@@ -9,7 +9,26 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `feature/conversation` (TR-039, change 016): built; pull request open; waits for CI and the owner's look at the Conv and ConvGroup images.
+_None._
+
+## 2026-12-13 - item 9 merged: reading a conversation (TR-039, change 016, PR 33)
+
+- **Done** (merged as PR 33, `c8e124a`): the conversation screen opens from a chat row and reads the chat: bubbles,
+  WhatsApp formatting, quotes, paging back through history and fetching older history from the phone, date pills,
+  system rows, receipts, presence and typing, read marks while on screen. The composer shows but is disabled (item
+  10). See [build note 016](changes/016-conversation/build.md). The owner accepted the Conv and ConvGroup images.
+  Hands-on on the OnePlus, read-only in chats the owner named: nothing was sent. Item 7's rows in system reviews 01,
+  02 and 10 now say merged too.
+- **Left for the owner:** nothing.
+- **Next:** item 10 (composer and text sending) or item 12 (media receive), both unblocked; documents first.
+  TR-040 (group and security-code rows) still needs a fork change.
+- **Still running:** nothing. Gradle stopped, WSL terminated; the `feature/conversation` worktree removed.
+- **Settings changed and not put back:** none.
+- **Slowed down by:**
+  - The first full Gradle run had 4 failing tests and many detekt findings; fixed module by module.
+  - A long press on a chat row opened the chat (`clickable` fires on release); found by the screen test.
+  - Git Bash rewrote `/sdcard` paths for adb; needed `MSYS_NO_PATHCONV=1`.
+  - The context ran out twice during the build.
 
 ## 2026-12-13 - item 9's plan agreed (TR-039, change 016, PR 32)
 
@@ -87,20 +106,3 @@ removed after it merges._
   - The GitHub connector's pull request edit form never reached the owner, so PR 18's description still carries a
     stale "Before merging" note. The merge happened in Chrome.
   - Sessions sit idle while CI runs: nothing wakes them when it ends.
-
-## 2026-12-09 - CI's build cache survives runner updates (TR-034, change 011, PR 21)
-
-- **Done** (merged as PR 21, `2dc1481`): PR 20's `rust` took 46 min because `Swatinem/rust-cache` hashes every installed
-  toolchain and the runner's stable had moved to 1.100.1, so `main`'s cache no longer matched. CI now uninstalls every
-  toolchain but the pinned 1.98.0 before rust-cache runs; the key depends only on it and the lockfiles.
-  ([build.md](changes/011-ci-rust-cache-key/build.md))
-- **Left for the owner:** nothing.
-- **Next:** `main`'s first run after the merge builds from scratch (about an hour) and saves the build cache under the
-  new key; check that the pull request after it restores it ("Cache restored" in rust-cache's step). The flaky
-  `instrumented` offline check failed again (PR 21, run 2; a re-run passed): it now fails often enough to deserve its
-  own fix.
-- **Still running:** nothing. No local builds were run.
-- **Settings changed and not put back:** none.
-- **Slowed down by:**
-  - A full CI run with no cache takes about an hour, and three were needed (PR 20, PR 21's first run, `main`).
-  - The GitHub connector lost its connection once while CI was read; PR pages and job logs were read in Chrome.
