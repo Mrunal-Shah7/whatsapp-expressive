@@ -1,6 +1,6 @@
 # Spec: photos, videos, GIFs and documents in a conversation
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-13)
 **Triage:** [TR-043](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-13
 **From:** [PRD §9.6](../../../PRD.md#96-media-photos-videos-documents-med) F-MED-1 to F-MED-7, F-MED-11, F-MED-12; [PRD §11.8](../../../PRD.md#118-media-viewer); F-SEC-8; NFR-2, NFR-3, NFR-4, NFR-10 · [TRD §5.3](../../../TRD.md#53-commandevent-coverage-ffi-surface) (Media row), [§7.4](../../../TRD.md#74-media-pipeline-f-med), [§12.1](../../../TRD.md#121-data-at-rest) (media cache) · [DESIGN.md](../../design/DESIGN.md) §2 (always-black surfaces), §5.2 (bubble widths), §7 (shared elements, play ↔ pause morph, wavy progress), §8 ("Media bubble", "Progress"), §11 "Media" (Viewer, VideoPlayer), §12, §13 · [build order](../../README.md#build-order) item 12
 **Modules:** [04 Media, voice and expressions](../../system-review/04-media-voice-and-expressions.md), [03 Conversation and messaging](../../system-review/03-conversation-and-messaging.md), [10 Platform](../../system-review/10-platform.md)

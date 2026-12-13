@@ -93,7 +93,7 @@ created._
 
 - [015-chat-list](changes/015-chat-list/intent.md): the owner's chats, read-only, in the main shell, build-order item 7. TR-038. Full. Merged (PR 28; spec revision 3: online while on screen).
 - [016-conversation](changes/016-conversation/intent.md): reading a conversation, build-order item 9. TR-039. Full. Merged (PR 33).
-- [019-media-receive](changes/019-media-receive/intent.md): photos, videos, GIFs and documents in a conversation, the viewer and the player, build-order item 12. TR-043. Full. Intent accepted.
+- [019-media-receive](changes/019-media-receive/intent.md): photos, videos, GIFs and documents in a conversation, the viewer and the player, build-order item 12. TR-043. Full. Spec accepted.
 - [009-dev-resources](changes/009-dev-resources/build.md): leaner disk and memory use, device tests on the OnePlus. TR-032. Light. Merged (PR 14).
 - [017-ci-docs-skip](changes/017-ci-docs-skip/build.md): CI skips the core and the Android checks on a pull request that changes only documents. TR-041. Light. Merged (PR 30).
 - [014-ci-pr-core-cache](changes/014-ci-pr-core-cache/build.md): CI keeps the built core when another job of the workflow changes. TR-037. Light. Merged (PR 25).
