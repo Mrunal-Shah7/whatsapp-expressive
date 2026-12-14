@@ -43,7 +43,8 @@ class ChatsViewModelTest {
     private val link = FakeLinkRepository()
     private val clock = TestClock(SampleChats.NOW)
     private var zone: ZoneId = SampleChats.ZONE
-    private val viewModel by lazy { ChatsViewModel(chats, link, clock) { zone } }
+    private val composer = com.xenostar.zapfast.core.testing.FakeComposerRepository()
+    private val viewModel by lazy { ChatsViewModel(chats, link, composer, clock) { zone } }
 
     private fun test(block: suspend TestScope.() -> Unit) = runTest(main.dispatcher) {
         backgroundScope.launch { viewModel.state.collect {} }

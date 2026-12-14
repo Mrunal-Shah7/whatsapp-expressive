@@ -36,7 +36,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.xenostar.zapfast.core.designsystem.component.ShapeAvatar
 import com.xenostar.zapfast.core.designsystem.component.contentIcon
@@ -121,6 +124,18 @@ private fun PreviewLine(preview: Preview) {
             Text(stringResource(R.string.chats_recording), style = style, color = colors.primary, maxLines = 1)
 
         Preview.Empty -> Text("", style = style)
+
+        is Preview.Draft ->
+            Text(
+                buildAnnotatedString {
+                    withStyle(SpanStyle(color = colors.error)) { append(stringResource(R.string.chats_draft)) }
+                    append(preview.text)
+                },
+                style = style,
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
 
         is Preview.Text -> {
             val res = LocalResources.current
