@@ -53,6 +53,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -115,13 +116,14 @@ fun ConversationRoute(chatId: String, onTop: Boolean, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val composer by viewModel.composerUi.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val listState = rememberLazyListState()
     val snackbars = remember { SnackbarHostState() }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val uri = LocalUriHandler.current
     LaunchedEffect(viewModel) {
-        launch { viewModel.snackbars.collect { snackbars.showSnackbar(context.getString(it)) } }
+        launch { viewModel.snackbars.collect { snackbars.showSnackbar(resources.getString(it)) } }
         launch { viewModel.scrollToBottom.collect { listState.animateScrollToItem(0) } }
         launch {
             viewModel.focus.collect {

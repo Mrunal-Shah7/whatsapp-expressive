@@ -1,8 +1,6 @@
 package com.xenostar.zapfast.core.model
 
-/**
- * The composer's types (change 018). Every text form hides text, ids and links (PRD F-SEC-8).
- */
+// The composer's types (change 018). Every text form hides text, ids and links (PRD F-SEC-8).
 
 /** One message, by its chat and id. */
 data class MessageRef(val chat: ChatId, val id: String) {
@@ -35,12 +33,11 @@ enum class Writable { Yes, AdminsOnly, Left, Broadcast, Blocked }
  * form shows only whether there is a picture.
  */
 class LinkCard(val url: String, val title: String?, val description: String?, val thumbnail: ByteArray?) {
-    override fun equals(other: Any?): Boolean =
-        other is LinkCard &&
-            url == other.url &&
-            title == other.title &&
-            description == other.description &&
-            thumbnail.contentEquals(other.thumbnail)
+    override fun equals(other: Any?): Boolean = other is LinkCard &&
+        url == other.url &&
+        title == other.title &&
+        description == other.description &&
+        thumbnail.contentEquals(other.thumbnail)
 
     override fun hashCode(): Int {
         var result = url.hashCode()

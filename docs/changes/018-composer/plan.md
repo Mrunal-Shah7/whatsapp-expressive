@@ -484,3 +484,26 @@ draft and check that the chat row loses "Draft:".
   sticker tests register their download first through a test-only `Worker::expect_download`, because a `Downloaded`
   result with no recorded download is now taken as cancelled and dropped.
 - **No i18n catalog entry** was needed for the desktop's read-only message: the catalog test did not ask for one.
+- **`LinkPreviewCard(loading, title, description, domain, picture, onClose)`** in place of the plan's
+  `(loading, card, onClose)`: the design system has no model types, so `feature:conversation` passes the card's
+  fields, its domain (`domainOf`) and the decoded picture. `LinkCardBlock` takes the same fields.
+- **`ComposerPill` gains `fieldModifier`** (the view model's focus requester reaches the text field through it) and
+  `extras` (false hides emoji, attach and camera, not built yet).
+- **The mic's enabled rule:** the conversation passes `enabled = !hasText || canSend`, so an empty field shows the mic
+  reading "unavailable" rather than a disabled button; `canSend` governs send and save only.
+- **"Open link" on a bubble with a card** (`conv_open_link`): the bubble clears its children's semantics, so the
+  card's tap is offered to TalkBack as a custom action beside Reply. Custom actions are set only when there is one.
+- **The stuck rule's clock** ticks every 15 s only while an own pending message is in the window
+  (`ConversationViewModel`, `collectLatest` over "has pending"), so tests and idle chats do not wake.
+- **Tests named differently from "Proof"**, same cases: `ComposerUiTest.toStringHidesText` is
+  `ConversationComposerTest.composerUiToStringHidesText`; `editOffline` and `editExpired` are one test,
+  `editOfflineAndExpired`; `editBlocked` is the blocked half of `editFailedSnackbar`; `previewNothing` and
+  `previewTimeout` are `previewNothingAndTimeout`; `previewDismissed` is `previewDismissedStaysDismissed`;
+  `previewDisabled` and `previewNotInEdit` are `previewDisabledAndNotInEdit`; `ComposerTest.growsToSixLinesThenScrolls`
+  is the existing `textHidesAttachAndCameraAndTheFieldStopsAtSixLines`; `sendScrollsToBottom` is in
+  `ConversationViewModelTest` (the screen only collects that flow). `ConversationScreenTest.sentMessageShowsPendingAtBottom`
+  was not written: the list's order is item 9's, and the pending clock is shown by `ConvSendStates` and `ItemsTest`.
+- **Images:** Conv (all variants) now carries the mock's link card on m2; new ComposerReply (dark, light, 200 %),
+  ComposerPreview (dark, light), ComposerEdit, ComposerRtl, ConvSendStates (dark, light), ConvNotWritable and
+  ChatsDraftRow (dark, light). Every other conversation image changed only because the composer is now enabled;
+  `BubbleTicks` changed because a failed message reads "Not sent".
