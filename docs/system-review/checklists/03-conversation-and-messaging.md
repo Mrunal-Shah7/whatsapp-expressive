@@ -1,7 +1,7 @@
 # Conversation and messaging checklist
 
 _2026-12-13; writing text added 2026-12-14 (change 018). Reading and writing a conversation, about 25 minutes.
-Last run: not run yet (change 016's hands-on walk is in its build note)._
+Last run: 2026-12-14 (change 018), CNV-01, 02, 09 to 13 passed; CNV-14 not run (see its build note)._
 
 **Build and data.** A debug build on the OnePlus, linked to the owner's account and connected. Only chats the
 owner names for the run; send, reply and edit only there, never to or in front of other people.

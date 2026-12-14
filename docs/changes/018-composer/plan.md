@@ -518,5 +518,12 @@ draft and check that the chat row loses "Draft:".
   snackbar as a send.
 - **Unlink drops the local drafts too:** the repository's overlay is cleared when the link is `Unlinked` or
   `LoggedOut`, not only when the core stops; the bridge's `forgetPeople` also sets the preview setting back to off.
+- **A second fork pull request** (2026-12-14, found on the phone):
+  [Mrunal-Shah7/zapfast#6](https://github.com/Mrunal-Shah7/zapfast/pull/6) gives the Android link-preview client
+  bundled roots (`webpki-root-certs`, `tls_certs_only`); the core moves a second time, against "Bundle core
+  changes", because the first preview aborted the app.
+- **The follow rule** scrolls for an own message always and for anyone's when the list was at the old newest
+  (by key, not index 1): the day's first message adds its date pill too.
+- **`MainActivity` declares `adjustResize`:** without it Android also panned the window when the keyboard opened.
 - **Step 7 was not a separate commit:** link previews went in with the design-system and conversation commits
   (3d43479, 6cc2f2f), so they cannot be reverted alone.

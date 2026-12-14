@@ -1,11 +1,11 @@
-# Build note: composer and text sending (TR-042)
+﻿# Build note: composer and text sending (TR-042)
 
 Branch `feature/composer`, from `main` (`485daee`). Built 2026-12-14.
 
 ## Problem
 
 The conversation could be read but not written to: the composer was drawn disabled. Build-order item 10: the
-composer pill and its mic↔send morph, reply, edit, drafts, typing presence, pending and failed states, and link
+composer pill and its micâ†”send morph, reply, edit, drafts, typing presence, pending and failed states, and link
 previews typed and received ([spec](spec.md), revision 1).
 
 ## Cause
@@ -18,7 +18,10 @@ and the app had no composer.
 - **Core fork** ([Mrunal-Shah7/zapfast#5](https://github.com/Mrunal-Shah7/zapfast/pull/5), merged as `33aeb05`):
   an outbox table drained in order when connected; typed `Refusal::ReadOnly` and `Event::EditFailed`;
   `Event::Outbox`; and item 12's download cancel and album fields (change 019), so the core moves once. Older fork
-  tests updated for the new behaviour (plan, "Decided while building").
+  tests updated for the new behaviour (plan, "Decided while building"). Then
+  [Mrunal-Shah7/zapfast#6](https://github.com/Mrunal-Shah7/zapfast/pull/6) (merged as `1fbea26`): on Android the
+  link-preview client checks certificates against the bundled Mozilla roots (`webpki-root-certs`), found on the
+  phone; `rust/Cargo.lock` gains the same dependency edge.
 - **Bridge (`rust/zapfast-ffi`):**
   - `api.rs`: the commands `SendText`, `EditText`, `SaveDraft`, `Composing`, `FetchLinkPreview`; the events
     `Drafts`, `Outbox`, `SendRefused`, `EditFailed`, `LinkPreview`, `LinkPreviewsDisabled`, `Blocked`; the records
@@ -37,6 +40,7 @@ and the app had no composer.
   `ComposerCard`, `LinkPreviewCard`; `MorphingActionButton` ticks on each morph, edits with a check, and has an
   unavailable mic; `MessageBubble` gains `replyable` and a tap; `BubbleMeta` reads "Not sent"; new `MessageMenu`
   and `LinkCardBlock`.
+- **`app`:** `MainActivity` declares `windowSoftInputMode="adjustResize"`.
 - **`core:testing`:** `FakeComposerRepository`, the fake bridge's new flows, samples (the trail card, own sends).
 - **`feature:conversation`:** `ComposerController` (send, reply, edit, drafts, typing, preview, who can write),
   `ComposerUi`, `ConversationComposer` with the line where the owner cannot write, the bubble's swipe, menu, retry
@@ -65,9 +69,22 @@ and the app had no composer.
     emoji, attach and camera are hidden; ComposerReply has no mention list; the photo and voice-note bubbles stay as
     item 9 left them. The reply card docks on the pill as DESIGN's tokens say (the mock picture shows a small gap).
   - Reviewer agent (fresh context): 3 Important and 5 nits, all fixed; see "Found while building".
-- **Hands-on:** not run yet: it sends real messages and waits for the owner to name the chats (spec AC-18).
-- **Run log:** none.
-- Test data created was removed: none created yet.
+- **Hands-on** (2026-12-14, OnePlus CPH2613, Android 17, wireless adb, debug build on the real account; only the
+  self chat and one contact chat the owner named):
+  - Passed: the composer reads "Message" with the mic, morphs to send on typing and sits above the keyboard
+    (CNV-01, CNV-09); a send clears the field and shows the message with ticks; swipe to reply docks "Replying to
+    yourself" and the sent message quotes it (CNV-10); long-press shows Reply and Edit, Edit fills the field with
+    the check button, and the saved text reads "edited" (CNV-11); the "Draft:" row and the draft restored on
+    reopening, also after the app was killed (CNV-12); a typed link's card with title, text and picture, sent
+    with the card (CNV-13); a send in the contact chat, the day's first, shown live with its "Today" pill.
+  - Found and fixed (see "Found while building"): a crash on the first link preview, the day's first message not
+    shown live, and the window panning twice when the keyboard opened.
+  - Log check (AC-16): `adb logcat -d` after the run, 4139 lines, 286 from ZapFast: none of the sent texts, the
+    link, the contact's name or number; ZapFast writes chats as `<jid>`. One line with an address came from the
+    system's shortcut service for the official WhatsApp app, not from ZapFast.
+- **Run log:** this note; screenshots of the real chats stayed outside the repository.
+- Test data created: seven test messages (six in the self chat, one in the contact chat). ZapFast cannot delete
+  messages yet, and the owner chose to keep them.
 
 ## Found while building
 
@@ -82,14 +99,30 @@ and the app had no composer.
   save kept trailing blanks (`saveTrimsTheText`); a retry with the core stopped said nothing
   (`retryWhenCoreNotRunningSaysSo`). Also: the send's scroll obeys reduce motion, and the button ticks only when its
   shape morphs.
+- On the phone, the first link preview aborted the app (`Expect rustls-platform-verifier to be initialized`):
+  reqwest's rustls checks certificates through a verifier that needs a JVM handle on Android, which the core never
+  gives it. Fixed in the fork (PR 6) with bundled roots on Android. Unit tests use the fake bridge and could not
+  see it.
+- On the phone, the day's first message did not show until the chat was reopened: it brings a "Today" pill, so
+  two items are added, the old newest moves to index 2, and the follow rule asked for index 1 or less. The rule now
+  follows an own message always, and anyone's when the list was at the old newest
+  (`ConversationScreenTest.followsAMessageThatBringsADatePill`, which fails without the fix).
+- On the phone, opening the keyboard for Reply pushed the whole window up, top bar included: the activity declared
+  no soft input mode, so Android panned it as well as Compose's insets moving the composer. `MainActivity` now
+  declares `adjustResize`.
 
 ## Not checked
 
-- The hands-on journey on the OnePlus (AC-18): sending, replying, editing, drafts across a restart, typing seen on
-  the phone, link previews fetched live, the outbox in airplane mode, the "Not sent" state, and the way back
-  (delete on the phone, clear a draft). Waits for the owner to name the chats.
-- The log check for message text (AC-16, `adb logcat`): with the hands-on run.
-- TalkBack and 200 % font on a device; the keyboard opening on Reply and Edit (`focus` is not checked by a test).
+- The outbox on the phone (CNV-14) and the "Not sent" state: airplane mode drops the wireless adb link, and
+  blocking only ZapFast's network (`cmd connectivity set-package-networking-enabled false`) had no effect on this
+  phone: the restarted app still connected and sent. Covered by the fork's and the app's tests only. Needs a run
+  with the phone on a cable.
+- Typing seen on the other side: nobody watched the contact's phone.
+- Deleting the test messages: ZapFast has no delete yet, and the owner chose to keep them.
+- A restored draft fetches its link's card only after the owner types (by design, `cursorMoveIsNotTyping`).
+- TalkBack and 200 % font on a device. The keyboard opening on Reply and Edit was seen on the phone (no test).
+- Seen and not changed here: the bubble menu opens at the screen's left edge rather than beside the bubble; the
+  chat's name in the top bar is dim on the dark theme (item 9's bar).
 - Received link previews from other clients (only the core's mapping and the sample card are checked).
 - Item 12's fork parts in the app: built and tested in the fork only; item 12 wires them.
 
@@ -99,3 +132,6 @@ Revert the merge of this pull request: the app returns to the disabled composer,
 before fork PR 5. The core's `outbox` table stays in the archive (`CREATE TABLE IF NOT EXISTS`, no schema version
 change), and the older core ignores it: a message still waiting there at the revert is never sent and stays pending
 on its bubble. Drafts the owner stored stay in the archive (they predate this change).
+
+The hands-on run's seven test messages stay in the two chats: the owner chose to keep them (2026-12-14). The draft
+made during the run was sent, so none is left.
