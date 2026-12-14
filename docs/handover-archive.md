@@ -2,6 +2,30 @@
 
 _Entries moved from [handover.md](handover.md) once it holds more than five, newest first, unchanged._
 
+## 2026-12-12 - item 6 merged; a faster cycle (TR-030, TR-036, change 013)
+
+- **Done:**
+  - Item 6, onboarding and linking (change 007), merged as PR 18 (`d7b56a7`) with all six CI jobs green on `704effe`.
+    Before that, `release-build` failed twice: an emulator download error, then Welcome's checkbox sat below the fold
+    on CI's small emulator screen. The start-up check now scrolls to it and names the texts it saw when it fails.
+  - The owner approved the launcher icon (change 008, AC-13).
+  - `CLAUDE.md` gained the faster-cycle rules ([build.md](changes/013-faster-cycle/build.md)).
+  - Deleted: item 6's worktree, item 5's old worktree (`great-roentgen-64698c`), item 8's empty worktree folder, and the
+    local branches `feature/onboarding`, `claude/onboarding-cdfda2` and `claude/connection-service-625c0a`. The fork
+    clone had no `target/` left.
+- **Left for the owner:** make the release key, the `release` Environment and its secrets, then cut `v0.1.0`
+  ([releasing.md](releasing.md)).
+- **Next:** item 7 (TR-038, change 015) is being built, and item 9's intent and spec (TR-039, change 016) are being
+  written alongside it. CI saving the built core from pull requests is TR-037 (change 014). PR 23 (TR-035, the
+  `instrumented` job's offline wait) merged as `f01231a`; it is recorded here too.
+- **Still running:** nothing from this session. WSL is stopped.
+- **Settings changed and not put back:** none.
+- **Slowed down by:**
+  - Three full core rebuilds in CI for PR 18, about an hour each.
+  - The GitHub connector's pull request edit form never reached the owner, so PR 18's description still carries a
+    stale "Before merging" note. The merge happened in Chrome.
+  - Sessions sit idle while CI runs: nothing wakes them when it ends.
+
 ## 2026-12-09 - CI's build cache survives runner updates (TR-034, change 011, PR 21)
 
 - **Done** (merged as PR 21, `2dc1481`): PR 20's `rust` took 46 min because `Swatinem/rust-cache` hashes every installed

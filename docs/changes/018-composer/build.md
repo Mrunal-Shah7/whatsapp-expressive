@@ -2,6 +2,9 @@
 
 Branch `feature/composer`, from `main` (`485daee`). Built 2026-12-14.
 
+Merged as [PR 35](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/35), `52eaf87`, on
+2026-12-14. The checks not done on the phone are TR-044, for the next phone run.
+
 ## Problem
 
 The conversation could be read but not written to: the composer was drawn disabled. Build-order item 10: the
