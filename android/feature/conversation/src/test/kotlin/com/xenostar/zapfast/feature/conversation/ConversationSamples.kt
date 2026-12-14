@@ -25,12 +25,15 @@ private fun spans(message: ChatMessage) = when (val content = message.content) {
 }
 
 /** The mock's rows for [conversation], as the view model builds them. */
+// The samples name each input of `items`; a holder would hide which one a test changes.
+@Suppress("LongParameterList")
 internal fun sampleItems(
     conversation: Conversation,
     group: Boolean,
     typist: Pair<String, String>? = null,
     dividerId: String? = null,
-    unread: Int = 0
+    unread: Int = 0,
+    sends: SendState = SendState()
 ) = items(
     conversation,
     dividerId,
@@ -41,7 +44,8 @@ internal fun sampleItems(
     SampleChats.ZONE,
     spans = ::spans,
     captionSpans = { _, caption -> parseMarkup(caption) },
-    popped = { false }
+    popped = { false },
+    sends = sends
 )
 
 /** Conv: Maya, online (DESIGN §12). */
@@ -82,7 +86,10 @@ internal fun SampleConversationScreen(
     onTopReached: () -> Unit = {},
     onTryAgain: () -> Unit = {},
     onJump: () -> Unit = {},
-    onBack: () -> Unit = {}
+    onBack: () -> Unit = {},
+    composer: ComposerUi = ComposerUi(),
+    composerCallbacks: ComposerCallbacks = ComposerCallbacks(),
+    bubbleActions: BubbleActions = BubbleActions()
 ) = ConversationScreen(
     state = state,
     chatId = state.avatarId,
@@ -95,5 +102,8 @@ internal fun SampleConversationScreen(
     onAtBottom = {},
     listState = listState,
     zone = SampleChats.ZONE,
-    clock = sampleClock
+    clock = sampleClock,
+    composer = composer,
+    composerCallbacks = composerCallbacks,
+    bubbleActions = bubbleActions
 )

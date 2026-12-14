@@ -9,18 +9,29 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.xenostar.zapfast.core.designsystem.component.BubbleMeta
+import com.xenostar.zapfast.core.designsystem.component.LinkCardBlock
+import com.xenostar.zapfast.core.designsystem.component.MenuItem
 import com.xenostar.zapfast.core.designsystem.component.MessageBubble
+import com.xenostar.zapfast.core.designsystem.component.MessageMenu
 import com.xenostar.zapfast.core.designsystem.component.MessageTicks
 import com.xenostar.zapfast.core.designsystem.component.QuoteBlock
 import com.xenostar.zapfast.core.designsystem.component.ReactionPill
@@ -29,6 +40,7 @@ import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
+import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
@@ -64,22 +76,73 @@ internal fun nameColorValue(color: NameColor): Color = when (color) {
     NameColor.Tertiary -> MaterialTheme.colorScheme.tertiary
 }
 
-/** One message's bubble (plan 016, "Bubble content"): never interactive in this change. */
+/** What a bubble's gestures do (change 018). */
+class BubbleActions(
+    val onReply: (ChatMessage) -> Unit = {},
+    val onEdit: (ChatMessage) -> Unit = {},
+    val onRetry: (ChatMessage) -> Unit = {},
+    val onOpenLink: (String) -> Unit = {}
+)
+
+/**
+ * One message's bubble (plans 016 and 018, "Bubble content"): swipe or the menu to reply, the menu to edit, a tap on a
+ * failed text to try it again. TalkBack reads it as one item with the same actions.
+ */
 // One branch per slot and per kind of content; split, the slots would be read across files.
-@Suppress("CyclomaticComplexMethod")
+@Suppress("CyclomaticComplexMethod", "LongMethod")
 @Composable
-internal fun ConvBubble(item: ConvItem.Bubble, time: String, description: String, modifier: Modifier = Modifier) {
+internal fun ConvBubble(
+    item: ConvItem.Bubble,
+    time: String,
+    description: String,
+    modifier: Modifier = Modifier,
+    actions: BubbleActions = BubbleActions()
+) {
     val message = item.message
     val content = message.content
     val deleted = content is MessageContent.Deleted
     val reduce = ZapTheme.state.reduceMotion
     val accent = MaterialTheme.colorScheme.primary
     val quoteBar = MaterialTheme.colorScheme.onSurfaceVariant
+    var menu by remember { mutableStateOf(false) }
+    val replyLabel = stringResource(R.string.conv_reply)
+    val retryLabel = stringResource(R.string.conv_retry_action)
+    val latest by rememberUpdatedState(actions)
+    val menuItems = buildList {
+        add(MenuItem(replyLabel, ZapIcons.Reply) { latest.onReply(message) })
+        if (item.editable) add(MenuItem(stringResource(R.string.conv_edit), ZapIcons.Edit) { latest.onEdit(message) })
+    }
+    MessageMenu(expanded = menu, onDismiss = { menu = false }, items = menuItems)
     MessageBubble(
         outgoing = message.fromMe,
         position = item.position,
-        modifier = modifier.clearAndSetSemantics { contentDescription = description },
-        interactive = false,
+        modifier =
+            modifier.clearAndSetSemantics {
+                contentDescription = description
+                if (item.replyable) {
+                    customActions = listOf(
+                        CustomAccessibilityAction(replyLabel) {
+                            latest.onReply(message)
+                            true
+                        }
+                    )
+                    onLongClick {
+                        menu = true
+                        true
+                    }
+                }
+                if (item.retryable) {
+                    onClick(retryLabel) {
+                        latest.onRetry(message)
+                        true
+                    }
+                }
+            },
+        onLongPress = { menu = true },
+        onReply = { latest.onReply(message) },
+        replyable = item.replyable,
+        onClick = if (item.retryable) ({ latest.onRetry(message) }) else null,
+        onClickLabel = retryLabel,
         sender = item.senderName?.let { name ->
             {
                 Text(
@@ -98,7 +161,10 @@ internal fun ConvBubble(item: ConvItem.Bubble, time: String, description: String
                 if (message.edited && !deleted) {
                     Text(stringResource(R.string.conv_edited), style = MaterialTheme.typography.labelSmall)
                 }
-                BubbleMeta(time, ticks = ticksFor(message.receipt, message.fromMe))
+                BubbleMeta(
+                    time,
+                    ticks = if (item.shownFailed) MessageTicks.Failed else ticksFor(message.receipt, message.fromMe)
+                )
             }
         },
         reactions = message.reactions.takeIf { it.isNotEmpty() && !deleted }?.let { reactions ->
@@ -114,7 +180,18 @@ internal fun ConvBubble(item: ConvItem.Bubble, time: String, description: String
                 IconLine(ZapIcons.Forward, stringResource(R.string.conv_forwarded), italic = true)
             }
             when (content) {
-                is MessageContent.Text -> MarkupBody(item.spans, message.emojiOnly, accent, quoteBar)
+                is MessageContent.Text -> {
+                    item.card?.let { card ->
+                        LinkCardBlock(
+                            title = card.title,
+                            description = card.description,
+                            domain = domainOf(card.url),
+                            picture = rememberCardPicture(card),
+                            onClick = { latest.onOpenLink(card.url) }
+                        )
+                    }
+                    MarkupBody(item.spans, message.emojiOnly, accent, quoteBar)
+                }
 
                 is MessageContent.Interactive -> {
                     MarkupBody(item.spans, false, accent, quoteBar)

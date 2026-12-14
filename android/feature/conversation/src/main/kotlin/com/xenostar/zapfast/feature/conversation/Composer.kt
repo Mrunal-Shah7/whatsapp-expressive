@@ -1,0 +1,175 @@
+// The composer and the callbacks it takes belong together; the file is named for the composer.
+@file:Suppress("MatchingDeclarationName")
+
+package com.xenostar.zapfast.feature.conversation
+
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.xenostar.zapfast.core.designsystem.component.ComposerCard
+import com.xenostar.zapfast.core.designsystem.component.ComposerPill
+import com.xenostar.zapfast.core.designsystem.component.LinkPreviewCard
+import com.xenostar.zapfast.core.designsystem.component.MorphingActionButton
+import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
+import com.xenostar.zapfast.core.model.LinkCard
+import com.xenostar.zapfast.core.model.Writable
+import com.xenostar.zapfast.feature.conversation.ComposerUi.Mode
+import com.xenostar.zapfast.feature.conversation.ComposerUi.PreviewUi
+import java.net.URI
+
+/** The composer's actions, from the screen to the view model. */
+class ComposerCallbacks(
+    val onValueChange: (TextFieldValue) -> Unit = {},
+    val onSend: () -> Unit = {},
+    val onSave: () -> Unit = {},
+    val onCancel: () -> Unit = {},
+    val onClosePreview: () -> Unit = {}
+)
+
+/**
+ * The conversation's composer (change 018): the pill without emoji, attach and camera (not built yet), the reply or
+ * edit card, the link preview and the mic↔send button; or, where the owner cannot write, one line saying why.
+ */
+@Composable
+fun ConversationComposer(
+    state: ComposerUi,
+    callbacks: ComposerCallbacks,
+    modifier: Modifier = Modifier,
+    fieldModifier: Modifier = Modifier
+) {
+    if (state.writable != Writable.Yes) {
+        NotWritableLine(state.writable, modifier)
+        return
+    }
+    val editing = state.mode is Mode.Edit
+    ComposerPill(
+        value = state.value,
+        onValueChange = callbacks.onValueChange,
+        onEmoji = {},
+        onAttach = {},
+        onCamera = {},
+        modifier = modifier.testTag(COMPOSER_TAG),
+        replyCard = modeCard(state.mode, callbacks.onCancel),
+        previewCard = state.preview?.let { preview -> { PreviewCard(preview, callbacks.onClosePreview) } },
+        extras = false,
+        fieldModifier = fieldModifier
+    ) {
+        MorphingActionButton(
+            hasText = state.hasText,
+            onSend = if (editing) callbacks.onSave else callbacks.onSend,
+            // The rule for sending is the send button's; the mic, not built yet, reads as unavailable instead.
+            enabled = !state.hasText || state.canSend,
+            editing = editing,
+            micAvailable = false
+        )
+    }
+}
+
+private fun modeCard(mode: Mode, onCancel: () -> Unit): (@Composable () -> Unit)? = when (mode) {
+    Mode.Normal -> null
+
+    is Mode.Reply -> {
+        {
+            ComposerCard(
+                icon = ZapIcons.Reply,
+                title =
+                    mode.name?.let { stringResource(R.string.conv_replying_to, it) }
+                        ?: stringResource(R.string.conv_replying_to_yourself),
+                body = mode.summary,
+                closeLabel = stringResource(R.string.conv_cancel_reply),
+                onClose = onCancel
+            )
+        }
+    }
+
+    is Mode.Edit -> {
+        {
+            ComposerCard(
+                icon = ZapIcons.Edit,
+                title = stringResource(R.string.conv_editing),
+                body = mode.original.lineSequence().firstOrNull().orEmpty(),
+                closeLabel = stringResource(R.string.conv_cancel_edit),
+                onClose = onCancel
+            )
+        }
+    }
+}
+
+@Composable
+private fun PreviewCard(preview: PreviewUi, onClose: () -> Unit) {
+    when (preview) {
+        is PreviewUi.Loading -> LinkPreviewCard(true, null, null, domainOf(preview.url), null, onClose)
+
+        is PreviewUi.Shown ->
+            LinkPreviewCard(
+                loading = false,
+                title = preview.card.title,
+                description = preview.card.description,
+                domain = domainOf(preview.card.url),
+                picture = rememberCardPicture(preview.card),
+                onClose = onClose
+            )
+    }
+}
+
+/** The card's JPEG as a painter, or null when there is none or it does not decode. */
+@Composable
+internal fun rememberCardPicture(card: LinkCard): Painter? = remember(card) {
+    card.thumbnail
+        ?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+        ?.let { BitmapPainter(it.asImageBitmap()) }
+}
+
+/** A link's host without "www.", for the card's domain line. */
+internal fun domainOf(url: String): String = runCatching { URI(url).host }.getOrNull()?.removePrefix("www.") ?: url
+
+/** Where the owner cannot write: why, in place of the composer (spec 018, "Who can write"). */
+@Composable
+private fun NotWritableLine(writable: Writable, modifier: Modifier) {
+    val words = when (writable) {
+        Writable.AdminsOnly -> R.string.conv_admins_only
+        Writable.Left -> R.string.conv_left
+        Writable.Broadcast -> R.string.conv_broadcast
+        Writable.Blocked -> R.string.conv_blocked_line
+        Writable.Yes -> return
+    }
+    Box(
+        modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
+            .padding(start = 8.dp, end = 8.dp, bottom = 14.dp)
+            .heightIn(min = 56.dp)
+            .testTag(NOT_WRITABLE_TAG),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            stringResource(words),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+internal const val NOT_WRITABLE_TAG = "conversation-not-writable"

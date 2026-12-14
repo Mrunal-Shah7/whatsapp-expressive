@@ -41,11 +41,12 @@ class ConversationViewModelTest {
     private val link = FakeLinkRepository()
     private val visible = VisibleChat()
     private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val composer = com.xenostar.zapfast.core.testing.FakeComposerRepository()
 
     private fun viewModel(chat: ChatId = maya.id) =
         ConversationViewModel(chat.value, conversations, chats, link, visible, {
             SampleChats.ZONE
-        }, context, main.dispatcher)
+        }, context, main.dispatcher, composer, java.time.Clock.systemUTC())
 
     private fun test(chat: ChatId = maya.id, block: suspend TestScope.(ConversationViewModel) -> Unit) =
         runTest(main.dispatcher) {

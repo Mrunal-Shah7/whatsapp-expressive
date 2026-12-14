@@ -42,4 +42,25 @@
     </plurals>
     <string name="conv_jump_none">Scroll to newest message</string>
     <string name="conv_reply_to">Reply to %1$s</string>
+    <!-- The composer (change 018). -->
+    <string name="conv_replying_to">Replying to %1$s</string>
+    <string name="conv_replying_to_yourself">Replying to yourself</string>
+    <string name="conv_cancel_reply">Cancel reply</string>
+    <string name="conv_editing">Editing message</string>
+    <string name="conv_cancel_edit">Cancel edit</string>
+    <string name="conv_reply">Reply</string>
+    <string name="conv_edit">Edit</string>
+    <string name="conv_admins_only">Only admins can send messages.</string>
+    <string name="conv_left">You\'re no longer in this group.</string>
+    <string name="conv_broadcast">You can\'t send to this chat from ZapFast.</string>
+    <string name="conv_blocked_line">You blocked this contact.</string>
+    <string name="conv_refused_blocked">You blocked this contact. Unblock them on your phone to send.</string>
+    <string name="conv_refused_quote">This message can\'t be quoted. Close the reply to send without it.</string>
+    <string name="conv_refused_other">Couldn\'t send. Your message is back in the box.</string>
+    <string name="conv_edit_offline">Not connected. Your edit wasn\'t saved.</string>
+    <string name="conv_edit_failed">Couldn\'t edit the message.</string>
+    <string name="conv_edit_expired">This message can no longer be edited.</string>
+    <string name="conv_waiting">Waiting for connection</string>
+    <string name="conv_retry_hint">Double tap to try again.</string>
+    <string name="conv_retry_action">Try again</string>
 </resources>
