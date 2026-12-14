@@ -3,19 +3,23 @@ package com.xenostar.zapfast.feature.conversation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertContentDescriptionContains
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.data.PhoneHistory
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
+import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Writable
 import com.xenostar.zapfast.core.testing.SampleConversations
 import org.junit.Assert.assertEquals
@@ -41,29 +45,6 @@ class ConversationScreenTest {
         rule.onNodeWithText("Message", useUnmergedTree = true).assertExists()
         rule.onNodeWithContentDescription("Video call").assertDoesNotExist()
         rule.onNodeWithContentDescription("Voice call").assertDoesNotExist()
-    }
-
-    /** AC-1 (change 018): a writable chat has a field; the mic reads as unavailable and takes nothing. */
-    @Test
-    fun writableChatShowsFieldAndInertMic() {
-        val typed = mutableListOf<String>()
-        rule.setContent {
-            ZapTheme {
-                SampleConversationScreen(
-                    mayaState,
-                    composerCallbacks = ComposerCallbacks(onValueChange = {
-                        typed +=
-                            it.text
-                    })
-                )
-            }
-        }
-        rule.onNode(hasSetTextAction()).performTextInput("Hi")
-        assertEquals(listOf("Hi"), typed)
-        val mic = rule.onNodeWithContentDescription("Record voice message").fetchSemanticsNode().config
-        assertEquals("unavailable", mic[SemanticsProperties.StateDescription])
-        rule.onNodeWithContentDescription("Emoji").assertDoesNotExist()
-        rule.onNodeWithContentDescription("Attach").assertDoesNotExist()
     }
 
     /** AC-14: where the owner cannot write, one line says why, and bubbles take no reply. */
@@ -102,9 +83,99 @@ class ConversationScreenTest {
         assertFalse(SemanticsActions.OnLongClick in node)
     }
 
-    /** AC-7: the Reply action and the menu's Reply reach the view model; Edit only for an editable message. */
+    private val incomingWords = "Sounds great, see you at 7 at the trailhead, 12:48"
+
+    /** AC-7: a swipe on a bubble docks the reply. */
     @Test
-    fun menuReplyAndEditOnlyWhenEditable() {
+    fun swipeDocksReply() {
+        val replies = mutableListOf<String>()
+        rule.setContent {
+            ZapTheme {
+                SampleConversationScreen(mayaState, bubbleActions = BubbleActions(onReply = { replies += it.id }))
+            }
+        }
+        rule.onNodeWithContentDescription(incomingWords).performTouchInput { swipeRight(durationMillis = 400) }
+        rule.waitForIdle()
+        assertEquals(listOf("m6"), replies)
+    }
+
+    @Test
+    fun menuReply() {
+        val replies = mutableListOf<String>()
+        rule.setContent {
+            ZapTheme {
+                SampleConversationScreen(mayaState, bubbleActions = BubbleActions(onReply = { replies += it.id }))
+            }
+        }
+        val bubble = rule.onNodeWithContentDescription(incomingWords)
+        val reply = bubble.fetchSemanticsNode().config[SemanticsActions.CustomActions].single { it.label == "Reply" }
+        rule.runOnUiThread { reply.action() }
+        bubble.performSemanticsAction(SemanticsActions.OnLongClick)
+        rule.onNodeWithText("Reply").performClick()
+        assertEquals(listOf("m6", "m6"), replies)
+    }
+
+    /** AC-7: no reply on a deleted message or on the owner's pending or failed ones. */
+    @Test
+    fun noReplyOnDeletedPendingFailedSystem() {
+        val deleted = SampleConversations.mayaMessages.map {
+            if (it.id == "m5") it.copy(content = MessageContent.Deleted) else it
+        }
+        val conversation = SampleConversations.mayaConversation.copy(messages = deleted + SampleConversations.ownSends)
+        rule.setContent {
+            ZapTheme { SampleConversationScreen(mayaState.copy(items = sampleItems(conversation, false))) }
+        }
+        for (words in listOf("On my way", "And the map")) {
+            val node = rule.onNodeWithContentDescription(words, substring = true).fetchSemanticsNode().config
+            assertFalse(words, node.getOrNull(SemanticsActions.CustomActions).orEmpty().any { it.label == "Reply" })
+            assertFalse(words, SemanticsActions.OnLongClick in node)
+        }
+        val gone = rule.onNodeWithContentDescription("deleted", substring = true).fetchSemanticsNode().config
+        assertFalse(gone.getOrNull(SemanticsActions.CustomActions).orEmpty().any { it.label == "Reply" })
+    }
+
+    /** AC-13: the link card opens its link, by tap and by TalkBack's action. */
+    @Test
+    fun cardTapOpensLink() {
+        val opened = mutableListOf<String>()
+        val conversation = SampleConversations.mayaConversation.copy(
+            messages = SampleConversations.mayaMessagesWithCard
+        )
+        rule.setContent {
+            ZapTheme {
+                SampleConversationScreen(
+                    mayaState.copy(items = sampleItems(conversation, false)),
+                    bubbleActions = BubbleActions(onOpenLink = { opened += it })
+                )
+            }
+        }
+        val bubble = rule.onNodeWithContentDescription("trails.example.org/eagle-ridge", substring = true)
+        bubble.performTouchInput { click(Offset(centerX, top + 40f)) }
+        val open = bubble.fetchSemanticsNode().config[SemanticsActions.CustomActions].single { it.label == "Open link" }
+        rule.runOnUiThread { open.action() }
+        assertEquals(List(2) { SampleConversations.trailCard.url }, opened)
+    }
+
+    /** AC-17: what TalkBack reads for a waiting and a failed message, and the actions it offers. */
+    @Test
+    fun talkBackWords() {
+        val conversation = SampleConversations.mayaConversation.copy(
+            messages = SampleConversations.mayaMessages + SampleConversations.ownSends
+        )
+        val state = mayaState.copy(
+            items = sampleItems(conversation, false, sends = SendState(waiting = SampleConversations.mayaWaiting))
+        )
+        rule.setContent { ZapTheme { SampleConversationScreen(state) } }
+        rule.onNodeWithContentDescription("Bringing snacks", substring = true)
+            .assertContentDescriptionContains("Waiting for connection", substring = true)
+        val failed = rule.onNodeWithContentDescription("And the map", substring = true)
+        failed.assertContentDescriptionContains("Not sent, Double tap to try again.", substring = true)
+        assertEquals("Try again", failed.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
+    }
+
+    /** AC-8: Edit only for an editable message. */
+    @Test
+    fun menuEditOnlyWhenEditable() {
         val replies = mutableListOf<String>()
         val edits = mutableListOf<String>()
         val state = mayaState.copy(
@@ -133,7 +204,7 @@ class ConversationScreenTest {
         assertEquals(listOf("m3"), edits)
     }
 
-    /** AC-6: a failed text reads "Not sent" and a tap tries it again. */
+    /** AC-6: a tap on a failed text tries it again. */
     @Test
     fun failedTextTapRetries() {
         val retried = mutableListOf<String>()

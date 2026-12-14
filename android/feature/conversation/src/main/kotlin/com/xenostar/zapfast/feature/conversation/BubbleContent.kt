@@ -107,6 +107,7 @@ internal fun ConvBubble(
     var menu by remember { mutableStateOf(false) }
     val replyLabel = stringResource(R.string.conv_reply)
     val retryLabel = stringResource(R.string.conv_retry_action)
+    val openLinkLabel = stringResource(R.string.conv_open_link)
     val latest by rememberUpdatedState(actions)
     val menuItems = buildList {
         add(MenuItem(replyLabel, ZapIcons.Reply) { latest.onReply(message) })
@@ -119,13 +120,26 @@ internal fun ConvBubble(
         modifier =
             modifier.clearAndSetSemantics {
                 contentDescription = description
+                val bubbleActions = buildList {
+                    if (item.replyable) {
+                        add(
+                            CustomAccessibilityAction(replyLabel) {
+                                latest.onReply(message)
+                                true
+                            }
+                        )
+                    }
+                    item.card?.let { card ->
+                        add(
+                            CustomAccessibilityAction(openLinkLabel) {
+                                latest.onOpenLink(card.url)
+                                true
+                            }
+                        )
+                    }
+                }
+                if (bubbleActions.isNotEmpty()) customActions = bubbleActions
                 if (item.replyable) {
-                    customActions = listOf(
-                        CustomAccessibilityAction(replyLabel) {
-                            latest.onReply(message)
-                            true
-                        }
-                    )
                     onLongClick {
                         menu = true
                         true

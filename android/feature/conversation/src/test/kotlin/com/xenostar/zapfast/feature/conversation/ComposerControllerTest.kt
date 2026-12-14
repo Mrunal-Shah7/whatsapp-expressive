@@ -193,7 +193,7 @@ class ComposerControllerTest {
     }
 
     @Test
-    fun replyNamesAndIgnoredInEdit() = runTest {
+    fun replyNames() = runTest {
         val theirs = message("2", "Photo time", fromMe = false)
         val mine = message("1", "Mine")
         val composer = controller(window = listOf(theirs, mine))
@@ -349,13 +349,18 @@ class ComposerControllerTest {
     }
 
     @Test
-    fun noTypingWhenSelfOrOffline() = runTest {
+    fun noTypingWhenRestoredEditSelfOrOffline() = runTest {
         val offline = controller(connected = false)
         offline.type("Hi")
         assertTrue(typing().isEmpty())
         val self = ComposerController(chat, backgroundScope, TestClock(this), repository)
         self.update(maya, true, setOf(chat.value), emptyList()) { null }
         self.type("Hi")
+        assertTrue(typing().isEmpty())
+        val mine = message("1", "Text")
+        val editing = controller(window = listOf(mine))
+        editing.edit(mine)
+        editing.type("Changed")
         assertTrue(typing().isEmpty())
     }
 
@@ -471,6 +476,60 @@ class ComposerControllerTest {
         composer.type("changed")
         composer.leave()
         assertEquals("aside", repository.drafts.value[chat])
+    }
+
+    /** AC-5b: offline, a send is accepted like any other; the outbox holds it. */
+    @Test
+    fun offlineSendIsAccepted() = runTest {
+        val composer = controller(connected = false)
+        composer.type("Later")
+        composer.send()
+        assertEquals(listOf("Later"), sends().map { it.text })
+        assertEquals("", composer.ui.value.value.text)
+    }
+
+    @Test
+    fun manySendsInOrder() = runTest {
+        val composer = controller()
+        for (n in 1..5) {
+            composer.type("Message $n")
+            composer.send()
+        }
+        assertEquals((1..5).map { "Message $it" }, sends().map { it.text })
+    }
+
+    /** AC-17: a reply to a message outside the loaded window still sends its id. */
+    @Test
+    fun replyOutsideWindowSendsQuoteId() = runTest {
+        val composer = controller(window = emptyList())
+        composer.reply(message("old", "From last year", fromMe = false))
+        composer.type("Still true")
+        composer.send()
+        assertEquals("old", sends().single().quoteId)
+    }
+
+    @Test
+    fun putAsideComesBack() = runTest {
+        val mine = message("1", "Old")
+        val composer = controller(window = listOf(mine))
+        composer.type("half typed")
+        composer.edit(mine)
+        composer.cancel()
+        assertEquals("half typed", composer.ui.value.value.text)
+        assertEquals(Mode.Normal, composer.ui.value.mode)
+    }
+
+    /** AC-17: leaving one chat for another stores the first chat's draft. */
+    @Test
+    fun switchingChatsStoresDraft() = runTest {
+        val first = controller()
+        first.type("For Maya")
+        first.leave()
+        val other = ChatId("15550002222@s.whatsapp.net")
+        val second = ComposerController(other, backgroundScope, TestClock(this), repository)
+        runCurrent()
+        assertEquals("For Maya", repository.drafts.value[chat])
+        assertEquals("", second.ui.value.value.text)
     }
 
     @Test

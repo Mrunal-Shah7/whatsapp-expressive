@@ -42,6 +42,23 @@ class ChatRowsTest {
     private fun preview(summary: ChatSummary, activity: ChatActivity? = null) =
         toRow(summary, activity, now, zone).preview
 
+    /** AC-10 (change 018): a stored draft shows in place of the last message, its first line, trimmed. */
+    @Test
+    fun draftRow() {
+        val row =
+            toRow(chat(last = message(true, receipt = Receipt.Read)), null, now, zone, "  See you at 7\nsecond line")
+        assertEquals(Preview.Draft("See you at 7"), row.preview)
+        assertEquals(Preview.Typing, toRow(chat(), ChatActivity.Typing, now, zone, "Draft").preview)
+        assertEquals(Preview.Empty, toRow(chat(), null, now, zone, "   ").preview)
+    }
+
+    @Test
+    fun noDraftWhenNotWritable() {
+        val left = chat(ChatKind.Group).copy(readOnly = true, left = true)
+        assertEquals(Preview.Empty, toRow(left, null, now, zone, "Draft").preview)
+        assertEquals(Preview.Empty, toRow(chat(), null, now, zone, "Draft", blocked = setOf("c")).preview)
+    }
+
     @Test
     fun groupFromSomeoneHasTheSender() = assertEquals(
         Preview.Text(null, ContentKind.Photo, Prefix.Sender("Jonas"), "Photo"),

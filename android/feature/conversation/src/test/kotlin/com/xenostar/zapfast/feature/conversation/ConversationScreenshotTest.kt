@@ -4,10 +4,13 @@ import android.content.Context
 import android.os.Looper
 import android.provider.Settings
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.data.Conversation
 import com.xenostar.zapfast.core.data.PhoneHistory
+import com.xenostar.zapfast.core.model.Writable
 import com.xenostar.zapfast.core.testing.SampleConversations
 import com.xenostar.zapfast.core.testing.Variant
 import com.xenostar.zapfast.core.testing.captureScreen
@@ -43,7 +46,85 @@ class ConversationScreenshotTest {
 
     @Test
     fun conv() = rule.captureScreen("Conv", setOf(Variant.Dark, Variant.Light, Variant.Amoled, Variant.DarkLargeFont)) {
-        SampleConversationScreen(mayaState)
+        // Change 018: m2 carries the mock's link card.
+        val conversation = SampleConversations.mayaConversation.copy(
+            messages = SampleConversations.mayaMessagesWithCard
+        )
+        SampleConversationScreen(mayaState.copy(items = sampleItems(conversation, group = false)))
+    }
+
+    /** Change 018: replying to Nina in the group, beside `ComposerReply-*.png` (without its mention list). */
+    @Test
+    fun composerReply() = rule.captureScreen(
+        "ComposerReply",
+        setOf(Variant.Dark, Variant.Light, Variant.DarkLargeFont)
+    ) {
+        SampleConversationScreen(
+            groupState,
+            composer = ComposerUi(
+                value = TextFieldValue("Sure!", TextRange(5)),
+                mode = ComposerUi.Mode.Reply("g3", "Nina", "@You can you bring the spare poles?"),
+                canSend = true
+            )
+        )
+    }
+
+    /** Change 018: an Arabic reply, right to left. */
+    @Test
+    fun composerRtl() = rule.captureScreen("ComposerRtl", setOf(Variant.DarkRtl)) {
+        SampleConversationScreen(
+            mayaState,
+            composer = ComposerUi(
+                value = TextFieldValue("مرحبا، أراك في السابعة"),
+                mode = ComposerUi.Mode.Reply("m6", "Maya", "Sounds great, see you at 7 at the trailhead"),
+                canSend = true
+            )
+        )
+    }
+
+    /** Change 018: a link typed, its card in the composer; then editing a message. */
+    @Test
+    fun composerPreview() = rule.captureScreen("ComposerPreview", setOf(Variant.Dark, Variant.Light)) {
+        SampleConversationScreen(
+            mayaState,
+            composer = ComposerUi(
+                value = TextFieldValue("Look https://trails.example.org/eagle-ridge"),
+                preview = ComposerUi.PreviewUi.Shown(SampleConversations.trailCard),
+                canSend = true
+            )
+        )
+    }
+
+    @Test
+    fun composerEdit() = rule.captureScreen("ComposerEdit", setOf(Variant.Dark)) {
+        SampleConversationScreen(
+            mayaState,
+            composer = ComposerUi(
+                value = TextFieldValue("Yes, dry all weekend. Perfect timing!"),
+                mode = ComposerUi.Mode.Edit("m3", "Yes, dry all weekend. Perfect timing"),
+                canSend = true
+            )
+        )
+    }
+
+    /** Change 018: pending, waiting for the connection, and not sent. */
+    @Test
+    fun sendStates() = rule.captureScreen("ConvSendStates", setOf(Variant.Dark, Variant.Light)) {
+        val conversation = SampleConversations.mayaConversation.copy(
+            messages = SampleConversations.mayaMessages + SampleConversations.ownSends
+        )
+        val sends = SendState(waiting = SampleConversations.mayaWaiting)
+        SampleConversationScreen(mayaState.copy(items = sampleItems(conversation, group = false, sends = sends)))
+    }
+
+    /** Change 018: where the owner cannot write, one line in place of the composer. */
+    @Test
+    fun notWritable() = rule.captureScreen("ConvNotWritable", setOf(Variant.Dark)) {
+        val sends = SendState(writable = Writable.AdminsOnly)
+        SampleConversationScreen(
+            groupState.copy(items = sampleItems(SampleConversations.groupConversation, group = true, sends = sends)),
+            composer = ComposerUi(writable = Writable.AdminsOnly)
+        )
     }
 
     @Test
