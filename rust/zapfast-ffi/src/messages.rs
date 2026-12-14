@@ -6,8 +6,7 @@ use zapfast::model::{CallStatus, ComposedPreview, Contact, Content, LinkPreview,
 
 use crate::api::{
     FfiContact, FfiContent, FfiContentKind, FfiLinkCard, FfiMediaKind, FfiMention, FfiMessage,
-    FfiQuote,
-    FfiReaction,
+    FfiQuote, FfiReaction,
 };
 use crate::chats;
 

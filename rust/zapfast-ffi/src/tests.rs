@@ -9,9 +9,9 @@ use keyring_core::api::CredentialStoreApi;
 use zapfast::backend::{Command, Event, LinkStatus};
 
 use crate::api::{
-    FfiChatActivity, FfiChatKind, FfiCommand, FfiContent, FfiContentKind, FfiDownloadFailure, FfiDraft,
-    FfiError, FfiEvent, FfiLinkCard, FfiLinkStatus, FfiMediaKind, FfiMessageRef, FfiReceipt, FfiRefusal,
-    SecretStore,
+    FfiChatActivity, FfiChatKind, FfiCommand, FfiContent, FfiContentKind, FfiDownloadFailure,
+    FfiDraft, FfiError, FfiEvent, FfiLinkCard, FfiLinkStatus, FfiMediaKind, FfiMessageRef,
+    FfiReceipt, FfiRefusal, SecretStore,
 };
 use crate::store::BridgeStore;
 use crate::{chats, core, logging, map, messages};
