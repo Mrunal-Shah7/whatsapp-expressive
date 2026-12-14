@@ -1,7 +1,6 @@
 package com.xenostar.zapfast.core.bridge
 
 import android.util.Log
-import com.xenostar.zapfast.core.model.Attachment
 import com.xenostar.zapfast.core.model.ChatActivity
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatKind
@@ -12,19 +11,14 @@ import com.xenostar.zapfast.core.model.Contact
 import com.xenostar.zapfast.core.model.ContentKind
 import com.xenostar.zapfast.core.model.ConversationEvent
 import com.xenostar.zapfast.core.model.CoreState
-import com.xenostar.zapfast.core.model.DownloadFailure
 import com.xenostar.zapfast.core.model.LastMessage
 import com.xenostar.zapfast.core.model.LinkCard
 import com.xenostar.zapfast.core.model.LinkStatus
-import com.xenostar.zapfast.core.model.MediaEvent
-import com.xenostar.zapfast.core.model.MediaKey
-import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MentionRef
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.PairingCode
 import com.xenostar.zapfast.core.model.PairingQr
 import com.xenostar.zapfast.core.model.Presence
-import com.xenostar.zapfast.core.model.Preview
 import com.xenostar.zapfast.core.model.Quote
 import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
@@ -56,12 +50,10 @@ import uniffi.zapfast_ffi.FfiCommand
 import uniffi.zapfast_ffi.FfiContact
 import uniffi.zapfast_ffi.FfiContent
 import uniffi.zapfast_ffi.FfiContentKind
-import uniffi.zapfast_ffi.FfiDownloadFailure
 import uniffi.zapfast_ffi.FfiEvent
 import uniffi.zapfast_ffi.FfiLastMessage
 import uniffi.zapfast_ffi.FfiLinkCard
 import uniffi.zapfast_ffi.FfiLinkStatus
-import uniffi.zapfast_ffi.FfiMediaKind
 import uniffi.zapfast_ffi.FfiMessage
 import uniffi.zapfast_ffi.FfiReceipt
 import uniffi.zapfast_ffi.FfiRefusal
@@ -75,26 +67,6 @@ internal fun FfiEvent.toConversationEvent(): ConversationEvent? = when (this) {
     is FfiEvent.OlderFetched -> ConversationEvent.Older(ChatId(chat), more, silent)
     is FfiEvent.Downloaded -> path?.let { ConversationEvent.FileSaved(ChatId(chat), message, it) }
     else -> null
-}
-
-/** A download's progress or end as the app's own type (change 019); null for any other event. */
-internal fun FfiEvent.toMediaEvent(): MediaEvent? = when (this) {
-    is FfiEvent.DownloadProgress -> MediaEvent.Progress(MediaKey(ChatId(chat), message), percent.toInt())
-
-    is FfiEvent.Downloaded -> {
-        val key = MediaKey(ChatId(chat), message)
-        val saved = path
-        if (saved != null) MediaEvent.Done(key, saved) else MediaEvent.Failed(key, failure.toModel())
-    }
-
-    else -> null
-}
-
-private fun FfiDownloadFailure?.toModel(): DownloadFailure = when (this) {
-    FfiDownloadFailure.UNAVAILABLE -> DownloadFailure.Unavailable
-    FfiDownloadFailure.CANCELLED -> DownloadFailure.Cancelled
-    FfiDownloadFailure.STORAGE_FULL -> DownloadFailure.StorageFull
-    FfiDownloadFailure.OTHER, null -> DownloadFailure.Other
 }
 
 internal fun FfiMessage.toModel(): ChatMessage = ChatMessage(
@@ -116,39 +88,12 @@ internal fun FfiMessage.toModel(): ChatMessage = ChatMessage(
 
 internal fun FfiContent.toModel(): MessageContent = when (this) {
     is FfiContent.Text -> MessageContent.Text(text, preview?.toModel())
-
     is FfiContent.Interactive -> MessageContent.Interactive(text)
-
     is FfiContent.Labelled -> MessageContent.Labelled(kind?.toModel(), label, caption, phoneOnly)
-
     FfiContent.Deleted -> MessageContent.Deleted
-
     is FfiContent.Timer -> MessageContent.Timer(seconds.toInt(), duration)
-
     is FfiContent.Call -> MessageContent.Call(video, missed, length)
-
-    is FfiContent.Media -> MessageContent.Media(
-        kind = kind.toModel(),
-        attachment = Attachment(
-            mime = mime,
-            sizeBytes = size.toLong(),
-            width = width?.toInt(),
-            height = height?.toInt(),
-            seconds = seconds?.toInt(),
-            fileName = fileName,
-            pages = pages?.toInt(),
-            path = path,
-            preview = preview?.let { Preview(it) }
-        ),
-        caption = caption
-    )
-}
-
-private fun FfiMediaKind.toModel(): MediaKind = when (this) {
-    FfiMediaKind.PHOTO -> MediaKind.Photo
-    FfiMediaKind.VIDEO -> MediaKind.Video
-    FfiMediaKind.GIF -> MediaKind.Gif
-    FfiMediaKind.DOCUMENT -> MediaKind.Document
+    is FfiContent.Media -> toMediaContent()
 }
 
 internal fun FfiContact.toModel(): Contact = Contact(id, fullName, firstName, pushName)

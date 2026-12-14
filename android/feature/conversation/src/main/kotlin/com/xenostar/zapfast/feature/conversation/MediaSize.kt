@@ -11,10 +11,8 @@ private const val MAX_RATIO = 1.25f
  * proportions, kept between half and one and a quarter of the width; square when they are unknown.
  */
 fun mediaSize(width: Int?, height: Int?, maxWidth: Dp): DpSize {
-    val ratio = if (width == null || height == null || width <= 0 || height <= 0) {
-        1f
-    } else {
-        (height.toFloat() / width).coerceIn(MIN_RATIO, MAX_RATIO)
-    }
+    val w = width?.takeIf { it > 0 }
+    val h = height?.takeIf { it > 0 }
+    val ratio = if (w == null || h == null) 1f else (h.toFloat() / w).coerceIn(MIN_RATIO, MAX_RATIO)
     return DpSize(maxWidth, maxWidth * ratio)
 }

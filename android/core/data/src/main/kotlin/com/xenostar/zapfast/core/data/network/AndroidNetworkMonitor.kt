@@ -86,10 +86,11 @@ constructor(
                     }
 
                     fun sendIfKnown(network: Network? = tracked) {
-                        val current = network ?: return
-                        val isBlocked = blocked ?: return
-                        val caps = capabilities ?: return
-                        trySend(snapshot(caps, current, isBlocked))
+                        val isBlocked = blocked
+                        val caps = capabilities
+                        if (network != null && isBlocked != null && caps != null) {
+                            trySend(snapshot(caps, network, isBlocked))
+                        }
                     }
                 }
             // Data Saver turning on or off for the app changes no capability: Android says so by broadcast.

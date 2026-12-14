@@ -40,9 +40,9 @@ import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
+import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.ContentKind
 import com.xenostar.zapfast.core.model.MediaKind
-import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt

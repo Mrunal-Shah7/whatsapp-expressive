@@ -249,12 +249,15 @@ constructor(
 
     private fun onReconnected() {
         val chat = visibleChat.chat.value ?: return
-        val shown = lastShown[chat].orEmpty()
-        for (message in shown) {
-            val key = MediaKey(chat, message.id)
-            val failure = (mutableStates.value[key] as? DownloadState.Failed)?.failure ?: continue
-            val again = failure == DownloadFailure.Other || failure == DownloadFailure.NotConnected
-            if (!again || key in manualKeys || key in retried) continue
+        val again = lastShown[chat].orEmpty()
+            .map { MediaKey(chat, it.id) }
+            .filter { key ->
+                val failure = (mutableStates.value[key] as? DownloadState.Failed)?.failure
+                (failure == DownloadFailure.Other || failure == DownloadFailure.NotConnected) &&
+                    key !in manualKeys &&
+                    key !in retried
+            }
+        for (key in again) {
             retried += key
             start(key, manual = false)
         }

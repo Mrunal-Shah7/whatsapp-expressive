@@ -5,8 +5,8 @@ import com.xenostar.zapfast.core.model.ChatSummary
 import com.xenostar.zapfast.core.model.Contact
 import com.xenostar.zapfast.core.model.ConversationEvent
 import com.xenostar.zapfast.core.model.CoreState
-import com.xenostar.zapfast.core.model.MediaEvent
 import com.xenostar.zapfast.core.model.EditFailure
+import com.xenostar.zapfast.core.model.MediaEvent
 import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.Presence
 import com.xenostar.zapfast.core.model.PreviewAnswer

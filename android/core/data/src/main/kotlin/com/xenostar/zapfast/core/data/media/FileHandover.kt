@@ -41,9 +41,13 @@ constructor(@param:ApplicationContext private val context: Context) {
     fun open(path: String, declaredMime: String, fileName: String?): Handover {
         val file = File(path).canonicalFile
         val folder = File(context.cacheDir, MediaFolder.RELATIVE).canonicalFile
-        if (!file.path.startsWith(folder.path + File.separator)) return Handover.Outside
         val ext = extension(fileName?.takeIf { it.contains('.') } ?: file.name)
-        if (ext in PACKAGES || declaredMime.equals(APK_MIME, ignoreCase = true)) return Handover.Refused
+        val refused = when {
+            !file.path.startsWith(folder.path + File.separator) -> Handover.Outside
+            ext in PACKAGES || declaredMime.equals(APK_MIME, ignoreCase = true) -> Handover.Refused
+            else -> null
+        }
+        if (refused != null) return refused
         val known = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
         val matches = known != null && known.equals(declaredMime, ignoreCase = true)
         val view = Intent(Intent.ACTION_VIEW)
