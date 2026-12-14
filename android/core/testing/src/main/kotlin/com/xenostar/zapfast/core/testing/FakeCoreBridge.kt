@@ -7,7 +7,11 @@ import com.xenostar.zapfast.core.model.Contact
 import com.xenostar.zapfast.core.model.ConversationEvent
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.MediaEvent
+import com.xenostar.zapfast.core.model.EditFailure
+import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.Presence
+import com.xenostar.zapfast.core.model.PreviewAnswer
+import com.xenostar.zapfast.core.model.SendRefusal
 import com.xenostar.zapfast.core.model.SyncState
 import com.xenostar.zapfast.core.model.TypingEvent
 import kotlin.time.Duration
@@ -29,6 +33,13 @@ class FakeCoreBridge : CoreBridge {
     override val contacts = MutableStateFlow<Map<String, Contact>>(emptyMap())
     override val presence = MutableStateFlow<Map<String, Presence>>(emptyMap())
     override val ownIds = MutableStateFlow<Set<String>>(emptySet())
+    override val drafts = MutableStateFlow<Map<ChatId, String>>(emptyMap())
+    override val waiting = MutableStateFlow<Set<MessageRef>?>(null)
+    override val blocked = MutableStateFlow<Set<String>>(emptySet())
+    override val previewsDisabled = MutableStateFlow(true)
+    override val refusals = MutableSharedFlow<SendRefusal>(extraBufferCapacity = 16)
+    override val previews = MutableSharedFlow<PreviewAnswer>(extraBufferCapacity = 16)
+    override val editFailures = MutableSharedFlow<EditFailure>(extraBufferCapacity = 16)
     val sent = mutableListOf<FfiCommand>()
     var starts = 0
     var stops = 0

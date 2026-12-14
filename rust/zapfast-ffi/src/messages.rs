@@ -2,10 +2,11 @@
 //! English, as the chat list's previews are (spec 016, revision 3).
 
 use zapfast::i18n::Locale;
-use zapfast::model::{CallStatus, Contact, Content, Message};
+use zapfast::model::{CallStatus, ComposedPreview, Contact, Content, LinkPreview, Message};
 
 use crate::api::{
-    FfiContact, FfiContent, FfiContentKind, FfiMediaKind, FfiMention, FfiMessage, FfiQuote,
+    FfiContact, FfiContent, FfiContentKind, FfiLinkCard, FfiMediaKind, FfiMention, FfiMessage,
+    FfiQuote,
     FfiReaction,
 };
 use crate::chats;
@@ -20,8 +21,20 @@ pub(crate) fn message(m: Message) -> FfiMessage {
         }
         _ => false,
     };
+    let content = match (content(&m.content, m.thumbnail.as_deref()), &m.content) {
+        (
+            FfiContent::Text { text, .. },
+            Content::Text {
+                preview: Some(p), ..
+            },
+        ) => FfiContent::Text {
+            text,
+            preview: Some(link_card(p, m.thumbnail.clone())),
+        },
+        (other, _) => other,
+    };
     FfiMessage {
-        content: content(&m.content, m.thumbnail.as_deref()),
+        content,
         receipt: chats::receipt(m.status),
         quote: m.quoted.map(|quoted| FfiQuote {
             kind: if quoted.labelled == Some(false) {
@@ -68,7 +81,10 @@ pub(crate) fn content(c: &Content, thumbnail: Option<&[u8]>) -> FfiContent {
         return media;
     }
     match c {
-        Content::Text { text, .. } => FfiContent::Text { text: text.clone() },
+        Content::Text { text, .. } => FfiContent::Text {
+            text: text.clone(),
+            preview: None,
+        },
         Content::Interactive { text, .. } => FfiContent::Interactive { text: text.clone() },
         Content::Revoked => FfiContent::Deleted,
         Content::DisappearingTimer { seconds } => FfiContent::Timer {
@@ -215,6 +231,28 @@ pub(crate) fn kind_of(c: &Content) -> Option<FfiContentKind> {
         Content::Poll { .. } => FfiContentKind::Poll,
         _ => return None,
     })
+}
+
+/// A link's card from the core's preview and its picture.
+pub(crate) fn link_card(preview: &LinkPreview, thumbnail: Option<Vec<u8>>) -> FfiLinkCard {
+    FfiLinkCard {
+        url: preview.url.clone(),
+        title: preview.title.clone(),
+        description: preview.description.clone(),
+        thumbnail,
+    }
+}
+
+/// The core's composed preview for a card the composer shows.
+pub(crate) fn composed(card: FfiLinkCard) -> ComposedPreview {
+    ComposedPreview {
+        preview: LinkPreview {
+            url: card.url,
+            title: card.title,
+            description: card.description,
+        },
+        thumbnail: card.thumbnail,
+    }
 }
 
 pub(crate) fn contact(c: Contact) -> FfiContact {

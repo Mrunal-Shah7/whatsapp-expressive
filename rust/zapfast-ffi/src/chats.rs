@@ -50,6 +50,8 @@ pub(crate) fn chat(chat: Chat) -> FfiChat {
         }),
         disappearing,
         last: chat.last.map(last_message),
+        read_only: chat.read_only,
+        left: chat.left,
         id: chat.id,
         name: chat.name,
         members,

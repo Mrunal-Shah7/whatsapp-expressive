@@ -13,12 +13,17 @@ data class BubbleWords(
     val onPhone: String,
     val replyTo: (String) -> String,
     val state: (Receipt) -> String?,
+    /** A message waiting in the outbox (change 018). */
+    val waiting: String = "",
+    /** After "Not sent" on a message that can be tried again. */
+    val retryHint: String = "",
     val media: (MediaKind) -> String = { it.name }
 )
 
 /**
  * A bubble as one item for TalkBack (spec 016, "Rules and edge cases"): the sender in groups, the text, "edited", the
- * time, and the state in words.
+ * time, and the state in words: "Waiting for connection" for a waiting message, "Not sent" and the retry hint for one
+ * shown failed (change 018).
  */
 // One branch per kind of content and per part TalkBack reads.
 @Suppress("CyclomaticComplexMethod")
@@ -49,6 +54,17 @@ fun bubbleDescription(item: ConvItem.Bubble, time: String, words: BubbleWords): 
     if (message.content is MessageContent.Interactive) parts += words.onPhone
     if (message.edited && message.content !is MessageContent.Deleted) parts += words.edited
     parts += time
-    if (message.fromMe) words.state(message.receipt)?.let { parts += it }
+    when {
+        !message.fromMe -> Unit
+
+        item.waiting -> parts += words.waiting
+
+        item.shownFailed -> {
+            words.state(Receipt.Failed)?.let { parts += it }
+            if (item.retryable) parts += words.retryHint
+        }
+
+        else -> words.state(message.receipt)?.let { parts += it }
+    }
     return parts.filter { it.isNotBlank() }.joinToString(", ")
 }

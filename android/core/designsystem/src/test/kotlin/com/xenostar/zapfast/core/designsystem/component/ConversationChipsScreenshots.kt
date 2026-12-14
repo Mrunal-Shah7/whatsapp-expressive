@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -71,7 +72,8 @@ class ConversationChipsScreenshots {
 
     @Test
     fun composerDisabled() = rule.captureZap("Composer-disabled", both) {
-        ComposerPill("", {
-        }, {}, {}, {}, enabled = false) { MorphingActionButton(hasText = false, onSend = {}, enabled = false) }
+        ComposerPill(TextFieldValue(""), {}, {}, {}, {}, enabled = false) {
+            MorphingActionButton(hasText = false, onSend = {}, enabled = false)
+        }
     }
 }

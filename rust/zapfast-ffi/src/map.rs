@@ -2,9 +2,11 @@
 //! one in the core stops the build here until it is mapped or listed as not exposed.
 #![deny(clippy::wildcard_enum_match_arm)]
 
-use zapfast::backend::{Command, Event, LinkStatus};
+use zapfast::backend::{Command, Event, LinkStatus, Refusal, Unsent};
+use zapfast::blocking::Blocklist;
+use zapfast::model::ReplyTarget;
 
-use crate::api::{FfiCommand, FfiEvent, FfiLinkStatus};
+use crate::api::{FfiCommand, FfiDraft, FfiEvent, FfiLinkStatus, FfiMessageRef, FfiRefusal};
 use crate::{chats, media, messages};
 
 /// The core command for a bridge command.
@@ -51,11 +53,33 @@ pub(crate) fn command(command: FfiCommand) -> Command {
             card: None,
             path: path.into(),
         },
+        FfiCommand::SendText {
+            chat,
+            text,
+            quote_id,
+            preview,
+        } => Command::SendText {
+            chat,
+            text,
+            quoting: quote_id.map(|id| ReplyTarget { id, chat: None }),
+            mentions: Vec::new(),
+            preview: preview.map(messages::composed),
+        },
+        FfiCommand::EditText { chat, id, text } => Command::EditText {
+            chat,
+            id,
+            text,
+            mentions: Vec::new(),
+        },
+        FfiCommand::SaveDraft { chat, text } => Command::SaveDraft { chat, text },
+        FfiCommand::Composing { chat, composing } => Command::Composing { chat, composing },
+        FfiCommand::FetchLinkPreview { url } => Command::FetchLinkPreview { url },
     }
 }
 
 /// Whether the app may send this core command. Only `PairWithPhone` (change 004), `Reconnect` (change 006),
-/// `SetOnline` (change 015), `LoadChat`, `FetchOlder` and `MarkRead` (change 016), `Download`, `LoadChatMedia` and
+/// `SetOnline` (change 015), `LoadChat`, `FetchOlder` and `MarkRead` (change 016), `SendText`, `EditText`,
+/// `SaveDraft`, `Composing` and `FetchLinkPreview` (change 018), `Download`, `LoadChatMedia` and
 /// `AttachmentMissing` (change 019).
 pub(crate) fn exposed(command: &Command) -> bool {
     match command {
@@ -67,7 +91,12 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::MarkRead { .. }
         | Command::Download { .. }
         | Command::LoadChatMedia { .. }
-        | Command::AttachmentMissing { .. } => true,
+        | Command::AttachmentMissing { .. }
+        | Command::SendText { .. }
+        | Command::EditText { .. }
+        | Command::SaveDraft { .. }
+        | Command::Composing { .. }
+        | Command::FetchLinkPreview { .. } => true,
         Command::FetchBlocklist
         | Command::SetBlocked { .. }
         | Command::BlocklistFetched { .. }
@@ -79,19 +108,15 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::VotePoll { .. }
         | Command::PollVoted { .. }
         | Command::PollDecoded { .. }
-        | Command::SendText { .. }
-        | Command::FetchLinkPreview { .. }
         | Command::SendLocation { .. }
         | Command::ReplyInteractive { .. }
         | Command::Forward { .. }
         | Command::ForwardLimit { .. }
-        | Command::Composing { .. }
         | Command::SetChatExportAllowed(..)
         | Command::CancelChatExport
         | Command::ChatExportTarget { .. }
         | Command::ChatExportProgress { .. }
         | Command::ChatExportFinished { .. }
-        | Command::SaveDraft { .. }
         | Command::MarkUnread(..)
         | Command::WatchReceipts(..)
         | Command::ReadSyncFinished { .. }
@@ -99,6 +124,7 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::LoadPins(..)
         | Command::ReloadHistory { .. }
         | Command::SetHistoryPrefetch { .. }
+        | Command::CancelDownload { .. }
         | Command::DownloadMotion { .. }
         | Command::FetchAvatar { .. }
         | Command::LoadUntil { .. }
@@ -112,7 +138,6 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::OlderSent { .. }
         | Command::OlderFailed { .. }
         | Command::GroupInfoFailed { .. }
-        | Command::EditText { .. }
         | Command::EditSent { .. }
         | Command::EditSettled { .. }
         | Command::Revoke { .. }
@@ -253,7 +278,27 @@ pub(crate) fn exposed(command: &Command) -> bool {
     }
 }
 
-/// The bridge event for a core event, or `None` for the events the app does not hear yet.
+/// The bridge events for a core event, in order: none for the events the app does not hear yet, two for a privacy-id
+/// mapping (its chats, then the blocklist it carries).
+pub(crate) fn events(event: Event) -> Vec<FfiEvent> {
+    if let Event::BlocklistMapped { chats, state, .. } = event {
+        return [self::event(Event::Chats(chats)), Some(blocked(&state))]
+            .into_iter()
+            .flatten()
+            .collect();
+    }
+    self::event(event).into_iter().collect()
+}
+
+/// The blocked ids, sorted; empty until the list is read.
+fn blocked(state: &Blocklist) -> FfiEvent {
+    let mut ids: Vec<String> = state.ids.iter().flatten().cloned().collect();
+    ids.sort();
+    FfiEvent::Blocked { ids }
+}
+
+/// The one bridge event for a core event, or `None`. A privacy-id mapping gives only its chats here: `events` adds
+/// its blocklist.
 pub(crate) fn event(event: Event) -> Option<FfiEvent> {
     match event {
         Event::Link(status) => Some(FfiEvent::Link {
@@ -361,15 +406,51 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
             }
         }),
         Event::Media { card: Some(_), .. } => None,
-        Event::Blocklist { .. }
-        | Event::LinkPreviewsDisabled(..)
-        | Event::LinkPreview { .. }
-        | Event::InteractiveReplyState { .. }
+        Event::Drafts(list) => Some(FfiEvent::Drafts {
+            drafts: list
+                .into_iter()
+                .filter(|(chat, _)| shown(chat))
+                .map(|(chat, text)| FfiDraft { chat, text })
+                .collect(),
+        }),
+        Event::Outbox(list) => Some(FfiEvent::Outbox {
+            waiting: list
+                .into_iter()
+                .filter(|(chat, _)| shown(chat))
+                .map(|(chat, id)| FfiMessageRef { chat, id })
+                .collect(),
+        }),
+        Event::SendRefused {
+            chat,
+            quoting,
+            unsent,
+            reason,
+        } => match unsent {
+            Unsent::Text(text) => Some(FfiEvent::SendRefused {
+                chat,
+                text,
+                quote_id: quoting.map(|target| target.id),
+                reason: refusal(reason),
+            }),
+            Unsent::Location { .. }
+            | Unsent::Voice(..)
+            | Unsent::Files { .. }
+            | Unsent::Image { .. }
+            | Unsent::Sticker
+            | Unsent::Gif => None,
+        },
+        Event::EditFailed { chat, id, blocked } => Some(FfiEvent::EditFailed { chat, id, blocked }),
+        Event::LinkPreview { url, preview } => Some(FfiEvent::LinkPreview {
+            url,
+            card: preview.map(|p| messages::link_card(&p.preview, p.thumbnail)),
+        }),
+        Event::LinkPreviewsDisabled(disabled) => Some(FfiEvent::LinkPreviewsDisabled { disabled }),
+        Event::Blocklist { state, .. } => Some(blocked(&state)),
+        Event::InteractiveReplyState { .. }
         | Event::PollCreated { .. }
         | Event::ForwardLimit { .. }
         | Event::PollVoted { .. }
         | Event::Labels(..)
-        | Event::Drafts(..)
         | Event::Stars { .. }
         | Event::StarChanged { .. }
         | Event::StarredList(..)
@@ -425,11 +506,20 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
         | Event::CallVideo { .. }
         | Event::Info(..)
         | Event::ClipboardImage(..)
-        | Event::SendRefused { .. }
         | Event::AccountRemoved
         | Event::ArchiveFailed { .. }
         | Event::GroupSaving { .. }
         | Event::TimerSaving { .. } => None,
+    }
+}
+
+/// Why a text was not sent; the reasons the composer does not tell apart are `Other`.
+fn refusal(reason: Refusal) -> FfiRefusal {
+    match reason {
+        Refusal::Blocked => FfiRefusal::Blocked,
+        Refusal::QuoteUnavailable => FfiRefusal::QuoteUnavailable,
+        Refusal::ReadOnly => FfiRefusal::ReadOnly,
+        Refusal::Offline | Refusal::UnsupportedViewOnce => FfiRefusal::Other,
     }
 }
 

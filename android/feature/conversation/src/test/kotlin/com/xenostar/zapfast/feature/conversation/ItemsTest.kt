@@ -5,14 +5,17 @@ import com.xenostar.zapfast.core.data.Names
 import com.xenostar.zapfast.core.data.PhoneHistory
 import com.xenostar.zapfast.core.designsystem.component.MessageTicks
 import com.xenostar.zapfast.core.designsystem.shape.BubblePosition
+import com.xenostar.zapfast.core.model.ContentKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Quote
 import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
+import com.xenostar.zapfast.core.model.Writable
 import com.xenostar.zapfast.core.testing.SampleChats
 import com.xenostar.zapfast.core.testing.SampleConversations
 import com.xenostar.zapfast.feature.conversation.markup.parseMarkup
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,12 +25,15 @@ class ItemsTest {
     private val names =
         Names(SampleConversations.contacts, setOf(SampleConversations.OWN_ID), "You", "Unknown") { "+$it" }
 
+    // The builder names each input of `items`; a holder would hide which one a test changes.
+    @Suppress("LongParameterList")
     private fun build(
         conversation: Conversation,
         group: Boolean = false,
         dividerId: String? = null,
         unread: Int = 0,
-        typist: Pair<String, String>? = null
+        typist: Pair<String, String>? = null,
+        sends: SendState = SendState()
     ) = items(
         conversation,
         dividerId,
@@ -38,10 +44,120 @@ class ItemsTest {
         SampleChats.ZONE,
         spans = { message -> parseMarkup((message.content as? MessageContent.Text)?.text.orEmpty()) },
         captionSpans = { _, caption -> parseMarkup(caption) },
-        popped = { false }
+        popped = { false },
+        sends = sends
     )
 
     private fun bubbles(list: List<ConvItem>) = list.filterIsInstance<ConvItem.Bubble>().reversed()
+
+    private val withSends = SampleConversations.mayaConversation.copy(
+        messages = SampleConversations.mayaMessages + SampleConversations.ownSends
+    )
+    private val m7 = SampleConversations.ownSends[0]
+
+    private fun bubble(id: String, sends: SendState, conversation: Conversation = withSends) =
+        bubbles(build(conversation, sends = sends)).single { it.message.id == id }
+
+    /** AC-5b: a message waiting in the outbox keeps its clock, whatever the time. */
+    @Test
+    fun waitingKeepsClock() {
+        val sends = SendState(
+            waiting = SampleConversations.mayaWaiting,
+            startedAtMs = Long.MAX_VALUE,
+            nowMs = Long.MAX_VALUE,
+            connected = true
+        )
+        val m8 = bubble("m8", sends)
+        assertTrue(m8.waiting)
+        assertFalse(m8.shownFailed)
+    }
+
+    /** AC-6: a pending message from before this start, with no word since, reads "Not sent". */
+    @Test
+    fun stuckAfterRestart() {
+        assertTrue(bubble("m7", SendState(startedAtMs = m7.timeMs + 1)).shownFailed)
+        assertFalse(bubble("m7", SendState(startedAtMs = m7.timeMs)).shownFailed)
+    }
+
+    @Test
+    fun stuckAfterOneMinuteConnected() {
+        val handed = m7.timeMs + 5_000
+        fun at(now: Long, connected: Boolean = true) =
+            SendState(handedAtMs = { handed }, nowMs = now, connected = connected)
+        assertFalse(bubble("m7", at(handed + STUCK_MS - 1)).shownFailed)
+        assertTrue(bubble("m7", at(handed + STUCK_MS)).shownFailed)
+        assertFalse(bubble("m7", at(handed + STUCK_MS, connected = false)).shownFailed)
+    }
+
+    @Test
+    fun laterStatusReplacesNotSent() {
+        val sent = withSends.copy(
+            messages = withSends.messages.map { if (it.id == "m7") it.copy(receipt = Receipt.Sent) else it }
+        )
+        val late = SendState(startedAtMs = Long.MAX_VALUE, nowMs = Long.MAX_VALUE, connected = true)
+        assertFalse(bubble("m7", late, sent).shownFailed)
+    }
+
+    @Test
+    fun waitingNeverStuck() {
+        val late = SendState(
+            waiting = SampleConversations.mayaWaiting,
+            startedAtMs = Long.MAX_VALUE,
+            nowMs = Long.MAX_VALUE,
+            connected = true
+        )
+        assertFalse(bubble("m8", late).shownFailed)
+    }
+
+    @Test
+    fun noStuckBeforeOutboxKnown() {
+        val unknown = SendState(waiting = null, startedAtMs = Long.MAX_VALUE, nowMs = Long.MAX_VALUE, connected = true)
+        assertFalse(bubble("m7", unknown).shownFailed)
+        assertFalse(bubble("m8", unknown).waiting)
+    }
+
+    @Test
+    fun onlyTextShownFailed() {
+        val call = withSends.copy(
+            messages = withSends.messages.map {
+                if (it.id ==
+                    "m9"
+                ) {
+                    it.copy(content = MessageContent.Labelled(ContentKind.Photo, "Photo", null, phoneOnly = false))
+                } else {
+                    it
+                }
+            }
+        )
+        assertTrue(bubble("m9", SendState()).shownFailed)
+        assertTrue(bubble("m9", SendState()).retryable)
+        assertFalse(bubble("m9", SendState(), call).shownFailed)
+    }
+
+    /** AC-7, AC-14: reply only on settled, undeleted messages in a writable chat; retry only where writable. */
+    @Test
+    fun replyableAndRetryableRules() {
+        assertTrue(bubble("m6", SendState()).replyable)
+        assertFalse(bubble("m7", SendState()).replyable)
+        assertFalse(bubble("m9", SendState()).replyable)
+        assertFalse(bubble("m6", SendState(writable = Writable.Left)).replyable)
+        assertFalse(bubble("m9", SendState(writable = Writable.Left)).retryable)
+    }
+
+    @Test
+    fun editableOnlyWhereWritable() {
+        val mine = SendState(editable = { it.id == "m3" })
+        assertTrue(bubble("m3", mine).editable)
+        assertFalse(bubble("m3", mine.copy(writable = Writable.Blocked)).editable)
+    }
+
+    /** AC-13: a text's link card reaches its bubble. */
+    @Test
+    fun cardReachesTheBubble() {
+        val cards = SampleConversations.mayaConversation.copy(messages = SampleConversations.mayaMessagesWithCard)
+        assertEquals(SampleConversations.trailCard, bubble("m2", SendState(), cards).card)
+        assertNull(bubble("m1", SendState(), cards).card)
+    }
 
     @Test
     fun runsFollowTheSender() {

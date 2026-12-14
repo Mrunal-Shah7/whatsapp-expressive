@@ -1,6 +1,7 @@
 package com.xenostar.zapfast.feature.conversation
 
 import android.content.Context
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.data.Conversation
@@ -11,19 +12,26 @@ import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
+import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Presence
+import com.xenostar.zapfast.core.model.Quote
 import com.xenostar.zapfast.core.testing.FakeChatRepository
+import com.xenostar.zapfast.core.testing.FakeComposerRepository
 import com.xenostar.zapfast.core.testing.FakeConversationRepository
 import com.xenostar.zapfast.core.testing.FakeLinkRepository
 import com.xenostar.zapfast.core.testing.MainDispatcherRule
 import com.xenostar.zapfast.core.testing.SampleChats
 import com.xenostar.zapfast.core.testing.SampleConversations
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,11 +49,12 @@ class ConversationViewModelTest {
     private val link = FakeLinkRepository()
     private val visible = VisibleChat()
     private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val composer = FakeComposerRepository()
 
     private fun viewModel(chat: ChatId = maya.id) =
         ConversationViewModel(chat.value, conversations, chats, link, visible, {
             SampleChats.ZONE
-        }, context, main.dispatcher)
+        }, context, main.dispatcher, composer, java.time.Clock.systemUTC())
 
     private fun test(chat: ChatId = maya.id, block: suspend TestScope.(ConversationViewModel) -> Unit) =
         runTest(main.dispatcher) {
@@ -63,6 +72,53 @@ class ConversationViewModelTest {
 
     private fun many(n: Int, from: Int = 0): List<ChatMessage> =
         (from until from + n).map { SampleConversations.mayaMessages[0].copy(id = "n$it", timeMs = it * 1_000L) }
+
+    /** AC-6 (change 018): a failed text is sent again as a new message, with its quote and no card. */
+    @Test
+    fun retrySendsNewMessage() = test { vm ->
+        // Only the failed one: a pending own message would keep the stuck rule's clock ticking.
+        val failed = SampleConversations.ownSends.single { it.id == "m9" }.copy(
+            quote = SampleConversations.mayaMessages[1].let { Quote(it.id, it.sender, null, "Trail", null) },
+            content = MessageContent.Text("And the map", SampleConversations.trailCard)
+        )
+        window().value = SampleConversations.mayaConversation.copy(messages = SampleConversations.mayaMessages + failed)
+        runCurrent()
+        val bubble = vm.state.value.items.filterIsInstance<ConvItem.Bubble>().single { it.message.id == "m9" }
+        assertTrue(bubble.retryable)
+        vm.onRetry(failed)
+        assertEquals(
+            listOf(
+                FakeComposerRepository.Call.Send(maya.id, "And the map", SampleConversations.mayaMessages[1].id, null)
+            ),
+            composer.calls
+        )
+    }
+
+    @Test
+    fun retryNothingWhereNotWritable() = test { vm ->
+        composer.blocked.value = setOf(maya.id.value)
+        runCurrent()
+        vm.onRetry(SampleConversations.ownSends.single { it.id == "m9" })
+        assertTrue(composer.calls.none { it is FakeComposerRepository.Call.Send })
+    }
+
+    /** AC-17: a send moves the list to the newest message, wherever it was. */
+    @Test
+    fun sendScrollsToBottom() = test { vm ->
+        val scrolled = async(start = CoroutineStart.UNDISPATCHED) { vm.scrollToBottom.first() }
+        vm.onValueChange(TextFieldValue("See you"))
+        vm.onSend()
+        runCurrent()
+        scrolled.await()
+        assertEquals("See you", (composer.calls.first() as FakeComposerRepository.Call.Send).text)
+    }
+
+    @Test
+    fun leavingStoresTheDraft() = test { vm ->
+        vm.onValueChange(TextFieldValue("Half"))
+        vm.leaveComposer()
+        assertEquals("Half", composer.drafts.value[maya.id])
+    }
 
     @Test
     fun opensAtNewest() = test { vm ->

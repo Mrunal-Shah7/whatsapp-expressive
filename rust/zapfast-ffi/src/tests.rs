@@ -9,8 +9,9 @@ use keyring_core::api::CredentialStoreApi;
 use zapfast::backend::{Command, Event, LinkStatus};
 
 use crate::api::{
-    FfiChatActivity, FfiChatKind, FfiCommand, FfiContent, FfiContentKind, FfiDownloadFailure,
-    FfiError, FfiEvent, FfiLinkStatus, FfiMediaKind, FfiReceipt, SecretStore,
+    FfiChatActivity, FfiChatKind, FfiCommand, FfiContent, FfiContentKind, FfiDownloadFailure, FfiDraft,
+    FfiError, FfiEvent, FfiLinkCard, FfiLinkStatus, FfiMediaKind, FfiMessageRef, FfiReceipt, FfiRefusal,
+    SecretStore,
 };
 use crate::store::BridgeStore;
 use crate::{chats, core, logging, map, messages};
@@ -1258,6 +1259,99 @@ fn media_maps_fields_and_preview() {
     ));
 }
 
+// Change 018: the composer's commands and events.
+
+fn sample_card() -> FfiLinkCard {
+    FfiLinkCard {
+        url: "https://example.com/menu".to_owned(),
+        title: Some("Lunch menu".to_owned()),
+        description: Some("Sounds great".to_owned()),
+        thumbnail: Some(vec![0xFF, 0xD8]),
+    }
+}
+
+#[test]
+fn the_composer_commands_are_exposed_and_map() {
+    let send = map::command(FfiCommand::SendText {
+        chat: PERSON.to_owned(),
+        text: "Sounds great".to_owned(),
+        quote_id: Some("3EB0QUOTED".to_owned()),
+        preview: Some(sample_card()),
+    });
+    let Command::SendText {
+        chat,
+        text,
+        quoting: Some(quoting),
+        mentions,
+        preview: Some(preview),
+    } = &send
+    else {
+        panic!("{send:?}");
+    };
+    assert_eq!(chat, PERSON);
+    assert_eq!(text, "Sounds great");
+    assert_eq!(quoting.id, "3EB0QUOTED");
+    assert_eq!(quoting.chat, None);
+    assert!(mentions.is_empty());
+    assert_eq!(preview.preview.url, "https://example.com/menu");
+    assert_eq!(preview.preview.title.as_deref(), Some("Lunch menu"));
+    assert_eq!(preview.thumbnail.as_deref(), Some(&[0xFF, 0xD8][..]));
+    let edit = map::command(FfiCommand::EditText {
+        chat: PERSON.to_owned(),
+        id: "3EB0MINE".to_owned(),
+        text: "Fixed".to_owned(),
+    });
+    assert!(
+        matches!(&edit, Command::EditText { id, text, mentions, .. } if id == "3EB0MINE" && text == "Fixed" && mentions.is_empty())
+    );
+    let draft = map::command(FfiCommand::SaveDraft {
+        chat: PERSON.to_owned(),
+        text: "Later".to_owned(),
+    });
+    assert!(matches!(&draft, Command::SaveDraft { text, .. } if text == "Later"));
+    let typing = map::command(FfiCommand::Composing {
+        chat: PERSON.to_owned(),
+        composing: true,
+    });
+    assert!(matches!(
+        &typing,
+        Command::Composing {
+            composing: true,
+            ..
+        }
+    ));
+    let fetch = map::command(FfiCommand::FetchLinkPreview {
+        url: "https://example.com".to_owned(),
+    });
+    assert!(matches!(&fetch, Command::FetchLinkPreview { url } if url == "https://example.com"));
+    for command in [&send, &edit, &draft, &typing, &fetch] {
+        assert!(map::exposed(command));
+    }
+    assert!(!map::exposed(&Command::CancelDownload {
+        chat: PERSON.to_owned(),
+        message: "3EB0".to_owned(),
+        card: None,
+    }));
+}
+
+#[test]
+fn a_plain_send_has_no_quote_or_card() {
+    let send = map::command(FfiCommand::SendText {
+        chat: PERSON.to_owned(),
+        text: "Hi".to_owned(),
+        quote_id: None,
+        preview: None,
+    });
+    assert!(matches!(
+        send,
+        Command::SendText {
+            quoting: None,
+            preview: None,
+            ..
+        }
+    ));
+}
+
 #[test]
 fn empty_file_name_is_none() {
     use zapfast::model::Content;
@@ -1346,4 +1440,298 @@ fn download_events_map() {
         }),
         None
     );
+}
+
+/// AC-5: a read-only refusal hands the text and its reply back, typed.
+#[test]
+fn send_refused_maps_read_only() {
+    use zapfast::backend::{Refusal, Unsent};
+    let refused = |reason, unsent| {
+        map::event(Event::SendRefused {
+            chat: GROUP.to_owned(),
+            quoting: Some(zapfast::model::ReplyTarget {
+                id: "3EB0QUOTED".to_owned(),
+                chat: None,
+            }),
+            unsent,
+            reason,
+        })
+    };
+    assert_eq!(
+        refused(Refusal::ReadOnly, Unsent::Text("Hello all".to_owned())),
+        Some(FfiEvent::SendRefused {
+            chat: GROUP.to_owned(),
+            text: "Hello all".to_owned(),
+            quote_id: Some("3EB0QUOTED".to_owned()),
+            reason: FfiRefusal::ReadOnly,
+        })
+    );
+    for (reason, expected) in [
+        (Refusal::Blocked, FfiRefusal::Blocked),
+        (Refusal::QuoteUnavailable, FfiRefusal::QuoteUnavailable),
+        (Refusal::Offline, FfiRefusal::Other),
+        (Refusal::UnsupportedViewOnce, FfiRefusal::Other),
+    ] {
+        assert!(matches!(
+            refused(reason, Unsent::Text("x".to_owned())),
+            Some(FfiEvent::SendRefused { reason, .. }) if reason == expected
+        ));
+    }
+    assert_eq!(refused(Refusal::Offline, Unsent::Sticker), None);
+}
+
+#[test]
+fn edit_failures_drafts_and_the_outbox_map() {
+    assert_eq!(
+        map::event(Event::EditFailed {
+            chat: PERSON.to_owned(),
+            id: "3EB0MINE".to_owned(),
+            blocked: true,
+        }),
+        Some(FfiEvent::EditFailed {
+            chat: PERSON.to_owned(),
+            id: "3EB0MINE".to_owned(),
+            blocked: true,
+        })
+    );
+    assert_eq!(
+        map::event(Event::Drafts(vec![
+            (PERSON.to_owned(), "Later".to_owned()),
+            ("1@newsletter".to_owned(), "Hidden".to_owned()),
+        ])),
+        Some(FfiEvent::Drafts {
+            drafts: vec![FfiDraft {
+                chat: PERSON.to_owned(),
+                text: "Later".to_owned()
+            }]
+        })
+    );
+    assert_eq!(
+        map::event(Event::Outbox(vec![
+            (PERSON.to_owned(), "3EB0A".to_owned()),
+            (GROUP.to_owned(), "3EB0B".to_owned()),
+            ("status@broadcast".to_owned(), "3EB0C".to_owned()),
+        ])),
+        Some(FfiEvent::Outbox {
+            waiting: vec![
+                FfiMessageRef {
+                    chat: PERSON.to_owned(),
+                    id: "3EB0A".to_owned()
+                },
+                FfiMessageRef {
+                    chat: GROUP.to_owned(),
+                    id: "3EB0B".to_owned()
+                },
+            ]
+        })
+    );
+}
+
+#[test]
+fn link_previews_and_their_setting_map() {
+    let composed = zapfast::model::ComposedPreview {
+        preview: zapfast::model::LinkPreview {
+            url: "https://example.com/menu".to_owned(),
+            title: Some("Lunch menu".to_owned()),
+            description: Some("Sounds great".to_owned()),
+        },
+        thumbnail: Some(vec![0xFF, 0xD8]),
+    };
+    assert_eq!(
+        map::event(Event::LinkPreview {
+            url: "https://example.com/menu".to_owned(),
+            preview: Some(composed),
+        }),
+        Some(FfiEvent::LinkPreview {
+            url: "https://example.com/menu".to_owned(),
+            card: Some(sample_card()),
+        })
+    );
+    assert_eq!(
+        map::event(Event::LinkPreview {
+            url: "https://example.com".to_owned(),
+            preview: None,
+        }),
+        Some(FfiEvent::LinkPreview {
+            url: "https://example.com".to_owned(),
+            card: None,
+        })
+    );
+    assert_eq!(
+        map::event(Event::LinkPreviewsDisabled(true)),
+        Some(FfiEvent::LinkPreviewsDisabled { disabled: true })
+    );
+}
+
+/// AC-13: a text's card reaches the bubble with its picture.
+#[test]
+fn text_preview_maps_with_thumbnail() {
+    let mut message = sample_message(zapfast::model::Content::Text {
+        text: "https://example.com/menu".to_owned(),
+        preview: Some(zapfast::model::LinkPreview {
+            url: "https://example.com/menu".to_owned(),
+            title: Some("Lunch menu".to_owned()),
+            description: Some("Sounds great".to_owned()),
+        }),
+    });
+    message.thumbnail = Some(vec![0xFF, 0xD8]);
+    assert_eq!(
+        messages::message(message).content,
+        FfiContent::Text {
+            text: "https://example.com/menu".to_owned(),
+            preview: Some(sample_card()),
+        }
+    );
+    assert_eq!(
+        messages::message(sample_message(text("plain"))).content,
+        FfiContent::Text {
+            text: "plain".to_owned(),
+            preview: None,
+        }
+    );
+}
+
+/// AC-14: a privacy-id mapping gives the chats, then the blocklist.
+#[test]
+fn blocklist_mapped_gives_chats_and_blocked() {
+    let mut state = zapfast::blocking::Blocklist::default();
+    assert_eq!(
+        map::events(Event::Blocklist {
+            state: state.clone(),
+            error: None
+        }),
+        vec![FfiEvent::Blocked { ids: Vec::new() }]
+    );
+    state.ids = Some([GROUP.to_owned(), PERSON.to_owned()].into_iter().collect());
+    let mapped = map::events(Event::BlocklistMapped {
+        from: "123456789@lid".to_owned(),
+        to: PERSON.to_owned(),
+        chats: vec![sample_chat(PERSON)],
+        state,
+    });
+    assert_eq!(mapped.len(), 2);
+    assert!(matches!(&mapped[0], FfiEvent::Chats { chats } if chats.len() == 1));
+    let mut sorted = vec![PERSON.to_owned(), GROUP.to_owned()];
+    sorted.sort();
+    assert_eq!(mapped[1], FfiEvent::Blocked { ids: sorted });
+    assert!(map::events(Event::Info("hello".to_owned())).is_empty());
+}
+
+#[test]
+fn a_chat_carries_read_only_and_left() {
+    let mut group = sample_chat(GROUP);
+    group.read_only = true;
+    group.left = true;
+    let mapped = chats::chat(group);
+    assert!(mapped.read_only && mapped.left);
+    let plain = chats::chat(sample_chat(PERSON));
+    assert!(!plain.read_only && !plain.left);
+}
+
+/// AC-16: no composer field reaches a log line.
+#[test]
+fn debug_hides_composer_fields() {
+    let texts = [
+        format!(
+            "{:?}",
+            FfiCommand::SendText {
+                chat: PERSON.to_owned(),
+                text: "Sounds great".to_owned(),
+                quote_id: Some("3EB0QUOTED".to_owned()),
+                preview: Some(sample_card()),
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiCommand::EditText {
+                chat: PERSON.to_owned(),
+                id: "3EB0MINE".to_owned(),
+                text: "Sounds great".to_owned(),
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiCommand::SaveDraft {
+                chat: PERSON.to_owned(),
+                text: "Sounds great".to_owned(),
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiCommand::FetchLinkPreview {
+                url: "https://example.com/menu".to_owned(),
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiEvent::Drafts {
+                drafts: vec![FfiDraft {
+                    chat: PERSON.to_owned(),
+                    text: "Sounds great".to_owned()
+                }]
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiEvent::Outbox {
+                waiting: vec![FfiMessageRef {
+                    chat: PERSON.to_owned(),
+                    id: "3EB0MINE".to_owned()
+                }]
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiEvent::SendRefused {
+                chat: PERSON.to_owned(),
+                text: "Sounds great".to_owned(),
+                quote_id: Some("3EB0QUOTED".to_owned()),
+                reason: FfiRefusal::ReadOnly,
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiEvent::EditFailed {
+                chat: PERSON.to_owned(),
+                id: "3EB0MINE".to_owned(),
+                blocked: false,
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiEvent::LinkPreview {
+                url: "https://example.com/menu".to_owned(),
+                card: Some(sample_card()),
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiEvent::Blocked {
+                ids: vec![PERSON.to_owned()]
+            }
+        ),
+        format!(
+            "{:?}",
+            messages::message(sample_message(zapfast::model::Content::Text {
+                text: "Sounds great".to_owned(),
+                preview: Some(zapfast::model::LinkPreview {
+                    url: "https://example.com/menu".to_owned(),
+                    title: Some("Lunch menu".to_owned()),
+                    description: None,
+                }),
+            }))
+        ),
+    ];
+    for text in texts {
+        for secret in [
+            "Sounds",
+            "15550001111",
+            "3EB0",
+            "example.com",
+            "Lunch",
+            "Later",
+        ] {
+            assert!(!text.contains(secret), "{text} shows {secret}");
+        }
+    }
 }

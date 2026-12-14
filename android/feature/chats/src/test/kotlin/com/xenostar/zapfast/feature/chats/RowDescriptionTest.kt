@@ -36,6 +36,13 @@ class RowDescriptionTest {
         rowDescription(maya, "12:48", res)
     )
 
+    /** Change 018: a draft is read as a draft. */
+    @Test
+    fun draftIsRead() = assertEquals(
+        "Maya Rodriguez, 2 unread messages, pinned, Draft: See you at 7, 12:48",
+        rowDescription(maya.copy(preview = Preview.Draft("See you at 7")), "12:48", res)
+    )
+
     @Test
     fun everyPart() {
         val row =

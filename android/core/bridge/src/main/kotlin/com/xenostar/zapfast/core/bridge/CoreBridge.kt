@@ -6,7 +6,11 @@ import com.xenostar.zapfast.core.model.Contact
 import com.xenostar.zapfast.core.model.ConversationEvent
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.MediaEvent
+import com.xenostar.zapfast.core.model.EditFailure
+import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.Presence
+import com.xenostar.zapfast.core.model.PreviewAnswer
+import com.xenostar.zapfast.core.model.SendRefusal
 import com.xenostar.zapfast.core.model.SyncState
 import com.xenostar.zapfast.core.model.TypingEvent
 import kotlin.time.Duration
@@ -58,6 +62,30 @@ interface CoreBridge {
 
     /** The account's own ids (its phone id and, when known, its privacy id); empty until the core knows them. */
     val ownIds: StateFlow<Set<String>>
+
+    /** Stored drafts by chat (change 018); empty once the core stops or the link is lost. */
+    val drafts: StateFlow<Map<ChatId, String>>
+
+    /**
+     * The own messages waiting for the connection, oldest first; null until the core first reports them, and again
+     * once it stops or the link is lost.
+     */
+    val waiting: StateFlow<Set<MessageRef>?>
+
+    /** The blocked contacts' ids; empty until the core reads the list, and once it stops or the link is lost. */
+    val blocked: StateFlow<Set<String>>
+
+    /** The phone's "Disable link previews"; true until the core reports it, and again once it stops. */
+    val previewsDisabled: StateFlow<Boolean>
+
+    /** Texts the core would not send, handed back; not replayed. */
+    val refusals: SharedFlow<SendRefusal>
+
+    /** Answers to link-card requests; not replayed. */
+    val previews: SharedFlow<PreviewAnswer>
+
+    /** Edits WhatsApp or the core did not accept; not replayed. */
+    val editFailures: SharedFlow<EditFailure>
 
     /** Queues a start on the bridge's lifecycle dispatcher; it starts the core if the state is `Stopped` then. */
     fun start()

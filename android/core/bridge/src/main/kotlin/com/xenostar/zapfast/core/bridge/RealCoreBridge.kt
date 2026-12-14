@@ -11,17 +11,19 @@ import com.xenostar.zapfast.core.model.Contact
 import com.xenostar.zapfast.core.model.ContentKind
 import com.xenostar.zapfast.core.model.ConversationEvent
 import com.xenostar.zapfast.core.model.CoreState
+import com.xenostar.zapfast.core.model.EditFailure
 import com.xenostar.zapfast.core.model.LastMessage
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MediaEvent
 import com.xenostar.zapfast.core.model.MentionRef
 import com.xenostar.zapfast.core.model.MessageContent
+import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.PairingCode
 import com.xenostar.zapfast.core.model.PairingQr
 import com.xenostar.zapfast.core.model.Presence
-import com.xenostar.zapfast.core.model.Quote
-import com.xenostar.zapfast.core.model.Reaction
+import com.xenostar.zapfast.core.model.PreviewAnswer
 import com.xenostar.zapfast.core.model.Receipt
+import com.xenostar.zapfast.core.model.SendRefusal
 import com.xenostar.zapfast.core.model.SyncState
 import com.xenostar.zapfast.core.model.TypingEvent
 import javax.inject.Inject
@@ -99,6 +101,20 @@ constructor(
     override val contacts: StateFlow<Map<String, Contact>> = mutableContacts.asStateFlow()
     override val presence: StateFlow<Map<String, Presence>> = mutablePresence.asStateFlow()
     override val ownIds: StateFlow<Set<String>> = mutableOwnIds.asStateFlow()
+    private val mutableDrafts = MutableStateFlow<Map<ChatId, String>>(emptyMap())
+    private val mutableWaiting = MutableStateFlow<Set<MessageRef>?>(null)
+    private val mutableBlocked = MutableStateFlow<Set<String>>(emptySet())
+    private val mutablePreviewsDisabled = MutableStateFlow(true)
+    private val mutableRefusals = MutableSharedFlow<SendRefusal>(extraBufferCapacity = COMPOSER_BUFFER)
+    private val mutablePreviews = MutableSharedFlow<PreviewAnswer>(extraBufferCapacity = COMPOSER_BUFFER)
+    private val mutableEditFailures = MutableSharedFlow<EditFailure>(extraBufferCapacity = COMPOSER_BUFFER)
+    override val drafts: StateFlow<Map<ChatId, String>> = mutableDrafts.asStateFlow()
+    override val waiting: StateFlow<Set<MessageRef>?> = mutableWaiting.asStateFlow()
+    override val blocked: StateFlow<Set<String>> = mutableBlocked.asStateFlow()
+    override val previewsDisabled: StateFlow<Boolean> = mutablePreviewsDisabled.asStateFlow()
+    override val refusals: SharedFlow<SendRefusal> = mutableRefusals.asSharedFlow()
+    override val previews: SharedFlow<PreviewAnswer> = mutablePreviews.asSharedFlow()
+    override val editFailures: SharedFlow<EditFailure> = mutableEditFailures.asSharedFlow()
 
     /** One start or stop at a time, in call order, on IO worker threads. */
     private val lifecycle = Dispatchers.IO.limitedParallelism(1)
@@ -152,6 +168,7 @@ constructor(
             mutableOwnNumber.value = null
             mutableChats.value = null
             forgetPeople()
+            mutablePreviewsDisabled.value = true
             mutableState.value = CoreState.Stopped
         } else {
             mutableState.value = CoreState.Failed(NOT_STOPPED)
@@ -159,11 +176,18 @@ constructor(
         finished
     }
 
-    /** Contacts, presence and own ids belong to the linked account: gone when it stops or is lost (change 016). */
+    /**
+     * Contacts, presence and own ids (change 016), drafts, the waiting messages and the blocklist (change 018) belong
+     * to the linked account: gone when it stops or is lost.
+     */
     private fun forgetPeople() {
         mutableContacts.value = emptyMap()
         mutablePresence.value = emptyMap()
         mutableOwnIds.value = emptySet()
+        mutableDrafts.value = emptyMap()
+        mutableWaiting.value = null
+        mutableBlocked.value = emptySet()
+        mutablePreviewsDisabled.value = true
     }
 
     /**
@@ -226,6 +250,10 @@ constructor(
                     is FfiEvent.Presence ->
                         mutablePresence.value =
                             mutablePresence.value + (event.id to Presence(event.online, event.lastSeenMs))
+
+                    is FfiEvent.Drafts, is FfiEvent.Outbox, is FfiEvent.SendRefused, is FfiEvent.EditFailed,
+                    is FfiEvent.LinkPreview, is FfiEvent.LinkPreviewsDisabled, is FfiEvent.Blocked ->
+                        onComposerEvent(event)
                 }
             } catch (@Suppress("TooGenericExceptionCaught") error: Throwable) {
                 Log.e(TAG, "an event could not be delivered: ${error.javaClass.simpleName}")
@@ -261,6 +289,32 @@ constructor(
             }
         }
 
+        /** The composer's events (change 018): states folded, answers passed on. */
+        private fun onComposerEvent(event: FfiEvent) {
+            when (event) {
+                is FfiEvent.Drafts -> mutableDrafts.value = event.drafts.associate { ChatId(it.chat) to it.text }
+
+                is FfiEvent.Outbox ->
+                    mutableWaiting.value = event.waiting.mapTo(LinkedHashSet()) { MessageRef(ChatId(it.chat), it.id) }
+
+                is FfiEvent.Blocked -> mutableBlocked.value = event.ids.toSet()
+
+                is FfiEvent.LinkPreviewsDisabled -> mutablePreviewsDisabled.value = event.disabled
+
+                is FfiEvent.SendRefused -> runBlocking { mutableRefusals.emit(event.toModel()) }
+
+                is FfiEvent.EditFailed ->
+                    runBlocking {
+                        mutableEditFailures.emit(EditFailure(MessageRef(ChatId(event.chat), event.id), event.blocked))
+                    }
+
+                is FfiEvent.LinkPreview ->
+                    runBlocking { mutablePreviews.emit(PreviewAnswer(event.url, event.card?.toModel())) }
+
+                else -> Unit
+            }
+        }
+
         private fun publish() {
             val status = link ?: return
             mutableState.value = CoreState.Running(status.toModel(lifetimes, refresh))
@@ -272,6 +326,7 @@ constructor(
         const val NOT_STOPPED = "The core did not stop in time"
         const val TYPING_BUFFER = 64
         const val CONVERSATION_BUFFER = 256
+        const val COMPOSER_BUFFER = 16
     }
 }
 
@@ -315,7 +370,9 @@ internal fun FfiChat.toModel(): ChatSummary = ChatSummary(
     mutedUntilMs = mutedUntilMs,
     disappearing = disappearing,
     last = last?.toModel(),
-    members = members
+    members = members,
+    readOnly = readOnly,
+    left = left
 )
 
 internal fun FfiLastMessage.toModel(): LastMessage =

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -34,6 +33,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -48,8 +49,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -60,15 +66,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
-import com.xenostar.zapfast.core.designsystem.component.ComposerPill
 import com.xenostar.zapfast.core.designsystem.component.DatePill
 import com.xenostar.zapfast.core.designsystem.component.DoodleBackground
 import com.xenostar.zapfast.core.designsystem.component.HistoryRow
-import com.xenostar.zapfast.core.designsystem.component.MorphingActionButton
 import com.xenostar.zapfast.core.designsystem.component.ShapeAvatar
 import com.xenostar.zapfast.core.designsystem.component.SystemChip
 import com.xenostar.zapfast.core.designsystem.component.TypingBubble
@@ -110,7 +115,31 @@ fun ConversationRoute(chatId: String, onTop: Boolean, onBack: () -> Unit) {
     val viewModel =
         hiltViewModel<ConversationViewModel, ConversationViewModel.Factory>(key = chatId) { it.create(chatId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val composer by viewModel.composerUi.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
+    val reduceMotion = ZapTheme.state.reduceMotion
+    val listState = rememberLazyListState()
+    val snackbars = remember { SnackbarHostState() }
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val uri = LocalUriHandler.current
+    LaunchedEffect(viewModel) {
+        launch { viewModel.snackbars.collect { snackbars.showSnackbar(resources.getString(it)) } }
+        launch {
+            viewModel.scrollToBottom.collect {
+                if (reduceMotion) listState.scrollToItem(0) else listState.animateScrollToItem(0)
+            }
+        }
+        launch {
+            viewModel.focus.collect {
+                runCatching { focus.requestFocus() }
+                keyboard?.show()
+            }
+        }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.leaveComposer() }
+    DisposableEffect(viewModel) { onDispose { viewModel.leaveComposer() } }
     var is24Hour by remember { mutableStateOf(DateFormat.is24HourFormat(context)) }
     LifecycleResumeEffect(viewModel) {
         is24Hour = DateFormat.is24HourFormat(context)
@@ -127,7 +156,27 @@ fun ConversationRoute(chatId: String, onTop: Boolean, onBack: () -> Unit) {
         onTryAgain = viewModel::onTryAgain,
         onJump = viewModel::onJump,
         onScrolledAway = viewModel::onScrolledAway,
-        onAtBottom = viewModel::onAtBottom
+        onAtBottom = viewModel::onAtBottom,
+        listState = listState,
+        composer = composer,
+        composerCallbacks =
+            ComposerCallbacks(
+                onValueChange = viewModel::onValueChange,
+                onSend = viewModel::onSend,
+                onSave = viewModel::onSave,
+                onCancel = viewModel::onCancel,
+                onClosePreview = viewModel::onClosePreview
+            ),
+        bubbleActions =
+            BubbleActions(
+                onReply = viewModel::onReply,
+                onEdit = viewModel::onEdit,
+                canEdit = viewModel::canEdit,
+                onRetry = viewModel::onRetry,
+                onOpenLink = { runCatching { uri.openUri(it) } }
+            ),
+        snackbars = snackbars,
+        fieldModifier = Modifier.focusRequester(focus)
     )
 }
 
@@ -163,7 +212,12 @@ fun ConversationScreen(
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     zone: ZoneId = ZoneId.systemDefault(),
-    clock: Clock = Clock.systemDefaultZone()
+    clock: Clock = Clock.systemDefaultZone(),
+    composer: ComposerUi = ComposerUi(),
+    composerCallbacks: ComposerCallbacks = ComposerCallbacks(),
+    bubbleActions: BubbleActions = BubbleActions(),
+    snackbars: SnackbarHostState = remember { SnackbarHostState() },
+    fieldModifier: Modifier = Modifier
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val today = stringResource(R.string.conv_today)
@@ -174,10 +228,22 @@ fun ConversationScreen(
         Column(Modifier.fillMaxSize()) {
             TopBar(state, chatId, formats, now.toEpochMilli(), zone, onBack)
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                MessageList(state, formats, zone, now, listState, onTopReached, onTryAgain, onScrolledAway, onAtBottom)
+                MessageList(
+                    state,
+                    formats,
+                    zone,
+                    now,
+                    listState,
+                    onTopReached,
+                    onTryAgain,
+                    onScrolledAway,
+                    onAtBottom,
+                    bubbleActions
+                )
                 JumpButton(state, listState, onJump, Modifier.align(Alignment.BottomEnd).padding(16.dp))
+                SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter))
             }
-            DisabledComposer()
+            ConversationComposer(composer, composerCallbacks, fieldModifier = fieldModifier)
         }
     }
 }
@@ -283,7 +349,8 @@ private fun MessageList(
     onTopReached: () -> Unit,
     onTryAgain: () -> Unit,
     onScrolledAway: () -> Unit,
-    onAtBottom: () -> Unit
+    onAtBottom: () -> Unit,
+    actions: BubbleActions
 ) {
     val items = state.items
     val latestItems by rememberUpdatedState(items)
@@ -327,13 +394,18 @@ private fun MessageList(
             .collect { atBottom -> if (atBottom) onAtBottom() }
     }
 
-    // Following: a new newest item is shown when the owner was at the newest one.
+    // Following: a new newest item is shown when the owner was at the newest one, and always for the owner's own
+    // message (change 018). The list keeps its first visible item by key, so after an arrival that item sits at the
+    // old newest's index: one more for the message, two when a day's first message brings its date pill.
     val newestKey = items.firstOrNull()?.key
+    val newestIsOwn = (items.firstOrNull() as? ConvItem.Bubble)?.message?.fromMe == true
     var previousNewest by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(newestKey) {
         val before = previousNewest
         previousNewest = newestKey
-        if (before != null && before != newestKey && listState.firstVisibleItemIndex <= 1) {
+        if (before == null || before == newestKey) return@LaunchedEffect
+        val beforeIndex = items.indexOfFirst { it.key == before }.takeIf { it >= 0 } ?: 1
+        if (newestIsOwn || listState.firstVisibleItemIndex <= beforeIndex) {
             if (reduce) listState.scrollToItem(0) else listState.animateScrollToItem(0)
         }
     }
@@ -356,7 +428,7 @@ private fun MessageList(
                         fadeOutSpec = zapEffects()
                     )
                 }
-            ListItem(item, formats, zone, today, words, onTryAgain, animated)
+            ListItem(item, formats, zone, today, words, onTryAgain, animated, actions)
         }
     }
 
@@ -393,6 +465,8 @@ private fun bubbleWords(): BubbleWords {
     val onPhone = stringResource(R.string.conv_open_on_phone)
     val replyTo = stringResource(R.string.conv_reply_to)
     val mediaNames = MediaKind.entries.associateWith { mediaName(it) }
+    val waiting = stringResource(R.string.conv_waiting)
+    val retryHint = stringResource(R.string.conv_retry_hint)
     val states = mapOf(
         Receipt.Pending to stringResource(R.string.conv_state_pending),
         Receipt.Sent to stringResource(R.string.conv_state_sent),
@@ -400,10 +474,18 @@ private fun bubbleWords(): BubbleWords {
         Receipt.Read to stringResource(R.string.conv_state_read),
         Receipt.Failed to stringResource(R.string.conv_state_failed)
     )
-    return remember(edited, forwarded, replyTo, states, mediaNames) {
-        BubbleWords(edited, forwarded, deletedIn, deletedOut, onPhone, { replyTo.format(it) }, { states[it] }) {
-            mediaNames.getValue(it)
-        }
+    return remember(edited, forwarded, replyTo, states, waiting, retryHint, mediaNames) {
+        BubbleWords(
+            edited,
+            forwarded,
+            deletedIn,
+            deletedOut,
+            onPhone,
+            { replyTo.format(it) },
+            { states[it] },
+            waiting,
+            retryHint
+        ) { mediaNames.getValue(it) }
     }
 }
 
@@ -417,7 +499,8 @@ private fun ListItem(
     today: LocalDate,
     words: BubbleWords,
     onTryAgain: () -> Unit,
-    modifier: Modifier
+    modifier: Modifier,
+    actions: BubbleActions
 ) {
     when (item) {
         is ConvItem.Bubble -> {
@@ -440,7 +523,7 @@ private fun ListItem(
                         item.avatar?.let { (id, name) -> ShapeAvatar(id, name, SenderAvatarSize) }
                     }
                 }
-                ConvBubble(item, time, description, Modifier.weight(1f))
+                ConvBubble(item, time, description, Modifier.weight(1f), actions)
             }
         }
 
@@ -534,27 +617,6 @@ private fun JumpButton(state: ConversationUiState, listState: LazyListState, onJ
                 Icon(ZapIcons.KeyboardArrowDown.painter(), null)
             }
         }
-    }
-}
-
-/** The composer, drawn disabled until build-order item 10 (spec 016, "The composer"). */
-@Composable
-private fun DisabledComposer() {
-    ComposerPill(
-        text = "",
-        onTextChange = {},
-        onEmoji = {},
-        onAttach = {},
-        onCamera = {},
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(horizontal = 8.dp, vertical = 8.dp)
-                .testTag(COMPOSER_TAG),
-        enabled = false
-    ) {
-        MorphingActionButton(hasText = false, onSend = {}, enabled = false)
     }
 }
 

@@ -27,7 +27,8 @@ data class ChatMessage(
 
 /** What a message holds, as far as change 016 draws it. */
 sealed interface MessageContent {
-    data class Text(val text: String) : MessageContent {
+    /** A text, with its link's card when the message carries one (change 018). */
+    data class Text(val text: String, val preview: LinkCard? = null) : MessageContent {
         override fun toString(): String = "Text"
     }
 

@@ -1,6 +1,7 @@
 # 03. Conversation and messaging
 
-_2026-11-29; reading a conversation added 2026-12-13 (change 016). Writing, actions and polls are not built yet.
+_2026-11-29; reading a conversation added 2026-12-13 (change 016), writing text 2026-12-14 (change 018). Message
+actions, media sending and polls are not built yet.
 Marks: see [README.md](README.md)._
 
 ## Planned changes
@@ -8,7 +9,7 @@ Marks: see [README.md](README.md)._
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
 | [016-conversation](../changes/016-conversation/spec.md) (build order #9) | full | Conversation reading: bubbles, formatting, history paging, date pills, system rows, receipts, presence (F-CNV-1–9/12/14); quotes and reactions display only; other kinds as labelled placeholders; composer drawn disabled | TR-039 | merged (PR 33) |
-| Build order #10 | full | Composer and text sending: reply, edit, drafts, composing presence, link preview (F-CMP-1–4/6/9–11) | — | not started |
+| [018-composer](../changes/018-composer/spec.md) (build order #10) | full | Composer and text sending: send, retry, reply, edit, drafts, typing presence, link previews typed and received (F-CMP-1–4/6/9–11, F-CNV-5); a line in place of the composer where the owner cannot send | TR-042 | built, pull request open |
 | Build order #11 | full | Message actions: reactions, selection, forward, star, pin, delete, info (F-ACT-1–3, F-CNV-3/4/10) | — | not started |
 | [019-media-receive](../changes/019-media-receive/spec.md) (build order #12) | full | Photo, video, GIF and document bubbles replace item 9's labelled placeholders for those kinds | TR-043 | spec accepted |
 | Build order #20 | full | Polls, interactive messages, view-once, location, contact cards (F-POL-*, F-CNV-11/13/15/16, F-CMP-13) | — | not started |
@@ -36,6 +37,16 @@ Reading and writing in a chat: bubbles with formatting, quotes, reactions, link 
   28b0c8e), checked by the core's own cases. [tested: `MarkupTest`]
 - Kinds not built yet are a bubble with the kind's icon and the core's English label; timers and calls are
   system chips. [tested: `ItemsTest`, `ConversationScreenshotTest`]
+- The composer (change 018) is `ComposerController` inside the view model: the field, its mode (normal, reply,
+  edit), the link preview, who can write and whether send takes a tap. It talks to `ComposerRepository`
+  (`core:data`), which sends `SendText`, `EditText`, `SaveDraft`, `Composing` and `FetchLinkPreview` through the
+  bridge and keeps the core's drafts, outbox, refusals, edit failures and link cards.
+  [tested: `ComposerControllerTest`, `ComposerRepositoryTest`, `RealCoreBridgeTest`]
+- The core keeps sends in an outbox (fork PR 5): offline they wait with their clock and go in order when the link
+  is back; a send the core refuses comes back to the field with its reply card, or, when the chat is not open, to
+  its draft. [tested: fork outbox tests, `ComposerRepositoryTest.unclaimedRefusalBecomesDraft`]
+- A received text with a link preview shows the card above the text; a tap opens the link.
+  [tested: `ItemsTest.cardReachesTheBubble`, `ConversationScreenTest.cardTapOpensLink`]
 
 ## Rules it enforces
 
@@ -48,9 +59,27 @@ Reading and writing in a chat: bubbles with formatting, quotes, reactions, link 
   `ConversationRepositoryTest.offlineThenReconnect`]
 - A chat is marked read only while it is visible (resumed, focused, unlocked, the shell's top) and connected, on
   opening and on each arrival. [tested: `ConversationViewModelTest.marksReadOnlyWhenVisibleConnectedAndOnTop`]
-- Nothing is sent, and a long press does nothing; the composer is drawn disabled.
-  [tested: `ConversationScreenTest.composerIsDisabled`, `BubbleTest.notInteractiveHasNoGestures`]
-- Message text, names and ids never reach a log or a `toString`. [tested: Rust `debug_hides_message_fields`]
+- Send takes the trimmed text (at most 65,536 characters, never splitting a surrogate pair) once; blank text
+  keeps the mic, which reads as unavailable until voice notes are built.
+  [tested: `ComposerControllerTest.blankTextKeepsMic`, `.capsAt65536`, `.doubleTapSendsOnce`,
+  `ConversationComposerTest.writableChatShowsFieldAndInertMic`]
+- An own pending text reads "Not sent" when the core no longer holds it in its outbox and it was sent before this
+  start with no word since, or a minute has passed since it was handed over while connected; a tap sends it again
+  as a new message. A message waiting in the outbox keeps its clock. [tested: `ItemsTest.stuckAfterRestart`,
+  `.stuckAfterOneMinuteConnected`, `.waitingNeverStuck`, `ConversationViewModelTest.retrySendsNewMessage`]
+- Reply (swipe or menu) only on settled, undeleted messages; Edit only on the owner's own accepted text within 15
+  minutes; saving needs the connection. [tested: `ConversationScreenTest.noReplyOnDeletedPendingFailedSystem`,
+  `ComposerControllerTest.editOfflineAndExpired`, `.editExpiredAtMenu`]
+- A draft is stored a second after the last change and on leaving; the chat list shows it as "Draft:".
+  [tested: `ComposerControllerTest.draftStoredAfterOneSecondAndOnLeave`, `ChatRowsTest.draftRow`]
+- Typing presence: on, again every 10 s while typing goes on, off 4 s after the last change; never for a restored
+  draft, in edit mode, in the self chat or offline. [tested: `ComposerControllerTest.typingTimeline`,
+  `.noTypingWhenRestoredEditSelfOrOffline`]
+- Where the owner cannot write (admins only, left, broadcast, blocked) one line replaces the composer, and bubbles
+  take no reply, edit or retry. [tested: `ConversationScreenTest.notWritableLinePerKind`, `.notWritableHasNoGestures`,
+  `WritableTest`]
+- Message text, names, links and ids never reach a log or a `toString`. [tested: Rust `debug_hides_message_fields`,
+  `debug_hides_composer_fields`, `ConversationComposerTest.composerUiToStringHidesText`]
 
 ## Problems found
 
@@ -73,3 +102,5 @@ Checklist: [checklists/03-conversation-and-messaging.md](checklists/03-conversat
 
 - On a device: the primary phone's history answers, the unread divider, live arrivals, edits and deletions,
   groups, typing and presence, TalkBack and 200 % font (change 016's build note, "Not checked").
+- On a device, for change 018: sending, replying, editing, drafts, typing presence, link previews, the outbox
+  offline and the "Not sent" state, until the hands-on run in the owner's named chats (change 018's build note).

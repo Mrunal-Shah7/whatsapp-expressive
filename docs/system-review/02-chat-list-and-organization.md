@@ -1,6 +1,7 @@
 # 02. Chat list and organization
 
-_2026-11-29, made from the product documents; 2026-12-13, the read-only chat list built (change 015). Marks: see
+_2026-11-29, made from the product documents; 2026-12-13, the read-only chat list built (change 015); 2026-12-14,
+drafts in the rows (change 018). Marks: see
 [README.md](README.md)._
 
 ## Planned changes
@@ -8,6 +9,7 @@ _2026-11-29, made from the product documents; 2026-12-13, the read-only chat lis
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
 | [015-chat-list](../changes/015-chat-list/build.md) (build order #7) | full | Chat list read-only, top-level navigation, connection subtitle, pull to reconnect, online while on screen (F-CHL-1/2/9/14) | TR-038 | merged (PR 28) |
+| [018-composer](../changes/018-composer/spec.md) (build order #10) | full | A chat with a draft shows "Draft: …" in its row; a message sent from ZapFast updates its row | TR-042 | built, pull request open |
 | Build order #17 | full | Chat-list actions, swipe, archive, favorites, filters, labels, drafts, mute (F-CHL-3/5–8/10/11, F-ORG-3–6) | — | not started |
 | [016-conversation](../changes/016-conversation/spec.md) (build order #9) | full | A chat row opens its conversation; reading a chat clears its unread count | TR-039 | merged (PR 33) |
 | Build order #18 | full | Global and in-chat search, starred messages (F-CHL-4, F-ORG-1/2) | — | not started |
@@ -38,6 +40,10 @@ The Chats tab: the flat list of chats with previews, badges and live presence, f
   `ChatsScreen` draws the collapsing large title (`ZapLargeTitleBar`), pull to reconnect (`ZapPullToRefresh`) and the
   rows (`ChatRow`). Rows do nothing on tap or long-press yet. [tested] `ChatsViewModelTest`, `ChatsScreenTest`,
   `ChatsScreenshotTest`
+- **Drafts (change 018).** `ChatsViewModel` reads the drafts and the blocklist from `ComposerRepository`; a chat
+  whose owner can write and that has a stored draft shows "Draft: " in `error` and the draft's first line, unless
+  someone is typing or recording. [tested] `ChatRowsTest.draftRow`, `.noDraftWhenNotWritable`,
+  `RowDescriptionTest.draftIsRead`, `ChatsScreenshotTest` (ChatsDraftRow)
 - **Online while on screen.** `ShowOnline` (`app/shell/PresenceViewModel.kt`) tells the repository the shell is started or
   stopped; the repository sends the core's `SetOnline` while the core runs, again on each start; the core announces
   offline 10 s after the shell stops. WhatsApp sends typing only to an online device. [tested]

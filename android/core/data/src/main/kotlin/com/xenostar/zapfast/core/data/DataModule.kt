@@ -43,6 +43,9 @@ abstract class DataModule {
     @Binds
     abstract fun appForeground(foreground: ProcessAppForeground): AppForeground
 
+    @Binds
+    abstract fun composerRepository(repository: DefaultComposerRepository): ComposerRepository
+
     companion object {
         /** UTC instants; the zone is read separately, each time (spec 015, "Time"). */
         @Provides

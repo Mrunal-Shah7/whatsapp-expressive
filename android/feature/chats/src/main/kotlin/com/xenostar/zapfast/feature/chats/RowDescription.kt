@@ -28,6 +28,7 @@ fun rowDescription(row: ChatRowUi, timeText: String?, res: Resources): String {
         Preview.Recording -> parts += res.getString(R.string.chats_a11y_recording)
         is Preview.Text -> parts += prefixText(preview.prefix, res) + preview.text
         Preview.Empty -> Unit
+        is Preview.Draft -> parts += res.getString(R.string.chats_draft_spoken, preview.text)
     }
     if (timeText != null) parts += timeText
     return parts.joinToString(", ")

@@ -75,6 +75,26 @@ pub enum FfiCommand {
         message: String,
         path: String,
     },
+    /// Sends a text (change 018), replying to `quote_id` in the same chat, with the composer's link card. The core
+    /// queues it while there is no connection.
+    SendText {
+        chat: String,
+        text: String,
+        quote_id: Option<String>,
+        preview: Option<FfiLinkCard>,
+    },
+    /// Replaces the text of one of the owner's own messages.
+    EditText {
+        chat: String,
+        id: String,
+        text: String,
+    },
+    /// Stores a chat's draft; empty text removes it.
+    SaveDraft { chat: String, text: String },
+    /// Tells the chat the owner is typing, or has stopped.
+    Composing { chat: String, composing: bool },
+    /// Asks for the card of a link typed in the composer; answered by `LinkPreview`.
+    FetchLinkPreview { url: String },
 }
 
 impl std::fmt::Debug for FfiCommand {
@@ -92,6 +112,16 @@ impl std::fmt::Debug for FfiCommand {
             Self::Download { manual: false, .. } => "Download(automatic)",
             Self::LoadAlbum { .. } => "LoadAlbum",
             Self::FileMissing { .. } => "FileMissing",
+            Self::SendText { .. } => "SendText",
+            Self::EditText { .. } => "EditText",
+            Self::SaveDraft { .. } => "SaveDraft",
+            Self::Composing {
+                composing: true, ..
+            } => "Composing(true)",
+            Self::Composing {
+                composing: false, ..
+            } => "Composing(false)",
+            Self::FetchLinkPreview { .. } => "FetchLinkPreview",
         })
     }
 }
@@ -201,6 +231,83 @@ pub enum FfiEvent {
         path: Option<String>,
         failure: Option<FfiDownloadFailure>,
     },
+    /// Every stored draft (change 018), sent at start and after each change.
+    Drafts {
+        drafts: Vec<FfiDraft>,
+    },
+    /// The own messages waiting for the connection, oldest first.
+    Outbox {
+        waiting: Vec<FfiMessageRef>,
+    },
+    /// A text the core would not send, handed back with its reply.
+    SendRefused {
+        chat: String,
+        text: String,
+        quote_id: Option<String>,
+        reason: FfiRefusal,
+    },
+    /// An edit WhatsApp or the core did not accept; the message keeps its text.
+    EditFailed {
+        chat: String,
+        id: String,
+        blocked: bool,
+    },
+    /// The card for a link asked with `FetchLinkPreview`; `None` when the page said nothing.
+    LinkPreview {
+        url: String,
+        card: Option<FfiLinkCard>,
+    },
+    /// The phone's "Disable link previews" setting.
+    LinkPreviewsDisabled {
+        disabled: bool,
+    },
+    /// The blocked contacts' ids, sorted; empty until the list is read.
+    Blocked {
+        ids: Vec<String>,
+    },
+}
+
+/// A chat's stored draft. `Debug` hides both fields.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct FfiDraft {
+    pub chat: String,
+    pub text: String,
+}
+
+/// One message, by its chat and id. `Debug` hides both.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct FfiMessageRef {
+    pub chat: String,
+    pub id: String,
+}
+
+/// A link's card: what the page says about itself, with its picture as JPEG. `Debug` shows only whether a picture
+/// is there.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct FfiLinkCard {
+    pub url: String,
+    pub title: Option<String>,
+    pub description: Option<String>,
+    pub thumbnail: Option<Vec<u8>>,
+}
+
+/// Why a text was not sent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiRefusal {
+    Blocked,
+    /// The message replied to cannot be quoted.
+    QuoteUnavailable,
+    /// Only admins send, the group was left, or it is a broadcast list.
+    ReadOnly,
+    Other,
+}
+
+impl std::fmt::Debug for FfiLinkCard {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LinkCard")
+            .field("thumbnail", &self.thumbnail.is_some())
+            .finish()
+    }
 }
 
 /// Why a download ended without a file (change 019). The core's own text never crosses the bridge.
@@ -248,11 +355,11 @@ pub struct FfiMessage {
 pub enum FfiContent {
     Text {
         text: String,
+        /// The card of the text's link, when the message carries one (change 018).
+        preview: Option<FfiLinkCard>,
     },
     /// A message with buttons or a card; its text only.
-    Interactive {
-        text: String,
-    },
+    Interactive { text: String },
     /// A kind drawn as its icon and the core's label, then its caption. `phone_only`: only the primary phone can
     /// open it.
     Labelled {
@@ -264,10 +371,7 @@ pub enum FfiContent {
     /// Deleted for everyone.
     Deleted,
     /// The disappearing-messages timer changed; `duration` is the core's English wording ("7 days").
-    Timer {
-        seconds: u32,
-        duration: String,
-    },
+    Timer { seconds: u32, duration: String },
     /// A call; `length` is the core's English wording, only for an answered call.
     Call {
         video: bool,
@@ -381,7 +485,14 @@ macro_rules! redacted_debug {
     )*};
 }
 
-redacted_debug!(FfiQuote, FfiReaction, FfiMention, FfiContact);
+redacted_debug!(
+    FfiQuote,
+    FfiReaction,
+    FfiMention,
+    FfiContact,
+    FfiDraft,
+    FfiMessageRef
+);
 
 /// A listed chat as the chat list shows it (change 015). Times are epoch milliseconds (TRD §5.2). `Debug` hides
 /// the id and the name.
@@ -404,6 +515,10 @@ pub struct FfiChat {
     pub last: Option<FfiLastMessage>,
     /// A group's canonical member ids; empty for other chats (change 016).
     pub members: Vec<String>,
+    /// Only admins may send (an announcement group); a left group carries it too (change 018).
+    pub read_only: bool,
+    /// The owner left this group.
+    pub left: bool,
 }
 
 /// A chat's last message, as its one-line preview. `Debug` hides the sender's name and the summary.
@@ -479,6 +594,8 @@ impl std::fmt::Debug for FfiChat {
             .field("disappearing", &self.disappearing)
             .field("last", &self.last)
             .field("members", &self.members.len())
+            .field("read_only", &self.read_only)
+            .field("left", &self.left)
             .finish()
     }
 }
@@ -618,6 +735,34 @@ impl std::fmt::Debug for FfiEvent {
                 .debug_struct("Downloaded")
                 .field("saved", &path.is_some())
                 .field("failure", failure)
+                .finish(),
+            Self::Drafts { drafts } => f
+                .debug_struct("Drafts")
+                .field("count", &drafts.len())
+                .finish(),
+            Self::Outbox { waiting } => f
+                .debug_struct("Outbox")
+                .field("count", &waiting.len())
+                .finish(),
+            Self::SendRefused { reason, .. } => f
+                .debug_struct("SendRefused")
+                .field("reason", reason)
+                .finish(),
+            Self::EditFailed { blocked, .. } => f
+                .debug_struct("EditFailed")
+                .field("blocked", blocked)
+                .finish(),
+            Self::LinkPreview { card, .. } => f
+                .debug_struct("LinkPreview")
+                .field("found", &card.is_some())
+                .finish(),
+            Self::LinkPreviewsDisabled { disabled } => f
+                .debug_struct("LinkPreviewsDisabled")
+                .field("disabled", disabled)
+                .finish(),
+            Self::Blocked { ids } => f
+                .debug_struct("Blocked")
+                .field("count", &ids.len())
                 .finish(),
         }
     }
