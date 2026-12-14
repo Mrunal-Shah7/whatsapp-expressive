@@ -468,3 +468,6 @@ captions throughout.
 - `VisibleChat` keeps `show(chat, owner)` and `hide(chat, owner)`, the owner defaulting to the conversation: with `hide(owner)` alone, a conversation leaving would hide the next conversation's chat (`VisibleChatTest`'s first case).
 - `MediaRepository.album` and the bridge's `album` flow come in step 7 with the fork's `Album` event; until then the viewer opens the tapped item alone.
 - `FfiEvent` allows `clippy::large_enum_variant`: `FfiContent::Media` made `MessageUpdated` the largest variant, and events are lowered once by UniFFI.
+- `ZapPlayPauseButton` animates its corner radius (28 dp while playing, a circle when paused; instant under reduced
+  motion) instead of `rememberMorphProgress`, which is internal to its file. It takes a `label` for its semantics.
+  `MediaStates.kt` is named `MediaBadge.kt` (detekt `MatchingDeclarationName`).
