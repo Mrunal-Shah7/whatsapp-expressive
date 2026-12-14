@@ -8,6 +8,7 @@ import com.xenostar.zapfast.core.model.ConversationEvent
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.EditFailure
 import com.xenostar.zapfast.core.model.LinkCard
+import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.PreviewAnswer
 import com.xenostar.zapfast.core.model.SendRefusal
@@ -115,7 +116,11 @@ constructor(
             }
         }
         scope.launch {
-            bridge.state.collect { if (it == CoreState.Stopped) overlay.value = emptyMap() }
+            bridge.state.collect { state ->
+                val unlinked = state is CoreState.Running &&
+                    (state.link is LinkStatus.Unlinked || state.link == LinkStatus.LoggedOut)
+                if (state == CoreState.Stopped || unlinked) overlay.value = emptyMap()
+            }
         }
         scope.launch {
             var before: Set<MessageRef> = emptySet()

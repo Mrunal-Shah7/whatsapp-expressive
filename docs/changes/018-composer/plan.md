@@ -507,3 +507,16 @@ draft and check that the chat row loses "Draft:".
   ComposerPreview (dark, light), ComposerEdit, ComposerRtl, ConvSendStates (dark, light), ConvNotWritable and
   ChatsDraftRow (dark, light). Every other conversation image changed only because the composer is now enabled;
   `BubbleTicks` changed because a failed message reads "Not sent".
+- **`typedSinceFill` is a text comparison:** `onValueChange` treats a change as the owner typing only when the text
+  differs from the field's (the field also reports cursor and composition changes); a fill by the controller never
+  goes through `onValueChange`. Found by the review (`cursorMoveIsNotTyping`).
+- **`dismissed` on send:** it is still cleared, but the URLs closed before each send are kept by sent text (the
+  last 16), so a handed-back text keeps its closed card closed (`handedBackKeepsClosedCardClosed`).
+- **Edit is decided when the menu opens** (`BubbleActions.canEdit`, the controller's clock), not when the list was
+  built: the list is not rebuilt as the 15-minute window passes in a quiet chat (`menuAsksEditWhenOpened`).
+- **Retry goes through the controller** (`ComposerController.retry`), so a core that is not running shows the same
+  snackbar as a send.
+- **Unlink drops the local drafts too:** the repository's overlay is cleared when the link is `Unlinked` or
+  `LoggedOut`, not only when the core stops; the bridge's `forgetPeople` also sets the preview setting back to off.
+- **Step 7 was not a separate commit:** link previews went in with the design-system and conversation commits
+  (3d43479, 6cc2f2f), so they cannot be reverted alone.

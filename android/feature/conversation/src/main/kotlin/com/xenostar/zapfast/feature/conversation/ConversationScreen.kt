@@ -117,6 +117,7 @@ fun ConversationRoute(chatId: String, onTop: Boolean, onBack: () -> Unit) {
     val composer by viewModel.composerUi.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = LocalResources.current
+    val reduceMotion = ZapTheme.state.reduceMotion
     val listState = rememberLazyListState()
     val snackbars = remember { SnackbarHostState() }
     val focus = remember { FocusRequester() }
@@ -124,7 +125,11 @@ fun ConversationRoute(chatId: String, onTop: Boolean, onBack: () -> Unit) {
     val uri = LocalUriHandler.current
     LaunchedEffect(viewModel) {
         launch { viewModel.snackbars.collect { snackbars.showSnackbar(resources.getString(it)) } }
-        launch { viewModel.scrollToBottom.collect { listState.animateScrollToItem(0) } }
+        launch {
+            viewModel.scrollToBottom.collect {
+                if (reduceMotion) listState.scrollToItem(0) else listState.animateScrollToItem(0)
+            }
+        }
         launch {
             viewModel.focus.collect {
                 runCatching { focus.requestFocus() }
@@ -165,6 +170,7 @@ fun ConversationRoute(chatId: String, onTop: Boolean, onBack: () -> Unit) {
             BubbleActions(
                 onReply = viewModel::onReply,
                 onEdit = viewModel::onEdit,
+                canEdit = viewModel::canEdit,
                 onRetry = viewModel::onRetry,
                 onOpenLink = { runCatching { uri.openUri(it) } }
             ),

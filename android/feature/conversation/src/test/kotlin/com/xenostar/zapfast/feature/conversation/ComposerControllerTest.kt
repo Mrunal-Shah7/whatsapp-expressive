@@ -532,6 +532,55 @@ class ComposerControllerTest {
         assertEquals("", second.ui.value.value.text)
     }
 
+    /** Review finding: a cursor or composition change is not typing, so a tapped restored draft sends nothing. */
+    @Test
+    fun cursorMoveIsNotTyping() = runTest {
+        repository.drafts.value = mapOf(chat to "https://trails.example.org/eagle-ridge")
+        val composer = controller()
+        composer.onValueChange(TextFieldValue("https://trails.example.org/eagle-ridge", TextRange(0)))
+        composer.onValueChange(TextFieldValue("https://trails.example.org/eagle-ridge", TextRange(3), TextRange(0, 5)))
+        advanceTimeBy(10_000)
+        assertTrue(repository.calls.isEmpty())
+        assertEquals(TextRange(3), composer.ui.value.value.selection)
+    }
+
+    /** Spec "Handed back": a card the owner closed before sending is not fetched again. */
+    @Test
+    fun handedBackKeepsClosedCardClosed() = runTest {
+        val composer = controller()
+        composer.type("https://a.example")
+        advanceTimeBy(600)
+        composer.closePreview()
+        composer.send()
+        repository.refusals.tryEmit(SendRefusal(chat, "https://a.example", null, Refusal.Other))
+        advanceTimeBy(600)
+        assertEquals(1, repository.calls.count { it is Call.FetchPreview })
+        assertNull(composer.ui.value.preview)
+    }
+
+    @Test
+    fun saveTrimsTheText() = runTest {
+        val mine = message("1", "Hello")
+        val composer = controller(window = listOf(mine))
+        composer.edit(mine)
+        composer.type("Hello \n")
+        composer.save()
+        assertTrue(repository.calls.none { it is Call.Edit })
+        composer.edit(mine)
+        composer.type("  Hi  ")
+        composer.save()
+        assertTrue(Call.Edit(chat, "1", "Hi") in repository.calls)
+    }
+
+    @Test
+    fun retryWhenCoreNotRunningSaysSo() = runTest {
+        repository.running = false
+        val composer = controller()
+        val snack = async(start = CoroutineStart.UNDISPATCHED) { composer.snackbars.first() }
+        composer.retry(message("9", "And the map", receipt = Receipt.Failed))
+        assertEquals(R.string.conv_refused_other, snack.await())
+    }
+
     @Test
     fun claimsItsChat() = runTest {
         controller()

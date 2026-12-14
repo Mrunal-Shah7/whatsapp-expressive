@@ -53,7 +53,7 @@ and the app had no composer.
   - Rust (WSL, `rust/`): `cargo fmt --all --check` clean; `cargo clippy --locked --all-targets -- -D warnings`
     clean; `cargo test --locked` 49 passed.
   - `.\scripts\wsl-build-core.ps1`: arm64-v8a built, with the bindings.
-  - `.\gradlew spotlessCheck detekt lint test verifyRoborazziDebug :app:assembleDebug`: `BUILD SUCCESSFUL`; 473
+  - `.\gradlew spotlessCheck detekt lint test verifyRoborazziDebug :app:assembleDebug`: `BUILD SUCCESSFUL`; 479
     tests in 76 classes, 0 failures; 172 images compared (`core:designsystem` 103, `feature:onboarding` 20,
     `feature:chats` 20, `feature:conversation` 21, `app` 8); the debug APK built. The first two full runs failed on a
     dangling KDoc (spotless) and a string read through `LocalContext` (lint); both fixed.
@@ -61,9 +61,10 @@ and the app had no composer.
     `ComposerControllerTest`, `ConversationComposerTest`; new cases in `ComposerTest`, `RealCoreBridgeTest`,
     `ItemsTest`, `ConversationViewModelTest`, `ConversationScreenTest`, `ChatRowsTest`, `RowDescriptionTest`, and
     the Rust bridge tests.
-  - Images checked by eye against `docs/design/screens/Conv-*` and `ComposerReply-*`: the reply card docks on the
-    pill as DESIGN's tokens say (the mock picture shows a small gap); emoji, attach and camera are hidden, as the
-    spec says.
+  - Images checked by eye against `docs/design/screens/Conv-*` and `ComposerReply-*`. Differences AC-15 accepts:
+    emoji, attach and camera are hidden; ComposerReply has no mention list; the photo and voice-note bubbles stay as
+    item 9 left them. The reply card docks on the pill as DESIGN's tokens say (the mock picture shows a small gap).
+  - Reviewer agent (fresh context): 3 Important and 5 nits, all fixed; see "Found while building".
 - **Hands-on:** not run yet: it sends real messages and waits for the owner to name the chats (spec AC-18).
 - **Run log:** none.
 - Test data created was removed: none created yet.
@@ -74,6 +75,13 @@ and the app had no composer.
 - Four sticker tests sent `Downloaded` with no recorded download, which now means a cancelled one. Updated.
 - With an empty field the mic read as disabled, not unavailable: the send rule was applied to it. Fixed here.
 - The bubble's link card could not be reached with TalkBack: added an "Open link" action.
+- From the review, fixed with a test each: a cursor move in a restored draft sent typing and fetched its preview
+  (`cursorMoveIsNotTyping`); a card closed before a send came back when the text was handed back
+  (`handedBackKeepsClosedCardClosed`); the menu offered Edit past the 15 minutes in a quiet chat
+  (`menuAsksEditWhenOpened`); local drafts could survive an unlink while the core ran (`overlayDroppedOnUnlink`);
+  save kept trailing blanks (`saveTrimsTheText`); a retry with the core stopped said nothing
+  (`retryWhenCoreNotRunningSaysSo`). Also: the send's scroll obeys reduce motion, and the button ticks only when its
+  shape morphs.
 
 ## Not checked
 

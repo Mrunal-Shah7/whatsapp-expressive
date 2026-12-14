@@ -395,6 +395,7 @@ class RealCoreBridgeTest {
         assertTrue(bridge.drafts.value.isEmpty())
         assertEquals(null, bridge.waiting.value)
         assertTrue(bridge.blocked.value.isEmpty())
+        assertTrue(bridge.previewsDisabled.value)
     }
 
     @Test

@@ -390,16 +390,13 @@ constructor(
     fun onClosePreview() = composer.closePreview()
 
     /** Sends a failed text again, as a new message with its quote and without a card (spec 018, "Retry"). */
-    fun onRetry(message: ChatMessage) {
-        val content = message.content as? MessageContent.Text ?: return
-        if (writable(currentSummary(), composerRepository.blocked.value) != Writable.Yes) return
-        composerRepository.send(chat, content.text, message.quote?.id, null)
-    }
+    fun onRetry(message: ChatMessage) = composer.retry(message)
+
+    /** Whether the menu offers Edit, decided when it opens (the 15-minute window moves on). */
+    fun canEdit(message: ChatMessage): Boolean = composer.editable(message)
 
     /** The chat is left or ZapFast goes to the background. */
     fun leaveComposer() = composer.leave()
-
-    private fun currentSummary(): ChatSummary? = chatsRepository.chats.value?.firstOrNull { it.id == chat }
 
     override fun onCleared() {
         composer.leave()

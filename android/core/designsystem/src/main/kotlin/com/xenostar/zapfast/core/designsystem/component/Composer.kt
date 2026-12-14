@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -309,7 +310,8 @@ fun MorphingActionButton(
     val sendShape = hasText || editing
     val progress by rememberMorphProgress(sendShape)
     val morph = remember { Morph(HeroShape.Cookie4.polygon(), SendSquarePolygon) }
-    TickOnChange(hasText) { haptics(ZapHaptic.SegmentTick) }
+    // A tick each time the shape morphs; in edit mode the button keeps its shape.
+    TickOnChange(sendShape) { haptics(ZapHaptic.SegmentTick) }
     val label =
         stringResource(
             when {
@@ -368,10 +370,11 @@ fun MorphingActionButton(
 @Composable
 private fun TickOnChange(value: Boolean, onChange: () -> Unit) {
     var last by remember { mutableStateOf(value) }
+    val latest by rememberUpdatedState(onChange)
     LaunchedEffect(value) {
         if (value != last) {
             last = value
-            onChange()
+            latest()
         }
     }
 }

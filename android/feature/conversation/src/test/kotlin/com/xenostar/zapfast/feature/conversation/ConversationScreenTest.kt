@@ -173,6 +173,21 @@ class ConversationScreenTest {
         assertEquals("Try again", failed.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
     }
 
+    /** Review finding: Edit is decided when the menu opens, so a message past its window shows no Edit. */
+    @Test
+    fun menuAsksEditWhenOpened() {
+        val state = mayaState.copy(
+            items = sampleItems(SampleConversations.mayaConversation, false, sends = SendState(editable = { true }))
+        )
+        rule.setContent {
+            ZapTheme { SampleConversationScreen(state, bubbleActions = BubbleActions(canEdit = { false })) }
+        }
+        rule.onNodeWithContentDescription("Yes, dry all weekend. Perfect timing", substring = true)
+            .performSemanticsAction(SemanticsActions.OnLongClick)
+        rule.onNodeWithText("Reply").assertExists()
+        rule.onNodeWithText("Edit").assertDoesNotExist()
+    }
+
     /** AC-8: Edit only for an editable message. */
     @Test
     fun menuEditOnlyWhenEditable() {

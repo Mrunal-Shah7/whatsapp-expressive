@@ -76,6 +76,9 @@ class ComposerController(
     private var askedUrl: String? = null
     private val dismissed = mutableSetOf<String>()
 
+    /** The cards closed before each send, by sent text, so a handed-back text keeps them closed. */
+    private val closedBeforeSend = LinkedHashMap<String, Set<String>>()
+
     init {
         repository.claim(chat)
         scope.coroutineContext[Job]?.invokeOnCompletion { repository.release(chat) }
@@ -116,9 +119,11 @@ class ComposerController(
     /** An owner change from the field. */
     fun onValueChange(value: TextFieldValue) {
         val capped = cap(value)
+        // The field also reports cursor and composition changes: only a change of text is the owner typing.
+        val changed = capped.text != state.value.value.text
         state.update { it.copy(value = capped) }
         refresh()
-        if (state.value.mode is Mode.Edit) return
+        if (!changed || state.value.mode is Mode.Edit) return
         scheduleDraft()
         typing(capped.text)
         previewRule(capped.text)
@@ -136,6 +141,8 @@ class ComposerController(
         }
         state.update { it.copy(mode = Mode.Normal) }
         removePreview()
+        if (dismissed.isNotEmpty()) closedBeforeSend[text] = dismissed.toSet()
+        while (closedBeforeSend.size > CLOSED_KEPT) closedBeforeSend.remove(closedBeforeSend.keys.first())
         dismissed.clear()
         askedUrl = null
         fill("")
@@ -177,7 +184,7 @@ class ComposerController(
 
     fun save() {
         val mode = state.value.mode as? Mode.Edit ?: return
-        val text = state.value.value.text
+        val text = state.value.value.text.trim()
         when {
             text == mode.original -> leaveEdit()
 
@@ -191,6 +198,15 @@ class ComposerController(
                 repository.edit(chat, mode.id, text)
                 leaveEdit()
             }
+        }
+    }
+
+    /** Sends a failed text again as a new message, with its quote and without a card (spec 018, "Retry"). */
+    fun retry(message: ChatMessage) {
+        val content = message.content as? MessageContent.Text ?: return
+        if (state.value.writable != Writable.Yes) return
+        if (!repository.send(chat, content.text, message.quote?.id, null)) {
+            snackbarFlow.tryEmit(R.string.conv_refused_other)
         }
     }
 
@@ -231,6 +247,7 @@ class ComposerController(
             storeDraft(joined)
             return
         }
+        closedBeforeSend.remove(refusal.text)?.let { dismissed += it }
         val text = joined(state.value.value.text, refusal.text)
         fill(text)
         val quoted = refusal.quoteId?.let { id -> window.firstOrNull { it.id == id } }
@@ -359,6 +376,7 @@ class ComposerController(
     companion object {
         /** The most the field holds, in UTF-16 units (spec 018). */
         const val MAX_LENGTH = 65_536
+        private const val CLOSED_KEPT = 16
         const val EDIT_WINDOW_MS = 15 * 60_000L
         const val DRAFT_DELAY_MS = 1_000L
         const val TYPING_REPEAT_MS = 10_000L

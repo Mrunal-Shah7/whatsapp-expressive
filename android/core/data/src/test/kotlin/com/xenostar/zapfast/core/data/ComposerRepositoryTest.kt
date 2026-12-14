@@ -122,6 +122,24 @@ class ComposerRepositoryTest {
         assertEquals(emptyMap<ChatId, String>(), repository.drafts.value)
     }
 
+    /** Drafts go with an unlink, even while the core keeps running. */
+    @Test
+    fun overlayDroppedOnUnlink() = runTest {
+        running()
+        val repository = repository()
+        repository.saveDraft(chat, "Later")
+        runCurrent()
+        bridge.state.value = CoreState.Running(LinkStatus.LoggedOut)
+        runCurrent()
+        assertEquals(emptyMap<ChatId, String>(), repository.drafts.value)
+        bridge.state.value = CoreState.Running(LinkStatus.Connected)
+        repository.saveDraft(chat, "Again")
+        runCurrent()
+        bridge.state.value = CoreState.Running(LinkStatus.Unlinked())
+        runCurrent()
+        assertEquals(emptyMap<ChatId, String>(), repository.drafts.value)
+    }
+
     /** AC-5: a refusal for a chat not on screen goes into its draft, after what is there. */
     @Test
     fun unclaimedRefusalBecomesDraft() = runTest {

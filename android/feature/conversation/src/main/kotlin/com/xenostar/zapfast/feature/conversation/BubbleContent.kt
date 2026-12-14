@@ -80,6 +80,8 @@ internal fun nameColorValue(color: NameColor): Color = when (color) {
 class BubbleActions(
     val onReply: (ChatMessage) -> Unit = {},
     val onEdit: (ChatMessage) -> Unit = {},
+    /** Asked when the menu opens: whether Edit is still allowed now. */
+    val canEdit: (ChatMessage) -> Boolean = { true },
     val onRetry: (ChatMessage) -> Unit = {},
     val onOpenLink: (String) -> Unit = {}
 )
@@ -111,7 +113,9 @@ internal fun ConvBubble(
     val latest by rememberUpdatedState(actions)
     val menuItems = buildList {
         add(MenuItem(replyLabel, ZapIcons.Reply) { latest.onReply(message) })
-        if (item.editable) add(MenuItem(stringResource(R.string.conv_edit), ZapIcons.Edit) { latest.onEdit(message) })
+        if (menu && item.editable && latest.canEdit(message)) {
+            add(MenuItem(stringResource(R.string.conv_edit), ZapIcons.Edit) { latest.onEdit(message) })
+        }
     }
     MessageMenu(expanded = menu, onDismiss = { menu = false }, items = menuItems)
     MessageBubble(

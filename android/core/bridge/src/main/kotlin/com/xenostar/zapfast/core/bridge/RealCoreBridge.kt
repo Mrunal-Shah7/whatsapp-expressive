@@ -178,6 +178,7 @@ constructor(
         mutableDrafts.value = emptyMap()
         mutableWaiting.value = null
         mutableBlocked.value = emptySet()
+        mutablePreviewsDisabled.value = true
     }
 
     /**
