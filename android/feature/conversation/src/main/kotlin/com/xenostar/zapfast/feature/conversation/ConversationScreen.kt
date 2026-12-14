@@ -393,13 +393,18 @@ private fun MessageList(
             .collect { atBottom -> if (atBottom) onAtBottom() }
     }
 
-    // Following: a new newest item is shown when the owner was at the newest one.
+    // Following: a new newest item is shown when the owner was at the newest one, and always for the owner's own
+    // message (change 018). The list keeps its first visible item by key, so after an arrival that item sits at the
+    // old newest's index: one more for the message, two when a day's first message brings its date pill.
     val newestKey = items.firstOrNull()?.key
+    val newestIsOwn = (items.firstOrNull() as? ConvItem.Bubble)?.message?.fromMe == true
     var previousNewest by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(newestKey) {
         val before = previousNewest
         previousNewest = newestKey
-        if (before != null && before != newestKey && listState.firstVisibleItemIndex <= 1) {
+        if (before == null || before == newestKey) return@LaunchedEffect
+        val beforeIndex = items.indexOfFirst { it.key == before }.takeIf { it >= 0 } ?: 1
+        if (newestIsOwn || listState.firstVisibleItemIndex <= beforeIndex) {
             if (reduce) listState.scrollToItem(0) else listState.animateScrollToItem(0)
         }
     }

@@ -1,5 +1,6 @@
 package com.xenostar.zapfast.feature.conversation
 
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -7,6 +8,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertContentDescriptionContains
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -45,6 +47,41 @@ class ConversationScreenTest {
         rule.onNodeWithText("Message", useUnmergedTree = true).assertExists()
         rule.onNodeWithContentDescription("Video call").assertDoesNotExist()
         rule.onNodeWithContentDescription("Voice call").assertDoesNotExist()
+    }
+
+    /**
+     * Found on the phone (change 018): a day's first message brings its date pill, two new items; the list still
+     * follows to it when the owner was at the newest.
+     */
+    @Test
+    fun followsAMessageThatBringsADatePill() {
+        val listState = LazyListState()
+        // Longer than the screen, so the list can hold a position.
+        val first = SampleConversations.mayaMessages.last()
+        val day = (0 until 30).map { first.copy(id = "n$it", timeMs = first.timeMs - (30 - it) * 60_000L) }
+        val long = SampleConversations.mayaConversation.copy(messages = day)
+        var conversation by mutableStateOf(long)
+        rule.setContent {
+            ZapTheme {
+                SampleConversationScreen(
+                    mayaState.copy(items = sampleItems(conversation, false)),
+                    listState = listState
+                )
+            }
+        }
+        rule.waitForIdle()
+        assertEquals(0, listState.firstVisibleItemIndex)
+        val last = day.last()
+        val nextDay = last.copy(
+            id = "m7",
+            fromMe = false,
+            timeMs = last.timeMs + 24 * 60 * 60 * 1000L,
+            content = MessageContent.Text("Morning!")
+        )
+        conversation = conversation.copy(messages = day + nextDay)
+        rule.waitForIdle()
+        assertEquals(0, listState.firstVisibleItemIndex)
+        rule.onNodeWithContentDescription("Morning!", substring = true).assertIsDisplayed()
     }
 
     /** AC-14: where the owner cannot write, one line says why, and bubbles take no reply. */
