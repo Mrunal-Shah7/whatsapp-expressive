@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
@@ -89,10 +90,20 @@ internal const val BUBBLE_TAG = "zap-bubble"
  */
 enum class MessageTicks { None, Pending, Sent, Delivered, Read, Failed }
 
-/** The meta line: the time and, for own messages, the ticks (DESIGN §6). The text is the caller's. */
+/**
+ * The meta line: the time and, for own messages, the ticks (DESIGN §6). The text is the caller's; a failed message adds
+ * "Not sent" (change 018).
+ */
 @Composable
 fun BubbleMeta(time: String, modifier: Modifier = Modifier, ticks: MessageTicks = MessageTicks.None) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (ticks == MessageTicks.Failed) {
+            Text(
+                stringResource(R.string.zap_not_sent),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
         Text(time, style = MaterialTheme.typography.labelSmall)
         val icon =
             when (ticks) {
@@ -122,7 +133,9 @@ fun BubbleMeta(time: String, modifier: Modifier = Modifier, ticks: MessageTicks 
  * A message bubble (DESIGN §5.2, §6, §8): the shape by [position], the colours and side by direction, and slots for the
  * sender, a quote, the content, the meta line and reactions. Long press and swipe to reply call the caller; the swipe
  * is also a "Reply" accessibility action (PRD §10.8). The caller builds the spoken summary of the message. With
- * [interactive] false (change 016: no message actions yet) there is no long press, no swipe and no action.
+ * [replyable] false (change 018: a deleted, pending or failed message, or a chat that cannot be written to) there is
+ * no long press, no swipe and no Reply action. [onClick] is a tap, read as [onClickLabel] (change 018: try a failed
+ * message again). [interactive] false turns both off.
  */
 // One composable keeps the swipe's state beside the bubble it moves; splitting it would only pass that state around.
 @Suppress("CyclomaticComplexMethod")
@@ -139,6 +152,9 @@ fun MessageBubble(
     meta: @Composable () -> Unit = {},
     reactions: (@Composable () -> Unit)? = null,
     interactive: Boolean = true,
+    replyable: Boolean = true,
+    onClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
     content: @Composable () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -148,6 +164,9 @@ fun MessageBubble(
     val haptics by rememberUpdatedState(rememberZapHaptics())
     val latestReply by rememberUpdatedState(onReply)
     val latestLongPress by rememberUpdatedState(onLongPress)
+    val latestClick by rememberUpdatedState(onClick)
+    val replies = interactive && replyable
+    val taps = interactive && onClick != null
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
     val gestureInsets = WindowInsets.systemGestures
@@ -163,14 +182,32 @@ fun MessageBubble(
     // The end side is right in left-to-right layouts and left in right-to-left ones.
     val endward = if (direction == LayoutDirection.Ltr) 1f else -1f
 
-    // Not drawn for a bubble that is not interactive (change 016): no swipe, long press or Reply action.
-    val gestures =
-        Modifier.pointerInput(Unit) {
-            detectTapGestures(onLongPress = {
-                haptics(ZapHaptic.LongPress)
-                latestLongPress()
-            })
-        }.pointerInput(direction) {
+    // A tap and a long press, each only when the bubble takes it.
+    val presses =
+        Modifier.pointerInput(replies, taps) {
+            detectTapGestures(
+                onTap = if (taps) ({ latestClick?.invoke() }) else null,
+                onLongPress =
+                    if (replies) {
+                        {
+                            haptics(ZapHaptic.LongPress)
+                            latestLongPress()
+                        }
+                    } else {
+                        null
+                    }
+            )
+        }.semantics {
+            if (taps) {
+                onClick(onClickLabel) {
+                    latestClick?.invoke()
+                    true
+                }
+            }
+        }
+    // Not drawn for a bubble that cannot be replied to (changes 016, 018): no swipe, long press or Reply action.
+    val swipe =
+        Modifier.pointerInput(direction) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
                 val x = coordinates[0]?.localToWindow(down.position)?.x ?: down.position.x
@@ -246,7 +283,8 @@ fun MessageBubble(
                         .onGloballyPositioned { coordinates[0] = it }
                         .clip(bubbleShape(position, outgoing))
                         .background(container)
-                        .then(if (interactive) gestures else Modifier)
+                        .then(if (replies || taps) presses else Modifier)
+                        .then(if (replies) swipe else Modifier)
                         .padding(start = 12.dp, end = 12.dp, top = 7.dp, bottom = 6.dp)
                 ) {
                     CompositionLocalProvider(

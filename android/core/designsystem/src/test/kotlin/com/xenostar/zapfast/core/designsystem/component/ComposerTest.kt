@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.designsystem.haptics.RecordingHaptics
 import com.xenostar.zapfast.core.designsystem.theme.SchemeSource
@@ -36,7 +37,7 @@ class ComposerTest {
     private fun show() = rule.setContent {
         ZapTheme(source = SchemeSource.Preview) {
             CompositionLocalProvider(LocalHapticFeedback provides haptics) {
-                ComposerPill(text, { text = it }, {}, {}, {}) {
+                ComposerPill(TextFieldValue(text), { text = it.text }, {}, {}, {}) {
                     MorphingActionButton(hasText = text.isNotEmpty(), onSend = { sent++ })
                 }
             }
@@ -77,7 +78,7 @@ class ComposerTest {
         send.performClick()
         rule.waitForIdle()
         assertEquals(1, sent)
-        assertEquals(listOf(HapticFeedbackType.Confirm), haptics.played)
+        assertEquals(listOf(HapticFeedbackType.SegmentTick, HapticFeedbackType.Confirm), haptics.played)
         text = ""
         rule.waitForIdle()
         assertEquals(
@@ -85,5 +86,65 @@ class ComposerTest {
             rule.onNodeWithContentDescription("Record voice message").fetchSemanticsNode().config[ZapMorphProgressKey],
             0.001f
         )
+    }
+
+    /** AC-2 (change 018): the morph ticks each way, and not when first drawn. */
+    @Test
+    fun morphTicksBothWays() {
+        text = "Hi"
+        show()
+        rule.waitForIdle()
+        assertEquals(emptyList<HapticFeedbackType>(), haptics.played)
+        text = ""
+        rule.waitForIdle()
+        text = "Again"
+        rule.waitForIdle()
+        assertEquals(listOf(HapticFeedbackType.SegmentTick, HapticFeedbackType.SegmentTick), haptics.played)
+    }
+
+    /** Change 018: editing shows the save check, taken only with text. */
+    @Test
+    fun editingSavesOnlyWithText() {
+        var saved = 0
+        var editText by mutableStateOf("")
+        rule.setContent {
+            ZapTheme(source = SchemeSource.Preview) {
+                MorphingActionButton(hasText = editText.isNotEmpty(), onSend = { saved++ }, editing = true)
+            }
+        }
+        val save = rule.onNodeWithContentDescription("Save edit")
+        assertEquals(1f, save.fetchSemanticsNode().config[ZapMorphProgressKey], 0.001f)
+        assertTrue(SemanticsProperties.Disabled in save.fetchSemanticsNode().config)
+        save.performClick()
+        assertEquals(0, saved)
+        editText = "Fixed"
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Save edit").performClick()
+        assertEquals(1, saved)
+    }
+
+    /** Change 018: an unavailable mic takes nothing and says so. */
+    @Test
+    fun anUnavailableMicReadsAsUnavailable() {
+        rule.setContent {
+            ZapTheme(source = SchemeSource.Preview) {
+                MorphingActionButton(hasText = false, onSend = {}, micAvailable = false)
+            }
+        }
+        val mic = rule.onNodeWithContentDescription("Record voice message").fetchSemanticsNode().config
+        assertEquals("unavailable", mic[SemanticsProperties.StateDescription])
+        assertTrue(SemanticsProperties.Disabled in mic)
+    }
+
+    /** Change 018: with text but not enabled, send takes no click. */
+    @Test
+    fun aDisabledSendTakesNoClick() {
+        rule.setContent {
+            ZapTheme(source = SchemeSource.Preview) {
+                MorphingActionButton(hasText = true, onSend = { sent++ }, enabled = false)
+            }
+        }
+        rule.onNodeWithContentDescription("Send").performClick()
+        assertEquals(0, sent)
     }
 }
