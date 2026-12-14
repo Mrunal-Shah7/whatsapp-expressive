@@ -90,7 +90,8 @@ internal fun SampleConversationScreen(
     onBack: () -> Unit = {},
     composer: ComposerUi = ComposerUi(),
     composerCallbacks: ComposerCallbacks = ComposerCallbacks(),
-    bubbleActions: BubbleActions = BubbleActions()
+    bubbleActions: BubbleActions = BubbleActions(),
+    media: MediaUi = MediaUi()
 ) = ConversationScreen(
     state = state,
     chatId = state.avatarId,
@@ -106,5 +107,6 @@ internal fun SampleConversationScreen(
     clock = sampleClock,
     composer = composer,
     composerCallbacks = composerCallbacks,
-    bubbleActions = bubbleActions
+    bubbleActions = bubbleActions,
+    media = media
 )

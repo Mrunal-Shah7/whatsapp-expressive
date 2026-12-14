@@ -110,7 +110,8 @@ private fun MediaPicture(
     val playing = media.ui.playing == id
     val player = media.players?.assigned?.get(id)
     val path = attachment.path.takeIf { id !in media.ui.undecodable }
-    val icon = contentIcon(content.kind.toContentKind())
+    val badge = badgeFor(content, media.ui.downloads[id], playing)
+    val icon = contentIcon(content.kind.toContentKind()).takeIf { badge == MediaBadge.None }
     Box(Modifier.size(size).sharedMedia("media-$id")) {
         BlurredPreview(attachment.preview?.bytes, icon, Modifier.fillMaxSize())
         when {
@@ -129,7 +130,7 @@ private fun MediaPicture(
 
             else -> FirstFrame(id, path, size.width, media.players)
         }
-        MediaStateBadge(badgeFor(content, media.ui.downloads[id], playing), Modifier.align(Alignment.Center))
+        MediaStateBadge(badge, Modifier.align(Alignment.Center))
         val chip = when {
             content.kind == MediaKind.Gif -> stringResource(R.string.media_gif)
             content.kind == MediaKind.Video && !playing -> attachment.seconds?.let(::lengthText)
