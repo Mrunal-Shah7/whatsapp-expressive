@@ -9,7 +9,32 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `feature/composer` (TR-042, change 018): built (fork PR 5 merged, core moved); app pull request open; left: CI, the owner's screenshot acceptance, merge, and the hands-on run in chats the owner names.
+None.
+
+## 2026-12-14 - item 10 merged: composer and text sending (TR-042, change 018, PR 35)
+
+- **Done** (merged as PR 35, `52eaf87`): the composer sends text, replies, edits within 15 minutes, keeps drafts
+  ("Draft:" rows), sends typing, shows pending and failed states with retry, and shows link previews typed and
+  received. Two fork pull requests: PR 5 (`33aeb05`, the outbox, typed refusals, and item 12's download cancel and
+  album fields) and PR 6 (`1fbea26`, bundled certificate roots for link previews on Android). See
+  [build note 018](changes/018-composer/build.md). The owner accepted the screenshots.
+  Hands-on on the OnePlus in the self chat and one contact chat the owner named: send, reply, edit, drafts and link
+  previews passed; the log check is clean. It found three bugs, all fixed: a crash on the first link preview (fork
+  PR 6), the day's first message not shown live, and the window panning when the keyboard opened.
+- **Left for the owner:** nothing. The owner kept the seven test messages in the two chats.
+- **Next:** item 12 (media receive, TR-043; its fork parts are already in the core). TR-044: at the next phone run,
+  on a cable, the outbox offline and "Not sent", TalkBack and 200 % font, and typing seen on the other phone.
+- **Still running:** nothing. Gradle stopped, WSL terminated; the fork's `target/` and the old damaged fork clone
+  deleted; the `feature/composer` worktree to be removed after this records pull request.
+- **Settings changed and not put back:** none (the phone's stay-awake turned off, logcat buffer back to default).
+- **Slowed down by:**
+  - The first hands-on send was not shown: the follow rule missed the date pill. A screen test with a short chat
+    passed without the fix; it needed a list longer than the screen.
+  - The link-preview crash needed a second fork pull request, so the core moved twice and CI rebuilt it twice.
+  - The WSL `git push` to the fork hung waiting for credentials; pushed from Windows through the submodule.
+  - Offline could not be tried on the phone: airplane mode drops wireless adb, and the per-app network block did
+    nothing on this phone.
+  - The context ran out during the build, and the usage limit stopped the session once.
 
 ## 2026-12-13 - item 9 merged: reading a conversation (TR-039, change 016, PR 33)
 
@@ -82,27 +107,3 @@ removed after it merges._
 - **Slowed down by:**
   - The usage limit stopped the EGM reviewers twice; each was resumed after the reset.
   - Two sessions handed out different TR and change numbers at first; settled by the parent session's split.
-
-## 2026-12-12 - item 6 merged; a faster cycle (TR-030, TR-036, change 013)
-
-- **Done:**
-  - Item 6, onboarding and linking (change 007), merged as PR 18 (`d7b56a7`) with all six CI jobs green on `704effe`.
-    Before that, `release-build` failed twice: an emulator download error, then Welcome's checkbox sat below the fold
-    on CI's small emulator screen. The start-up check now scrolls to it and names the texts it saw when it fails.
-  - The owner approved the launcher icon (change 008, AC-13).
-  - `CLAUDE.md` gained the faster-cycle rules ([build.md](changes/013-faster-cycle/build.md)).
-  - Deleted: item 6's worktree, item 5's old worktree (`great-roentgen-64698c`), item 8's empty worktree folder, and the
-    local branches `feature/onboarding`, `claude/onboarding-cdfda2` and `claude/connection-service-625c0a`. The fork
-    clone had no `target/` left.
-- **Left for the owner:** make the release key, the `release` Environment and its secrets, then cut `v0.1.0`
-  ([releasing.md](releasing.md)).
-- **Next:** item 7 (TR-038, change 015) is being built, and item 9's intent and spec (TR-039, change 016) are being
-  written alongside it. CI saving the built core from pull requests is TR-037 (change 014). PR 23 (TR-035, the
-  `instrumented` job's offline wait) merged as `f01231a`; it is recorded here too.
-- **Still running:** nothing from this session. WSL is stopped.
-- **Settings changed and not put back:** none.
-- **Slowed down by:**
-  - Three full core rebuilds in CI for PR 18, about an hour each.
-  - The GitHub connector's pull request edit form never reached the owner, so PR 18's description still carries a
-    stale "Before merging" note. The merge happened in Chrome.
-  - Sessions sit idle while CI runs: nothing wakes them when it ends.
