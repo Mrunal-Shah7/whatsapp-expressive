@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="viewer_you">You</string>
+    <string name="viewer_unknown">Unknown</string>
+    <string name="viewer_today">Today, %s</string>
+    <string name="viewer_yesterday">Yesterday, %s</string>
+    <string name="viewer_back">Back</string>
+    <string name="viewer_open_with">Open with</string>
+    <string name="viewer_cant_show">Can\'t show this photo</string>
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_back10">Back 10 seconds</string>
+    <string name="player_forward10">Forward 10 seconds</string>
+    <string name="player_speed">Speed %s times</string>
+    <string name="player_mute">Mute</string>
+    <string name="player_unmute">Unmute</string>
+    <string name="player_rotate">Rotate</string>
+    <string name="player_pip">Picture in picture</string>
+    <string name="player_cant_play">This video can\'t be played here</string>
+    <string name="media_retry">Retry</string>
+    <string name="media_unavailable">No longer available</string>
+</resources>
