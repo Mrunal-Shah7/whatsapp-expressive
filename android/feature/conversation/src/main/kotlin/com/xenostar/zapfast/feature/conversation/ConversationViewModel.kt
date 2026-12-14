@@ -14,6 +14,8 @@ import com.xenostar.zapfast.core.data.LinkRepository
 import com.xenostar.zapfast.core.data.Names
 import com.xenostar.zapfast.core.data.VisibleChat
 import com.xenostar.zapfast.core.data.ZoneProvider
+import com.xenostar.zapfast.core.data.media.FileOpener
+import com.xenostar.zapfast.core.data.media.MediaRepository
 import com.xenostar.zapfast.core.data.writable
 import com.xenostar.zapfast.core.model.ChatActivity
 import com.xenostar.zapfast.core.model.ChatId
@@ -98,7 +100,9 @@ constructor(
     @ApplicationContext context: Context,
     @param:ConversationDispatcher private val dispatcher: CoroutineDispatcher,
     private val composerRepository: ComposerRepository,
-    private val clock: Clock
+    private val clock: Clock,
+    mediaRepository: MediaRepository,
+    opener: FileOpener
 ) : ViewModel() {
     @AssistedFactory
     interface Factory {
@@ -128,8 +132,16 @@ constructor(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<Span>>?) = size > SPAN_CACHE
     }
 
-    private val connected: Flow<Boolean> =
-        link.state.map { (it as? CoreState.Running)?.link == LinkStatus.Connected }.distinctUntilChanged()
+    private val connected: StateFlow<Boolean> =
+        link.state.map { (it as? CoreState.Running)?.link == LinkStatus.Connected }
+            .distinctUntilChanged()
+            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** Received media (change 019): taps, the inline video, notices and the viewer. */
+    private val mediaController = MediaController(chat, viewModelScope, mediaRepository, opener) { connected.value }
+    val media: StateFlow<MediaUi> =
+        mediaController.ui.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), MediaUi())
+    val mediaEffects: Flow<MediaEffect> = mediaController.effects
 
     private val conversation: StateFlow<Conversation> = repository.conversation(chat)
 
@@ -208,8 +220,9 @@ constructor(
                 .collect { if (it) visibleChat.show(chat) else visibleChat.hide(chat) }
         }
         viewModelScope.launch {
-            combine(visibleOnScreen, onTop, connected, conversation) { visible, top, online, window ->
-                (visible && top && online && window.loaded) to window.latestIncomingId
+            // While this screen or the viewer over it shows the chat (plan 019).
+            combine(visibleChat.chat, connected, conversation) { shown, online, window ->
+                (shown == chat && online && window.loaded) to window.latestIncomingId
             }.distinctUntilChanged().collect { (active, _) -> if (active) repository.markRead(chat) }
         }
     }
@@ -398,6 +411,24 @@ constructor(
 
     /** The chat is left or ZapFast goes to the background. */
     fun leaveComposer() = composer.leave()
+
+    /** A tap on a photo, video, GIF or document (plan 019's table). */
+    fun onMediaTap(message: ChatMessage) = mediaController.onTap(message)
+
+    /** The inline video's full-screen button. */
+    fun onFullScreen(id: String, positionMs: Long) = mediaController.onFullScreen(id, positionMs)
+
+    /** A downloaded photo Coil could not draw: a tap hands it to another app. */
+    fun onUndecodable(id: String) = mediaController.onUndecodable(id)
+
+    /** The inline video stops (it scrolled away, or ZapFast went to the background). */
+    fun onPausePlayback() = mediaController.pause()
+
+    /** The bubbles on screen once scrolling stopped. */
+    fun onSettled(ids: List<String>) {
+        val shown = ids.toSet()
+        mediaController.shown(conversation.value.messages.filter { it.id in shown })
+    }
 
     override fun onCleared() {
         composer.leave()

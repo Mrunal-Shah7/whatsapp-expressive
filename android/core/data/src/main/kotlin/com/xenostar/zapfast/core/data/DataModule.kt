@@ -1,6 +1,8 @@
 package com.xenostar.zapfast.core.data
 
 import com.xenostar.zapfast.core.data.media.DefaultMediaRepository
+import com.xenostar.zapfast.core.data.media.FileHandover
+import com.xenostar.zapfast.core.data.media.FileOpener
 import com.xenostar.zapfast.core.data.media.MediaDispatcher
 import com.xenostar.zapfast.core.data.media.MediaRepository
 import com.xenostar.zapfast.core.data.network.AndroidNetworkMonitor
@@ -42,6 +44,9 @@ abstract class DataModule {
 
     @Binds
     abstract fun appForeground(foreground: ProcessAppForeground): AppForeground
+
+    @Binds
+    abstract fun fileOpener(handover: FileHandover): FileOpener
 
     @Binds
     abstract fun composerRepository(repository: DefaultComposerRepository): ComposerRepository

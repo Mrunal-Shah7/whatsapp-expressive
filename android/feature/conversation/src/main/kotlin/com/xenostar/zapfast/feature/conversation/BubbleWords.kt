@@ -17,6 +17,8 @@ data class BubbleWords(
     val waiting: String = "",
     /** After "Not sent" on a message that can be tried again. */
     val retryHint: String = "",
+    /** After a photo, video, GIF or document whose file is not on the phone (change 019). */
+    val notDownloaded: String = "",
     val media: (MediaKind) -> String = { it.name }
 )
 
@@ -46,6 +48,7 @@ fun bubbleDescription(item: ConvItem.Bubble, time: String, words: BubbleWords): 
 
         is MessageContent.Media -> {
             parts += content.attachment.fileName ?: words.media(content.kind)
+            if (content.attachment.path == null) parts += words.notDownloaded
             if (item.captionSpans.isNotEmpty()) parts += item.captionSpans.joinToString("") { it.text }
         }
 

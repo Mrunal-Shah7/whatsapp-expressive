@@ -27,18 +27,23 @@ enum class Handover {
     Outside
 }
 
+/** Hands a downloaded file to another app (spec 019); an interface so screens' tests can fake it. */
+fun interface FileOpener {
+    fun open(path: String, declaredMime: String, fileName: String?): Handover
+}
+
 /** Hands a downloaded file to another app through the file provider, read-only (spec 019). */
 @Singleton
 class FileHandover
 @Inject
-constructor(@param:ApplicationContext private val context: Context) {
+constructor(@param:ApplicationContext private val context: Context) : FileOpener {
     /** The provider's URI for a file; replaced in tests, which have no provider. */
     internal var uriFor: (File) -> Uri = { FileProvider.getUriForFile(context, "${context.packageName}.media", it) }
 
     /** Starts an activity; replaced in tests. */
     internal var startActivity: (Intent) -> Unit = { context.startActivity(it) }
 
-    fun open(path: String, declaredMime: String, fileName: String?): Handover {
+    override fun open(path: String, declaredMime: String, fileName: String?): Handover {
         val file = File(path).canonicalFile
         val folder = File(context.cacheDir, MediaFolder.RELATIVE).canonicalFile
         val ext = extension(fileName?.takeIf { it.contains('.') } ?: file.name)
