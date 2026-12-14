@@ -1,10 +1,14 @@
 package com.xenostar.zapfast.core.data.network
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.util.Log
+import androidx.core.content.ContextCompat
 import com.xenostar.zapfast.core.bridge.ApplicationScope
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -27,7 +31,7 @@ import kotlinx.coroutines.flow.shareIn
 class AndroidNetworkMonitor
 @Inject
 constructor(
-    @param:ApplicationContext context: Context,
+    @param:ApplicationContext private val context: Context,
     @param:ApplicationScope scope: CoroutineScope
 ) : NetworkMonitor {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
@@ -36,8 +40,17 @@ constructor(
         // Null when there is no default network, or when it is blocked for this app.
         val network = connectivity.activeNetwork ?: return NetworkSnapshot(usable = false, handle = null)
         val capabilities = connectivity.getNetworkCapabilities(network)
-        return NetworkSnapshot(usable = capabilities.isUsable(), handle = network.networkHandle)
+        return snapshot(capabilities, network, blocked = false)
     }
+
+    private fun snapshot(capabilities: NetworkCapabilities?, network: Network, blocked: Boolean) = NetworkSnapshot(
+        usable = capabilities.isUsable() && !blocked,
+        handle = network.networkHandle,
+        metered = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == false,
+        roaming = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING) == false,
+        restricted = connectivity.restrictBackgroundStatus ==
+            ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
+    )
 
     override val network: Flow<NetworkSnapshot> =
         callbackFlow {
@@ -72,14 +85,32 @@ constructor(
                         trySend(NetworkSnapshot(usable = false, handle = null))
                     }
 
-                    private fun sendIfKnown(network: Network) {
-                        val isBlocked = blocked ?: return
-                        val caps = capabilities ?: return
-                        trySend(NetworkSnapshot(usable = caps.isUsable() && !isBlocked, handle = network.networkHandle))
+                    fun sendIfKnown(network: Network? = tracked) {
+                        val isBlocked = blocked
+                        val caps = capabilities
+                        if (network != null && isBlocked != null && caps != null) {
+                            trySend(snapshot(caps, network, isBlocked))
+                        }
+                    }
+                }
+            // Data Saver turning on or off for the app changes no capability: Android says so by broadcast.
+            val saver =
+                object : BroadcastReceiver() {
+                    override fun onReceive(context: Context, intent: Intent) {
+                        callback.sendIfKnown()
                     }
                 }
             connectivity.registerDefaultNetworkCallback(callback)
-            awaitClose { connectivity.unregisterNetworkCallback(callback) }
+            ContextCompat.registerReceiver(
+                context,
+                saver,
+                IntentFilter(ConnectivityManager.ACTION_RESTRICT_BACKGROUND_CHANGED),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            awaitClose {
+                connectivity.unregisterNetworkCallback(callback)
+                context.unregisterReceiver(saver)
+            }
         }
             .distinctUntilChanged()
             .onEach { Log.i(TAG, if (it.usable) "network: usable" else "network: not usable") }

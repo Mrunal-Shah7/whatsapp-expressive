@@ -1,0 +1,267 @@
+package com.xenostar.zapfast.core.data.media
+
+import com.xenostar.zapfast.core.data.AppForeground
+import com.xenostar.zapfast.core.data.VisibleChat
+import com.xenostar.zapfast.core.data.network.NetworkMonitor
+import com.xenostar.zapfast.core.data.network.NetworkSnapshot
+import com.xenostar.zapfast.core.model.Attachment
+import com.xenostar.zapfast.core.model.ChatId
+import com.xenostar.zapfast.core.model.ChatMessage
+import com.xenostar.zapfast.core.model.ConversationEvent
+import com.xenostar.zapfast.core.model.CoreState
+import com.xenostar.zapfast.core.model.DownloadFailure
+import com.xenostar.zapfast.core.model.DownloadState
+import com.xenostar.zapfast.core.model.LinkStatus
+import com.xenostar.zapfast.core.model.MediaEvent
+import com.xenostar.zapfast.core.model.MediaKey
+import com.xenostar.zapfast.core.model.MediaKind
+import com.xenostar.zapfast.core.model.MessageContent
+import com.xenostar.zapfast.core.model.Receipt
+import com.xenostar.zapfast.core.testing.FakeCoreBridge
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import uniffi.zapfast_ffi.FfiCommand
+
+/** Plan 019, "Media repository" (AC-3, AC-4, AC-12, AC-17). */
+class MediaRepositoryTest {
+    private val bridge = FakeCoreBridge()
+    private val chat = ChatId("a")
+    private val visible = VisibleChat()
+    private val snapshot = MutableStateFlow(NetworkSnapshot(usable = true, handle = 1L))
+    private val network = object : NetworkMonitor {
+        override val network = snapshot
+
+        override fun currentSnapshot(): NetworkSnapshot = snapshot.value
+    }
+    private val started = MutableStateFlow(true)
+    private val foreground = object : AppForeground {
+        override val started = this@MediaRepositoryTest.started
+    }
+    private val files = mutableSetOf<String>()
+
+    private fun TestScope.repository() = DefaultMediaRepository(
+        bridge,
+        network,
+        visible,
+        foreground,
+        backgroundScope,
+        StandardTestDispatcher(testScheduler)
+    )
+        .also {
+            it.fileExists = { path -> path in files }
+            runCurrent()
+        }
+
+    private fun media(id: String, kind: MediaKind = MediaKind.Photo, size: Long = 1_000L, path: String? = null) =
+        ChatMessage(
+            id,
+            chat,
+            "s",
+            null,
+            false,
+            1L,
+            MessageContent.Media(kind, Attachment("image/jpeg", size, null, null, null, null, null, path, null), null),
+            Receipt.None
+        )
+
+    private fun connect(connected: Boolean) {
+        bridge.state.value = CoreState.Running(if (connected) LinkStatus.Connected else LinkStatus.Connecting)
+    }
+
+    private fun downloads() = bridge.sent.filterIsInstance<FfiCommand.Download>()
+
+    private fun key(id: String) = MediaKey(chat, id)
+
+    @Test
+    fun shownStartsOnlyWhenVisibleConnectedAllowed() = runTest {
+        val repository = repository()
+        repository.shown(chat, listOf(media("1")))
+        runCurrent()
+        assertEquals("not connected and not visible", 0, downloads().size)
+
+        connect(true)
+        repository.shown(chat, listOf(media("2")))
+        runCurrent()
+        assertEquals("not visible", 0, downloads().size)
+
+        visible.show(chat)
+        snapshot.value = snapshot.value.copy(metered = true)
+        runCurrent()
+        repository.shown(
+            chat,
+            listOf(media("3", MediaKind.Video), media("4"), media("5", size = AutoDownload.LIMIT + 1))
+        )
+        runCurrent()
+        assertEquals(listOf(FfiCommand.Download("a", "4", false)), downloads())
+        assertEquals(DownloadState.Running(null), repository.states.value[key("4")])
+    }
+
+    @Test
+    fun triedOnceUntilReopened() = runTest {
+        connect(true)
+        visible.show(chat)
+        val repository = repository()
+        repository.shown(chat, listOf(media("1")))
+        runCurrent()
+        bridge.media.tryEmit(MediaEvent.Failed(key("1"), DownloadFailure.Unavailable))
+        runCurrent()
+        repository.shown(chat, listOf(media("1")))
+        runCurrent()
+        assertEquals(1, downloads().size)
+        assertEquals(DownloadState.Failed(DownloadFailure.Unavailable), repository.states.value[key("1")])
+
+        repository.chatOpened(chat)
+        runCurrent()
+        assertNull(repository.states.value[key("1")])
+        repository.shown(chat, listOf(media("1")))
+        runCurrent()
+        assertEquals(2, downloads().size)
+    }
+
+    @Test
+    fun retriesOnceOnReconnect() = runTest {
+        connect(true)
+        visible.show(chat)
+        val repository = repository()
+        repository.shown(chat, listOf(media("1")))
+        runCurrent()
+        bridge.media.tryEmit(MediaEvent.Failed(key("1"), DownloadFailure.Other))
+        runCurrent()
+        connect(false)
+        runCurrent()
+        connect(true)
+        runCurrent()
+        assertEquals(2, downloads().size)
+        bridge.media.tryEmit(MediaEvent.Failed(key("1"), DownloadFailure.Other))
+        runCurrent()
+        connect(false)
+        runCurrent()
+        connect(true)
+        runCurrent()
+        assertEquals("only once", 2, downloads().size)
+    }
+
+    @Test
+    fun networkChangeCancelsDisallowed() = runTest {
+        connect(true)
+        visible.show(chat)
+        val repository = repository()
+        repository.shown(chat, listOf(media("1", MediaKind.Video), media("2")))
+        repository.download(key("3"), manual = true)
+        runCurrent()
+        snapshot.value = snapshot.value.copy(metered = true)
+        runCurrent()
+        assertEquals(setOf(key("2"), key("3")), repository.states.value.keys)
+    }
+
+    @Test
+    fun noneCancelsNothing() = runTest {
+        connect(true)
+        visible.show(chat)
+        val repository = repository()
+        repository.shown(chat, listOf(media("1", MediaKind.Video)))
+        runCurrent()
+        snapshot.value = snapshot.value.copy(usable = false)
+        runCurrent()
+        assertEquals(setOf(key("1")), repository.states.value.keys)
+    }
+
+    @Test
+    fun pausedWhenStorageFullUntilStarted() = runTest {
+        connect(true)
+        visible.show(chat)
+        val repository = repository()
+        repository.shown(chat, listOf(media("1")))
+        runCurrent()
+        bridge.media.tryEmit(MediaEvent.Failed(key("1"), DownloadFailure.StorageFull))
+        runCurrent()
+        repository.shown(chat, listOf(media("2")))
+        runCurrent()
+        assertEquals(1, downloads().size)
+        started.value = false
+        runCurrent()
+        started.value = true
+        runCurrent()
+        repository.shown(chat, listOf(media("3")))
+        runCurrent()
+        assertEquals(2, downloads().size)
+    }
+
+    @Test
+    fun events() = runTest {
+        connect(true)
+        val repository = repository()
+        repository.download(key("1"), manual = true)
+        runCurrent()
+        bridge.media.tryEmit(MediaEvent.Progress(key("1"), 40))
+        runCurrent()
+        assertEquals(DownloadState.Running(40), repository.states.value[key("1")])
+        bridge.media.tryEmit(MediaEvent.Done(key("1"), "/m/1.jpg"))
+        runCurrent()
+        assertTrue(repository.states.value.isEmpty())
+        repository.download(key("2"), manual = true)
+        runCurrent()
+        bridge.media.tryEmit(MediaEvent.Failed(key("2"), DownloadFailure.Cancelled))
+        runCurrent()
+        assertTrue("a cancel leaves nothing", repository.states.value.isEmpty())
+    }
+
+    @Test
+    fun notConnectedSendsNothing() = runTest {
+        connect(false)
+        val repository = repository()
+        repository.download(key("1"), manual = true)
+        runCurrent()
+        assertEquals(0, downloads().size)
+        assertEquals(DownloadState.Failed(DownloadFailure.NotConnected), repository.states.value[key("1")])
+    }
+
+    @Test
+    fun secondTapIgnoredWhileRunning() = runTest {
+        connect(true)
+        val repository = repository()
+        repository.download(key("1"), manual = true)
+        repository.download(key("1"), manual = true)
+        runCurrent()
+        assertEquals(1, downloads().size)
+    }
+
+    @Test
+    fun goneCancelsRunning() = runTest {
+        connect(true)
+        val repository = repository()
+        repository.download(key("1"), manual = true)
+        repository.download(key("2"), manual = true)
+        runCurrent()
+        val gone = mutableListOf<MediaGone>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repository.gone.collect { gone += it } }
+        runCurrent()
+        bridge.conversation.tryEmit(ConversationEvent.Removed(chat, "1"))
+        runCurrent()
+        assertEquals(setOf(key("2")), repository.states.value.keys)
+        bridge.conversation.tryEmit(ConversationEvent.Cleared(chat, 5L))
+        runCurrent()
+        assertTrue(repository.states.value.isEmpty())
+        assertEquals(listOf(MediaGone.Message(key("1")), MediaGone.Cleared(chat, 5L)), gone)
+    }
+
+    @Test
+    fun missingFileReported() = runTest {
+        connect(true)
+        visible.show(chat)
+        files += "/m/2.jpg"
+        val repository = repository()
+        repository.shown(chat, listOf(media("1", path = "/m/1.jpg"), media("2", path = "/m/2.jpg")))
+        runCurrent()
+        assertEquals(listOf(FfiCommand.FileMissing("a", "1", "/m/1.jpg")), bridge.sent)
+    }
+}

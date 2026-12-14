@@ -31,6 +31,25 @@
     <string name="conv_open_on_phone">Open on your phone</string>
     <string name="conv_you">You</string>
     <string name="conv_unknown">Unknown</string>
+    <string name="media_photo">Photo</string>
+    <string name="media_video">Video</string>
+    <string name="media_gif">GIF</string>
+    <string name="doc_default">Document</string>
+    <string name="conv_open_media">Open</string>
+    <string name="media_retry">Retry</string>
+    <string name="media_unavailable">No longer available</string>
+    <string name="media_full_screen">Full screen</string>
+    <string name="media_no_app">No app on this phone can open this file</string>
+    <string name="media_open_on_phone">Open this file on your phone</string>
+    <string name="media_not_connected">Not connected</string>
+    <string name="media_storage_full">Phone storage is full</string>
+    <string name="media_not_downloaded">not downloaded</string>
+    <string name="media_downloading">downloading</string>
+    <string name="media_failed">download failed</string>
+    <plurals name="doc_pages">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
     <string name="conv_state_pending">Sending</string>
     <string name="conv_state_sent">Sent</string>
     <string name="conv_state_delivered">Delivered</string>

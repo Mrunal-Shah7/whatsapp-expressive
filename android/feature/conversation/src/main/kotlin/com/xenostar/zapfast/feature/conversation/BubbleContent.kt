@@ -41,6 +41,8 @@ import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.ChatMessage
+import com.xenostar.zapfast.core.model.ContentKind
+import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
@@ -76,14 +78,22 @@ internal fun nameColorValue(color: NameColor): Color = when (color) {
     NameColor.Tertiary -> MaterialTheme.colorScheme.tertiary
 }
 
-/** What a bubble's gestures do (change 018). */
+/** What a bubble's gestures do (changes 018 and 019). */
+// One callback per gesture; grouping them further would only add names.
+@Suppress("LongParameterList")
 class BubbleActions(
     val onReply: (ChatMessage) -> Unit = {},
     val onEdit: (ChatMessage) -> Unit = {},
     /** Asked when the menu opens: whether Edit is still allowed now. */
     val canEdit: (ChatMessage) -> Boolean = { true },
     val onRetry: (ChatMessage) -> Unit = {},
-    val onOpenLink: (String) -> Unit = {}
+    val onOpenLink: (String) -> Unit = {},
+    /** A tap on a photo, video, GIF or document (change 019). */
+    val onMediaTap: (ChatMessage) -> Unit = {},
+    /** The inline video's full-screen button, with where it had got to. */
+    val onFullScreen: (String, Long) -> Unit = { _, _ -> },
+    /** A downloaded photo that could not be drawn. */
+    val onUndecodable: (String) -> Unit = {}
 )
 
 /**
@@ -110,7 +120,11 @@ internal fun ConvBubble(
     val replyLabel = stringResource(R.string.conv_reply)
     val retryLabel = stringResource(R.string.conv_retry_action)
     val openLinkLabel = stringResource(R.string.conv_open_link)
+    val openLabel = stringResource(R.string.conv_open_media)
     val latest by rememberUpdatedState(actions)
+    val mediaContent = content as? MessageContent.Media
+    val picture = mediaContent?.takeIf { it.kind != MediaKind.Document }
+    val tapsMedia = mediaContent != null && !deleted
     val menuItems = buildList {
         add(MenuItem(replyLabel, ZapIcons.Reply) { latest.onReply(message) })
         if (menu && item.editable && latest.canEdit(message)) {
@@ -154,13 +168,34 @@ internal fun ConvBubble(
                         latest.onRetry(message)
                         true
                     }
+                } else if (tapsMedia) {
+                    onClick(openLabel) {
+                        latest.onMediaTap(message)
+                        true
+                    }
                 }
             },
         onLongPress = { menu = true },
         onReply = { latest.onReply(message) },
         replyable = item.replyable,
-        onClick = if (item.retryable) ({ latest.onRetry(message) }) else null,
-        onClickLabel = retryLabel,
+        onClick = when {
+            item.retryable -> ({ latest.onRetry(message) })
+            tapsMedia -> ({ latest.onMediaTap(message) })
+            else -> null
+        },
+        onClickLabel = if (item.retryable) retryLabel else openLabel,
+        media = picture != null,
+        mediaContent = picture?.let { media ->
+            {
+                MediaPicture(
+                    message.id,
+                    media,
+                    onUndecodable = { latest.onUndecodable(message.id) },
+                    onFullScreen = { latest.onFullScreen(message.id, it) }
+                )
+            }
+        },
+        metaOnMedia = picture != null && item.captionSpans.isEmpty() && !message.forwarded,
         sender = item.senderName?.let { name ->
             {
                 Text(
@@ -222,6 +257,12 @@ internal fun ConvBubble(
                     if (content.phoneOnly) OnPhoneLine()
                 }
 
+                // The picture is the bubble's media slot; here are a document's row and the caption (change 019).
+                is MessageContent.Media -> {
+                    if (content.kind == MediaKind.Document) DocumentContent(message.id, content)
+                    if (item.captionSpans.isNotEmpty()) MarkupBody(item.captionSpans, false, accent, quoteBar)
+                }
+
                 MessageContent.Deleted ->
                     IconLine(
                         ZapIcons.Block,
@@ -269,3 +310,20 @@ private fun OnPhoneLine() {
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
+
+internal fun MediaKind.toContentKind(): ContentKind = when (this) {
+    MediaKind.Photo -> ContentKind.Photo
+    MediaKind.Video -> ContentKind.Video
+    MediaKind.Gif -> ContentKind.Gif
+    MediaKind.Document -> ContentKind.Document
+}
+
+@Composable
+internal fun mediaName(kind: MediaKind): String = stringResource(
+    when (kind) {
+        MediaKind.Photo -> R.string.media_photo
+        MediaKind.Video -> R.string.media_video
+        MediaKind.Gif -> R.string.media_gif
+        MediaKind.Document -> R.string.doc_default
+    }
+)

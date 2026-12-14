@@ -9,8 +9,9 @@ use keyring_core::api::CredentialStoreApi;
 use zapfast::backend::{Command, Event, LinkStatus};
 
 use crate::api::{
-    FfiChatActivity, FfiChatKind, FfiCommand, FfiContent, FfiContentKind, FfiDraft, FfiError,
-    FfiEvent, FfiLinkCard, FfiLinkStatus, FfiMessageRef, FfiReceipt, FfiRefusal, SecretStore,
+    FfiChatActivity, FfiChatKind, FfiCommand, FfiContent, FfiContentKind, FfiDownloadFailure,
+    FfiDraft, FfiError, FfiEvent, FfiLinkCard, FfiLinkStatus, FfiMediaKind, FfiMessageRef,
+    FfiReceipt, FfiRefusal, SecretStore,
 };
 use crate::store::BridgeStore;
 use crate::{chats, core, logging, map, messages};
@@ -738,7 +739,30 @@ fn the_conversation_commands_are_exposed_and_map() {
         chat: PERSON.to_owned(),
     });
     assert!(matches!(&read, Command::MarkRead { receipts: true, .. }));
-    for command in [&open, &older, &fetch, &read] {
+    let download = map::command(FfiCommand::Download {
+        chat: PERSON.to_owned(),
+        message: "3EB0".to_owned(),
+        manual: false,
+    });
+    assert!(matches!(
+        &download,
+        Command::Download { manual: false, card: None, message, .. } if message == "3EB0"
+    ));
+    let album = map::command(FfiCommand::LoadAlbum {
+        chat: PERSON.to_owned(),
+        around: Some("3EB0".to_owned()),
+    });
+    assert!(matches!(&album, Command::LoadChatMedia { around: Some(id), .. } if id == "3EB0"));
+    let missing = map::command(FfiCommand::FileMissing {
+        chat: PERSON.to_owned(),
+        message: "3EB0".to_owned(),
+        path: "/cache/media/a.jpg".to_owned(),
+    });
+    assert!(matches!(
+        &missing,
+        Command::AttachmentMissing { card: None, path, .. } if path.ends_with("a.jpg")
+    ));
+    for command in [&open, &older, &fetch, &read, &download, &album, &missing] {
         assert!(map::exposed(command));
     }
     assert!(!map::exposed(&Command::MarkUnread(PERSON.to_owned())));
@@ -822,7 +846,7 @@ fn up_to_three_emoji_are_emoji_only() {
 #[test]
 fn every_content_variant_maps() {
     use zapfast::model::Content;
-    let labelled = |content: Content| match messages::content(&content) {
+    let labelled = |content: Content| match messages::content(&content, None) {
         FfiContent::Labelled {
             kind,
             label,
@@ -831,18 +855,31 @@ fn every_content_variant_maps() {
         } => (kind, label, caption, phone_only),
         other => panic!("{other:?}"),
     };
+    // Photos, videos, GIFs and documents are media (change 019); round videos stay labelled.
+    assert!(matches!(
+        messages::content(
+            &Content::Image {
+                caption: Some("The view from last time".to_owned()),
+                media: media(),
+                motion: None,
+            },
+            None
+        ),
+        FfiContent::Media {
+            kind: FfiMediaKind::Photo,
+            ..
+        }
+    ));
     assert_eq!(
-        labelled(Content::Image {
-            caption: Some("The view from last time".to_owned()),
+        labelled(Content::Video {
+            caption: None,
             media: media(),
-            motion: None,
-        }),
-        (
-            Some(FfiContentKind::Photo),
-            "Photo".to_owned(),
-            Some("The view from last time".to_owned()),
-            false
-        )
+            seconds: Some(9),
+            gif: false,
+            note: true,
+        })
+        .0,
+        Some(FfiContentKind::VideoMessage)
     );
     assert_eq!(
         labelled(Content::Audio {
@@ -854,17 +891,22 @@ fn every_content_variant_maps() {
         .0,
         Some(FfiContentKind::VoiceMessage)
     );
-    assert_eq!(
-        labelled(Content::Video {
-            caption: None,
-            media: media(),
-            seconds: None,
-            gif: true,
-            note: false,
-        })
-        .0,
-        Some(FfiContentKind::Gif)
-    );
+    assert!(matches!(
+        messages::content(
+            &Content::Video {
+                caption: None,
+                media: media(),
+                seconds: None,
+                gif: true,
+                note: false,
+            },
+            None
+        ),
+        FfiContent::Media {
+            kind: FfiMediaKind::Gif,
+            ..
+        }
+    ));
     assert_eq!(
         labelled(Content::Poll {
             question: "Saturday plan?".to_owned(),
@@ -897,12 +939,18 @@ fn every_content_variant_maps() {
         })
         .3
     );
-    assert_eq!(messages::content(&Content::Revoked), FfiContent::Deleted);
     assert_eq!(
-        messages::content(&Content::Interactive {
-            text: "Pick one".to_owned(),
-            card: None,
-        }),
+        messages::content(&Content::Revoked, None),
+        FfiContent::Deleted
+    );
+    assert_eq!(
+        messages::content(
+            &Content::Interactive {
+                text: "Pick one".to_owned(),
+                card: None,
+            },
+            None
+        ),
         FfiContent::Interactive {
             text: "Pick one".to_owned()
         }
@@ -914,7 +962,7 @@ fn every_content_variant_maps() {
 fn timer_and_call_lines() {
     use zapfast::model::{CallStatus, Content};
     assert_eq!(
-        messages::content(&Content::DisappearingTimer { seconds: 604_800 }),
+        messages::content(&Content::DisappearingTimer { seconds: 604_800 }, None),
         FfiContent::Timer {
             seconds: 604_800,
             duration: "7 days".to_owned()
@@ -931,14 +979,14 @@ fn timer_and_call_lines() {
         video,
         missed,
         length,
-    } = messages::content(&call(CallStatus::Answered, 75))
+    } = messages::content(&call(CallStatus::Answered, 75), None)
     else {
         panic!("a call");
     };
     assert!(video && !missed);
     assert!(length.is_some());
     assert_eq!(
-        messages::content(&call(CallStatus::Missed, 0)),
+        messages::content(&call(CallStatus::Missed, 0), None),
         FfiContent::Call {
             video: true,
             missed: true,
@@ -946,7 +994,7 @@ fn timer_and_call_lines() {
         }
     );
     assert_eq!(
-        messages::content(&call(CallStatus::Answered, 0)),
+        messages::content(&call(CallStatus::Answered, 0), None),
         FfiContent::Call {
             video: true,
             missed: false,
@@ -1110,12 +1158,105 @@ fn debug_hides_message_fields() {
                 ids: vec![PERSON.to_owned()]
             }
         ),
+        format!(
+            "{:?}",
+            messages::content(
+                &zapfast::model::Content::Document {
+                    media: zapfast::model::Media {
+                        path: Some("/cache/media/Maya-3EB0.pdf".into()),
+                        ..media()
+                    },
+                    file_name: "Maya plans.pdf".to_owned(),
+                    caption: Some("Sounds good".to_owned()),
+                    pages: Some(3),
+                },
+                Some(&[1, 2, 3])
+            )
+        ),
+        format!(
+            "{:?}",
+            FfiEvent::Downloaded {
+                chat: PERSON.to_owned(),
+                message: "3EB0".to_owned(),
+                path: Some("/cache/media/Maya-3EB0.jpg".to_owned()),
+                failure: None
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiEvent::DownloadProgress {
+                chat: PERSON.to_owned(),
+                message: "3EB0".to_owned(),
+                percent: 40
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiCommand::FileMissing {
+                chat: PERSON.to_owned(),
+                message: "3EB0".to_owned(),
+                path: "/cache/media/Maya-3EB0.jpg".to_owned()
+            }
+        ),
     ];
     for text in texts {
         for secret in ["Maya", "Sounds", "🦄", "15550001111", "3EB0"] {
             assert!(!text.contains(secret), "{text} shows {secret}");
         }
     }
+}
+
+/// Change 019: photos, videos, GIFs and documents carry their attachment's details and preview.
+#[test]
+fn media_maps_fields_and_preview() {
+    use zapfast::model::Content;
+    let downloaded = zapfast::model::Media {
+        mime: "video/mp4".to_owned(),
+        size: 2_400_000,
+        width: Some(1280),
+        height: Some(720),
+        path: Some("/cache/media/a.mp4".into()),
+        ..media()
+    };
+    assert_eq!(
+        messages::content(
+            &Content::Video {
+                caption: Some("Tiny goat at the farm".to_owned()),
+                media: downloaded,
+                seconds: Some(135),
+                gif: false,
+                note: false,
+            },
+            Some(&[0xFF, 0xD8])
+        ),
+        FfiContent::Media {
+            kind: FfiMediaKind::Video,
+            mime: "video/mp4".to_owned(),
+            size: 2_400_000,
+            width: Some(1280),
+            height: Some(720),
+            seconds: Some(135),
+            file_name: None,
+            pages: None,
+            caption: Some("Tiny goat at the farm".to_owned()),
+            path: Some("/cache/media/a.mp4".to_owned()),
+            preview: Some(vec![0xFF, 0xD8]),
+        }
+    );
+    let message = messages::message(sample_message(Content::Image {
+        caption: Some(String::new()),
+        media: media(),
+        motion: None,
+    }));
+    assert!(matches!(
+        message.content,
+        FfiContent::Media {
+            kind: FfiMediaKind::Photo,
+            caption: None,
+            path: None,
+            ..
+        }
+    ));
 }
 
 // Change 018: the composer's commands and events.
@@ -1209,6 +1350,96 @@ fn a_plain_send_has_no_quote_or_card() {
             ..
         }
     ));
+}
+
+#[test]
+fn empty_file_name_is_none() {
+    use zapfast::model::Content;
+    let document = |name: &str| {
+        messages::content(
+            &Content::Document {
+                media: media(),
+                file_name: name.to_owned(),
+                caption: None,
+                pages: Some(12),
+            },
+            None,
+        )
+    };
+    assert!(matches!(
+        document(""),
+        FfiContent::Media {
+            kind: FfiMediaKind::Document,
+            file_name: None,
+            pages: Some(12),
+            ..
+        }
+    ));
+    assert!(matches!(
+        document("Trail map.pdf"),
+        FfiContent::Media { file_name: Some(name), .. } if name == "Trail map.pdf"
+    ));
+}
+
+#[test]
+fn download_events_map() {
+    assert_eq!(
+        map::event(Event::DownloadProgress {
+            chat: PERSON.to_owned(),
+            message: "3EB0".to_owned(),
+            percent: 40,
+        }),
+        Some(FfiEvent::DownloadProgress {
+            chat: PERSON.to_owned(),
+            message: "3EB0".to_owned(),
+            percent: 40
+        })
+    );
+    assert_eq!(
+        map::event(Event::Media {
+            card: None,
+            chat: PERSON.to_owned(),
+            message: "3EB0".to_owned(),
+            result: Ok("/cache/media/a.jpg".into()),
+        }),
+        Some(FfiEvent::Downloaded {
+            chat: PERSON.to_owned(),
+            message: "3EB0".to_owned(),
+            path: Some("/cache/media/a.jpg".to_owned()),
+            failure: None
+        })
+    );
+    assert_eq!(
+        map::event(Event::Media {
+            card: None,
+            chat: PERSON.to_owned(),
+            message: "3EB0".to_owned(),
+            result: Err("Not connected to WhatsApp".to_owned()),
+        }),
+        Some(FfiEvent::Downloaded {
+            chat: PERSON.to_owned(),
+            message: "3EB0".to_owned(),
+            path: None,
+            failure: Some(FfiDownloadFailure::Other)
+        })
+    );
+    assert_eq!(
+        map::event(Event::Media {
+            card: Some(0),
+            chat: PERSON.to_owned(),
+            message: "3EB0".to_owned(),
+            result: Ok("/cache/media/a.jpg".into()),
+        }),
+        None
+    );
+    assert_eq!(
+        map::event(Event::DownloadProgress {
+            chat: "status@broadcast".to_owned(),
+            message: "3EB0".to_owned(),
+            percent: 40,
+        }),
+        None
+    );
 }
 
 /// AC-5: a read-only refusal hands the text and its reply back, typed.

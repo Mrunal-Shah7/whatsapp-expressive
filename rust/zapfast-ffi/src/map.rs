@@ -7,7 +7,7 @@ use zapfast::blocking::Blocklist;
 use zapfast::model::ReplyTarget;
 
 use crate::api::{FfiCommand, FfiDraft, FfiEvent, FfiLinkStatus, FfiMessageRef, FfiRefusal};
-use crate::{chats, messages};
+use crate::{chats, media, messages};
 
 /// The core command for a bridge command.
 pub(crate) fn command(command: FfiCommand) -> Command {
@@ -31,6 +31,27 @@ pub(crate) fn command(command: FfiCommand) -> Command {
         FfiCommand::MarkRead { chat } => Command::MarkRead {
             chat,
             receipts: true,
+        },
+        FfiCommand::Download {
+            chat,
+            message,
+            manual,
+        } => Command::Download {
+            manual,
+            card: None,
+            chat,
+            message,
+        },
+        FfiCommand::LoadAlbum { chat, around } => Command::LoadChatMedia { chat, around },
+        FfiCommand::FileMissing {
+            chat,
+            message,
+            path,
+        } => Command::AttachmentMissing {
+            chat,
+            message,
+            card: None,
+            path: path.into(),
         },
         FfiCommand::SendText {
             chat,
@@ -58,7 +79,8 @@ pub(crate) fn command(command: FfiCommand) -> Command {
 
 /// Whether the app may send this core command. Only `PairWithPhone` (change 004), `Reconnect` (change 006),
 /// `SetOnline` (change 015), `LoadChat`, `FetchOlder` and `MarkRead` (change 016), `SendText`, `EditText`,
-/// `SaveDraft`, `Composing` and `FetchLinkPreview` (change 018).
+/// `SaveDraft`, `Composing` and `FetchLinkPreview` (change 018), `Download`, `LoadChatMedia` and
+/// `AttachmentMissing` (change 019).
 pub(crate) fn exposed(command: &Command) -> bool {
     match command {
         Command::PairWithPhone(..)
@@ -67,6 +89,9 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::LoadChat { .. }
         | Command::FetchOlder { .. }
         | Command::MarkRead { .. }
+        | Command::Download { .. }
+        | Command::LoadChatMedia { .. }
+        | Command::AttachmentMissing { .. }
         | Command::SendText { .. }
         | Command::EditText { .. }
         | Command::SaveDraft { .. }
@@ -99,8 +124,6 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::LoadPins(..)
         | Command::ReloadHistory { .. }
         | Command::SetHistoryPrefetch { .. }
-        | Command::LoadChatMedia { .. }
-        | Command::Download { .. }
         | Command::CancelDownload { .. }
         | Command::DownloadMotion { .. }
         | Command::FetchAvatar { .. }
@@ -177,7 +200,6 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::SetDownloadFolder(..)
         | Command::SetKeepChatsArchived(..)
         | Command::Resumed
-        | Command::AttachmentMissing { .. }
         | Command::PrepareClipboardImage(..)
         | Command::DeleteStickerPack { .. }
         | Command::StickerPackImported { .. }
@@ -356,6 +378,34 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
         Event::Contacts(list) => Some(FfiEvent::Contacts {
             contacts: list.into_iter().map(messages::contact).collect(),
         }),
+        Event::DownloadProgress {
+            chat,
+            message,
+            percent,
+        } => shown(&chat).then_some(FfiEvent::DownloadProgress {
+            chat,
+            message,
+            percent,
+        }),
+        // A card's picture belongs to an interactive message, still a placeholder (change 019).
+        Event::Media {
+            card: None,
+            chat,
+            message,
+            result,
+        } => shown(&chat).then(|| {
+            let (path, failure) = match result {
+                Ok(path) => (Some(path.to_string_lossy().into_owned()), None),
+                Err(text) => (None, Some(media::failure(&text))),
+            };
+            FfiEvent::Downloaded {
+                chat,
+                message,
+                path,
+                failure,
+            }
+        }),
+        Event::Media { card: Some(_), .. } => None,
         Event::Drafts(list) => Some(FfiEvent::Drafts {
             drafts: list
                 .into_iter()
@@ -426,8 +476,6 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
         | Event::PictureEdited { .. }
         | Event::StickerPackPreview(..)
         | Event::Stickers { .. }
-        | Event::Media { .. }
-        | Event::DownloadProgress { .. }
         | Event::UploadProgress { .. }
         | Event::UploadEnded { .. }
         | Event::Motion { .. }

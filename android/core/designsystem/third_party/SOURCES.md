@@ -1,16 +1,16 @@
 # Third-party files in core:designsystem
 
-Downloaded on 2026-12-06 by `tools/fetch-assets.mjs` (change 005, TR-027).
+Downloaded on 2026-12-14 by `tools/fetch-assets.mjs` (change 005, TR-027).
 
 | What | Source | Commit | Licence |
 |---|---|---|---|
 | `src/main/res/font/roboto_flex.ttf` | `google/fonts`, `ofl/robotoflex/RobotoFlex[GRAD,XOPQ,XTRA,YOPQ,YTAS,YTDE,YTFI,YTLC,YTUC,opsz,slnt,wdth,wght].ttf` | `38f49ace70adb7c6cfa5953562eba3fd59a01cb7` | SIL Open Font License 1.1 (`OFL.txt`) |
-| `src/main/res/drawable/zap_ic_*.xml` (282 files, 141 icons, outlined and filled) | `google/material-design-icons`, `symbols/android/<name>/materialsymbolsrounded/<name>_24px.xml` and `<name>_fill1_24px.xml` | `10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7` | Apache License 2.0 (`MATERIAL-SYMBOLS-LICENSE`) |
+| `src/main/res/drawable/zap_ic_*.xml` (286 files, 143 icons, outlined and filled) | `google/material-design-icons`, `symbols/android/<name>/materialsymbolsrounded/<name>_24px.xml` and `<name>_fill1_24px.xml` | `10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7` | Apache License 2.0 (`MATERIAL-SYMBOLS-LICENSE`) |
 
 `zap_ic_bluetooth_audio*` come from `bluetooth_searching`: the design's name has no Android files of its own; in the
 Material Symbols font both names are the glyph U+E60F.
 
-Edit made: `android:tint` removed from the icons (282 attributes), because it names an AppCompat attribute this
+Edit made: `android:tint` removed from the icons (286 attributes), because it names an AppCompat attribute this
 project does not have. Nothing else was changed. SHA-256 of each file as downloaded:
 
 ```
@@ -299,4 +299,8 @@ ac7515b3cbf89c422423230c7fe1ba0bf915d97c805514694c20ddeda671144c  google/materia
 0343197afb3d2b5d1577954992f265ef106568d578faa854803a447e6baf7f1c  google/material-design-icons/symbols/android/wifi_off/materialsymbolsrounded/wifi_off_fill1_24px.xml
 2defbad54a87c9f183f1e0d0fab05f198e4e8f574f276e26a200816eb055ed41  google/material-design-icons/symbols/android/error/materialsymbolsrounded/error_24px.xml
 f4c88dc6a064e8c0627f4862602ab9316535685e6a2e3e4473bda189b04f1243  google/material-design-icons/symbols/android/error/materialsymbolsrounded/error_fill1_24px.xml
+1d236301054457a9e3798daf83d00565d4a1b4155251b637a3355929443e9a19  google/material-design-icons/symbols/android/volume_off/materialsymbolsrounded/volume_off_24px.xml
+b81edf4ac0a5782718905c735c065e37ff0e039857c2a12c202d787ca46b4e92  google/material-design-icons/symbols/android/volume_off/materialsymbolsrounded/volume_off_fill1_24px.xml
+d5e1bcb86601aa055851c801ddaaa48323a2055a691052ff00432a782724c701  google/material-design-icons/symbols/android/open_in_full/materialsymbolsrounded/open_in_full_24px.xml
+d5e1bcb86601aa055851c801ddaaa48323a2055a691052ff00432a782724c701  google/material-design-icons/symbols/android/open_in_full/materialsymbolsrounded/open_in_full_fill1_24px.xml
 ```

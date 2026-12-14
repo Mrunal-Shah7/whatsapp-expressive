@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,12 +23,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import com.xenostar.zapfast.R
+import com.xenostar.zapfast.core.data.PictureInPicture
 import com.xenostar.zapfast.core.designsystem.component.LocalZapSharedTransition
 import com.xenostar.zapfast.core.designsystem.component.ZapNavBar
 import com.xenostar.zapfast.core.designsystem.component.ZapNavItem
@@ -34,10 +38,14 @@ import com.xenostar.zapfast.core.designsystem.component.ZapSharedTransition
 import com.xenostar.zapfast.core.designsystem.component.rememberZapNavBarState
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.model.ChatId
+import com.xenostar.zapfast.core.model.ViewerRequest
 import com.xenostar.zapfast.feature.chats.ChatsRoute
 import com.xenostar.zapfast.feature.conversation.ConversationRoute
+import com.xenostar.zapfast.feature.mediaviewer.MediaViewerRoute
+import com.xenostar.zapfast.feature.mediaviewer.ViewerHooks
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.flow.Flow
 
 /** An entry of the shell's back stack: a top-level destination or a conversation (change 016). */
 sealed interface ShellKey
@@ -47,6 +55,9 @@ sealed interface TopLevelKey : ShellKey
 
 /** An open conversation (change 016). */
 data class ConversationKey(val chatId: String) : ShellKey
+
+/** A photo, video or GIF full screen, over its conversation (change 019). */
+data class MediaViewerKey(val request: ViewerRequest) : ShellKey
 
 data object ChatsKey : TopLevelKey
 
@@ -60,8 +71,9 @@ data object SettingsKey : TopLevelKey
 internal val topLevelKeys = listOf(ChatsKey, UpdatesKey, CallsKey, SettingsKey)
 
 /**
- * The shell's back stack: Chats, with at most one other destination on top, so Back from any other destination
- * returns to Chats and Back from Chats leaves the shell. Scoped to the outer `MainKey` entry, so it survives rotation.
+ * The shell's back stack: Chats, then at most one other destination, and over a conversation at most its viewer, so
+ * Back returns to Chats and Back from Chats leaves the shell. Scoped to the outer `MainKey` entry, so it survives
+ * rotation.
  */
 @HiltViewModel
 class MainShellViewModel
@@ -75,9 +87,23 @@ constructor() : ViewModel() {
     /** Opens a conversation over the current destination, replacing a conversation already on top. */
     fun open(chat: ChatId) {
         val key = ConversationKey(chat.value)
+        // A viewer never stays under another conversation.
+        if (stack.lastOrNull() is MediaViewerKey) stack.removeAt(stack.lastIndex)
         if (stack.lastOrNull() == key) return
         if (stack.lastOrNull() is ConversationKey) stack.removeAt(stack.lastIndex)
         stack.add(key)
+    }
+
+    /** Opens the viewer over the conversation of its chat; a viewer already on top is replaced. */
+    fun openViewer(request: ViewerRequest) {
+        if (stack.lastOrNull() is MediaViewerKey) stack.removeAt(stack.lastIndex)
+        if (stack.lastOrNull() != ConversationKey(request.chat.value)) return
+        stack.add(MediaViewerKey(request))
+    }
+
+    /** The picture-in-picture window was closed: its viewer goes too. */
+    fun closeViewer() {
+        if (stack.lastOrNull() is MediaViewerKey) stack.removeAt(stack.lastIndex)
     }
 
     fun select(key: TopLevelKey) {
@@ -107,10 +133,13 @@ fun MainShell(
     chats: @Composable (NestedScrollConnection, Dp, (ChatId) -> Unit) -> Unit = { scroll, bottom, open ->
         ChatsRoute(scroll, bottom, onOpenChat = open)
     },
-    conversation: @Composable (String, Boolean, () -> Unit) -> Unit = { chatId, onTop, onBack ->
-        ConversationRoute(chatId, onTop, onBack)
-    }
+    conversation: @Composable (String, Boolean, () -> Unit, (ViewerRequest) -> Unit) -> Unit =
+        { chatId, onTop, onBack, onOpenViewer -> ConversationRoute(chatId, onTop, onBack, onOpenViewer) },
+    viewer: @Composable (ViewerRequest, () -> Unit) -> Unit = { request, onBack -> ShellViewer(request, onBack) },
+    pictureInPictureClosed: @Composable () -> Flow<Unit> = { hiltViewModel<PictureInPictureViewModel>().closed }
 ) {
+    val closed = pictureInPictureClosed()
+    LaunchedEffect(closed) { closed.collect { viewModel.closeViewer() } }
     val navBar = rememberZapNavBarState()
     val bottom = NavBarRoom + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val items =
@@ -134,8 +163,13 @@ fun MainShell(
                             Shared(shared) { chats(navBar.connection, bottom) { viewModel.open(it) } }
                         }
                         entry<ConversationKey> { key ->
-                            Shared(shared) { conversation(key.chatId, viewModel.top == key) { viewModel.back() } }
+                            Shared(shared) {
+                                conversation(key.chatId, viewModel.top == key, { viewModel.back() }) {
+                                    viewModel.openViewer(it)
+                                }
+                            }
                         }
+                        entry<MediaViewerKey> { key -> Shared(shared) { viewer(key.request) { viewModel.back() } } }
                         entry<UpdatesKey> {
                             PlaceholderDestination(
                                 stringResource(R.string.nav_updates),
@@ -173,6 +207,31 @@ fun MainShell(
             )
         }
     }
+}
+
+/** Hands the picture-in-picture window to the activity (change 019). */
+@HiltViewModel
+class PictureInPictureViewModel
+@Inject
+constructor(val pictureInPicture: PictureInPicture) : ViewModel() {
+    val closed = pictureInPicture.closed
+}
+
+/** The viewer with the picture-in-picture window's state and requests. */
+@Composable
+private fun ShellViewer(request: ViewerRequest, onBack: () -> Unit) {
+    val pip: PictureInPictureViewModel = hiltViewModel()
+    val active by pip.pictureInPicture.active.collectAsStateWithLifecycle()
+    MediaViewerRoute(
+        request,
+        onBack,
+        ViewerHooks(
+            pipActive = active,
+            onPip = pip.pictureInPicture::request,
+            onEnterPip = pip.pictureInPicture::requestEnter,
+            playPause = pip.pictureInPicture.playPause
+        )
+    )
 }
 
 /** Gives an entry's content the scopes its shared avatar needs (change 016). */

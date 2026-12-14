@@ -5,8 +5,8 @@ use zapfast::i18n::Locale;
 use zapfast::model::{CallStatus, ComposedPreview, Contact, Content, LinkPreview, Message};
 
 use crate::api::{
-    FfiContact, FfiContent, FfiContentKind, FfiLinkCard, FfiMention, FfiMessage, FfiQuote,
-    FfiReaction,
+    FfiContact, FfiContent, FfiContentKind, FfiLinkCard, FfiMediaKind, FfiMention, FfiMessage,
+    FfiQuote, FfiReaction,
 };
 use crate::chats;
 
@@ -20,7 +20,7 @@ pub(crate) fn message(m: Message) -> FfiMessage {
         }
         _ => false,
     };
-    let content = match (content(&m.content), &m.content) {
+    let content = match (content(&m.content, m.thumbnail.as_deref()), &m.content) {
         (
             FfiContent::Text { text, .. },
             Content::Text {
@@ -75,7 +75,10 @@ pub(crate) fn message(m: Message) -> FfiMessage {
     }
 }
 
-pub(crate) fn content(c: &Content) -> FfiContent {
+pub(crate) fn content(c: &Content, thumbnail: Option<&[u8]>) -> FfiContent {
+    if let Some(media) = media(c, thumbnail) {
+        return media;
+    }
     match c {
         Content::Text { text, .. } => FfiContent::Text {
             text: text.clone(),
@@ -140,6 +143,61 @@ pub(crate) fn content(c: &Content) -> FfiContent {
             }
         }
     }
+}
+
+/// A photo, video, GIF or document as media (change 019); `None` for every other kind, round videos included,
+/// which stay labelled until build-order item 19.
+pub(crate) fn media(c: &Content, thumbnail: Option<&[u8]>) -> Option<FfiContent> {
+    let (kind, media, seconds, file_name, pages) = match c {
+        Content::Image { media, .. } => (FfiMediaKind::Photo, media, None, None, None),
+        Content::Video { note: true, .. } => return None,
+        Content::Video {
+            media,
+            seconds,
+            gif,
+            ..
+        } => (
+            if *gif {
+                FfiMediaKind::Gif
+            } else {
+                FfiMediaKind::Video
+            },
+            media,
+            *seconds,
+            None,
+            None,
+        ),
+        Content::Document {
+            media,
+            file_name,
+            pages,
+            ..
+        } => (
+            FfiMediaKind::Document,
+            media,
+            None,
+            Some(file_name.clone()).filter(|name| !name.is_empty()),
+            *pages,
+        ),
+        _ => return None,
+    };
+    let (_, caption) = without_caption(c);
+    Some(FfiContent::Media {
+        kind,
+        mime: media.mime.clone(),
+        size: media.size,
+        width: media.width,
+        height: media.height,
+        seconds,
+        file_name,
+        pages,
+        caption,
+        path: media
+            .path
+            .as_ref()
+            .map(|path| path.to_string_lossy().into_owned()),
+        preview: thumbnail.map(<[u8]>::to_vec),
+    })
 }
 
 /// The content with its caption taken off, so the label does not repeat it, and the caption.

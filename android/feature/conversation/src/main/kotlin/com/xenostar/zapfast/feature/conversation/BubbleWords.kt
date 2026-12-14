@@ -1,5 +1,6 @@
 package com.xenostar.zapfast.feature.conversation
 
+import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Receipt
 
@@ -15,7 +16,10 @@ data class BubbleWords(
     /** A message waiting in the outbox (change 018). */
     val waiting: String = "",
     /** After "Not sent" on a message that can be tried again. */
-    val retryHint: String = ""
+    val retryHint: String = "",
+    /** After a photo, video, GIF or document whose file is not on the phone (change 019). */
+    val notDownloaded: String = "",
+    val media: (MediaKind) -> String = { it.name }
 )
 
 /**
@@ -41,6 +45,12 @@ fun bubbleDescription(item: ConvItem.Bubble, time: String, words: BubbleWords): 
         }
 
         MessageContent.Deleted -> parts += if (message.fromMe) words.deletedOut else words.deletedIn
+
+        is MessageContent.Media -> {
+            parts += content.attachment.fileName ?: words.media(content.kind)
+            if (content.attachment.path == null) parts += words.notDownloaded
+            if (item.captionSpans.isNotEmpty()) parts += item.captionSpans.joinToString("") { it.text }
+        }
 
         is MessageContent.Timer, is MessageContent.Call -> Unit
     }

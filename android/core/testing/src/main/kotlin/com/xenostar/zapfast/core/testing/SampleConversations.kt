@@ -1,6 +1,7 @@
 package com.xenostar.zapfast.core.testing
 
 import com.xenostar.zapfast.core.data.Conversation
+import com.xenostar.zapfast.core.model.Attachment
 import com.xenostar.zapfast.core.model.ChatActivity
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatMessage
@@ -8,6 +9,7 @@ import com.xenostar.zapfast.core.model.ChatSummary
 import com.xenostar.zapfast.core.model.Contact
 import com.xenostar.zapfast.core.model.ContentKind
 import com.xenostar.zapfast.core.model.LinkCard
+import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MentionRef
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.MessageRef
@@ -68,7 +70,11 @@ object SampleConversations {
                 OWN_ID,
                 12,
                 41,
-                MessageContent.Labelled(ContentKind.Photo, "Photo", "The view from last time", phoneOnly = false),
+                MessageContent.Media(
+                    MediaKind.Photo,
+                    Attachment("image/jpeg", 184_000L, 1600, 1200, null, null, null, null, null),
+                    "The view from last time"
+                ),
                 receipt = Receipt.Read
             ),
             message(
