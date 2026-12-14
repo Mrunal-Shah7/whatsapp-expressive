@@ -7,8 +7,10 @@ import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.ChatSummary
 import com.xenostar.zapfast.core.model.Contact
 import com.xenostar.zapfast.core.model.ContentKind
+import com.xenostar.zapfast.core.model.LinkCard
 import com.xenostar.zapfast.core.model.MentionRef
 import com.xenostar.zapfast.core.model.MessageContent
+import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.Presence
 import com.xenostar.zapfast.core.model.Quote
 import com.xenostar.zapfast.core.model.Reaction
@@ -119,6 +121,36 @@ object SampleConversations {
                 receipt = Receipt.Read
             )
         )
+
+    /** The trail link's card, as the mock draws it under Maya's link (change 018). */
+    val trailCard =
+        LinkCard(
+            url = "https://trails.example.org/eagle-ridge",
+            title = "Eagle Ridge Trail — conditions",
+            description = "Dry and clear through Sunday. Parking opens 6:30.",
+            thumbnail = null
+        )
+
+    /** Maya's chat with the link's card on m2, as in the mock (change 018). */
+    val mayaMessagesWithCard: List<ChatMessage> =
+        mayaMessages.map {
+            if (it.id == "m2") {
+                it.copy(content = MessageContent.Text("trails.example.org/eagle-ridge", trailCard))
+            } else {
+                it
+            }
+        }
+
+    /** The owner's own messages after m6 (change 018): m7 still pending, m8 waiting for the connection, m9 failed. */
+    val ownSends: List<ChatMessage> =
+        listOf(
+            message("m7", maya.id, OWN_ID, 12, 50, MessageContent.Text("On my way"), receipt = Receipt.Pending),
+            message("m8", maya.id, OWN_ID, 12, 51, MessageContent.Text("Bringing snacks"), receipt = Receipt.Pending),
+            message("m9", maya.id, OWN_ID, 12, 52, MessageContent.Text("And the map"), receipt = Receipt.Failed)
+        )
+
+    /** m8 waits in the outbox. */
+    val mayaWaiting: Set<MessageRef> = setOf(MessageRef(maya.id, "m8"))
 
     val mayaConversation = Conversation(mayaMessages, loaded = true, archiveComplete = false, latestIncomingId = "m6")
     val groupConversation = Conversation(groupMessages, loaded = true, archiveComplete = false, latestIncomingId = "g3")

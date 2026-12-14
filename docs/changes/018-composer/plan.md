@@ -468,4 +468,19 @@ draft and check that the chat row loses "Draft:".
 
 ## Decided while building
 
-None.
+- **Fork pull request** (2026-12-14): [Mrunal-Shah7/zapfast#5](https://github.com/Mrunal-Shah7/zapfast/pull/5),
+  merged as `33aeb05`; item 12's part included, so the core moves once.
+- **Item 12's fork files** (from its requirements, change 019): `fork/backend.rs` (`Command::CancelDownload { chat,
+  message, card }`); `fork/backend/worker.rs` (`spawn_download`, `download_tasks`, `cancel_download`,
+  `drop_unrecorded`, the `Downloaded` arm dropping a result whose download was cancelled, `should_reupload`,
+  `expired_outcome`, storage-full detection, `download_cancel_tests`); `fork/model.rs` (`DOWNLOAD_CANCELLED`,
+  `MEDIA_UNAVAILABLE`, `STORAGE_FULL`; `MediaItem` gains `sender`, `from_me`, `caption`, `width`, `height`,
+  `seconds`, `size`, `mime`, `note`, `interactive` and derives `Default`); `fork/archive.rs` (the gallery queries
+  read `sender`, `from_me`; `album_item_tests`); `fork/app.rs`, `fork/image_preview.rs`, `fork/ui/image_preview.rs`
+  (`..Default::default()` in `MediaItem` builders; `MEDIA_UNAVAILABLE` in `download_notice`).
+- **Older fork tests updated** beyond the two named in step 1's tests: `newsletter_sends_are_rejected_before_reaching_the_client`
+  now expects `SendRefused(ReadOnly)`; `every_send_path_preserves_the_private_reply_source_when_refused` and
+  `every_send_path_refuses_a_reply_it_cannot_quote` skip `SendText` where they expect `Offline` (it queues); four
+  sticker tests register their download first through a test-only `Worker::expect_download`, because a `Downloaded`
+  result with no recorded download is now taken as cancelled and dropped.
+- **No i18n catalog entry** was needed for the desktop's read-only message: the catalog test did not ask for one.

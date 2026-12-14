@@ -12,6 +12,7 @@ import com.xenostar.zapfast.core.model.ContentKind
 import com.xenostar.zapfast.core.model.ConversationEvent
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LastMessage
+import com.xenostar.zapfast.core.model.LinkCard
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MentionRef
 import com.xenostar.zapfast.core.model.MessageContent
@@ -21,6 +22,8 @@ import com.xenostar.zapfast.core.model.Presence
 import com.xenostar.zapfast.core.model.Quote
 import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
+import com.xenostar.zapfast.core.model.Refusal
+import com.xenostar.zapfast.core.model.SendRefusal
 import com.xenostar.zapfast.core.model.SyncState
 import com.xenostar.zapfast.core.model.TypingEvent
 import javax.inject.Inject
@@ -49,9 +52,11 @@ import uniffi.zapfast_ffi.FfiContent
 import uniffi.zapfast_ffi.FfiContentKind
 import uniffi.zapfast_ffi.FfiEvent
 import uniffi.zapfast_ffi.FfiLastMessage
+import uniffi.zapfast_ffi.FfiLinkCard
 import uniffi.zapfast_ffi.FfiLinkStatus
 import uniffi.zapfast_ffi.FfiMessage
 import uniffi.zapfast_ffi.FfiReceipt
+import uniffi.zapfast_ffi.FfiRefusal
 
 /** A conversation event as the app's own type (change 016); null for any other event. */
 internal fun FfiEvent.toConversationEvent(): ConversationEvent? = when (this) {
@@ -81,7 +86,7 @@ internal fun FfiMessage.toModel(): ChatMessage = ChatMessage(
 )
 
 internal fun FfiContent.toModel(): MessageContent = when (this) {
-    is FfiContent.Text -> MessageContent.Text(text)
+    is FfiContent.Text -> MessageContent.Text(text, preview?.toModel())
     is FfiContent.Interactive -> MessageContent.Interactive(text)
     is FfiContent.Labelled -> MessageContent.Labelled(kind?.toModel(), label, caption, phoneOnly)
     FfiContent.Deleted -> MessageContent.Deleted
@@ -90,3 +95,18 @@ internal fun FfiContent.toModel(): MessageContent = when (this) {
 }
 
 internal fun FfiContact.toModel(): Contact = Contact(id, fullName, firstName, pushName)
+
+/** A link's card (change 018). */
+internal fun FfiLinkCard.toModel(): LinkCard = LinkCard(url, title, description, thumbnail)
+
+/** The composer's card as the core's (change 018), for `FfiCommand.SendText`. */
+fun LinkCard.toFfi(): FfiLinkCard = FfiLinkCard(url, title, description, thumbnail)
+
+internal fun FfiEvent.SendRefused.toModel(): SendRefusal = SendRefusal(ChatId(chat), text, quoteId, reason.toModel())
+
+internal fun FfiRefusal.toModel(): Refusal = when (this) {
+    FfiRefusal.BLOCKED -> Refusal.Blocked
+    FfiRefusal.QUOTE_UNAVAILABLE -> Refusal.QuoteUnavailable
+    FfiRefusal.READ_ONLY -> Refusal.ReadOnly
+    FfiRefusal.OTHER -> Refusal.Other
+}

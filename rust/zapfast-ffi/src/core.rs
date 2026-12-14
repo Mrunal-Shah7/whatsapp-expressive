@@ -180,7 +180,7 @@ impl ZapCore {
                                 .unwrap_or_default()
                         },
                         |event| {
-                            if let Some(event) = map::event(event) {
+                            for event in map::events(event) {
                                 sink.on_event(event);
                             }
                         },
