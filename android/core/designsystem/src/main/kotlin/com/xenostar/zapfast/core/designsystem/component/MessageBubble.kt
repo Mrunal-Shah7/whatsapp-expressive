@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
@@ -136,6 +138,10 @@ fun BubbleMeta(time: String, modifier: Modifier = Modifier, ticks: MessageTicks 
  * [replyable] false (change 018: a deleted, pending or failed message, or a chat that cannot be written to) there is
  * no long press, no swipe and no Reply action. [onClick] is a tap, read as [onClickLabel] (change 018: try a failed
  * message again). [interactive] false turns both off.
+ *
+ * [mediaContent] (change 019) draws a photo, video or GIF first, inset and with its own corners (DESIGN §8 "Media
+ * bubble"); [content] is then the caption. With [metaOnMedia] the meta line sits on a scrim at the media's bottom
+ * end and [content] is not drawn (a media message with no caption).
  */
 // One composable keeps the swipe's state beside the bubble it moves; splitting it would only pass that state around.
 @Suppress("CyclomaticComplexMethod")
@@ -155,6 +161,8 @@ fun MessageBubble(
     replyable: Boolean = true,
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
+    mediaContent: (@Composable () -> Unit)? = null,
+    metaOnMedia: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -285,15 +293,25 @@ fun MessageBubble(
                         .background(container)
                         .then(if (replies || taps) presses else Modifier)
                         .then(if (replies) swipe else Modifier)
-                        .padding(start = 12.dp, end = 12.dp, top = 7.dp, bottom = 6.dp)
+                        .then(
+                            if (mediaContent == null) {
+                                Modifier.padding(start = 12.dp, end = 12.dp, top = 7.dp, bottom = 6.dp)
+                            } else {
+                                Modifier.padding(MediaInset)
+                            }
+                        )
                 ) {
                     CompositionLocalProvider(
                         LocalContentColor provides onContainer,
                         LocalTextStyle provides ZapType.message
                     ) {
-                        sender?.invoke()
-                        quote?.invoke()
-                        ContentAndMeta(content, meta, onContainer.copy(alpha = META_ALPHA))
+                        if (mediaContent == null) {
+                            sender?.invoke()
+                            quote?.invoke()
+                            ContentAndMeta(content, meta, onContainer.copy(alpha = META_ALPHA))
+                        } else {
+                            MediaParts(sender, quote, mediaContent, metaOnMedia, content, meta, onContainer)
+                        }
                     }
                 }
                 if (reactions != null) {
@@ -305,6 +323,47 @@ fun MessageBubble(
 }
 
 private val MetaGap = 8.dp
+private val MediaInset = 4.dp
+private val MediaCorner = RoundedCornerShape(14.dp)
+
+/** A media bubble's parts (change 019): sender and quote, the media, then the caption with the meta line. */
+@Composable
+private fun MediaParts(
+    sender: (@Composable () -> Unit)?,
+    quote: (@Composable () -> Unit)?,
+    media: @Composable () -> Unit,
+    metaOnMedia: Boolean,
+    caption: @Composable () -> Unit,
+    meta: @Composable () -> Unit,
+    onContainer: Color
+) {
+    if (sender != null || quote != null) {
+        Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 3.dp, bottom = 4.dp)) {
+            sender?.invoke()
+            quote?.invoke()
+        }
+    }
+    Box(Modifier.clip(MediaCorner)) {
+        media()
+        if (metaOnMedia) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(6.dp)
+                    .clip(CircleShape)
+                    .background(MediaScrim)
+                    .padding(horizontal = 8.dp, vertical = 2.dp)
+            ) {
+                CompositionLocalProvider(LocalContentColor provides Color.White) { meta() }
+            }
+        }
+    }
+    if (!metaOnMedia) {
+        Box(Modifier.padding(start = 8.dp, end = 8.dp, top = 5.dp, bottom = 2.dp)) {
+            ContentAndMeta(caption, meta, onContainer.copy(alpha = META_ALPHA))
+        }
+    }
+}
 
 /**
  * The content with the meta line at its end: beside it when both fit on one row (a short message, as in DESIGN's

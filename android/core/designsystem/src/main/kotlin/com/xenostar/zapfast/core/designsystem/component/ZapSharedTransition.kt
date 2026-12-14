@@ -30,3 +30,16 @@ fun Modifier.sharedAvatar(key: String): Modifier {
         this@sharedAvatar.sharedElement(rememberSharedContentState(key), transition.animated)
     }
 }
+
+/**
+ * Moves a photo or video between its bubble and the viewer (DESIGN §7, change 019), as [sharedAvatar] moves an avatar.
+ * The bounds move and the content fades, since the bubble crops and the viewer fits.
+ */
+@Composable
+fun Modifier.sharedMedia(key: String): Modifier {
+    val transition = LocalZapSharedTransition.current
+    if (transition == null || ZapTheme.state.reduceMotion) return this
+    return with(transition.shared) {
+        this@sharedMedia.sharedBounds(rememberSharedContentState(key), transition.animated)
+    }
+}
