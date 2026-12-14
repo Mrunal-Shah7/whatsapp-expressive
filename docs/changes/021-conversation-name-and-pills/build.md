@@ -50,6 +50,11 @@ scrolling. Both were found by the audit of change 020
   detekt and `verifyRoborazziDebug` clean.
 - **Full run:** `.\gradlew spotlessCheck detekt lint test verifyRoborazziDebug`: `BUILD SUCCESSFUL in 5m 35s`;
   480 Android unit tests in 75 classes plus `core:model`'s, 0 failures; the 172 Roborazzi images unchanged.
+- **CI** (PR 37, `58d528d`): `rust`, `changes`, `docs`, `android` and `release-build` passed. `instrumented` was
+  skipped by design: the `changes` job runs device tests only when a pull request touches a module that has them
+  (`.github/workflows/ci.yml:205-207`, the `run` output; `app`, `service`, `core:bridge`, `core:data`, `core:model`,
+  `core:testing`, Gradle set-up, Rust or scripts). This one changes only `core:designsystem` and
+  `feature:conversation`, which have no device tests.
 - **Hands-on:** not done (see "Not checked").
 - **Run log:** none.
 
