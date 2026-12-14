@@ -9,7 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-None.
+- `fix/conversation-name-and-pills` (TR-046, change 021): the two phone bugs; checks, build note and pull request.
 
 ## 2026-12-14 - item 10 merged: composer and text sending (TR-042, change 018, PR 35)
 
