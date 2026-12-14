@@ -1,6 +1,5 @@
 package com.xenostar.zapfast.feature.conversation
 
-import com.xenostar.zapfast.core.data.Names
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,6 +9,7 @@ import com.xenostar.zapfast.core.data.ConversationDispatcher
 import com.xenostar.zapfast.core.data.ConversationRepository
 import com.xenostar.zapfast.core.data.ConversationStore
 import com.xenostar.zapfast.core.data.LinkRepository
+import com.xenostar.zapfast.core.data.Names
 import com.xenostar.zapfast.core.data.VisibleChat
 import com.xenostar.zapfast.core.data.ZoneProvider
 import com.xenostar.zapfast.core.model.ChatActivity

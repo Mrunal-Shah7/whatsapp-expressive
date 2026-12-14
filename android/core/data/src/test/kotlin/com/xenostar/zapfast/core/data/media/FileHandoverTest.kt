@@ -28,7 +28,9 @@ class FileHandoverTest {
     @Before
     fun types() {
         shadowOf(MimeTypeMap.getSingleton()).addExtensionMimeTypeMapping("pdf", "application/pdf")
-        shadowOf(MimeTypeMap.getSingleton()).addExtensionMimeTypeMapping("apk", "application/vnd.android.package-archive")
+        shadowOf(
+            MimeTypeMap.getSingleton()
+        ).addExtensionMimeTypeMapping("apk", "application/vnd.android.package-archive")
     }
 
     private fun file(name: String) = File(folder, name).path
@@ -37,7 +39,10 @@ class FileHandoverTest {
     fun matchingTypeOpens() {
         assertEquals(Handover.Opened, handover.open(file("3EB0.pdf"), "application/pdf", "Trail map.pdf"))
         assertEquals("application/pdf", started.single().type)
-        assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION, started.single().flags and Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        assertEquals(
+            Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            started.single().flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+        )
     }
 
     @Test

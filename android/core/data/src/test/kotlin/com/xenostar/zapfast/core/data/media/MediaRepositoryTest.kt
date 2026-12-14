@@ -48,12 +48,18 @@ class MediaRepositoryTest {
     }
     private val files = mutableSetOf<String>()
 
-    private fun TestScope.repository() =
-        DefaultMediaRepository(bridge, network, visible, foreground, backgroundScope, StandardTestDispatcher(testScheduler))
-            .also {
-                it.fileExists = { path -> path in files }
-                runCurrent()
-            }
+    private fun TestScope.repository() = DefaultMediaRepository(
+        bridge,
+        network,
+        visible,
+        foreground,
+        backgroundScope,
+        StandardTestDispatcher(testScheduler)
+    )
+        .also {
+            it.fileExists = { path -> path in files }
+            runCurrent()
+        }
 
     private fun media(id: String, kind: MediaKind = MediaKind.Photo, size: Long = 1_000L, path: String? = null) =
         ChatMessage(
@@ -90,7 +96,10 @@ class MediaRepositoryTest {
         visible.show(chat)
         snapshot.value = snapshot.value.copy(metered = true)
         runCurrent()
-        repository.shown(chat, listOf(media("3", MediaKind.Video), media("4"), media("5", size = AutoDownload.LIMIT + 1)))
+        repository.shown(
+            chat,
+            listOf(media("3", MediaKind.Video), media("4"), media("5", size = AutoDownload.LIMIT + 1))
+        )
         runCurrent()
         assertEquals(listOf(FfiCommand.Download("a", "4", false)), downloads())
         assertEquals(DownloadState.Running(null), repository.states.value[key("4")])
@@ -255,5 +264,4 @@ class MediaRepositoryTest {
         runCurrent()
         assertEquals(listOf(FfiCommand.FileMissing("a", "1", "/m/1.jpg")), bridge.sent)
     }
-
 }

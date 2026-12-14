@@ -151,6 +151,7 @@ constructor(
                 val path = content.attachment.path
                 when {
                     path != null -> if (!fileExists(path)) bridge.send(FfiCommand.FileMissing(chat.value, key.id, path))
+
                     mayStartAutomatically(key, content) -> {
                         triedOnce.getOrPut(chat) { mutableSetOf() } += key.id
                         start(key, manual = false)

@@ -1,10 +1,10 @@
 package com.xenostar.zapfast.feature.conversation
 
-import com.xenostar.zapfast.core.data.Names
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import com.xenostar.zapfast.core.data.Conversation
+import com.xenostar.zapfast.core.data.Names
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.testing.SampleChats

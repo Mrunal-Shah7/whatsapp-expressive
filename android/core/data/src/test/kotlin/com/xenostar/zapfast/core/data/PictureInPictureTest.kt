@@ -18,7 +18,9 @@ class PictureInPictureTest {
         assertTrue(pip.active.value)
 
         val heard = mutableListOf<String>()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { pip.enterRequests.collect { heard += "enter" } }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            pip.enterRequests.collect { heard += "enter" }
+        }
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { pip.playPause.collect { heard += "play" } }
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { pip.closed.collect { heard += "closed" } }
         pip.requestEnter()

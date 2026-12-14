@@ -22,8 +22,8 @@ import com.xenostar.zapfast.core.model.MentionRef
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.PairingCode
 import com.xenostar.zapfast.core.model.PairingQr
-import com.xenostar.zapfast.core.model.Preview
 import com.xenostar.zapfast.core.model.Presence
+import com.xenostar.zapfast.core.model.Preview
 import com.xenostar.zapfast.core.model.Quote
 import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
@@ -75,11 +75,13 @@ internal fun FfiEvent.toConversationEvent(): ConversationEvent? = when (this) {
 /** A download's progress or end as the app's own type (change 019); null for any other event. */
 internal fun FfiEvent.toMediaEvent(): MediaEvent? = when (this) {
     is FfiEvent.DownloadProgress -> MediaEvent.Progress(MediaKey(ChatId(chat), message), percent.toInt())
+
     is FfiEvent.Downloaded -> {
         val key = MediaKey(ChatId(chat), message)
         val saved = path
         if (saved != null) MediaEvent.Done(key, saved) else MediaEvent.Failed(key, failure.toModel())
     }
+
     else -> null
 }
 
@@ -109,11 +111,17 @@ internal fun FfiMessage.toModel(): ChatMessage = ChatMessage(
 
 internal fun FfiContent.toModel(): MessageContent = when (this) {
     is FfiContent.Text -> MessageContent.Text(text)
+
     is FfiContent.Interactive -> MessageContent.Interactive(text)
+
     is FfiContent.Labelled -> MessageContent.Labelled(kind?.toModel(), label, caption, phoneOnly)
+
     FfiContent.Deleted -> MessageContent.Deleted
+
     is FfiContent.Timer -> MessageContent.Timer(seconds.toInt(), duration)
+
     is FfiContent.Call -> MessageContent.Call(video, missed, length)
+
     is FfiContent.Media -> MessageContent.Media(
         kind = kind.toModel(),
         attachment = Attachment(

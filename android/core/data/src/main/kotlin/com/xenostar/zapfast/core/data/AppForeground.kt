@@ -16,7 +16,9 @@ interface AppForeground {
 
 /** [AppForeground] from the process's lifecycle, which Android reports on the main thread. */
 @Singleton
-class ProcessAppForeground @Inject constructor() : AppForeground, DefaultLifecycleObserver {
+class ProcessAppForeground @Inject constructor() :
+    AppForeground,
+    DefaultLifecycleObserver {
     private val state = MutableStateFlow(false)
     override val started: StateFlow<Boolean> = state.asStateFlow()
 

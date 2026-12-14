@@ -1,11 +1,11 @@
 package com.xenostar.zapfast.core.bridge
 
+import com.xenostar.zapfast.core.model.Attachment
 import com.xenostar.zapfast.core.model.ChatActivity
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatKind
 import com.xenostar.zapfast.core.model.ChatSummary
 import com.xenostar.zapfast.core.model.CodeRefresh
-import com.xenostar.zapfast.core.model.Attachment
 import com.xenostar.zapfast.core.model.ContentKind
 import com.xenostar.zapfast.core.model.ConversationEvent
 import com.xenostar.zapfast.core.model.CoreState
@@ -363,7 +363,12 @@ class RealCoreBridgeTest {
         assertEquals(
             MessageContent.Media(
                 MediaKind.Document,
-                Attachment("application/pdf", 2_400_000L, null, null, null, "Trail map.pdf", 3, "/m/a.pdf", Preview(byteArrayOf(1, 2))),
+                Attachment(
+                    "application/pdf", 2_400_000L, null, null, null, "Trail map.pdf", 3, "/m/a.pdf",
+                    Preview(
+                        byteArrayOf(1, 2)
+                    )
+                ),
                 "cap"
             ),
             FfiContent.Media(

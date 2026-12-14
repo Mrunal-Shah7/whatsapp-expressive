@@ -31,9 +31,7 @@ enum class Handover {
 @Singleton
 class FileHandover
 @Inject
-constructor(
-    @param:ApplicationContext private val context: Context
-) {
+constructor(@param:ApplicationContext private val context: Context) {
     /** The provider's URI for a file; replaced in tests, which have no provider. */
     internal var uriFor: (File) -> Uri = { FileProvider.getUriForFile(context, "${context.packageName}.media", it) }
 

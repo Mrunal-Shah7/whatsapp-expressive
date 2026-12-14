@@ -131,7 +131,10 @@ internal fun ConvBubble(item: ConvItem.Bubble, time: String, description: String
 
                 // Drawn as a labelled line until the media bubbles (plan 019, step 4).
                 is MessageContent.Media -> {
-                    IconLine(contentIcon(content.kind.toContentKind()), content.attachment.fileName ?: mediaName(content.kind))
+                    IconLine(
+                        contentIcon(content.kind.toContentKind()),
+                        content.attachment.fileName ?: mediaName(content.kind)
+                    )
                     if (item.captionSpans.isNotEmpty()) MarkupBody(item.captionSpans, false, accent, quoteBar)
                 }
 
