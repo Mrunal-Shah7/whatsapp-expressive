@@ -64,11 +64,15 @@ data class ChatSummary(
     val disappearing: Boolean,
     val last: LastMessage?,
     /** A group's canonical member ids (change 016); empty for other chats. */
-    val members: List<String> = emptyList()
+    val members: List<String> = emptyList(),
+    /** Only admins may send (change 018); a left group carries it too. */
+    val readOnly: Boolean = false,
+    /** The owner left this group. */
+    val left: Boolean = false
 ) {
     override fun toString(): String =
         "ChatSummary(kind=$kind, unread=$unread, markedUnread=$markedUnread, pinned=${pinnedAtMs != null}, " +
-            "muted=${mutedUntilMs != null}, disappearing=$disappearing, last=$last)"
+            "muted=${mutedUntilMs != null}, disappearing=$disappearing, readOnly=$readOnly, left=$left, last=$last)"
 }
 
 /** Someone started ([activity] set) or stopped typing or recording in [chat]. The text form hides who and where. */

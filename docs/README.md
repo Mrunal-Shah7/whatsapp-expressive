@@ -63,7 +63,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 | 7 | Chat list read-only: rows, pinned first, connection subtitle, top-level navigation shell | PRD F-CHL-1/2/9, §8, §11.2; DESIGN Chats | 02 | 4, 6 | TR-038 | merged (PR 28) |
 | 8 | Release pipeline: signed arm64 APK on tag, checksums, GitHub pre-release, Obtainium | PRD D-13, §13; TRD §9.3, §11.2, §11.3 | 10 | 1 | TR-031 | merged (PR 16) |
 | 9 | Conversation reading: bubbles, formatting, quotes, history paging, date pills, system messages, receipts, presence | PRD F-CNV-1–9/12/14, §11.3; DESIGN Conv, ConvGroup | 03 | 7 | TR-039 | merged (PR 33) |
-| 10 | Composer and text sending: pill, mic↔send morph, reply, edit, drafts, composing presence, pending and failed, link preview | PRD F-CMP-1–4/6/9–11, F-CNV-5; DESIGN Conv, ComposerReply | 03 | 9 | — | not started |
+| 10 | Composer and text sending: pill, mic↔send morph, reply, edit, drafts, composing presence, pending and failed, link preview | PRD F-CMP-1–4/6/9–11, F-CNV-5; DESIGN Conv, ComposerReply | 03 | 9 | TR-042 | building |
 | 11 | Message actions: reactions, selection, copy, forward, star, pin, delete, message info | PRD F-ACT-1–3, F-CNV-3/4/10; DESIGN ConvSelect, Forward, MessageInfo | 03 | 10 | — | not started |
 | 12 | Media receive and viewer: inline images and video, documents, auto-download, viewer, video player, GIF-MP4, progress | PRD F-MED-1–7/11, §11.8; DESIGN Viewer, VideoPlayer | 04 | 9 | — | not started |
 | 13 | Media send: attach sheet, photo picker, documents, camera, send preview, clipboard and keyboard images, save and share | PRD F-CMP-7/8/12, F-ACT-4; DESIGN AttachSheet, SendPreview | 04 | 10, 12 | — | not started |
@@ -91,6 +91,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 _One line per change folder, newest first: number, title, triage IDs, path, status. Added when the folder is
 created._
 
+- [018-composer](changes/018-composer/intent.md): the composer and sending text, build-order item 10. TR-042. Full. Built; pull request open.
 - [015-chat-list](changes/015-chat-list/intent.md): the owner's chats, read-only, in the main shell, build-order item 7. TR-038. Full. Merged (PR 28; spec revision 3: online while on screen).
 - [016-conversation](changes/016-conversation/intent.md): reading a conversation, build-order item 9. TR-039. Full. Merged (PR 33).
 - [009-dev-resources](changes/009-dev-resources/build.md): leaner disk and memory use, device tests on the OnePlus. TR-032. Light. Merged (PR 14).
@@ -130,7 +131,6 @@ _Every open question, grouped by topic, each pointing at the document that holds
 write the answer into that document and remove the line here._
 
 The 18 setup questions (TR-003 to TR-020) were answered on 2026-11-29 and written into the PRD, TRD and DESIGN.md.
-
 ## Later work (agreed, not scheduled)
 
 _Each gets a triage line when it is picked up._

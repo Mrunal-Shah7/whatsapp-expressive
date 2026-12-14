@@ -11,6 +11,7 @@ still plans. Marks: see
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
+| [018-composer](../changes/018-composer/spec.md) (build order #10) | full | The bridge carries send, edit, draft, typing and link-preview commands; refusals, drafts, preview answers, writability and the blocklist | TR-042 | built, pull request open |
 | Build order #1 | light | Scaffold: repository layout, Gradle modules, Rust workspace, lint and test commands, CI skeleton | TR-002 | merged (PR 2) |
 | Build order #2 | full | Core fork `android-core`: feature `core`, builds for aarch64-linux-android (TRD §4) | TR-024 | merged (PR 5) |
 | Build order #3 | full | FFI bridge minimum: `ZapCore`, events, Keystore secret store, bindings, the app shows the link status and requests a pairing code; core tests and an offline emulator job in CI (TRD §5, §12.2) | TR-025 | merged (PR 7) |
@@ -73,8 +74,16 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   since change 015); since change 015 it also carries the listed chats, their updates and removals, and typing
   (`chats.rs`); since
   change 007 it passes the QR, the pairing code with its lifetime, the code refresh, the sync progress and the
-  owner's number, and the fork sends `PairingLifetimes` before the `Unlinked` they belong to; `map.rs` matches every core command and event
-  exhaustively, so a new upstream variant breaks the build. `shutdown(ms)` asks the core to stop and waits. [code]
+  owner's number, and the fork sends `PairingLifetimes` before the `Unlinked` they belong to; since change 018 it
+  carries `SendText`, `EditText`, `SaveDraft`, `Composing` and `FetchLinkPreview`, and passes on the drafts, the
+  outbox, send refusals, edit failures, link cards, the link-preview setting and the blocklist (`map::events` can
+  give two events for one: `BlocklistMapped` gives `Chats` and `Blocked`); `map.rs` matches every core command and event
+  exhaustively, so a new upstream variant breaks the build. `shutdown(ms)` asks the core to stop and waits. [code;
+  tested: Rust bridge tests]
+- **Outbox (fork PR 5, change 018):** the core writes each text send to an outbox table and drains it in order when
+  connected; offline sends wait there. Read-only chats refuse typed (`Refusal::ReadOnly`); a failed edit is
+  `Event::EditFailed`. The same fork change carries item 12's download cancel (`Command::CancelDownload`) and album
+  fields, so the core moved once. [code; tested: fork tests]
 - **Lifecycle (change 006):** `RealCoreBridge` starts and stops the core on a one-at-a-time lifecycle dispatcher (IO
   threads), never the main thread; `stop` is suspending and leaves `Stopped`, or `Failed("The core did not stop in
   time")`; commands go through their own ordered dispatcher. The bridge exposes `Reconnect` too. [code; tested:
@@ -89,6 +98,10 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   pairing request), `DataStoreAcknowledgmentStore` (`onboarding.pb`), `ConnectionStarter`, and `NetworkMonitor` with
   `ConnectionStatus`, both moved from `service`. [code; tested: AcknowledgmentStoreTest, LinkRepositoryTest,
   ConnectionStatusTest]
+- **`ComposerRepository` (change 018):** sends only while the core runs; keeps an overlay of drafts the core has not
+  confirmed yet; passes refusals to the open chat that claimed them, or appends the text to that chat's draft; notes
+  when a message left the outbox; `writable(summary, blocked)` decides who can write. [code; tested:
+  ComposerRepositoryTest, WritableTest]
 - **Logging:** Rust logs to logcat under the tag `zapfast`; lines from the core's protocol stack are replaced by the
   core's own summaries (`zapfast::diagnostics`). [code; observed]
 - **App:** `ZapFastApplication` starts nothing; the connection service (review 08) starts and stops the core;

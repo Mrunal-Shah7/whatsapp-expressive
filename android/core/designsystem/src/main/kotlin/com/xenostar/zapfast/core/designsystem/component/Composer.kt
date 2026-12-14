@@ -1,6 +1,7 @@
 package com.xenostar.zapfast.core.designsystem.component
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,23 +25,34 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
 import com.xenostar.zapfast.core.designsystem.R
+import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.haptics.ZapHaptic
 import com.xenostar.zapfast.core.designsystem.haptics.rememberZapHaptics
@@ -63,28 +75,33 @@ private val SquaredRadius = 8.dp
 private val ReplyCardRadius = 22.dp
 private val PillElevation = 3.dp
 private val ActionSize = 56.dp
+private val PreviewPictureSize = 56.dp
+private val PreviewPictureRadius = 12.dp
 
 internal const val COMPOSER_FIELD_TAG = "zap-composer-field"
 
 /**
  * The floating composer (DESIGN §6, §8; item 10): a pill with the emoji button, the text field (up to six lines, then
- * it
- * scrolls; spec 005, question 6), and attach and camera while there is no text; the caller's [action] (the mic↔send
- * button) beside it; an optional reply card on top. It sits above the keyboard or the navigation bar.
+ * it scrolls; spec 005, question 6), and attach and camera while there is no text; the caller's [action] (the mic↔send
+ * button) beside it. Cards stack on top: the reply (or edit) card, then the link preview. [extras] false hides emoji,
+ * attach and camera (change 018: not built yet). It sits above the keyboard or the navigation bar. [fieldModifier]
+ * goes on the text field, for focus.
  */
 @Composable
 fun ComposerPill(
-    text: String,
-    onTextChange: (String) -> Unit,
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
     onEmoji: () -> Unit,
     onAttach: () -> Unit,
     onCamera: () -> Unit,
     modifier: Modifier = Modifier,
     replyCard: (@Composable () -> Unit)? = null,
+    previewCard: (@Composable () -> Unit)? = null,
+    extras: Boolean = true,
     enabled: Boolean = true,
+    fieldModifier: Modifier = Modifier,
     action: @Composable () -> Unit
 ) {
-    val colors = MaterialTheme.colorScheme
     Row(
         modifier
             .fillMaxWidth()
@@ -95,80 +112,188 @@ fun ComposerPill(
         verticalAlignment = Alignment.Bottom
     ) {
         Column(Modifier.weight(1f)) {
-            if (replyCard != null) {
-                Surface(
-                    Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(ReplyCardRadius, ReplyCardRadius, SquaredRadius, SquaredRadius),
-                    color = colors.surfaceContainerHighest
-                ) { replyCard() }
-            }
-            val top = if (replyCard != null) SquaredRadius else PillRadius
+            ComposerCards(replyCard, previewCard)
+            val top = if (replyCard != null || previewCard != null) SquaredRadius else PillRadius
             Surface(
                 Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(top, top, PillRadius, PillRadius),
-                color = colors.surfaceContainerHigh,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 shadowElevation = PillElevation
             ) {
-                Row(
-                    Modifier.heightIn(min = PillMinHeight).padding(horizontal = 4.dp),
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    IconButton(onClick = onEmoji, modifier = Modifier.padding(vertical = 4.dp), enabled = enabled) {
-                        Icon(ZapIcons.Mood.painter(), stringResource(R.string.zap_emoji))
-                    }
-                    BasicTextField(
-                        value = text,
-                        onValueChange = onTextChange,
-                        enabled = enabled,
-                        modifier = Modifier.weight(1f).padding(vertical = 16.dp).testTag(COMPOSER_FIELD_TAG),
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
-                        minLines = 1,
-                        maxLines = MAX_LINES,
-                        cursorBrush = SolidColor(colors.primary),
-                        decorationBox = { field ->
-                            Box {
-                                if (text.isEmpty()) {
-                                    Text(
-                                        stringResource(R.string.zap_composer_hint),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = colors.onSurfaceVariant
-                                    )
-                                }
-                                field()
-                            }
-                        }
-                    )
-                    if (text.isEmpty()) {
-                        IconButton(
-                            onClick = onAttach,
-                            modifier = Modifier.padding(vertical = 4.dp),
-                            enabled = enabled
-                        ) {
-                            Icon(
-                                ZapIcons.AttachFile.painter(),
-                                stringResource(R.string.zap_attach),
-                                Modifier.rotate(ATTACH_TILT)
-                            )
-                        }
-                        IconButton(
-                            onClick = onCamera,
-                            modifier = Modifier.padding(vertical = 4.dp),
-                            enabled = enabled
-                        ) {
-                            Icon(ZapIcons.PhotoCamera.painter(), stringResource(R.string.zap_camera))
-                        }
-                    }
-                }
+                PillRow(value, onValueChange, onEmoji, onAttach, onCamera, extras, enabled, fieldModifier)
             }
         }
         action()
     }
 }
 
+/** The reply card on top (top corners 22), the preview under it (top corners 22 when alone), both 8 at the bottom. */
+@Composable
+private fun ComposerCards(replyCard: (@Composable () -> Unit)?, previewCard: (@Composable () -> Unit)?) {
+    val color = MaterialTheme.colorScheme.surfaceContainerHighest
+    if (replyCard != null) {
+        Surface(Modifier.fillMaxWidth(), shape = cardShape(ReplyCardRadius), color = color) { replyCard() }
+    }
+    if (previewCard != null) {
+        val top = if (replyCard != null) SquaredRadius else ReplyCardRadius
+        Surface(Modifier.fillMaxWidth(), shape = cardShape(top), color = color) { previewCard() }
+    }
+}
+
+private fun cardShape(top: Dp) = RoundedCornerShape(top, top, SquaredRadius, SquaredRadius)
+
+@Suppress("LongParameterList")
+@Composable
+private fun PillRow(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    onEmoji: () -> Unit,
+    onAttach: () -> Unit,
+    onCamera: () -> Unit,
+    extras: Boolean,
+    enabled: Boolean,
+    fieldModifier: Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.heightIn(min = PillMinHeight).padding(horizontal = 4.dp), verticalAlignment = Alignment.Bottom) {
+        if (extras) {
+            IconButton(onClick = onEmoji, modifier = Modifier.padding(vertical = 4.dp), enabled = enabled) {
+                Icon(ZapIcons.Mood.painter(), stringResource(R.string.zap_emoji))
+            }
+        }
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            enabled = enabled,
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .padding(start = if (extras) 0.dp else 16.dp, end = if (extras) 0.dp else 12.dp)
+                    .padding(vertical = 16.dp)
+                    .then(fieldModifier)
+                    .testTag(COMPOSER_FIELD_TAG),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
+            minLines = 1,
+            maxLines = MAX_LINES,
+            cursorBrush = SolidColor(colors.primary),
+            decorationBox = { field ->
+                Box {
+                    if (value.text.isEmpty()) {
+                        Text(
+                            stringResource(R.string.zap_composer_hint),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
+                    field()
+                }
+            }
+        )
+        if (extras && value.text.isEmpty()) {
+            IconButton(onClick = onAttach, modifier = Modifier.padding(vertical = 4.dp), enabled = enabled) {
+                Icon(ZapIcons.AttachFile.painter(), stringResource(R.string.zap_attach), Modifier.rotate(ATTACH_TILT))
+            }
+            IconButton(onClick = onCamera, modifier = Modifier.padding(vertical = 4.dp), enabled = enabled) {
+                Icon(ZapIcons.PhotoCamera.painter(), stringResource(R.string.zap_camera))
+            }
+        }
+    }
+}
+
+/**
+ * The content of the reply and edit cards (change 018): an icon, a title in the primary colour, one line of body and a
+ * close button.
+ */
+@Composable
+fun ComposerCard(icon: ZapIcon, title: String, body: String, closeLabel: String, onClose: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Icon(icon.painter(), contentDescription = null, Modifier.size(24.dp), tint = colors.primary)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.labelLarge, color = colors.primary, maxLines = 1)
+            Text(
+                body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        IconButton(onClick = onClose) { Icon(ZapIcons.Close.painter(), closeLabel) }
+    }
+}
+
+/**
+ * The composer's link preview (change 018): "Loading preview…" while [loading], otherwise the card's picture, title,
+ * description and domain; and a close button.
+ */
+@Composable
+fun LinkPreviewCard(
+    loading: Boolean,
+    title: String?,
+    description: String?,
+    domain: String,
+    picture: Painter?,
+    onClose: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    Row(
+        Modifier.fillMaxWidth().padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (!loading && picture != null) {
+            Image(
+                picture,
+                contentDescription = null,
+                Modifier.size(PreviewPictureSize).clip(RoundedCornerShape(PreviewPictureRadius)),
+                contentScale = ContentScale.Crop
+            )
+        }
+        Column(Modifier.weight(1f).padding(start = if (loading || picture == null) 8.dp else 0.dp)) {
+            if (loading) {
+                Text(
+                    stringResource(R.string.zap_loading_preview),
+                    style = type.bodyMedium,
+                    color = colors.onSurfaceVariant
+                )
+            } else {
+                if (title != null) {
+                    Text(
+                        title,
+                        style = type.titleSmall,
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (description != null) {
+                    Text(
+                        description,
+                        style = type.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text(domain, style = type.labelSmall, color = colors.primary, maxLines = 1)
+            }
+        }
+        IconButton(onClick = onClose) { Icon(ZapIcons.Close.painter(), stringResource(R.string.zap_remove_preview)) }
+    }
+}
+
 /**
  * The mic↔send button (DESIGN §6, §7; items 10 and 14): a Cookie4Sided mic while [hasText] is false, morphing to the
- * send button's rounded square when it is true. Send plays Confirm and calls [onSend]; the mic's own gestures come
- * from the caller in [micModifier].
+ * send button's rounded square when it is true, with a tick each way. Send plays Confirm and calls [onSend]; the mic's
+ * own gestures come from the caller in [micModifier]. [editing] shows the save check in the send shape (change 018),
+ * taken only with text. With [micAvailable] false the mic takes nothing and reads as unavailable. With text and
+ * [enabled] false, send takes nothing and is drawn faded.
  */
 @Composable
 fun MorphingActionButton(
@@ -176,23 +301,46 @@ fun MorphingActionButton(
     onSend: () -> Unit,
     modifier: Modifier = Modifier,
     micModifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    editing: Boolean = false,
+    micAvailable: Boolean = true
 ) {
     val colors = MaterialTheme.colorScheme
     val haptics = rememberZapHaptics()
-    val progress by rememberMorphProgress(hasText)
+    val sendShape = hasText || editing
+    val progress by rememberMorphProgress(sendShape)
     val morph = remember { Morph(HeroShape.Cookie4.polygon(), SendSquarePolygon) }
-    val label = stringResource(if (hasText) R.string.zap_send else R.string.zap_record_voice)
-    val gestures =
-        if (!enabled) {
-            Modifier.alpha(DISABLED_ALPHA).semantics { disabled() }
-        } else if (hasText) {
-            Modifier.clickable(role = Role.Button) {
-                haptics(ZapHaptic.Confirm)
-                onSend()
+    // A tick each time the shape morphs; in edit mode the button keeps its shape.
+    TickOnChange(sendShape) { haptics(ZapHaptic.SegmentTick) }
+    val label =
+        stringResource(
+            when {
+                editing -> R.string.zap_save_edit
+                hasText -> R.string.zap_send
+                else -> R.string.zap_record_voice
             }
-        } else {
-            micModifier
+        )
+    val unavailable = stringResource(R.string.zap_unavailable)
+    val takesClick = enabled && hasText
+    val gestures =
+        when {
+            sendShape && takesClick ->
+                Modifier.clickable(role = Role.Button) {
+                    haptics(ZapHaptic.Confirm)
+                    onSend()
+                }
+
+            sendShape -> Modifier.alpha(DISABLED_ALPHA).semantics { disabled() }
+
+            !enabled -> Modifier.alpha(DISABLED_ALPHA).semantics { disabled() }
+
+            !micAvailable ->
+                Modifier.semantics {
+                    stateDescription = unavailable
+                    disabled()
+                }
+
+            else -> micModifier
         }
     Box(
         modifier
@@ -205,12 +353,28 @@ fun MorphingActionButton(
             .then(gestures),
         contentAlignment = Alignment.Center
     ) {
-        Crossfade(hasText, animationSpec = zapEffects(), label = "mic or send") { send ->
-            Icon(
-                (if (send) ZapIcons.Send else ZapIcons.Mic).painter(filled = true),
-                contentDescription = null,
-                tint = colors.onPrimary
-            )
+        val icon = if (editing) {
+            ZapIcons.Check
+        } else if (hasText) {
+            ZapIcons.Send
+        } else {
+            ZapIcons.Mic
+        }
+        Crossfade(icon, animationSpec = zapEffects(), label = "mic, send or save") { shown ->
+            Icon(shown.painter(filled = true), contentDescription = null, tint = colors.onPrimary)
+        }
+    }
+}
+
+/** Runs [onChange] each time [value] changes after the first composition. */
+@Composable
+private fun TickOnChange(value: Boolean, onChange: () -> Unit) {
+    var last by remember { mutableStateOf(value) }
+    val latest by rememberUpdatedState(onChange)
+    LaunchedEffect(value) {
+        if (value != last) {
+            last = value
+            latest()
         }
     }
 }

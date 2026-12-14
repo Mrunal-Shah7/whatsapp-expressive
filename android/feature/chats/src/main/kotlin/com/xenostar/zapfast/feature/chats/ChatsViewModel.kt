@@ -3,6 +3,7 @@ package com.xenostar.zapfast.feature.chats
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.xenostar.zapfast.core.data.ChatRepository
+import com.xenostar.zapfast.core.data.ComposerRepository
 import com.xenostar.zapfast.core.data.ConnectionStatus
 import com.xenostar.zapfast.core.data.LinkRepository
 import com.xenostar.zapfast.core.data.ZoneProvider
@@ -44,6 +45,7 @@ class ChatsViewModel
 constructor(
     private val chats: ChatRepository,
     private val link: LinkRepository,
+    private val composer: ComposerRepository,
     private val clock: Clock,
     private val zones: ZoneProvider
 ) : ViewModel() {
@@ -71,16 +73,31 @@ constructor(
             }
         }
 
-    @Suppress("UNCHECKED_CAST")
+    // The flows come by position in one list; their indices are named by the casts beside them.
+    @Suppress("UNCHECKED_CAST", "MagicNumber")
     val state: StateFlow<ChatsUiState> =
-        combine(listOf(chats.chats, chats.typing, link.state, link.usableNetwork, syncFigure, now, refreshing)) {
+        combine(
+            listOf(
+                chats.chats,
+                chats.typing,
+                link.state,
+                link.usableNetwork,
+                syncFigure,
+                now,
+                refreshing,
+                composer.drafts,
+                composer.blocked
+            )
+        ) {
             val list = it[0] as List<ChatSummary>?
             val typing = it[1] as Map<ChatId, ChatActivity>
             val (at, zone) = it[5] as Pair<Instant, ZoneId>
             val nowMs = at.toEpochMilli()
+            val drafts = it[7] as Map<ChatId, String>
+            val blocked = it[8] as Set<String>
             ChatsUiState(
                 subtitle = subtitle(it[2] as CoreState, it[3] as Boolean, it[4] as SyncFigure),
-                rows = list?.map { chat -> toRow(chat, typing[chat.id], nowMs, zone) },
+                rows = list?.map { chat -> toRow(chat, typing[chat.id], nowMs, zone, drafts[chat.id], blocked) },
                 refreshing = it[6] as Boolean
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ChatsUiState())

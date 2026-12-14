@@ -86,6 +86,20 @@ class ChatsScreenshotTest {
     @Test
     fun noChats() = rule.captureScreen("ChatsEmptyList") { SampleChatsScreen(ChatsUiState(rows = emptyList())) }
 
+    /** Change 018: a chat's draft in its row, "Draft:" in the error colour. */
+    @Test
+    fun draftRow() = rule.captureScreen("ChatsDraftRow") {
+        val base = sampleRows.first { it.preview is Preview.Text && it.unread == null }
+        SampleChatsScreen(
+            ChatsUiState(
+                rows = listOf(
+                    base.copy(id = ChatId("a"), preview = Preview.Draft("Bringing the map and snacks")),
+                    base.copy(id = ChatId("b"))
+                )
+            )
+        )
+    }
+
     @Test
     fun badgesAndReceipts() {
         rule.captureScreen("ChatsRowKinds", setOf(Variant.Dark)) { RowKinds() }

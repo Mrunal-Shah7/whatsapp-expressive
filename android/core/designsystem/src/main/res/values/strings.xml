@@ -8,4 +8,9 @@
     <string name="zap_emoji">Emoji</string>
     <string name="zap_attach">Attach</string>
     <string name="zap_camera">Camera</string>
+    <string name="zap_save_edit">Save edit</string>
+    <string name="zap_unavailable">unavailable</string>
+    <string name="zap_loading_preview">Loading preview…</string>
+    <string name="zap_remove_preview">Remove preview</string>
+    <string name="zap_not_sent">Not sent</string>
 </resources>

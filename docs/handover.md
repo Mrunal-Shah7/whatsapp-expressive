@@ -9,7 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-_None._
+- `feature/composer` (TR-042, change 018): built (fork PR 5 merged, core moved); app pull request open; left: CI, the owner's screenshot acceptance, merge, and the hands-on run in chats the owner names.
 
 ## 2026-12-13 - item 9 merged: reading a conversation (TR-039, change 016, PR 33)
 

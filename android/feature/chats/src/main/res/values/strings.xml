@@ -24,4 +24,7 @@
     <string name="chats_a11y_disappearing">disappearing messages</string>
     <string name="chats_a11y_typing">typing</string>
     <string name="chats_a11y_recording">recording audio</string>
+    <!-- Change 018: a chat's stored draft. -->
+    <string name="chats_draft">"Draft: "</string>
+    <string name="chats_draft_spoken">Draft: %1$s</string>
 </resources>

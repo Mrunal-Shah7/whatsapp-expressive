@@ -1,9 +1,11 @@
 package com.xenostar.zapfast.feature.conversation
 
 import android.content.Context
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.xenostar.zapfast.core.data.ChatRepository
+import com.xenostar.zapfast.core.data.ComposerRepository
 import com.xenostar.zapfast.core.data.Conversation
 import com.xenostar.zapfast.core.data.ConversationDispatcher
 import com.xenostar.zapfast.core.data.ConversationRepository
@@ -11,6 +13,7 @@ import com.xenostar.zapfast.core.data.ConversationStore
 import com.xenostar.zapfast.core.data.LinkRepository
 import com.xenostar.zapfast.core.data.VisibleChat
 import com.xenostar.zapfast.core.data.ZoneProvider
+import com.xenostar.zapfast.core.data.writable
 import com.xenostar.zapfast.core.model.ChatActivity
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatKind
@@ -22,6 +25,8 @@ import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Presence
 import com.xenostar.zapfast.core.model.Reaction
+import com.xenostar.zapfast.core.model.Receipt
+import com.xenostar.zapfast.core.model.Writable
 import com.xenostar.zapfast.feature.conversation.markup.MarkupMention
 import com.xenostar.zapfast.feature.conversation.markup.Span
 import com.xenostar.zapfast.feature.conversation.markup.parseMarkup
@@ -30,18 +35,39 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Clock
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+/** The screen's inputs before the sends (change 018). */
+private data class Base(
+    val window: Conversation,
+    val summary: ChatSummary?,
+    val people: People,
+    val online: Boolean,
+    val jumps: Int
+)
+
+/** What the composer is told of the chat. */
+private data class ComposerInputs(
+    val summary: ChatSummary?,
+    val connected: Boolean,
+    val people: People,
+    val window: Conversation
+)
 
 /** What the people in a chat look like right now: names, presence, own ids, typists. */
 private data class People(
@@ -64,12 +90,14 @@ class ConversationViewModel
 constructor(
     @Assisted chatId: String,
     private val repository: ConversationRepository,
-    chats: ChatRepository,
+    private val chatsRepository: ChatRepository,
     link: LinkRepository,
     private val visibleChat: VisibleChat,
     private val zones: ZoneProvider,
     @ApplicationContext context: Context,
-    @param:ConversationDispatcher private val dispatcher: CoroutineDispatcher
+    @param:ConversationDispatcher private val dispatcher: CoroutineDispatcher,
+    private val composerRepository: ComposerRepository,
+    private val clock: Clock
 ) : ViewModel() {
     @AssistedFactory
     interface Factory {
@@ -81,7 +109,7 @@ constructor(
     private val unknown = context.getString(R.string.conv_unknown)
 
     /** The unread count as the chat opened (spec 016: the divider does not move). */
-    private val unread: Int = chats.chats.value?.firstOrNull { it.id == chat }?.unread ?: 0
+    private val unread: Int = chatsRepository.chats.value?.firstOrNull { it.id == chat }?.unread ?: 0
     private var dividerId: String? = null
     private var openAt: OpenAt? = null
     private var olderPagesAsked = 0
@@ -104,21 +132,74 @@ constructor(
 
     private val conversation: StateFlow<Conversation> = repository.conversation(chat)
 
-    private val summary: Flow<ChatSummary?> = chats.chats.map { list -> list?.firstOrNull { it.id == chat } }
+    private val summary: Flow<ChatSummary?> = chatsRepository.chats.map { list -> list?.firstOrNull { it.id == chat } }
 
     private val people: Flow<People> =
-        combine(repository.contacts, repository.presence, repository.ownIds, chats.typists) { c, p, o, t ->
+        combine(repository.contacts, repository.presence, repository.ownIds, chatsRepository.typists) { c, p, o, t ->
             People(c, p, o, t[chat].orEmpty())
         }
 
-    val state: StateFlow<ConversationUiState> =
+    /** The composer (change 018), on the main thread. */
+    private val composer = ComposerController(chat, viewModelScope, clock, composerRepository)
+    val composerUi: StateFlow<ComposerUi> = composer.ui
+    val snackbars: SharedFlow<Int> = composer.snackbars
+    val scrollToBottom: SharedFlow<Unit> = composer.scrollToBottom
+    val focus: SharedFlow<Unit> = composer.focus
+
+    /** The time the stuck rule reads; moved every 15 s while an own message is pending (spec 018). */
+    private val now = MutableStateFlow(clock.millis())
+
+    private val sends: Flow<SendState> =
+        combine(composerRepository.waiting, composerRepository.blocked, summary, connected, now) {
+                out,
+                blocked,
+                s,
+                c,
+                t
+            ->
+            SendState(
+                waiting = out,
+                handedAtMs = composerRepository::handedAtMs,
+                startedAtMs = composerRepository.startedAtMs,
+                nowMs = t,
+                connected = c,
+                writable = writable(s, blocked),
+                editable = composer::editable
+            )
+        }
+
+    private val base: Flow<Base> =
         combine(conversation, summary, people, connected, jumpCount) { window, chatSummary, who, online, jumps ->
-            build(window, chatSummary, who, online, jumps)
-        }.flowOn(dispatcher)
+            Base(window, chatSummary, who, online, jumps)
+        }
+
+    val state: StateFlow<ConversationUiState> =
+        combine(base, sends) { b, s -> build(b, s) }
+            .flowOn(dispatcher)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ConversationUiState())
 
     init {
         repository.open(chat)
+        viewModelScope.launch {
+            combine(summary, connected, people, conversation) { s, c, who, window -> ComposerInputs(s, c, who, window) }
+                .collect { inputs ->
+                    val who = inputs.people
+                    val names = Names(who.contacts, who.ownIds, you, unknown)
+                    composer.update(inputs.summary, inputs.connected, who.ownIds, inputs.window.messages) {
+                        names.member(it.sender, it.senderName)
+                    }
+                }
+        }
+        viewModelScope.launch {
+            conversation.map { window -> window.messages.any { it.fromMe && it.receipt == Receipt.Pending } }
+                .distinctUntilChanged()
+                .collectLatest { pending ->
+                    while (pending) {
+                        delay(TICK_MS)
+                        now.value = clock.millis()
+                    }
+                }
+        }
         viewModelScope.launch { conversation.collect(::onWindow) }
         viewModelScope.launch {
             combine(visibleOnScreen, onTop) { visible, top -> visible && top }
@@ -166,13 +247,12 @@ constructor(
 
     // Combines the screen's inputs into one state; each rule is one branch.
     @Suppress("CyclomaticComplexMethod", "LongMethod")
-    private fun build(
-        window: Conversation,
-        chatSummary: ChatSummary?,
-        who: People,
-        online: Boolean,
-        jumps: Int
-    ): ConversationUiState {
+    private fun build(base: Base, sends: SendState): ConversationUiState {
+        val window = base.window
+        val chatSummary = base.summary
+        val who = base.people
+        val online = base.online
+        val jumps = base.jumps
         val names = Names(who.contacts, who.ownIds, you, unknown)
         val group = chatSummary?.kind == ChatKind.Group
         val self = chat.value in who.ownIds
@@ -221,7 +301,8 @@ constructor(
             captionSpans = { message, caption ->
                 cached("c:${message.id}:${caption.hashCode()}") { parseMarkup(caption, mentions(message, names)) }
             },
-            popped = ::popped
+            popped = ::popped,
+            sends = sends
         )
         return ConversationUiState(
             title = chatSummary?.name.orEmpty(),
@@ -294,7 +375,31 @@ constructor(
         if (conversation.value.newestTrimmed) repository.reopenNewest(chat)
     }
 
+    fun onValueChange(value: TextFieldValue) = composer.onValueChange(value)
+
+    fun onSend() = composer.send()
+
+    fun onReply(message: ChatMessage) = composer.reply(message)
+
+    fun onEdit(message: ChatMessage) = composer.edit(message)
+
+    fun onSave() = composer.save()
+
+    fun onCancel() = composer.cancel()
+
+    fun onClosePreview() = composer.closePreview()
+
+    /** Sends a failed text again, as a new message with its quote and without a card (spec 018, "Retry"). */
+    fun onRetry(message: ChatMessage) = composer.retry(message)
+
+    /** Whether the menu offers Edit, decided when it opens (the 15-minute window moves on). */
+    fun canEdit(message: ChatMessage): Boolean = composer.editable(message)
+
+    /** The chat is left or ZapFast goes to the background. */
+    fun leaveComposer() = composer.leave()
+
     override fun onCleared() {
+        composer.leave()
         visibleChat.hide(chat)
         repository.close(chat)
     }
@@ -305,5 +410,6 @@ constructor(
         const val SPAN_CACHE = 500
         const val LOAD = 0.75f
         const val STOP_TIMEOUT_MS = 5_000L
+        const val TICK_MS = 15_000L
     }
 }

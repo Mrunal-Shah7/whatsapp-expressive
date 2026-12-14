@@ -54,6 +54,11 @@ sealed interface Preview {
     data object Recording : Preview
 
     data object Empty : Preview
+
+    /** The chat's stored draft, its first line (change 018). */
+    data class Draft(val text: String) : Preview {
+        override fun toString(): String = "Draft"
+    }
 }
 
 /** Who sent a group's last message. */

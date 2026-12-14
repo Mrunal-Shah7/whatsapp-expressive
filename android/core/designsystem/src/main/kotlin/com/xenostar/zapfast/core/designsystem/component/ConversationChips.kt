@@ -178,6 +178,11 @@ private const val QUOTE_DARK_ALPHA = 0.14f
 private const val QUOTE_LIGHT_ALPHA = 0.55f
 private const val QUOTE_LINES = 2
 
+/** The quote block's overlay, which the link card shares (change 018). */
+@Composable
+internal fun quoteOverlay(): Color =
+    if (ZapTheme.state.dark) Color.Black.copy(alpha = QUOTE_DARK_ALPHA) else Color.White.copy(alpha = QUOTE_LIGHT_ALPHA)
+
 /**
  * The quote block inside a bubble (DESIGN §8): inner radius 12, a black 14 % overlay in dark themes and a white 55 %
  * one in light themes, the quoted sender's [name] in [nameColor] (`primary` by default), then one or two lines of
@@ -191,8 +196,7 @@ fun QuoteBlock(
     icon: ZapIcon? = null,
     nameColor: Color? = null
 ) {
-    val dark = ZapTheme.state.dark
-    val overlay = if (dark) Color.Black.copy(alpha = QUOTE_DARK_ALPHA) else Color.White.copy(alpha = QUOTE_LIGHT_ALPHA)
+    val overlay = quoteOverlay()
     androidx.compose.foundation.layout.Column(
         modifier
             .clip(RoundedCornerShape(QuoteRadius))

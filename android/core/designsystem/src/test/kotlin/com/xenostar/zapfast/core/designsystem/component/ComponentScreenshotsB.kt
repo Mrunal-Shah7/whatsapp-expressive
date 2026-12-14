@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.designsystem.shape.BubblePosition
@@ -116,17 +117,19 @@ class ComponentScreenshotsB {
 
     @Test
     fun composerEmpty() = rule.captureZap("Composer", all) {
-        ComposerPill("", {}, {}, {}, {}) { MorphingActionButton(hasText = false, onSend = {}) }
+        ComposerPill(TextFieldValue(""), {}, {}, {}, {}) { MorphingActionButton(hasText = false, onSend = {}) }
     }
 
     @Test
     fun composerWithText() = rule.captureZap("Composer-text", both + Variant.DarkRtl) {
-        ComposerPill("See you at 7", {}, {}, {}, {}) { MorphingActionButton(hasText = true, onSend = {}) }
+        ComposerPill(TextFieldValue("See you at 7"), {}, {}, {}, {}) {
+            MorphingActionButton(hasText = true, onSend = {})
+        }
     }
 
     @Test
     fun composerSixLines() = rule.captureZap("Composer-sixlines", both) {
-        ComposerPill((1..8).joinToString("\n") { "Packing list item $it" }, {}, {}, {}, {}) {
+        ComposerPill(TextFieldValue((1..8).joinToString("\n") { "Packing list item $it" }), {}, {}, {}, {}) {
             MorphingActionButton(hasText = true, onSend = {})
         }
     }
@@ -134,7 +137,7 @@ class ComponentScreenshotsB {
     @Test
     fun composerWithReply() = rule.captureZap("Composer-reply", both) {
         ComposerPill(
-            "",
+            TextFieldValue(""),
             {},
             {},
             {},

@@ -4,7 +4,11 @@ import com.xenostar.zapfast.core.data.Conversation
 import com.xenostar.zapfast.core.data.PhoneHistory
 import com.xenostar.zapfast.core.designsystem.shape.BubblePosition
 import com.xenostar.zapfast.core.model.ChatMessage
+import com.xenostar.zapfast.core.model.LinkCard
 import com.xenostar.zapfast.core.model.MessageContent
+import com.xenostar.zapfast.core.model.MessageRef
+import com.xenostar.zapfast.core.model.Receipt
+import com.xenostar.zapfast.core.model.Writable
 import com.xenostar.zapfast.feature.conversation.markup.Span
 import java.time.Instant
 import java.time.LocalDate
@@ -41,8 +45,23 @@ sealed interface ConvItem {
         /** The reactions changed while shown: the pill pops. */
         val pop: Boolean,
         /** An incoming bubble in a group: room for the sender's avatar beside it. */
-        val indent: Boolean = false
+        val indent: Boolean = false,
+        /** An own text that failed, or is stuck pending (change 018): "Not sent", tap to try again. */
+        val shownFailed: Boolean = false,
+        /** An own message waiting in the outbox for the connection. */
+        val waiting: Boolean = false,
+        /** The owner's own text that can be edited now. */
+        val editable: Boolean = false,
+        /** Swipe, long press and the Reply action are on. */
+        val replyable: Boolean = false,
+        /** The text's link card. */
+        val card: LinkCard? = null,
+        /** The chat can be written to. */
+        val writableChat: Boolean = true
     ) : ConvItem {
+        /** A tap tries a failed text again: only where the chat can be written to. */
+        val retryable: Boolean get() = shownFailed && writableChat
+
         override val key: String get() = "m:${message.id}"
     }
 
@@ -79,6 +98,41 @@ fun historyRow(conversation: Conversation): HistoryRowState? {
     }
 }
 
+/** How long a send may stay pending while connected before it shows "Not sent" (spec 018, "Stuck"). */
+const val STUCK_MS = 60_000L
+
+/**
+ * What the list knows of the owner's sends (change 018): the outbox ([waiting] null until the core reports it), when
+ * each message left it, when the app started, the time now, the connection and whether the chat can be written to.
+ */
+data class SendState(
+    val waiting: Set<MessageRef>? = emptySet(),
+    val handedAtMs: (MessageRef) -> Long? = { null },
+    val startedAtMs: Long = 0L,
+    val nowMs: Long = 0L,
+    val connected: Boolean = false,
+    val writable: Writable = Writable.Yes,
+    val editable: (ChatMessage) -> Boolean = { false }
+) {
+    /**
+     * An own pending message the core no longer holds in its outbox, and either sent before this start with no word
+     * since, or handed to WhatsApp (or written) a minute ago while connected.
+     */
+    fun stuck(message: ChatMessage): Boolean {
+        val ref = MessageRef(message.chat, message.id)
+        val outbox = waiting
+        val handed = handedAtMs(ref)
+        val beforeStart = message.timeMs < startedAtMs && handed == null
+        val tooLong = connected && nowMs - (handed ?: message.timeMs) >= STUCK_MS
+        return outbox != null && ownPending(message) && ref !in outbox && (beforeStart || tooLong)
+    }
+
+    fun waits(message: ChatMessage): Boolean =
+        ownPending(message) && waiting?.contains(MessageRef(message.chat, message.id)) == true
+
+    private fun ownPending(message: ChatMessage) = message.fromMe && message.receipt == Receipt.Pending
+}
+
 fun nameColor(sender: String): NameColor = NameColor.entries[Math.floorMod(sender.hashCode(), NameColor.entries.size)]
 
 /**
@@ -97,7 +151,8 @@ fun items(
     zone: ZoneId,
     spans: (ChatMessage) -> List<Span>,
     captionSpans: (ChatMessage, String) -> List<Span>,
-    popped: (ChatMessage) -> Boolean
+    popped: (ChatMessage) -> Boolean,
+    sends: SendState = SendState()
 ): List<ConvItem> {
     val out = mutableListOf<ConvItem>()
     historyRow(conversation)?.let { out += ConvItem.History(it) }
@@ -145,6 +200,9 @@ fun items(
         }
         val incomingInGroup = group && !message.fromMe
         val caption = (content as? MessageContent.Labelled)?.caption
+        val text = content is MessageContent.Text
+        val shownFailed = text && message.fromMe && (message.receipt == Receipt.Failed || sends.stuck(message))
+        val unsettled = message.fromMe && (message.receipt == Receipt.Pending || message.receipt == Receipt.Failed)
         out += ConvItem.Bubble(
             message = message,
             spans = spans(message),
@@ -171,7 +229,13 @@ fun items(
                 emptyList()
             },
             pop = popped(message),
-            indent = incomingInGroup
+            indent = incomingInGroup,
+            shownFailed = shownFailed,
+            waiting = sends.waits(message),
+            editable = sends.writable == Writable.Yes && sends.editable(message),
+            replyable = sends.writable == Writable.Yes && content !is MessageContent.Deleted && !unsettled,
+            card = (content as? MessageContent.Text)?.preview,
+            writableChat = sends.writable == Writable.Yes
         )
     }
     if (typist != null && group) out += ConvItem.Typing(typist.first, typist.second)

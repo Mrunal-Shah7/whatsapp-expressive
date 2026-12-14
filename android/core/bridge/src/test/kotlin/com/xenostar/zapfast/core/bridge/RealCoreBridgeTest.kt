@@ -8,16 +8,22 @@ import com.xenostar.zapfast.core.model.CodeRefresh
 import com.xenostar.zapfast.core.model.ContentKind
 import com.xenostar.zapfast.core.model.ConversationEvent
 import com.xenostar.zapfast.core.model.CoreState
+import com.xenostar.zapfast.core.model.EditFailure
 import com.xenostar.zapfast.core.model.LastMessage
+import com.xenostar.zapfast.core.model.LinkCard
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MentionRef
 import com.xenostar.zapfast.core.model.MessageContent
+import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.PairingCode
 import com.xenostar.zapfast.core.model.PairingQr
 import com.xenostar.zapfast.core.model.Presence
+import com.xenostar.zapfast.core.model.PreviewAnswer
 import com.xenostar.zapfast.core.model.Quote
 import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
+import com.xenostar.zapfast.core.model.Refusal
+import com.xenostar.zapfast.core.model.SendRefusal
 import com.xenostar.zapfast.core.model.SyncState
 import com.xenostar.zapfast.core.model.TypingEvent
 import java.util.Collections
@@ -47,14 +53,18 @@ import uniffi.zapfast_ffi.FfiCommand
 import uniffi.zapfast_ffi.FfiContact
 import uniffi.zapfast_ffi.FfiContent
 import uniffi.zapfast_ffi.FfiContentKind
+import uniffi.zapfast_ffi.FfiDraft
 import uniffi.zapfast_ffi.FfiEvent
 import uniffi.zapfast_ffi.FfiLastMessage
+import uniffi.zapfast_ffi.FfiLinkCard
 import uniffi.zapfast_ffi.FfiLinkStatus
 import uniffi.zapfast_ffi.FfiMention
 import uniffi.zapfast_ffi.FfiMessage
+import uniffi.zapfast_ffi.FfiMessageRef
 import uniffi.zapfast_ffi.FfiQuote
 import uniffi.zapfast_ffi.FfiReaction
 import uniffi.zapfast_ffi.FfiReceipt
+import uniffi.zapfast_ffi.FfiRefusal
 
 /** The bridge's lifecycle with a fake core: order, the stop's thread, events while stopping, a missed deadline. */
 class RealCoreBridgeTest {
@@ -277,7 +287,9 @@ class RealCoreBridgeTest {
                 mutedUntilMs = 0L,
                 disappearing = true,
                 last = FfiLastMessage(true, null, "Poll: Next meetup venue?", FfiContentKind.POLL, FfiReceipt.READ),
-                members = listOf("m1", "m2")
+                members = listOf("m1", "m2"),
+                readOnly = true,
+                left = true
             ).toModel()
         assertEquals(
             ChatSummary(
@@ -291,7 +303,9 @@ class RealCoreBridgeTest {
                 0L,
                 true,
                 LastMessage(true, null, "Poll: Next meetup venue?", ContentKind.Poll, Receipt.Read),
-                listOf("m1", "m2")
+                listOf("m1", "m2"),
+                readOnly = true,
+                left = true
             ),
             mapped
         )
@@ -360,6 +374,74 @@ class RealCoreBridgeTest {
         assertEquals(MessageContent.Timer(604_800, "7 days"), FfiContent.Timer(604_800u, "7 days").toModel())
     }
 
+    /** Change 018: drafts, the outbox, the blocklist and the preview setting fold; their reset. */
+    @Test
+    fun composerStatesFoldAndResetOnUnlink() {
+        val sink = started()
+        assertEquals(null, bridge.waiting.value)
+        assertTrue(bridge.previewsDisabled.value)
+        sink.onEvent(FfiEvent.Drafts(listOf(FfiDraft("a", "Later"))))
+        sink.onEvent(FfiEvent.Outbox(listOf(FfiMessageRef("a", "2"), FfiMessageRef("a", "1"))))
+        sink.onEvent(FfiEvent.Blocked(listOf("b")))
+        sink.onEvent(FfiEvent.LinkPreviewsDisabled(false))
+        assertEquals(mapOf(ChatId("a") to "Later"), bridge.drafts.value)
+        assertEquals(
+            listOf(MessageRef(ChatId("a"), "2"), MessageRef(ChatId("a"), "1")),
+            bridge.waiting.value!!.toList()
+        )
+        assertEquals(setOf("b"), bridge.blocked.value)
+        assertFalse(bridge.previewsDisabled.value)
+        sink.onEvent(FfiEvent.Link(FfiLinkStatus.LoggedOut))
+        assertTrue(bridge.drafts.value.isEmpty())
+        assertEquals(null, bridge.waiting.value)
+        assertTrue(bridge.blocked.value.isEmpty())
+        assertTrue(bridge.previewsDisabled.value)
+    }
+
+    @Test
+    fun stopResetsTheComposerStates() = runBlocking {
+        val sink = started()
+        sink.onEvent(FfiEvent.Drafts(listOf(FfiDraft("a", "Later"))))
+        sink.onEvent(FfiEvent.Outbox(emptyList()))
+        sink.onEvent(FfiEvent.LinkPreviewsDisabled(false))
+        assertTrue(bridge.stop())
+        assertTrue(bridge.drafts.value.isEmpty())
+        assertEquals(null, bridge.waiting.value)
+        assertTrue(bridge.previewsDisabled.value)
+    }
+
+    /** AC-5, AC-9, AC-12: refusals, edit failures and link cards are passed on. */
+    @Test
+    fun composerAnswersArePassedOn() = runBlocking {
+        val sink = started()
+        val refusal = async(start = CoroutineStart.UNDISPATCHED) { bridge.refusals.first() }
+        val failure = async(start = CoroutineStart.UNDISPATCHED) { bridge.editFailures.first() }
+        val preview = async(start = CoroutineStart.UNDISPATCHED) { bridge.previews.first() }
+        sink.onEvent(FfiEvent.SendRefused("a", "Hello all", "q", FfiRefusal.READ_ONLY))
+        sink.onEvent(FfiEvent.EditFailed("a", "1", true))
+        val card = FfiLinkCard("https://x.example", "T", null, byteArrayOf(1))
+        sink.onEvent(FfiEvent.LinkPreview("https://x.example", card))
+        assertEquals(SendRefusal(ChatId("a"), "Hello all", "q", Refusal.ReadOnly), refusal.await())
+        assertEquals(EditFailure(MessageRef(ChatId("a"), "1"), blocked = true), failure.await())
+        assertEquals(
+            PreviewAnswer("https://x.example", LinkCard("https://x.example", "T", null, byteArrayOf(1))),
+            preview.await()
+        )
+    }
+
+    @Test
+    fun refusalsAndCardsMap() {
+        assertEquals(Refusal.Blocked, FfiRefusal.BLOCKED.toModel())
+        assertEquals(Refusal.QuoteUnavailable, FfiRefusal.QUOTE_UNAVAILABLE.toModel())
+        assertEquals(Refusal.Other, FfiRefusal.OTHER.toModel())
+        val card = LinkCard("https://x.example", "T", "D", byteArrayOf(1, 2))
+        assertEquals(card, card.toFfi().toModel())
+        assertEquals(
+            MessageContent.Text("Hey", card),
+            FfiContent.Text("Hey", FfiLinkCard("https://x.example", "T", "D", byteArrayOf(1, 2))).toModel()
+        )
+    }
+
     private fun message(id: String) = FfiMessage(
         id = id,
         chat = "a",
@@ -367,7 +449,7 @@ class RealCoreBridgeTest {
         senderName = null,
         fromMe = false,
         timeMs = 1_000L,
-        content = FfiContent.Text("Hey"),
+        content = FfiContent.Text("Hey", null),
         receipt = FfiReceipt.NONE,
         quote = null,
         reactions = emptyList(),
@@ -388,7 +470,9 @@ class RealCoreBridgeTest {
         mutedUntilMs = null,
         disappearing = false,
         last = null,
-        members = emptyList()
+        members = emptyList(),
+        readOnly = false,
+        left = false
     )
 
     private fun started(): EventSink {
