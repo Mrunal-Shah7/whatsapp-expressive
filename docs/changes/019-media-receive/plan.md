@@ -471,3 +471,19 @@ captions throughout.
 - `ZapPlayPauseButton` animates its corner radius (28 dp while playing, a circle when paused; instant under reduced
   motion) instead of `rememberMorphProgress`, which is internal to its file. It takes a `label` for its semantics.
   `MediaStates.kt` is named `MediaBadge.kt` (detekt `MatchingDeclarationName`).
+- Coil is pinned at 3.6.3, not 3.7.0: 3.7.0 needs Kotlin 2.5's standard library, whose class metadata Hilt 2.60.1
+  cannot read (`hiltJavaCompileDebug` failed). 3.6.3 needs Kotlin 2.4.10; Media3 1.11.1 needs 2.2.10.
+- `FileHandover` implements a new `fun interface FileOpener` in `core:data`, bound in `DataModule`, so the view
+  models' tests fake it; `FileHandoverTest` still tests the class.
+- The conversation's media state is a separate `MediaUi` (downloads by message id, the playing id, the undecodable
+  ids) from `MediaController` in `feature:conversation`, exposed as `ConversationViewModel.media`, read by the
+  bubbles through a composition local, rather than new fields on `ConvItem.Bubble` and `items(…)`: a download's
+  progress then redraws one bubble, not the whole list. Effects are `MediaEffect` (`OpenViewer`, `Notice`).
+- "Not connected" on a tap comes from the view model's link state at the tap, not from the repository's
+  `Failed(NotConnected)`: a second tap leaves that state unchanged and would say nothing.
+- The media picture takes the bubble's width from its own constraints (`BoxWithConstraints`), and the bubble's
+  tap is `MessageBubble`'s existing `onClick` (change 018) rather than a new `onTap`.
+- `MainShell` takes `viewer` and `pictureInPictureClosed` slots, so `MainShellTest` runs without Hilt; the
+  picture-in-picture state reaches the viewer through `PictureInPictureViewModel`, and the window's play/pause
+  action reaches the player through `ViewerHooks.playPause`.
+- The viewer's date words are `DateWords` in `DateWords.kt` (detekt's parameter limit).
