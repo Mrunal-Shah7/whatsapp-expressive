@@ -1,5 +1,6 @@
 package com.xenostar.zapfast.feature.conversation
 
+import com.xenostar.zapfast.core.data.Names
 import com.xenostar.zapfast.core.data.Conversation
 import com.xenostar.zapfast.core.data.PhoneHistory
 import com.xenostar.zapfast.core.designsystem.component.MessageTicks

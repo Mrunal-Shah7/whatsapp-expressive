@@ -29,6 +29,8 @@ import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
+import com.xenostar.zapfast.core.model.ContentKind
+import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
@@ -127,6 +129,12 @@ internal fun ConvBubble(item: ConvItem.Bubble, time: String, description: String
                     if (content.phoneOnly) OnPhoneLine()
                 }
 
+                // Drawn as a labelled line until the media bubbles (plan 019, step 4).
+                is MessageContent.Media -> {
+                    IconLine(contentIcon(content.kind.toContentKind()), content.attachment.fileName ?: mediaName(content.kind))
+                    if (item.captionSpans.isNotEmpty()) MarkupBody(item.captionSpans, false, accent, quoteBar)
+                }
+
                 MessageContent.Deleted ->
                     IconLine(
                         ZapIcons.Block,
@@ -174,3 +182,20 @@ private fun OnPhoneLine() {
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
+
+internal fun MediaKind.toContentKind(): ContentKind = when (this) {
+    MediaKind.Photo -> ContentKind.Photo
+    MediaKind.Video -> ContentKind.Video
+    MediaKind.Gif -> ContentKind.Gif
+    MediaKind.Document -> ContentKind.Document
+}
+
+@Composable
+internal fun mediaName(kind: MediaKind): String = stringResource(
+    when (kind) {
+        MediaKind.Photo -> R.string.media_photo
+        MediaKind.Video -> R.string.media_video
+        MediaKind.Gif -> R.string.media_gif
+        MediaKind.Document -> R.string.doc_default
+    }
+)

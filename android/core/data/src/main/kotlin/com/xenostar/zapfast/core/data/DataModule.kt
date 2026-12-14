@@ -1,5 +1,8 @@
 package com.xenostar.zapfast.core.data
 
+import com.xenostar.zapfast.core.data.media.DefaultMediaRepository
+import com.xenostar.zapfast.core.data.media.MediaDispatcher
+import com.xenostar.zapfast.core.data.media.MediaRepository
 import com.xenostar.zapfast.core.data.network.AndroidNetworkMonitor
 import com.xenostar.zapfast.core.data.network.NetworkMonitor
 import dagger.Binds
@@ -34,6 +37,12 @@ abstract class DataModule {
     @Binds
     abstract fun conversationRepository(repository: DefaultConversationRepository): ConversationRepository
 
+    @Binds
+    abstract fun mediaRepository(repository: DefaultMediaRepository): MediaRepository
+
+    @Binds
+    abstract fun appForeground(foreground: ProcessAppForeground): AppForeground
+
     companion object {
         /** UTC instants; the zone is read separately, each time (spec 015, "Time"). */
         @Provides
@@ -51,5 +60,10 @@ abstract class DataModule {
         @Singleton
         @ConversationDispatcher
         fun conversationDispatcher(): CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
+
+        @Provides
+        @Singleton
+        @MediaDispatcher
+        fun mediaDispatcher(): CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
     }
 }

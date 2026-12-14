@@ -1,5 +1,6 @@
 package com.xenostar.zapfast.feature.conversation
 
+import com.xenostar.zapfast.core.data.Names
 import com.xenostar.zapfast.core.data.Conversation
 import com.xenostar.zapfast.core.data.PhoneHistory
 import com.xenostar.zapfast.core.designsystem.shape.BubblePosition
@@ -144,7 +145,11 @@ fun items(
             else -> BubblePosition.Single
         }
         val incomingInGroup = group && !message.fromMe
-        val caption = (content as? MessageContent.Labelled)?.caption
+        val caption = when (content) {
+            is MessageContent.Labelled -> content.caption
+            is MessageContent.Media -> content.caption
+            else -> null
+        }
         out += ConvItem.Bubble(
             message = message,
             spans = spans(message),

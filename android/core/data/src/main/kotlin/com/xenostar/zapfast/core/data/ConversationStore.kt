@@ -2,6 +2,7 @@ package com.xenostar.zapfast.core.data
 
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.ConversationEvent
+import com.xenostar.zapfast.core.model.MessageContent
 
 /** What asking the primary phone for older history came to (spec 016, "History paging"). */
 sealed interface PhoneHistory {
@@ -98,6 +99,17 @@ class ConversationStore(private val cap: Int = WINDOW_CAP) {
             is ConversationEvent.Cleared -> remove { it.timeMs <= event.throughMs }
 
             is ConversationEvent.Older -> onOlder(event)
+
+            is ConversationEvent.FileSaved -> {
+                messages = messages.map { message ->
+                    val content = message.content
+                    if (message.id == event.id && content is MessageContent.Media) {
+                        message.copy(content = content.copy(attachment = content.attachment.copy(path = event.path)))
+                    } else {
+                        message
+                    }
+                }
+            }
         }
     }
 

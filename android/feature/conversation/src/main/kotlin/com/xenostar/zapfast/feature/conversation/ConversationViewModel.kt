@@ -1,5 +1,6 @@
 package com.xenostar.zapfast.feature.conversation
 
+import com.xenostar.zapfast.core.data.Names
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

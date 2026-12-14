@@ -31,6 +31,10 @@
     <string name="conv_open_on_phone">Open on your phone</string>
     <string name="conv_you">You</string>
     <string name="conv_unknown">Unknown</string>
+    <string name="media_photo">Photo</string>
+    <string name="media_video">Video</string>
+    <string name="media_gif">GIF</string>
+    <string name="doc_default">Document</string>
     <string name="conv_state_pending">Sending</string>
     <string name="conv_state_sent">Sent</string>
     <string name="conv_state_delivered">Delivered</string>

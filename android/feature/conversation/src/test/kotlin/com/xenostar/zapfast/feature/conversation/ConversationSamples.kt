@@ -1,5 +1,6 @@
 package com.xenostar.zapfast.feature.conversation
 
+import com.xenostar.zapfast.core.data.Names
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable

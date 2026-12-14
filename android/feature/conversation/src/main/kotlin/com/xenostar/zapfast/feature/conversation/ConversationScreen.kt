@@ -79,6 +79,7 @@ import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.motion.zapEffects
 import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
+import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.Receipt
 import java.time.Clock
 import java.time.Instant
@@ -391,6 +392,7 @@ private fun bubbleWords(): BubbleWords {
     val deletedOut = stringResource(R.string.conv_deleted_out)
     val onPhone = stringResource(R.string.conv_open_on_phone)
     val replyTo = stringResource(R.string.conv_reply_to)
+    val mediaNames = MediaKind.entries.associateWith { mediaName(it) }
     val states = mapOf(
         Receipt.Pending to stringResource(R.string.conv_state_pending),
         Receipt.Sent to stringResource(R.string.conv_state_sent),
@@ -398,8 +400,10 @@ private fun bubbleWords(): BubbleWords {
         Receipt.Read to stringResource(R.string.conv_state_read),
         Receipt.Failed to stringResource(R.string.conv_state_failed)
     )
-    return remember(edited, forwarded, replyTo, states) {
-        BubbleWords(edited, forwarded, deletedIn, deletedOut, onPhone, { replyTo.format(it) }, { states[it] })
+    return remember(edited, forwarded, replyTo, states, mediaNames) {
+        BubbleWords(edited, forwarded, deletedIn, deletedOut, onPhone, { replyTo.format(it) }, { states[it] }) {
+            mediaNames.getValue(it)
+        }
     }
 }
 

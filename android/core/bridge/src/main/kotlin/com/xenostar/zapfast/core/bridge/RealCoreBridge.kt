@@ -11,6 +11,7 @@ import com.xenostar.zapfast.core.model.Contact
 import com.xenostar.zapfast.core.model.ContentKind
 import com.xenostar.zapfast.core.model.ConversationEvent
 import com.xenostar.zapfast.core.model.CoreState
+import com.xenostar.zapfast.core.model.MediaEvent
 import com.xenostar.zapfast.core.model.LastMessage
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MentionRef
@@ -85,10 +86,16 @@ constructor(
             extraBufferCapacity = CONVERSATION_BUFFER,
             onBufferOverflow = BufferOverflow.SUSPEND
         )
+    private val mutableMedia =
+        MutableSharedFlow<MediaEvent>(
+            extraBufferCapacity = CONVERSATION_BUFFER,
+            onBufferOverflow = BufferOverflow.SUSPEND
+        )
     private val mutableContacts = MutableStateFlow<Map<String, Contact>>(emptyMap())
     private val mutablePresence = MutableStateFlow<Map<String, Presence>>(emptyMap())
     private val mutableOwnIds = MutableStateFlow<Set<String>>(emptySet())
     override val conversation: SharedFlow<ConversationEvent> = mutableConversation.asSharedFlow()
+    override val media: SharedFlow<MediaEvent> = mutableMedia.asSharedFlow()
     override val contacts: StateFlow<Map<String, Contact>> = mutableContacts.asStateFlow()
     override val presence: StateFlow<Map<String, Presence>> = mutablePresence.asStateFlow()
     override val ownIds: StateFlow<Set<String>> = mutableOwnIds.asStateFlow()
@@ -206,6 +213,11 @@ constructor(
                     is FfiEvent.ChatCleared, is FfiEvent.OlderFetched ->
                         // Suspends this thread while the buffer is full: no page is dropped (TRD §5.5).
                         event.toConversationEvent()?.let { runBlocking { mutableConversation.emit(it) } }
+
+                    is FfiEvent.DownloadProgress, is FfiEvent.Downloaded -> {
+                        event.toMediaEvent()?.let { runBlocking { mutableMedia.emit(it) } }
+                        event.toConversationEvent()?.let { runBlocking { mutableConversation.emit(it) } }
+                    }
 
                     is FfiEvent.Contacts ->
                         mutableContacts.value =

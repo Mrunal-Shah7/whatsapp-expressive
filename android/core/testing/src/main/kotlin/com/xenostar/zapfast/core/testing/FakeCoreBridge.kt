@@ -6,6 +6,7 @@ import com.xenostar.zapfast.core.model.ChatSummary
 import com.xenostar.zapfast.core.model.Contact
 import com.xenostar.zapfast.core.model.ConversationEvent
 import com.xenostar.zapfast.core.model.CoreState
+import com.xenostar.zapfast.core.model.MediaEvent
 import com.xenostar.zapfast.core.model.Presence
 import com.xenostar.zapfast.core.model.SyncState
 import com.xenostar.zapfast.core.model.TypingEvent
@@ -24,6 +25,7 @@ class FakeCoreBridge : CoreBridge {
     override val chats = MutableStateFlow<Map<ChatId, ChatSummary>?>(null)
     override val typing = MutableSharedFlow<TypingEvent>(extraBufferCapacity = 64)
     override val conversation = MutableSharedFlow<ConversationEvent>(extraBufferCapacity = 256)
+    override val media = MutableSharedFlow<MediaEvent>(extraBufferCapacity = 64)
     override val contacts = MutableStateFlow<Map<String, Contact>>(emptyMap())
     override val presence = MutableStateFlow<Map<String, Presence>>(emptyMap())
     override val ownIds = MutableStateFlow<Set<String>>(emptySet())

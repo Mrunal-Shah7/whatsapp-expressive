@@ -1,4 +1,4 @@
-package com.xenostar.zapfast.feature.conversation
+package com.xenostar.zapfast.core.data
 
 import android.telephony.PhoneNumberUtils
 import com.xenostar.zapfast.core.model.Contact
