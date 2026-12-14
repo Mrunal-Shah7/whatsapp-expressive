@@ -35,8 +35,10 @@ scrolling. Both were found by the audit of change 020
   `onSurface` on dark; scrolling up through three days 12 px at a time, no two date pills ever overlap).
 - **Docs:** triage TR-046; [03 Conversation](../../system-review/03-conversation-and-messaging.md) (planned changes,
   problems found); README; handover.
-- **Screenshots:** no Roborazzi image changed. The harness already drew `onSurface`, and no golden shows a pinned
-  pill.
+- **Screenshots:** no Roborazzi image changed, though the theme's default content colour changed for every screen.
+  Every screenshot test renders inside the harness's `Surface` (`core/testing/.../ZapScreenshots.kt:68-69`), which
+  already sets `LocalContentColor` to `onSurface`. That is the same colour the theme now provides, so every image
+  draws as before. Only the app, which has no such `Surface`, sees the change. No golden shows a pinned pill.
 
 ## How it was checked
 
