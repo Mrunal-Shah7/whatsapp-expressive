@@ -9,7 +9,7 @@ Marks: see [README.md](README.md)._
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
 | [016-conversation](../changes/016-conversation/spec.md) (build order #9) | full | Conversation reading: bubbles, formatting, history paging, date pills, system rows, receipts, presence (F-CNV-1–9/12/14); quotes and reactions display only; other kinds as labelled placeholders; composer drawn disabled | TR-039 | merged (PR 33) |
-| [018-composer](../changes/018-composer/spec.md) (build order #10) | full | Composer and text sending: send, retry, reply, edit, drafts, typing presence, link previews typed and received (F-CMP-1–4/6/9–11, F-CNV-5); a line in place of the composer where the owner cannot send | TR-042 | built, pull request open |
+| [018-composer](../changes/018-composer/spec.md) (build order #10) | full | Composer and text sending: send, retry, reply, edit, drafts, typing presence, link previews typed and received (F-CMP-1–4/6/9–11, F-CNV-5); a line in place of the composer where the owner cannot send | TR-042 | merged (PR 35) |
 | Build order #11 | full | Message actions: reactions, selection, forward, star, pin, delete, info (F-ACT-1–3, F-CNV-3/4/10) | — | not started |
 | [019-media-receive](../changes/019-media-receive/spec.md) (build order #12) | full | Photo, video, GIF and document bubbles replace item 9's labelled placeholders for those kinds | TR-043 | spec accepted |
 | Build order #20 | full | Polls, interactive messages, view-once, location, contact cards (F-POL-*, F-CNV-11/13/15/16, F-CMP-13) | — | not started |
@@ -102,5 +102,6 @@ Checklist: [checklists/03-conversation-and-messaging.md](checklists/03-conversat
 
 - On a device: the primary phone's history answers, the unread divider, live arrivals, edits and deletions,
   groups, typing and presence, TalkBack and 200 % font (change 016's build note, "Not checked").
-- On a device, for change 018: sending, replying, editing, drafts, typing presence, link previews, the outbox
-  offline and the "Not sent" state, until the hands-on run in the owner's named chats (change 018's build note).
+- On a device, for change 018 (TR-044, the next phone run): the outbox offline and the "Not sent" state, TalkBack
+  and 200 % font, typing seen on the other phone. Sending, reply, edit, drafts and link previews were walked on
+  the OnePlus (change 018's build note).
