@@ -64,6 +64,7 @@ class MediaScreenshotTest {
         return Preview(out.toByteArray())
     }
 
+    @Suppress("LongParameterList")
     private fun media(
         id: String,
         fromMe: Boolean,

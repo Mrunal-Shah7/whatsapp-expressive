@@ -2,6 +2,7 @@ package com.xenostar.zapfast.feature.mediaviewer
 
 import android.text.format.DateFormat
 import androidx.activity.compose.LocalActivity
+import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -53,6 +54,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.compose.PlayerSurface
 import coil3.compose.AsyncImage
@@ -349,6 +351,7 @@ private fun PhotoPage(item: ViewerItem, onZoom: (Boolean) -> Unit, onTap: () -> 
 }
 
 /** A GIF, looped without sound; under reduced motion it plays once and a tap plays it again. */
+@OptIn(UnstableApi::class)
 @Composable
 private fun GifPage(id: String, path: String, onTap: () -> Unit) {
     val context = LocalContext.current

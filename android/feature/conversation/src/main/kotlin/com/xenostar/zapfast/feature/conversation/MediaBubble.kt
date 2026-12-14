@@ -1,6 +1,7 @@
 package com.xenostar.zapfast.feature.conversation
 
 import android.text.format.Formatter
+import androidx.annotation.OptIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.PlayerSurface
 import coil3.compose.AsyncImage
 import com.xenostar.zapfast.core.designsystem.component.BlurredPreview
@@ -96,6 +98,7 @@ internal fun MediaPicture(
     BoxWithConstraints { MediaPicture(id, content, maxWidth, onUndecodable, onFullScreen) }
 }
 
+@OptIn(UnstableApi::class)
 @Composable
 private fun MediaPicture(
     id: String,

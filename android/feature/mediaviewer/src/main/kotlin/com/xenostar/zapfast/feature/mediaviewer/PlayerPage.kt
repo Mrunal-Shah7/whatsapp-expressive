@@ -2,6 +2,7 @@ package com.xenostar.zapfast.feature.mediaviewer
 
 import android.content.pm.ActivityInfo
 import androidx.activity.compose.LocalActivity
+import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +36,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.compose.PlayerSurface
 import com.xenostar.zapfast.core.data.PipParams
@@ -78,6 +80,7 @@ class PlayerHooks(
  */
 // One player and its controls; split, the player would be passed to each part.
 @Suppress("LongMethod", "CyclomaticComplexMethod")
+@OptIn(UnstableApi::class)
 @Composable
 internal fun PlayerPage(
     path: String,
