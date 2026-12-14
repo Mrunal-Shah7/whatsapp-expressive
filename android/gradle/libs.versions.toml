@@ -9,7 +9,7 @@ composeBom = "2026.11.01"
 coreKtx = "1.19.1"
 activityCompose = "1.13.0"
 lifecycle = "2.11.1"
-coil = "3.7.0"
+coil = "3.6.3"
 media3 = "1.11.1"
 junit4 = "4.13.2"
 # The bridge (change 004, TR-025): UniFFI's Kotlin bindings load the library through JNA (TRD §5).

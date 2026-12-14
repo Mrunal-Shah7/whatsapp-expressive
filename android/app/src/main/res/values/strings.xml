@@ -10,4 +10,6 @@
     <string name="placeholder_updates">Updates will live here.</string>
     <string name="placeholder_calls">Your calls will live here.</string>
     <string name="placeholder_settings">Settings will live here.</string>
+    <string name="pip_play">Play</string>
+    <string name="pip_pause">Pause</string>
 </resources>

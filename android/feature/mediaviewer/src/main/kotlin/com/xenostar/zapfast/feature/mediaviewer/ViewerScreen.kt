@@ -75,6 +75,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 private const val MAX_ZOOM = 4f
 private const val DOUBLE_TAP_ZOOM = 2.5f
@@ -82,7 +84,13 @@ private const val PERCENT = 100f
 private val CloseDistance = 120.dp
 
 /** What the viewer needs from the shell and the activity (plan 019). */
-class ViewerHooks(val pipActive: Boolean = false, val onPip: (PipParams?) -> Unit = {}, val onEnterPip: () -> Unit = {})
+class ViewerHooks(
+    val pipActive: Boolean = false,
+    val onPip: (PipParams?) -> Unit = {},
+    val onEnterPip: () -> Unit = {},
+    /** The picture-in-picture window's play/pause action. */
+    val playPause: Flow<Unit> = emptyFlow()
+)
 
 /** The full-screen viewer for [request] (spec 019, "Viewer"), with its view model. */
 @Composable
@@ -184,7 +192,7 @@ private fun ItemPage(
                 startMs = startMs,
                 controls = bars,
                 onControls = onBars,
-                hooks = PlayerHooks(hooks.onPip, hooks.onEnterPip, onOpenWith),
+                hooks = PlayerHooks(hooks.onPip, hooks.onEnterPip, onOpenWith, hooks.playPause),
                 pipActive = hooks.pipActive
             )
 

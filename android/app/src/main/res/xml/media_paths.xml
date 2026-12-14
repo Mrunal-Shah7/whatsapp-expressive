@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Change 019: only the core's media folder (cacheDir/zapfast/accounts/1/media) is shared with other apps. -->
+<paths>
+    <cache-path name="media" path="zapfast/accounts/1/media/" />
+</paths>

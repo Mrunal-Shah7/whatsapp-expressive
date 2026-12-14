@@ -44,6 +44,8 @@ import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
 import java.io.File
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 private val Speeds = listOf(1f, 1.5f, 2f, 0.5f)
 private const val SEEK_MS = 10_000L
@@ -66,7 +68,8 @@ fun playerTime(ms: Long): String {
 class PlayerHooks(
     val onPip: (PipParams?) -> Unit = {},
     val onEnterPip: () -> Unit = {},
-    val onCantPlay: () -> Unit = {}
+    val onCantPlay: () -> Unit = {},
+    val playPause: Flow<Unit> = emptyFlow()
 )
 
 /**
@@ -153,6 +156,7 @@ internal fun PlayerPage(
         if (player.playbackState == Player.STATE_ENDED) player.seekTo(0)
         if (player.isPlaying) player.pause() else player.play()
     }
+    LaunchedEffect(player) { latest.playPause.collect { toggle() } }
 
     Box(modifier.fillMaxSize()) {
         PlayerSurface(player = player, modifier = Modifier.fillMaxSize())
