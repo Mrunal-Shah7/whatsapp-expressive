@@ -17,10 +17,11 @@ removed after it merges._
   [build note 021](changes/021-conversation-name-and-pills/build.md). Each fix has a test that failed first.
   Walked on the OnePlus in the owner's "You" chat, in dark and light, scrolling both ways: both hold.
 - **Left for the owner:** nothing.
-- **Next:** two problems met on the way to the phone check, not yet triaged (need TR numbers): the app had come
-  unlinked on the OnePlus before this build went on (its account folder last changed 2026-12-15 04:47; the owner
-  relinked by QR on 2026-12-17); and opened while the phone is locked, the link screen stays on "Starting…" after
-  unlocking until the app is opened again (the service stops itself as "not linked and not on screen").
+- **Next:** two problems met on the way to the phone check, triaged as open. TR-047: the app had come unlinked on
+  the OnePlus before this build went on (its account folder last changed 2026-12-15 04:47; the owner relinked by QR
+  on 2026-12-17; cause not yet known). TR-048: opened while the phone is locked, the link screen stays on
+  "Starting…" after unlocking until the app is opened again (the service stops itself as "not linked and not on
+  screen").
 - **Still running:** nothing. Gradle stopped after the debug build.
 - **Settings changed and not put back:** none (the phone's dark mode was switched off for the light check and back
   on).
