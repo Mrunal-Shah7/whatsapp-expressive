@@ -9,7 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `docs/expressive-overhaul` (TR-045, change 020): the intent is accepted; step 1's spec (what DESIGN.md v1.1 and PRD §10.2 and §10.5 will say) is accepted (owner, 2026-12-17); next, the `DESIGN: …` pull request.
+- `docs/design-v1-1` (TR-045, change 020 step 1): DESIGN.md v1.1 and PRD §10.2, §10.5 written from the accepted spec (PR 40 merged); waits for the owner's review of the `DESIGN: …` pull request. Then steps 2a, 2b, 3a, 3b, 3c get triage lines and change numbers.
 
 ## 2026-12-17 - the conversation's name and date pills fixed (TR-046, change 021, PR 37)
 
