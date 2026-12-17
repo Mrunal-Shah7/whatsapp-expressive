@@ -1,6 +1,6 @@
 # Intent: the Material 3 Expressive overhaul
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-17)
 **Triage:** [TR-045](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-15 by Claude, with the owner
 **From:** [DESIGN.md](../../design/DESIGN.md) §2 (principles), §4 to §8 (type, shape, layout, motion and
 haptics, components); PRD §10 (design requirements); the owner's review of the built screens on the phone

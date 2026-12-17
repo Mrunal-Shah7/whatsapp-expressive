@@ -9,7 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `docs/expressive-overhaul` (TR-045, change 020): the audit (review.md) and the intent, waiting for the owner's answers and acceptance.
+- `docs/expressive-overhaul` (TR-045, change 020): the intent is accepted; step 1's spec (what DESIGN.md v1.1 will say) waits for the owner's three answers, its EGM review and acceptance.
 
 ## 2026-12-17 - the conversation's name and date pills fixed (TR-046, change 021, PR 37)
 

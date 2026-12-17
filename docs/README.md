@@ -92,7 +92,7 @@ _One line per change folder, newest first: number, title, triage IDs, path, stat
 created._
 
 - [021-conversation-name-and-pills](changes/021-conversation-name-and-pills/build.md): the conversation top bar's name drawn in `onSurface`, and date pills that no longer overlap. TR-046. Light. Merged (PR 37).
-- [020-expressive-overhaul](changes/020-expressive-overhaul/intent.md): the UI brought up to Material 3 Expressive: DESIGN.md revision, design-system foundation, then each built screen area; gap table in [review.md](changes/020-expressive-overhaul/review.md). TR-045. Full. Intent drafted.
+- [020-expressive-overhaul](changes/020-expressive-overhaul/spec.md): the UI brought up to Material 3 Expressive: DESIGN.md revision, design-system foundation, then each built screen area; gap table in [review.md](changes/020-expressive-overhaul/review.md). TR-045. Full. Spec drafted (step 1).
 - [018-composer](changes/018-composer/intent.md): the composer and sending text, build-order item 10. TR-042. Full. Merged (PR 35).
 - [015-chat-list](changes/015-chat-list/intent.md): the owner's chats, read-only, in the main shell, build-order item 7. TR-038. Full. Merged (PR 28; spec revision 3: online while on screen).
 - [016-conversation](changes/016-conversation/intent.md): reading a conversation, build-order item 9. TR-039. Full. Merged (PR 33).
@@ -131,6 +131,12 @@ created._
 
 _Every open question, grouped by topic, each pointing at the document that holds the details. When answered:
 write the answer into that document and remove the line here._
+
+**The M3 Expressive overhaul** ([spec 020](changes/020-expressive-overhaul/spec.md), "Questions for the owner"):
+
+- Scheme style: a vibrant scheme built from the wallpaper (recommended), or the phone's own dynamic scheme?
+- May Claude write the DESIGN.md v1.1 changes, in the spec's words, in a `DESIGN: …` pull request?
+- Landscape: a navigation rail on the Chats shell now (recommended), or lock the app to portrait?
 
 The 18 setup questions (TR-003 to TR-020) were answered on 2026-11-29 and written into the PRD, TRD and DESIGN.md.
 ## Later work (agreed, not scheduled)
