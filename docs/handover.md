@@ -20,8 +20,8 @@ removed after it merges._
   (025, conversation and composer), TR-053 (026, chat list and shell), TR-054 (027, onboarding). TR-049 and change
   022 are kept for item 11. TR-045 is closed.
 - **Left for the owner:** nothing.
-- **Next:** step 2a's intent (TR-050, change 023). Item 12 (media receive, TR-043) resumes after step 2a merges,
-  so its screens use the new foundation. TR-047 and TR-048 stay open.
+- **Next:** step 2a's intent (TR-050, change 023). Item 12 (media receive, TR-043) is finished first, before step 2a
+  (owner, 2026-12-18); step 2a then brings its screens up with the rest. TR-047 and TR-048 stay open.
 - **Still running:** nothing. No builds were run.
 - **Settings changed and not put back:** none.
 - **Slowed down by:**
