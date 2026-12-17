@@ -1,7 +1,9 @@
 package com.xenostar.zapfast.core.designsystem.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -43,9 +45,12 @@ fun ZapTheme(
             colorScheme = resolved.scheme,
             motionScheme = if (reduceMotion) MotionScheme.standard() else MotionScheme.expressive(),
             shapes = ZapShapes,
-            typography = ZapTypography,
-            content = content
-        )
+            typography = ZapTypography
+        ) {
+            // Text and icons without a colour of their own take `onSurface`, on screens with no `Surface` too;
+            // Compose's default is black, which drew the conversation's chat name near-black on dark (TR-046).
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface, content = content)
+        }
     }
 }
 

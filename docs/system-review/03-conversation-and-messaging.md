@@ -8,8 +8,10 @@ Marks: see [README.md](README.md)._
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
+| [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 3a (after DESIGN.md v1.1 and step 2a): messages slide in, M3E top bar, button press shapes, reaction pop, haptics tied to motion | TR-045 | spec accepted |
 | [016-conversation](../changes/016-conversation/spec.md) (build order #9) | full | Conversation reading: bubbles, formatting, history paging, date pills, system rows, receipts, presence (F-CNV-1–9/12/14); quotes and reactions display only; other kinds as labelled placeholders; composer drawn disabled | TR-039 | merged (PR 33) |
 | [018-composer](../changes/018-composer/spec.md) (build order #10) | full | Composer and text sending: send, retry, reply, edit, drafts, typing presence, link previews typed and received (F-CMP-1–4/6/9–11, F-CNV-5); a line in place of the composer where the owner cannot send | TR-042 | merged (PR 35) |
+| [021-conversation-name-and-pills](../changes/021-conversation-name-and-pills/build.md) | light | The top bar's chat name and back arrow in `onSurface` (they were black on the phone); the pinned date pill is pushed out by the next day's pill instead of overlapping it | TR-046 | merged (PR 37) |
 | Build order #11 | full | Message actions: reactions, selection, forward, star, pin, delete, info (F-ACT-1–3, F-CNV-3/4/10) | — | not started |
 | [019-media-receive](../changes/019-media-receive/spec.md) (build order #12) | full | Photo, video, GIF and document bubbles replace item 9's labelled placeholders for those kinds | TR-043 | spec accepted |
 | Build order #20 | full | Polls, interactive messages, view-once, location, contact cards (F-POL-*, F-CNV-11/13/15/16, F-CMP-13) | — | not started |
@@ -85,7 +87,7 @@ Reading and writing in a chat: bubbles with formatting, quotes, reactions, link 
 
 | # | Problem | Status |
 |---|---|---|
-| — | None yet (not built) | |
+| 1 | The chat name and back arrow in the top bar drew black on the phone (no root content colour); the pinned date pill overlapped the next day's pill (TR-046) | Fixed in change 021 |
 
 ## Questions
 

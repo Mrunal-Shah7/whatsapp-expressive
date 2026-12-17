@@ -91,6 +91,8 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 _One line per change folder, newest first: number, title, triage IDs, path, status. Added when the folder is
 created._
 
+- [021-conversation-name-and-pills](changes/021-conversation-name-and-pills/build.md): the conversation top bar's name drawn in `onSurface`, and date pills that no longer overlap. TR-046. Light. Merged (PR 37).
+- [020-expressive-overhaul](changes/020-expressive-overhaul/spec.md): the UI brought up to Material 3 Expressive: DESIGN.md revision, design-system foundation, then each built screen area; gap table in [review.md](changes/020-expressive-overhaul/review.md). TR-045. Full. Spec accepted (step 1, PR 40); DESIGN.md v1.1 and PRD §10.2, §10.5 in the `DESIGN: …` pull request.
 - [018-composer](changes/018-composer/intent.md): the composer and sending text, build-order item 10. TR-042. Full. Merged (PR 35).
 - [015-chat-list](changes/015-chat-list/intent.md): the owner's chats, read-only, in the main shell, build-order item 7. TR-038. Full. Merged (PR 28; spec revision 3: online while on screen).
 - [016-conversation](changes/016-conversation/intent.md): reading a conversation, build-order item 9. TR-039. Full. Merged (PR 33).

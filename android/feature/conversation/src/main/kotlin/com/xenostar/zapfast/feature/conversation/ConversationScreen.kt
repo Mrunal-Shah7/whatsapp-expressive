@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -42,6 +43,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -51,8 +53,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -65,6 +69,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -111,6 +117,15 @@ private const val DIVIDER_FROM_BOTTOM = 0.75f
 private val AvatarSize = 40.dp
 private val SenderAvatarSize = 32.dp
 private val BarRadius = 28.dp
+
+/** The pinned date pill's distance from the list's top, and the inline pill's padding above and below it. */
+private val PillInset = 8.dp
+
+/** The space the pinned pill keeps above the next day's pill as that one pushes it out (TR-046). */
+private val PillGap = 8.dp
+
+/** The pinned pill's day, and the top of the next newer day's pill item from the list's top (px), when on screen. */
+private data class PinnedDay(val date: LocalDate, val nextTop: Int?)
 
 /**
  * A conversation (spec 016) with its view model. [onTop] says whether it is the shell's top entry; [onBack] leaves;
@@ -351,7 +366,7 @@ private fun TopBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onBack) {
-            Icon(ZapIcons.ArrowBack.painter(), stringResource(R.string.conv_back))
+            Icon(ZapIcons.ArrowBack.painter(), stringResource(R.string.conv_back), tint = colors.onSurface)
         }
         Box {
             ShapeAvatar(chatId, state.title, AvatarSize, Modifier.sharedAvatar("avatar-$chatId"))
@@ -373,6 +388,7 @@ private fun TopBar(
             Text(
                 state.title,
                 style = MaterialTheme.typography.titleMedium,
+                color = colors.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -514,28 +530,55 @@ private fun MessageList(
         }
     }
 
-    // The pinned date pill of the day at the top of the screen.
+    // The pinned date pill of the day at the top of the screen. The next newer day's pill pushes it out as it
+    // reaches it, as a sticky header would; drawn over it, the two overlapped (TR-046).
     val pinned by remember {
         androidx.compose.runtime.derivedStateOf {
-            val visible = listState.layoutInfo.visibleItemsInfo
+            val info = listState.layoutInfo
+            val visible = info.visibleItemsInfo
             val top = visible.lastOrNull()?.index ?: return@derivedStateOf null
             val shown = latestItems
             val dayIndex =
                 (top until shown.size).firstOrNull { shown[it] is ConvItem.Day } ?: return@derivedStateOf null
             val dayVisible = visible.any { it.index == dayIndex }
             val allShown = listState.firstVisibleItemIndex == 0 && visible.size >= shown.size
-            if (dayVisible || allShown) {
-                null
-            } else {
-                (shown[dayIndex] as ConvItem.Day).date
-            }
+            if (dayVisible || allShown) return@derivedStateOf null
+            // The list is reversed: offsets count up from its bottom, so an item's top is measured down from the end.
+            val next =
+                visible.filter { it.index < dayIndex && shown.getOrNull(it.index) is ConvItem.Day }
+                    .maxByOrNull { it.index }
+            PinnedDay(
+                (shown[dayIndex] as ConvItem.Day).date,
+                next?.let {
+                    info.viewportEndOffset - it.offset - it.size
+                }
+            )
         }
     }
+    var pillHeight by remember { mutableIntStateOf(0) }
     pinned?.let { day ->
-        Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.TopCenter) {
-            DatePill(formats.day(day, today))
+        Box(Modifier.fillMaxWidth().clipToBounds(), contentAlignment = Alignment.TopCenter) {
+            DatePill(
+                formats.day(day.date, today),
+                Modifier
+                    .padding(top = PillInset)
+                    .onSizeChanged { pillHeight = it.height }
+                    .offset { IntOffset(0, pushUp(day.nextTop, pillHeight)) }
+            )
         }
     }
+}
+
+/**
+ * How far (px, zero or less) the pinned pill moves up so the next day's pill, whose item starts [nextTop] px from the
+ * list's top, keeps [PillGap] below it. The pinned pill sits [PillInset] from the top; the inline one [PillInset]
+ * inside its item.
+ */
+private fun Density.pushUp(nextTop: Int?, pillHeight: Int): Int {
+    if (nextTop == null) return 0
+    val pinnedBottom = PillInset.roundToPx() + pillHeight
+    val inlineTop = nextTop + PillInset.roundToPx()
+    return (inlineTop - PillGap.roundToPx() - pinnedBottom).coerceAtMost(0)
 }
 
 @Composable
@@ -612,7 +655,7 @@ private fun ListItem(
         }
 
         is ConvItem.Day ->
-            Box(modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+            Box(modifier.fillMaxWidth().padding(vertical = PillInset), contentAlignment = Alignment.Center) {
                 DatePill(formats.day(item.date, today))
             }
 

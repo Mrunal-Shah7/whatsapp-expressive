@@ -2,6 +2,22 @@
 
 _Entries moved from [handover.md](handover.md) once it holds more than five, newest first, unchanged._
 
+## 2026-12-12 - item 9's intent and spec (TR-039, TR-040, change 016, PR 26)
+
+- **Done** (merged as PR 26, `062ba68`): item 9, reading a conversation, has its accepted
+  [intent](changes/016-conversation/intent.md) and [spec](changes/016-conversation/spec.md), written while item 7 is
+  built. The spec's EGM review found 1 blocker, 13 major, 14 nit: 21 fixed, 3 escalated and answered by the owner
+  (the owner shows online while a chat is visible; unread loads back up to 300; background history for the open
+  chat), 4 nits declined. Group-change and security-code rows need a fork change: TR-040, open.
+- **Left for the owner:** nothing.
+- **Next:** item 9's plan, once item 7 (TR-038, change 015) merges; check the spec's "Assumptions" against what item
+  7 merged.
+- **Still running:** nothing. No local builds were run.
+- **Settings changed and not put back:** none.
+- **Slowed down by:**
+  - The usage limit stopped the EGM reviewers twice; each was resumed after the reset.
+  - Two sessions handed out different TR and change numbers at first; settled by the parent session's split.
+
 ## 2026-12-12 - item 6 merged; a faster cycle (TR-030, TR-036, change 013)
 
 - **Done:**
