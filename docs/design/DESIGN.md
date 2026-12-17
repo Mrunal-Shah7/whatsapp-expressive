@@ -2,10 +2,10 @@
 
 | Field | Value |
 |---|---|
-| Document | DESIGN.md v1.0 |
+| Document | DESIGN.md v1.1 (v1.0, 2026-11-29; v1.1 adds the M3 Expressive decisions of change 020) |
 | Companion documents | `PRD.md` (what, §10–§11 design requirements), `TRD.md` (how, §8 design-system implementation) |
 | Source canvas | https://claude.ai/artifact/1M6XnwaBa6p3cCQx6p9kdE ("ZapFast for Android — Screen Designs") |
-| Date | 2026-11-29 |
+| Date | 2026-12-17 |
 | Status | Locked. Changes go through a PR titled `DESIGN: …` |
 
 > **For coding agents.** This file tells you how to build the UI in **Jetpack Compose with Material 3 Expressive** so that it matches the reference screens. Read §1 before writing any UI code.
@@ -44,7 +44,7 @@ docs/design/
 3. **Units.** 1 CSS px in the mocks = **1 dp**. Font `px` = **sp**. The phone frame is 390 × 844 dp.
 4. **System bars are not part of the design.** The empty ~40 dp band at the top and ~20 dp at the bottom of each mock are status and navigation bar space. Render edge-to-edge and apply `WindowInsets.safeDrawing` / `systemBars` / `ime` padding. Never draw fake bars.
 5. **Mock-only elements** (§12) are not implemented.
-6. **One screen per task.** A screen is done when its Roborazzi screenshot in dark and light matches the PNGs (§13) and its PRD acceptance behavior works.
+6. **One screen per task.** A screen is done when its Roborazzi screenshot in dark and light matches the PNGs (§13) and its PRD acceptance behavior works. Motion and haptics are checked as §13 says; the feature decisions are in §15.
 7. Experimental M3E APIs (`MaterialShapes`, `LoadingIndicator`) are used **only through wrappers in `core:designsystem`** (TRD §8).
 
 ---
@@ -54,9 +54,11 @@ docs/design/
 - **Big, wide, confident type** for top-level titles (Roboto Flex, width axis ≈ 125–130).
 - **Shape as personality:** MaterialShapes (cookie, clover, sunny, burst) on hero moments; they morph on press and selection.
 - **Floating, detached surfaces:** nav bar, composer, toolbars, mini-player and the call controls float with large radii.
-- **Tonal layering, not lines:** surfaces are separated by `surfaceContainer*` tones and 2 dp gaps (segmented lists). Divider lines are almost never used.
+- **Tonal layering, not lines** (except the contrast outline, §3.5): surfaces are separated by `surfaceContainer*` tones and 2 dp gaps (segmented lists). Divider lines are almost never used.
 - **Springy motion and haptics** on every meaningful state change (§7).
-- **Dynamic color everywhere,** no per-chat tinting (PRD D-16).
+- **Dynamic color everywhere,** in the vibrant style (§3.2), no per-chat tinting (PRD D-16).
+- **Responsive to touch:** controls change shape when pressed (round → square), and neighbours in a group make room. State changes play a haptic; a press that only changes shape does not.
+- **Type that moves:** screen titles change width and weight smoothly as they collapse.
 
 ---
 
@@ -88,8 +90,8 @@ docs/design/
 
 ### 3.2 Scheme sources
 
-- **Runtime:** `dynamicDarkColorScheme(ctx)` / `dynamicLightColorScheme(ctx)` (minSdk 31).
-- **Fallback:** if a ROM fails dynamic color, use a tonal-spot scheme from seed `#00A884`.
+The app builds its scheme itself: a **vibrant** scheme seeded from the phone's system accent colour (the colour the user picked in "Wallpaper & style"), at the phone's contrast level (Android 14 and later; standard before). Where dynamic colour is not available, the same path runs from the seed `#00A884`. The scheme is rebuilt when the phone's colours or contrast change. AMOLED overrides only the surfaces, as before.
+
 - **AMOLED** (dark + toggle): `surface = background = surfaceContainerLowest = #000000`, `surfaceContainerLow #0A0A0A`, `surfaceContainer #121212`, `surfaceContainerHigh #1A1A1A`, `surfaceContainerHighest #232323`.
 
 ### 3.3 Reference sample scheme (screenshot tests only)
@@ -124,6 +126,10 @@ These exact values produced the PNGs. Put them in `core:designsystem` as `ZapPre
 - **Label colors** (user-chosen, the only allowed literal colors): `#B3261E #C25E1E #8A6D00 #2E7D32 #00696E #3F5AA9 #7D4E9E`.
 - **Placeholder art** (mountains, suns) in mocks is sample content (§12). Real media shows real images.
 
+### 3.5 Contrast
+
+When the phone's contrast setting is medium or high, floating surfaces (nav bar, composer pill, toolbars, cards, bubbles, sheets) get a 1 dp `outline` border, set by one theme-level switch that the shared surfaces read. At the standard setting nothing changes. The scheme itself already raises its "on" colours at higher contrast (§3.2).
+
 ---
 
 ## 4. Typography — Roboto Flex
@@ -148,7 +154,18 @@ Bundle `res/font/roboto_flex.ttf` (the variable font with all axes; OFL). Build 
 | `.lsm` | 11 / 14 | 600, +0.4 | 100 | auto | `labelSmall` | Meta, badges |
 | section label | 14 / 20 | 650 | 100 | auto | `ZapType.sectionLabel` (color `primary`) | "Messages", "Members can"… |
 
-**Rules:** timers, counters, codes and sizes use tabular figures (`fontFeatureSettings = "tnum"`). Screen titles collapse into `titleLarge` on scroll (LargeFlexibleTopAppBar behavior). Text must survive a 200% font scale without clipping.
+**Rules:** timers, counters, codes and sizes use tabular figures (`fontFeatureSettings = "tnum"`). Screen titles collapse into `titleLarge` on scroll. Text must survive a 200% font scale without clipping.
+
+**Emphasized styles:**
+
+| Style | Used for |
+|---|---|
+| `titleMediumEmphasized` | Unread chat names in lists (`titleMedium` stays for read rows); primary CTAs |
+| `labelMediumEmphasized` | Unread times in lists |
+| `headlineMediumEmphasized` | Sub-screen titles and hero names |
+| `headlineSmallEmphasized` | Selection counts (item 17) |
+
+**Collapsing titles:** as a screen title collapses into the bar, its width (128 → 105), weight (760 → 560) and optical size (72 → 24) change together, with no visible jump. Where that cannot run smoothly, the title switches at the end of the collapse; with reduced motion it always does. At 200 % font the title keeps the line count of its collapsed state and never clips.
 
 ---
 
@@ -193,6 +210,8 @@ Base radius **20 dp**. For runs of consecutive messages from the same sender, th
 
 `heroShapeFor(chatId)` = `[Cookie9Sided, Clover4Leaf, Sunny, SoftBurst, Cookie6Sided, Cookie4Sided][Math.floorMod(chatId.hashCode(), 6)]` (`floorMod`, because `abs(Int.MIN_VALUE)` stays negative). A hero shape **morphs to a circle on press** (`Morph` + spring).
 
+Any other `MaterialShapes` shape may be used for decoration and the attach grid, through the `core:designsystem` wrapper, when a screen's spec names it. Buttons and icon buttons change shape when pressed (§6).
+
 ---
 
 ## 6. Layout and dimensions (dp)
@@ -205,7 +224,7 @@ Base radius **20 dp**. For runs of consecutive messages from the same sender, th
 | Conversation top bar | `surfaceContainer`, bottom corners 28, includes the status-bar inset; avatar 40; name `titleMedium`; presence `bodySmall` (primary when online or typing) |
 | Search bar | 56 tall, radius 28, `surfaceContainerHigh`, margins 16; trailing 40 dp avatar |
 | Filter ButtonGroup | 44 tall; inner corners 8, outer 22; selected item becomes fully round in `primary`; 2 dp gaps |
-| Chat row | 72 tall; padding 16; avatar 52; gap 14; name `titleMedium`; preview `bodyMedium onSurfaceVariant`; time `labelMedium` (primary when unread); badge 22 tall, radius 11 |
+| Chat row | 72 tall; padding 16; avatar 52; gap 14; name `titleMedium` (`titleMediumEmphasized` when unread, §4); preview `bodyMedium onSurfaceVariant`; time `labelMedium` (primary when unread); badge 22 tall, radius 11 |
 | Archived row | 56 tall; 40 dp rounded-square (radius 14) tonal icon |
 | Floating nav bar | 80 tall; inset 12 start/end, 16 bottom (+ nav-bar inset); radius 28; `surfaceContainer`; shadow; indicator 64×32 → **72×32 when selected** (`secondaryContainer`), filled icon when selected; label `labelMedium` |
 | FAB | 80×80, radius 28, `primaryContainer`; bottom 112 (above the nav bar), end 16 |
@@ -228,11 +247,33 @@ Base radius **20 dp**. For runs of consecutive messages from the same sender, th
 | Avatars | 52 (lists), 40 (bars, members), 32 (group bubbles), 24 (inline) |
 | Hero shapes | 220 (in call), 200 (incoming, unlinked, onboarding), 148–190 (info, profile), 110–132 (about, group, new contact) |
 
+**Buttons and icon buttons:**
+
+| Element | Height (dp) | Corner at rest → pressed (dp) |
+|---|---|---|
+| Small button | 40 | full → 12 |
+| Medium button | 56 | full → 16 |
+| Primary CTA | 64 (between medium, 56, and large, 96) | 32 → 16 |
+| Icon button in bars | 48, uniform width | full → 12 |
+| Tonal title icon button | 56 | full → 16 |
+| Composer mic / send | 56 | its own morph (§7) |
+| Call controls | 72 | full → 16 |
+| Incoming call answer and decline | 88 | full → 16 |
+
+Narrow and wide icon-button widths are not used.
+
 ---
 
 ## 7. Motion and haptics
 
-- **Theme:** `MotionScheme.expressive()`. Use `MaterialTheme.motionScheme.*Spec()`; never hard-code `tween` except for reduced-motion fallbacks.
+- **Theme:** `MotionScheme.expressive()`. Every animation uses one of its three speeds; never a hard-coded `tween`, except for reduced motion and the infinite decorative loops (the Syncing soft burst's rotation, the loading indicator).
+
+| Speed | Spatial / effects spec | Used for |
+|---|---|---|
+| Fast | `fastSpatialSpec` / `fastEffectsSpec` | Small controls: button and icon-button press shapes, toggles, checkboxes, the mic↔send icon crossfade, reaction pop, the nav indicator |
+| Default | `defaultSpatialSpec` / `defaultEffectsSpec` | List placement, new message slide-in, bars collapsing, the mic↔send shape morph, filter morph, sheets |
+| Slow | `slowSpatialSpec` / `slowEffectsSpec` | Hero shapes and full-screen moments: onboarding heroes, the Syncing status morph, screen transitions |
+
 - **Required animations:**
 
 | Moment | Spec |
@@ -248,9 +289,28 @@ Base radius **20 dp**. For runs of consecutive messages from the same sender, th
 | Loading | `LoadingIndicator` / `ContainedLoadingIndicator` (shape morphing) |
 | Decorative rotation | Hero halos (Sunny/SoftBurst) rotate slowly: one turn per 14–40 s (`infiniteTransition`) |
 | Breathe | Hero avatars in calls/onboarding scale 1.00 ↔ 1.06 over 2.2 s; in calls driven by remote audio RMS |
-| Wavy progress | `WavyLinearProgressIndicator` with the default amplitude and wavelength |
+| Wavy progress | `LinearWavyProgressIndicator` with the default amplitude and wavelength |
+| Button press | Button and icon-button press shapes (fast spring); neighbours in a button group make room while one is pressed |
+| Screen changes | Top-level tab switches fade through; pushing a sub-screen slides on the shared X axis, and predictive back follows the gesture |
 
-- **Haptics:** `CONFIRM` send · `LONG_PRESS` selection · `GESTURE_THRESHOLD_ACTIVATE` swipe thresholds · `SEGMENT_TICK` scrubbing · `REJECT` failure.
+- **Haptics** come in two kinds. A **component's state change** (a selection, a toggle, a threshold) is played by the component as its motion starts. An **outcome** (sent, linked, copied, failed) is played once per event by the screen. Neither plays on first composition, rotation or restore. One gesture plays one haptic: library components' own haptics are turned off, and inside a single-select group only `SEGMENT_TICK` plays. A press that only changes shape plays nothing.
+
+| Moment | Haptic |
+|---|---|
+| Send | `CONFIRM` |
+| Mic ↔ send morph (PRD F-CMP-2) | `SEGMENT_TICK` |
+| Long-press to select | `LONG_PRESS` |
+| Swipe-to-reply threshold; pull-to-refresh threshold | `GESTURE_THRESHOLD_ACTIVATE` |
+| Swipe-to-archive and mark-read thresholds (item 17) | `GESTURE_THRESHOLD_ACTIVATE` |
+| Voice note: recording starts, locks, cancels (item 14) | `CONFIRM`, `SEGMENT_TICK`, `REJECT` |
+| Scrubbing | `SEGMENT_TICK` |
+| A failure: send failed, wrong unlock | `REJECT` |
+| Nav bar selection changes | `SEGMENT_TICK` |
+| Selection changes in a button group (Link tabs, filters, media tabs) | `SEGMENT_TICK` |
+| A standalone switch or toggle button turned on / off | `TOGGLE_ON` / `TOGGLE_OFF` |
+| Linking succeeds; sync completes; pairing code copied | `CONFIRM` |
+
+Before Android 14, the constants Android 14 added fall back as today (`TOGGLE_*` to `CLOCK_TICK`). Every haptic follows the phone's touch-feedback setting and stays with reduced motion.
 - **Reduced motion** (`ANIMATOR_DURATION_SCALE == 0`): use `MotionScheme.standard()`, no morphs, no rotation or breathing, fades only.
 
 ---
@@ -261,12 +321,12 @@ M3E = use the library component; Custom = build it in `core:designsystem`.
 
 | Component | Implementation | Spec / notes | Seen in |
 |---|---|---|---|
-| Large screen title | M3E `LargeFlexibleTopAppBar` (custom title slot with `ZapType.screenTitle`) | Trailing 56 dp `FilledTonalIconButton`s | Chats, Updates, Calls, Settings |
-| Sub-screen title | M3E `MediumFlexibleTopAppBar` | Title `headlineMedium` 32/38 | Archived, Privacy, Storage… |
+| Large screen title | M3E `LargeFlexibleTopAppBar` where it can run §4's collapsing title; otherwise the custom `ZapLargeTitleBar` (title `ZapType.screenTitle`) | Trailing 56 dp `FilledTonalIconButton`s | Chats, Updates, Calls, Settings |
+| Sub-screen title | M3E `MediumFlexibleTopAppBar` where it can run §4's collapsing title; otherwise a custom bar | Title `headlineMediumEmphasized` 32/38 | Archived, Privacy, Storage… |
 | Search | M3E `SearchBar` + `SearchBarState` (expanded = full screen) | §6 | Chats, ChatsSearch |
-| Filters | M3E connected `ButtonGroup` with `ToggleButton`s | §6 | Chats, Calls, Updates, Link tabs, Media tabs, Expression panel tabs |
+| Filters and every connected toggle | M3E connected `ButtonGroup` with `ToggleButton`s | §6; neighbours make room (§7) | Chats, Calls, Updates, Link tabs, Media tabs, Expression panel tabs |
 | Chat row | Custom `ChatRow` | §6; trailing icons: pin `keep`, mute `notifications_off`; unread badge | Chats, Archived, Locked |
-| Floating nav bar | Custom `ZapNavBar` wrapping M3E `ShortNavigationBar` in a floating `Surface` | Hides on scroll down | Top-level screens |
+| Floating nav bar | Custom `ZapNavBar` (not `ShortNavigationBar`: its indicator size is fixed, and §6 needs it to widen 64 → 72) in a floating `Surface` | Hides on scroll down; nav haptic (§7) | Top-level screens |
 | FAB | M3E `FloatingActionButton` (Medium, 80) → `FloatingActionButtonMenu` | Menu items are `primaryContainer` pills | Chats, ChatsFab, Calls |
 | Message bubble | Custom `MessageBubble` with slots: sender, quote, content, meta, reactions | §5.2, §6 | Conversation screens |
 | Quote block | Custom | Inner radius 12; black 14% overlay (dark) / white 55% (light); name in `primary` | Conv, ComposerReply |
@@ -288,7 +348,7 @@ M3E = use the library component; Custom = build it in `core:designsystem`.
 | Hero shape avatar | Custom `ShapeAvatar` (MaterialShapes) | §5.3 | Info, profile, calls, onboarding |
 | Banner | Custom `ConnectionBanner` | `tertiaryContainer`, radius 16, icon + text | ChatsEmpty |
 | Loading | M3E `ContainedLoadingIndicator` / `LoadingIndicator` | 24–48 dp | Link, Chats subtitle, Sync |
-| Progress | M3E `WavyLinearProgressIndicator` / `WavyCircularProgressIndicator` | — | Syncing, Export, uploads/downloads |
+| Progress | M3E `LinearWavyProgressIndicator` / `CircularWavyProgressIndicator` | Uploads and downloads use the circular one (items 12, 13) | Syncing, Export, uploads/downloads |
 | Call controls | M3E connected `ButtonGroup` in a 40-radius container + full-width end pill | 72 dp tall items; active toggle = `primaryContainer` | VoiceCall, VideoCall |
 | Floating ongoing card | Custom `FloatingOngoingCard` | 72 tall, radius 24, `primaryContainer`; above the nav bar | Updates (voice mini player), active call |
 | Empty state | Custom `EmptyState` | Shape cluster ~200×170 + `titleLarge` + `bodyMedium` + tonal button | ChatsEmpty |
@@ -296,6 +356,9 @@ M3E = use the library component; Custom = build it in `core:designsystem`.
 | QR tile | Custom (`qrcode` encoder) | White 300×300 tile, radius 36, Cookie9 logo in the center | LinkQR |
 | Doodle background | Custom `DoodleBackground` | §3.4; 240 dp tile drawn at 220 dp; parallax 0.5× | Conversations, Message info |
 | Dialog / sheet forms | M3E `ModalBottomSheet` | — | Labels edit, Invite, Send location |
+| Buttons and icon buttons | M3E `Button` and `IconButton` families with press shapes | §6 sizes | Everywhere |
+| Conversation top bar | M3E `TopAppBar` with title and subtitle slots, inside the 28 dp-cornered `surfaceContainer` | §6 | Conversations |
+| Candidates for later items | A docked toolbar (item 18 decides docked or floating for ChatSearch), `AppBarWithSearch` (items 18, 21), a split button (item 27's ExportChat; TR-015's send options), a carousel (items 13, 21), a slider (item 12's video seek; voice notes keep `WaveformSeekBar`), expressive menus with groups (items 9, 17; item 11 replaces `MessageMenu`) | Each item decides with its own mock and §11 text | — |
 
 ---
 
@@ -488,6 +551,7 @@ Layouts are listed top → bottom. "Top inset" means the system-bar inset (§1.3
 3. Compare against `docs/design/screens/<Screen>-{dark,light}.png`. Acceptance: same layout, components, colors (via the preview scheme), type sizes and shapes. Font anti-aliasing and system-bar areas may differ. Fix any structural or spacing difference over 4 dp.
 4. Also record at a **2.0× font scale** and in **AMOLED** for the top-level screens and the conversation; these have no reference PNG and must simply not clip or overlap.
 5. Commit the golden images; CI runs `verifyRoborazziDebug` (TRD §11).
+6. Each motion moment in §7 is shown to the owner as a screen recording on §12 sample data (never real chats), at normal speed and with animations off. Haptics and the vibrant scheme and contrast outline are checked by the owner on the phone, because screenshot tests use the fixed preview scheme (§3.3).
 
 ---
 
@@ -500,3 +564,44 @@ Layouts are listed top → bottom. "Top inset" means the system-bar inset (§1.3
 - **Live demos on the canvas** (nav switching, mic↔send, voice play) are interactive only on the canvas. The HTML exports and PNGs are static.
 - **Proxy settings** have their own Settings › Network row; Linked device › Network and About › Proxy open the same screen.
 - **Chat list is flat** (PRD D-20). Segmented expressive lists are used only on settings and info screens.
+- **Library:** material3 **1.6.0 alpha**, one pinned version, on top of the stable BOM (owner, 2026-12-15); experimental APIs only through `core:designsystem` wrappers. A later correction to a name in this file goes in its own `DESIGN: …` pull request, never inside a code pull request.
+- **v1.1 and the PNGs:** the Chats PNG (unread rows' weight) and the onboarding PNGs (the CTA's weight) differ from v1.1's type (§4); this file's text wins there.
+
+---
+
+## 15. M3 Expressive feature decisions
+
+Decided by change 020 (2026-12-17). *Use, now*: built by the overhaul's foundation or screen steps. *Use (already)*: built and kept. *Later (n)*: build-order item n uses it when it builds its screen. *No*: not used, with the reason.
+
+| # | Feature | Decision | Where |
+|---|---|---|---|
+| 1 | Spring motion | Use, now | Everywhere; `tween` only for reduced motion and the infinite decorative loops |
+| 2 | Fast / default / slow speeds | Use, now | §7 speed table |
+| 3 | Neighbour reactions | Use, now | Link tabs; later 12, 17, 19, 25 |
+| 4 | Haptics paired with motion | Use, now | §7 haptics table |
+| 5 | The `MaterialShapes` library | Use, through the wrapper | The seven mapped shapes now; others when a later spec names them (13's attach grid) |
+| 6 | Shape morphs | Use, now | The existing mic↔send, hero press → circle and Syncing status morphs, plus button press shapes; later play↔pause (14), filters (17) |
+| 7 | Corner tokens | Use (already) | `Shapes.full` and `none` from the 1.6 library |
+| 8 | High-contrast containment | Use, now | §3.5: the outline at medium or high contrast |
+| 9 | Emphasized type | Use, now | §4 table (unread rows, CTAs); later sub-screens and counts |
+| 10 | Variable-font animation | Use, now | Collapsing titles; later selection counts (17) |
+| 11 | Higher-chroma scheme | Use, now | §3.2: vibrant, from the system accent colour |
+| 12 | Floating toolbar | Later | 11, 17, 18, 12 |
+| 13 | Docked toolbar | Later | 18 decides docked or floating for ChatSearch |
+| 14 | Button groups | Use, now | Link tabs; later filters, media and panel tabs, call controls, ContactInfo actions |
+| 15 | Split buttons | Later | 27 (ExportChat), TR-015 (send options) |
+| 16 | FAB menu | Later | 17 (ChatsFab), 25, 22 |
+| 17 | Loading indicator | Use (already) | Unchanged |
+| 18 | Wavy progress | Use; circular later | Linear now (Syncing); circular in 12, 13 |
+| 19 | Button sizes and press shapes | Use, now | §6 size table; CTAs, Allow, "Use a pairing code instead" |
+| 20 | Icon-button sizes and shapes | Use, now | Back buttons, copy, composer buttons; later the 56 dp tonal title buttons |
+| 21 | Toggle buttons | Use (already) | Inside the button group |
+| 22 | Flexible app bars | Use, now | Conversation bar (`TopAppBar` with subtitle); screen titles as §8 says; later sub-screens |
+| 23 | App bar with search | Later | 18, 21 |
+| 24 | Short navigation bar | No | `ZapNavBar` stays custom (its indicator widens 64 → 72) |
+| 25 | Wide navigation rail | Later | The first item that needs landscape; the app stays portrait-first (PRD D-03) |
+| 26 | Segmented list items | Later | 21, 22, 23, 28, and the Unlinked radios |
+| 27 | Carousel | Later | 21 (ContactInfo media), 13 (SendPreview) |
+| 28 | Slider variants | Later | 12 (video seek) |
+| 29 | Expressive menus | Later | 9, 17 overflow; 11 replaces `MessageMenu` |
+| 30 | Shared-axis and fade-through transitions | Use, now | Tab switches fade through; sub-screens on the shared X axis; the chat-row avatar shared element stays |
