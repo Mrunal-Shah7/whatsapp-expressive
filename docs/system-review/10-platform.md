@@ -11,7 +11,7 @@ still plans. Marks: see
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 1: DESIGN.md v1.1 decides every M3 Expressive feature; step 2a builds the foundation (speed tokens, haptics in components with the haptics rule and `HapticsTest` rewritten, M3E buttons and groups, the collapsing title, transitions, a recording host on sample data); step 2b the vibrant scheme from the system accent and the contrast outline | TR-045 | spec accepted |
+| [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 1 (merged, PR 41): DESIGN.md v1.1 decides every M3 Expressive feature; step 2a (change 023) builds the foundation (speed tokens, haptics in components with the haptics rule and `HapticsTest` rewritten, M3E buttons and groups, the collapsing title, transitions, a recording host on sample data); step 2b (change 024) the vibrant scheme from the system accent and the contrast outline | TR-045, TR-050, TR-051 | step 1 merged (PR 41) |
 | [018-composer](../changes/018-composer/spec.md) (build order #10) | full | The bridge carries send, edit, draft, typing and link-preview commands; refusals, drafts, preview answers, writability and the blocklist | TR-042 | merged (PR 35) |
 | Build order #1 | light | Scaffold: repository layout, Gradle modules, Rust workspace, lint and test commands, CI skeleton | TR-002 | merged (PR 2) |
 | Build order #2 | full | Core fork `android-core`: feature `core`, builds for aarch64-linux-android (TRD §4) | TR-024 | merged (PR 5) |

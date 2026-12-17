@@ -2,6 +2,27 @@
 
 _Entries moved from [handover.md](handover.md) once it holds more than five, newest first, unchanged._
 
+## 2026-12-13 - item 7 merged: the chat list (TR-038, change 015, PR 28)
+
+- **Done** (merged as PR 28, `571d349`): a linked install opens on Chats, the owner's real chats read-only in the
+  main shell with Updates, Calls and Settings placeholders ([build note](changes/015-chat-list/build.md)). Spec
+  revision 3 (owner): ZapFast shows the owner online while on screen, so "typing…" arrives. The bridge masks
+  WhatsApp IDs and long numbers in the core's log lines. The owner approved the screenshots; CI green on all six
+  jobs. PR 25's merge (TR-037) is recorded too. Then CI skips the core and the Android checks on docs-only pull
+  requests (TR-041, change 017, PR 30, `de9b659`): PR 29, docs only, had rebuilt the core for 17 minutes.
+- **Left for the owner:** nothing.
+- **Next:** item 9's plan (change 016); check its spec's "Assumptions" against what item 7 merged
+  (`ChatRepository.setOnline`, `ShowOnline`, per-chat presence still to subscribe).
+- **Still running:** nothing. Gradle stopped; WSL terminated.
+- **Settings changed and not put back:** none. The OnePlus runs the release build signed with the debug key (before
+  the review fixes); a debug build installs over it and keeps the link.
+- **Cleaned up:** the `chat-list-2e2e3b` worktree, its build folders and the local branches of PRs 28 to 31.
+- **Slowed down by:**
+  - Typing never arrived until the owner was shown online: a spec revision mid-build.
+  - The collapsed title-bar images had been recorded before the collapse fix and had to be re-recorded.
+  - A merge of `main` left conflict markers in two docs, caught only by the review.
+  - The app could not bind the pull request (no `gh`), so CI was read through MCPier.
+
 ## 2026-12-12 - item 9's intent and spec (TR-039, TR-040, change 016, PR 26)
 
 - **Done** (merged as PR 26, `062ba68`): item 9, reading a conversation, has its accepted

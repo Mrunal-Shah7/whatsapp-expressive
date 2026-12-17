@@ -239,7 +239,8 @@ build that runs the real screens on sample data (as `DesignBoard` does in `src/d
 | 3b | Chat list and shell | CL1 press scale, CL2 title, CL3 nav haptic, CL4 emphasized unread, tab transitions |
 | 3c | Onboarding | O1 buttons, O2 tabs, O3 haptics, O4 title |
 
-Item 12's screen steps resume when step 2a merges.
+Item 12 is finished first, on today's design system; step 2a starts after it, and its screens are brought up
+with the rest (owner, 2026-12-18, replacing "item 12's screen steps resume when step 2a merges").
 
 ## What will not change
 
@@ -309,7 +310,7 @@ Item 12's screen steps resume when step 2a merges.
 | AC-2 | The pull request is read against this spec | DESIGN §15 holds the 30-row gap table as written here | Table diff in the pull request body |
 | AC-3 | The pull request is read against DESIGN.md v1.0 | Sections listed under "What will not change" are unchanged | `git diff` of DESIGN.md |
 | AC-4 | The same pull request | PRD §10.2 and §10.5 read as quoted under "In the PRD"; nothing else in the PRD changes | `git diff` of PRD.md |
-| AC-5 | Step 1 merges | Steps 2a, 2b, 3a, 3b and 3c each have a triage line and a change number, and item 12's handover line says it waits for step 2a | `docs/triage.md`, `docs/handover.md` |
+| AC-5 | Step 1 merges | Steps 2a, 2b, 3a, 3b and 3c each have a triage line and a change number, and the handover says item 12 comes before step 2a (owner, 2026-12-18) | `docs/triage.md`, `docs/handover.md` |
 | AC-6 | Any document check | `node scripts/check-docs.mjs` reports no findings | CI `docs` job |
 
 ## Concerns
@@ -338,3 +339,4 @@ Item 12's screen steps resume when step 2a merges.
   from the system accent at the contrast level, one path; §3.5 cut to the outline; the haptic model; CTAs in
   `titleMediumEmphasized`; the title outcome with a fallback; API names checked; recordings as a rule; later
   components as candidates; the gap table into DESIGN §15; step 2 split into 2a and 2b.
+- 2026-12-18: the owner put item 12 before step 2a ("Item 12 first"); "Later changes" and AC-5 changed to match.

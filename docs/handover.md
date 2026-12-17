@@ -9,8 +9,25 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `docs/design-v1-1` (TR-045, change 020 step 1): DESIGN.md v1.1 and PRD §10.2, §10.5 written from the accepted spec (PR 40 merged); waits for the owner's review of the `DESIGN: …` pull request. Then steps 2a, 2b, 3a, 3b, 3c get triage lines and change numbers.
-- `feature/media-receive` (TR-043, change 019): plan agreed 2026-12-14; steps 1 to 5 built (fork changes in fork PR 5, core 1fbea26); left: the album and cancel (step 7), device tests, the hands-on run, the build note and the merge.
+- `feature/media-receive` (TR-043, change 019): plan agreed 2026-12-14; steps 1 to 5 and 7 built (fork changes in fork PR 5, core 1fbea26); left: device tests, the hands-on run, the build note and the merge.
+
+## 2026-12-18 - change 020 step 1 merged: DESIGN.md v1.1 (TR-045, PR 40, PR 41)
+
+- **Done:** the M3 Expressive audit, intent and spec of change 020 merged as PR 40 (`0d64808`); DESIGN.md v1.1
+  and PRD §10.2, §10.5 merged as PR 41 (`a3bfd36`), the owner's `DESIGN: …` review. The spec's EGM review found
+  1 blocker, 12 major, 3 nit: 14 fixed, 2 answered by the owner (the PRD wording; the landscape rail deferred).
+  Steps 2a to 3c have triage lines: TR-050 (change 023, foundation), TR-051 (024, scheme and contrast), TR-052
+  (025, conversation and composer), TR-053 (026, chat list and shell), TR-054 (027, onboarding). TR-049 and change
+  022 are kept for item 11. TR-045 is closed.
+- **Left for the owner:** nothing.
+- **Next:** step 2a's intent (TR-050, change 023). Item 12 (media receive, TR-043) is finished first, before step 2a
+  (owner, 2026-12-18); step 2a then brings its screens up with the rest. TR-047 and TR-048 stay open.
+- **Still running:** nothing. No builds were run.
+- **Settings changed and not put back:** none.
+- **Slowed down by:**
+  - Five API reference pages returned 404; the API names were checked from the cached material3 1.5.0 classes
+    instead.
+  - Two of the spec's API names were wrong until that check.
 
 ## 2026-12-17 - the conversation's name and date pills fixed (TR-046, change 021, PR 37)
 
@@ -92,24 +109,3 @@ removed after it merges._
 - **Slowed down by:**
   - The usage limit cut the session once, mid-plan.
   - Writing to the CRLF spec with a script failed once; the edits were redone with the edit tool.
-
-## 2026-12-13 - item 7 merged: the chat list (TR-038, change 015, PR 28)
-
-- **Done** (merged as PR 28, `571d349`): a linked install opens on Chats, the owner's real chats read-only in the
-  main shell with Updates, Calls and Settings placeholders ([build note](changes/015-chat-list/build.md)). Spec
-  revision 3 (owner): ZapFast shows the owner online while on screen, so "typing…" arrives. The bridge masks
-  WhatsApp IDs and long numbers in the core's log lines. The owner approved the screenshots; CI green on all six
-  jobs. PR 25's merge (TR-037) is recorded too. Then CI skips the core and the Android checks on docs-only pull
-  requests (TR-041, change 017, PR 30, `de9b659`): PR 29, docs only, had rebuilt the core for 17 minutes.
-- **Left for the owner:** nothing.
-- **Next:** item 9's plan (change 016); check its spec's "Assumptions" against what item 7 merged
-  (`ChatRepository.setOnline`, `ShowOnline`, per-chat presence still to subscribe).
-- **Still running:** nothing. Gradle stopped; WSL terminated.
-- **Settings changed and not put back:** none. The OnePlus runs the release build signed with the debug key (before
-  the review fixes); a debug build installs over it and keeps the link.
-- **Cleaned up:** the `chat-list-2e2e3b` worktree, its build folders and the local branches of PRs 28 to 31.
-- **Slowed down by:**
-  - Typing never arrived until the owner was shown online: a spec revision mid-build.
-  - The collapsed title-bar images had been recorded before the collapse fix and had to be re-recorded.
-  - A merge of `main` left conflict markers in two docs, caught only by the review.
-  - The app could not bind the pull request (no `gh`), so CI was read through MCPier.
