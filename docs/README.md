@@ -132,12 +132,6 @@ created._
 _Every open question, grouped by topic, each pointing at the document that holds the details. When answered:
 write the answer into that document and remove the line here._
 
-**The M3 Expressive overhaul** ([spec 020](changes/020-expressive-overhaul/spec.md), "Questions for the owner"):
-
-- Scheme style: a vibrant scheme built from the wallpaper (recommended), or the phone's own dynamic scheme?
-- May Claude write the DESIGN.md v1.1 changes, in the spec's words, in a `DESIGN: …` pull request?
-- Landscape: a navigation rail on the Chats shell now (recommended), or lock the app to portrait?
-
 The 18 setup questions (TR-003 to TR-020) were answered on 2026-11-29 and written into the PRD, TRD and DESIGN.md.
 ## Later work (agreed, not scheduled)
 

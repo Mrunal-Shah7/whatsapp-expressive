@@ -34,9 +34,9 @@ spec states the exact acceptance for its own screens.
   and neighbours in a group make room; each change plays a haptic." and "**Type that moves:** titles change
   width and weight smoothly as they collapse." The "Dynamic color everywhere" line gains "in the
   colour scheme style chosen in §3.2".
-- **§3.2 Scheme sources.** The style for the runtime scheme, per question 1 (recommendation: a **vibrant**
-  scheme built from the wallpaper's main colour, so colours are richer than the phone's tonal default; the
-  fallback seed `#00A884` uses the same style). Adds **§3.5 Contrast**: when the phone's contrast setting is
+- **§3.2 Scheme sources.** The runtime scheme is a **vibrant** scheme the app builds from the wallpaper's main
+  colour, so colours are richer than the phone's tonal default (question 1, answer A). The fallback seed
+  `#00A884` uses the same style. Adds **§3.5 Contrast**: when the phone's contrast setting is
   medium or high (Android 14 and later), floating surfaces (nav bar, composer pill, toolbars, cards, bubbles,
   sheets) get a 1 dp `outline` border, and secondary text uses `onSurface` instead of `onSurfaceVariant`. At the
   standard setting nothing changes.
@@ -103,7 +103,7 @@ spec states the exact acceptance for its own screens.
 - **§8 Components.** Row changes:
   - Floating nav bar: **custom `ZapNavBar`, not `ShortNavigationBar`** (spec 005: Material's bar fixes the
     indicator size, and ZapFast's indicator widens 64 → 72). It gains the nav haptic. In landscape (window wider
-    than 600 dp) it becomes a collapsed `WideNavigationRail` at the start edge (question 3).
+    than 600 dp) it becomes a collapsed `WideNavigationRail` at the start edge (question 3, answer A).
   - Link tabs (and every connected toggle): M3E `ButtonGroup` with `ToggleButton`s, so neighbours react.
   - Buttons: M3E `Button` family with `shapes()` press morphs and the §6 sizes.
   - Conversation top bar: M3E `TopAppBar` with title and subtitle slots inside the 28 dp-cornered
@@ -140,7 +140,7 @@ builds that screen uses it.
 | 8 | High-contrast containment | Use, now | §3.5: only at the phone's medium or high contrast |
 | 9 | Emphasized type | Use, now | §4 table (unread rows CL4, CTAs); later sub-screens and counts |
 | 10 | Variable-font animation | Use, now | Title collapse (CL2); later selection counts (17) |
-| 11 | Higher-chroma scheme | Use, now | §3.2, per question 1 |
+| 11 | Higher-chroma scheme | Use, now | §3.2: vibrant, from the wallpaper |
 | 12 | Floating toolbar | Later | 11, 17, 18, 12 (as DESIGN §8 already says) |
 | 13 | Docked toolbar | Later | 18 (ChatSearch on the keyboard) |
 | 14 | Button groups | Use, now | Link tabs; later filters, media and panel tabs, call controls, ContactInfo actions |
@@ -154,7 +154,7 @@ builds that screen uses it.
 | 22 | Flexible app bars | Use, now | Chats title (`LargeFlexibleTopAppBar`), conversation bar (`TopAppBar` with subtitle); later sub-screens (`MediumFlexibleTopAppBar`) |
 | 23 | App bar with search | Later | 18, 21 |
 | 24 | Short navigation bar | **No** | `ZapNavBar` stays custom (spec 005); §8 text corrected |
-| 25 | Wide navigation rail | Use, now | Landscape only, per question 3 |
+| 25 | Wide navigation rail | Use, now | Landscape only, on the Chats shell |
 | 26 | Segmented list items | Later | 21, 22, 23, 28, and the Unlinked radios |
 | 27 | Carousel | Later | 21 (ContactInfo media), 13 (SendPreview) |
 | 28 | Slider variants | Later | 12 (video seek) |
@@ -222,7 +222,7 @@ Item 12's screen steps resume when step 2 merges (owner, 2026-12-15).
 
 - **Follow the phone's own scheme style** (what `dynamicDarkColorScheme` does now): matches other apps, but on the
   OnePlus and the Moto it is tonal spot by default, so the owner's "richer colour" (question 2c) would not show.
-  Kept as option B of question 1.
+  Option B of question 1; the owner chose A.
 - **Switch the nav bar to `ShortNavigationBar`** as DESIGN §8 says: loses the 64 → 72 indicator, which DESIGN §6
   and §7 require; spec 005 already chose the custom bar.
 - **Haptic on every button press:** the app would buzz constantly; the visual press shape carries it.
@@ -275,14 +275,14 @@ Item 12's screen steps resume when step 2 merges (owner, 2026-12-15).
 1. **Scheme style.** (A, recommended) A **vibrant** scheme built by the app from the wallpaper's main colour:
    richer colours than the phone's default, still wallpaper-led. (B) The phone's own dynamic scheme as today,
    whatever style the phone's "Wallpaper & style" picks, with only the fallback becoming vibrant. Which one?
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-17):** A, a vibrant scheme built from the wallpaper's main colour.
 2. **The edit itself.** May Claude write the DESIGN.md v1.1 changes listed here into DESIGN.md, in this spec's
    words, in a `DESIGN: …` pull request for your review?
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-17):** Yes.
 3. **Landscape.** The rail needs the app to lay out for landscape, which no built screen does yet. (A,
    recommended) Rail in landscape on the Chats shell only now, other screens as their items come. (B) Lock the app
    to portrait and drop the rail (row 25 becomes "no").
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-17):** A, the rail in landscape on the Chats shell now.
 
 ## Revisions
 
