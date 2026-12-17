@@ -19,4 +19,6 @@
     <string name="player_cant_play">This video can\'t be played here</string>
     <string name="media_retry">Retry</string>
     <string name="media_unavailable">No longer available</string>
+    <string name="viewer_photo_of">Photo %1$d of %2$d</string>
+    <string name="viewer_video_of">Video %1$d of %2$d</string>
 </resources>

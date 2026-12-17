@@ -11,6 +11,7 @@ import com.xenostar.zapfast.core.data.media.FileOpener
 import com.xenostar.zapfast.core.data.media.Handover
 import com.xenostar.zapfast.core.data.media.MediaGone
 import com.xenostar.zapfast.core.data.media.MediaRepository
+import com.xenostar.zapfast.core.model.AlbumItem
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.DownloadState
 import com.xenostar.zapfast.core.model.MediaKey
@@ -57,8 +58,8 @@ data class ViewerUiState(
 )
 
 /**
- * The full-screen viewer (plan 019, "Viewer view model"). Until the chat's album arrives with the fork's change (plan
- * step 7), it shows the opened item alone, from the conversation's window.
+ * The full-screen viewer (plan 019, "Viewer view model"). A single request shows the opened item alone, from the
+ * conversation's window; otherwise the chat's album around it, extended at either end as the owner nears it.
  */
 @HiltViewModel(assistedFactory = ViewerViewModel.Factory::class)
 class ViewerViewModel
@@ -83,6 +84,11 @@ constructor(
     private val paths = MutableStateFlow<Map<String, String>>(emptyMap())
     private val gone = MutableStateFlow<Set<String>>(emptySet())
     private val shownOnScreen = MutableStateFlow(false)
+    private val album = MutableStateFlow<List<AlbumItem>>(emptyList())
+    private val currentId = MutableStateFlow(request.messageId)
+    private val ended = mutableSetOf<Side>()
+    private val loading = mutableSetOf<Side>()
+    private var lastItems: List<String> = emptyList()
 
     val state: StateFlow<ViewerUiState> =
         combine(
@@ -90,16 +96,22 @@ constructor(
             conversations.contacts,
             conversations.ownIds,
             media.states,
-            combine(paths, gone) { p, g -> p to g }
-        ) { window, contacts, own, downloads, (saved, removed) ->
+            combine(paths, gone, album, currentId, ::Patches)
+        ) { window, contacts, own, downloads, patches ->
             val names = Names(contacts, own, you, unknown)
             val message = window.messages.firstOrNull { it.id == request.messageId }
-            val item = message?.takeIf { it.id !in removed }?.let { itemOf(it, names, saved[it.id]) }
+            val opened = message?.takeIf { it.id !in patches.removed }?.let { itemOf(it, names, patches.saved[it.id]) }
+            val listed = patches.album.filter { it.id !in patches.removed }.map { itemOf(it, names, patches.saved[it.id]) }
+            val items = if (opened == null || listed.any { it.id == opened.id }) {
+                listed
+            } else {
+                (listed + opened).sortedBy { it.timeMs }
+            }
             ViewerUiState(
-                items = listOfNotNull(item),
-                current = item?.id,
+                items = items,
+                current = currentOf(items, patches.current),
                 downloads = downloads.filterKeys { it.chat == request.chat }.mapKeys { it.key.id },
-                closed = message != null && item == null
+                closed = items.isEmpty() && (patches.removed.isNotEmpty() || (message != null && opened == null))
             )
         }.stateIn(
             viewModelScope,
@@ -108,6 +120,7 @@ constructor(
         )
 
     init {
+        if (!request.single) load(around = request.messageId, side = null)
         viewModelScope.launch {
             media.saved.collect { (key, path) -> if (key.chat == request.chat) paths.value += key.id to path }
         }
@@ -140,6 +153,64 @@ constructor(
         }
     }
 
+    /** The shown item; when it left, the one now at its place, or the last. */
+    private fun currentOf(items: List<ViewerItem>, wanted: String): String? {
+        val ids = items.map { it.id }
+        val current = if (wanted in ids || ids.isEmpty()) {
+            wanted.takeIf { ids.isNotEmpty() }
+        } else {
+            val was = lastItems.indexOf(wanted).coerceAtLeast(0)
+            val next = lastItems.drop(was + 1).firstOrNull { it in ids }
+            next ?: lastItems.take(was).lastOrNull { it in ids } ?: ids.first()
+        }
+        lastItems = ids
+        return current
+    }
+
+    /** The pager settled on [id]: within [NEAR_END] of an end not yet reached, the album asks for more there. */
+    fun pageShown(id: String) {
+        currentId.value = id
+        if (request.single) return
+        val items = state.value.items
+        val index = items.indexOfFirst { it.id == id }
+        if (index < 0) return
+        if (index < NEAR_END) load(items.first().id, Side.Start)
+        if (index >= items.size - NEAR_END) load(items.last().id, Side.End)
+    }
+
+    private fun load(around: String, side: Side?) {
+        if (side != null && (side in ended || !loading.add(side))) return
+        viewModelScope.launch {
+            media.album(request.chat, around).collect { page -> merge(page.items, side) }
+            if (side != null) loading -= side
+        }
+    }
+
+    private fun merge(page: List<AlbumItem>, side: Side?) {
+        val before = album.value
+        val merged = (before + page).associateBy { it.id }.values.sortedBy { it.timeMs }
+        album.value = merged
+        when (side) {
+            Side.Start -> if (merged.firstOrNull()?.id == before.firstOrNull()?.id) ended += Side.Start
+            Side.End -> if (merged.lastOrNull()?.id == before.lastOrNull()?.id) ended += Side.End
+            null -> Unit
+        }
+    }
+
+    private fun itemOf(item: AlbumItem, names: Names, savedPath: String?) = ViewerItem(
+        id = item.id,
+        kind = if (item.video) MediaKind.Video else MediaKind.Photo,
+        path = savedPath ?: item.path,
+        preview = item.preview,
+        mime = item.mime,
+        fileName = null,
+        caption = item.caption,
+        sender = if (item.fromMe) you else names.member(item.sender),
+        timeMs = item.timeMs,
+        width = item.width,
+        height = item.height
+    )
+
     private fun itemOf(message: ChatMessage, names: Names, savedPath: String?): ViewerItem? {
         val content =
             (message.content as? MessageContent.Media)?.takeIf { it.kind != MediaKind.Document } ?: return null
@@ -164,8 +235,11 @@ constructor(
         shownOnScreen.value = on
     }
 
-    /** Downloads an item from the viewer, by hand. */
-    fun download(id: String) = media.download(MediaKey(request.chat, id), manual = true)
+    /** A tap on an item not downloaded: downloads it by hand, or stops its running download. */
+    fun download(id: String) {
+        val key = MediaKey(request.chat, id)
+        if (state.value.downloads[id] is DownloadState.Running) media.cancel(key) else media.download(key, manual = true)
+    }
 
     /** Hands an item Coil or the player cannot show to another app; true when one took it. */
     fun openWith(item: ViewerItem): Boolean {
@@ -180,7 +254,17 @@ constructor(
         visibleChat.hide(request.chat, VisibleChat.VIEWER)
     }
 
+    private enum class Side { Start, End }
+
+    private class Patches(
+        val saved: Map<String, String>,
+        val removed: Set<String>,
+        val album: List<AlbumItem>,
+        val current: String
+    )
+
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
+        const val NEAR_END = 3
     }
 }

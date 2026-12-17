@@ -7,6 +7,7 @@ import com.xenostar.zapfast.core.data.VisibleChat
 import com.xenostar.zapfast.core.data.network.NetworkKind
 import com.xenostar.zapfast.core.data.network.NetworkMonitor
 import com.xenostar.zapfast.core.data.network.kind
+import com.xenostar.zapfast.core.model.AlbumPage
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.ConversationEvent
@@ -24,6 +25,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -34,6 +36,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onSubscription
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
 import uniffi.zapfast_ffi.FfiCommand
 
@@ -65,8 +69,11 @@ interface MediaRepository {
     /** Starts a download; [manual] when the owner asked for it. */
     fun download(key: MediaKey, manual: Boolean)
 
-    /** Stops a running download. */
+    /** Stops a running download; its state stays running until the core says it stopped. */
     fun cancel(key: MediaKey)
+
+    /** One page of the chat's album around [around] (the newest page for null); completes after it. */
+    fun album(chat: ChatId, around: String?): Flow<AlbumPage>
 
     /** The bubbles on screen once scrolling stopped: downloads what the rules allow, reports missing files. */
     fun shown(chat: ChatId, messages: List<ChatMessage>)
@@ -138,9 +145,18 @@ constructor(
     }
 
     override fun cancel(key: MediaKey) {
-        // The core's cancel arrives with the fork change (plan 019, step 7); until then a download runs to its end.
-        scope.launch(dispatcher) { manualKeys.remove(key) }
+        scope.launch(dispatcher) {
+            if (mutableStates.value[key] !is DownloadState.Running) return@launch
+            manualKeys.remove(key)
+            bridge.send(FfiCommand.CancelDownload(key.chat.value, key.id))
+        }
     }
+
+    override fun album(chat: ChatId, around: String?): Flow<AlbumPage> =
+        bridge.album
+            .onSubscription { bridge.send(FfiCommand.LoadAlbum(chat.value, around)) }
+            .filter { it.chat == chat && it.around == around }
+            .take(1)
 
     override fun shown(chat: ChatId, messages: List<ChatMessage>) {
         scope.launch(dispatcher) {
@@ -263,10 +279,11 @@ constructor(
         }
     }
 
-    /** Stops a download: the core cancels it once it can (step 7); until then only its state is dropped. */
+    /** Stops a download the rules no longer allow, or whose message left: the core cancels it, the state goes now. */
     private fun stop(key: MediaKey) {
         remove(key)
         manualKeys -= key
+        bridge.send(FfiCommand.CancelDownload(key.chat.value, key.id))
     }
 
     private fun put(key: MediaKey, state: DownloadState) {

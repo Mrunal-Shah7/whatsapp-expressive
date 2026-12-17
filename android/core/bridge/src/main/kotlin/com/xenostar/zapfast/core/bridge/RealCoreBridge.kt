@@ -14,6 +14,7 @@ import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.EditFailure
 import com.xenostar.zapfast.core.model.LastMessage
 import com.xenostar.zapfast.core.model.LinkStatus
+import com.xenostar.zapfast.core.model.AlbumPage
 import com.xenostar.zapfast.core.model.MediaEvent
 import com.xenostar.zapfast.core.model.MentionRef
 import com.xenostar.zapfast.core.model.MessageContent
@@ -98,6 +99,8 @@ constructor(
     private val mutableOwnIds = MutableStateFlow<Set<String>>(emptySet())
     override val conversation: SharedFlow<ConversationEvent> = mutableConversation.asSharedFlow()
     override val media: SharedFlow<MediaEvent> = mutableMedia.asSharedFlow()
+    private val mutableAlbum = MutableSharedFlow<AlbumPage>(extraBufferCapacity = COMPOSER_BUFFER)
+    override val album: SharedFlow<AlbumPage> = mutableAlbum.asSharedFlow()
     override val contacts: StateFlow<Map<String, Contact>> = mutableContacts.asStateFlow()
     override val presence: StateFlow<Map<String, Presence>> = mutablePresence.asStateFlow()
     override val ownIds: StateFlow<Set<String>> = mutableOwnIds.asStateFlow()
@@ -310,6 +313,8 @@ constructor(
 
                 is FfiEvent.LinkPreview ->
                     runBlocking { mutablePreviews.emit(PreviewAnswer(event.url, event.card?.toModel())) }
+
+                is FfiEvent.Album -> runBlocking { mutableAlbum.emit(event.toAlbumPage()) }
 
                 else -> Unit
             }

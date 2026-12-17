@@ -1153,6 +1153,24 @@ fn debug_hides_message_fields() {
         ),
         format!(
             "{:?}",
+            FfiCommand::CancelDownload {
+                chat: PERSON.to_owned(),
+                message: "3EB0".to_owned()
+            }
+        ),
+        format!(
+            "{:?}",
+            map::event(Event::ChatMedia {
+                chat: PERSON.to_owned(),
+                around: Some("3EB0".to_owned()),
+                items: vec![zapfast::model::MediaItem {
+                    path: Some("/cache/media/Maya-3EB0.jpg".into()),
+                    ..album_item("3EB0")
+                }],
+            })
+        ),
+        format!(
+            "{:?}",
             FfiEvent::Account {
                 number: None,
                 ids: vec![PERSON.to_owned()]
@@ -1200,7 +1218,7 @@ fn debug_hides_message_fields() {
         ),
     ];
     for text in texts {
-        for secret in ["Maya", "Sounds", "🦄", "15550001111", "3EB0"] {
+        for secret in ["Maya", "Sounds", "🦄", "15550001111", "3EB0", "Sunset", "image/jpeg"] {
             assert!(!text.contains(secret), "{text} shows {secret}");
         }
     }
@@ -1327,11 +1345,15 @@ fn the_composer_commands_are_exposed_and_map() {
     for command in [&send, &edit, &draft, &typing, &fetch] {
         assert!(map::exposed(command));
     }
-    assert!(!map::exposed(&Command::CancelDownload {
+    let cancel = map::command(FfiCommand::CancelDownload {
         chat: PERSON.to_owned(),
         message: "3EB0".to_owned(),
-        card: None,
-    }));
+    });
+    assert!(matches!(
+        &cancel,
+        Command::CancelDownload { message, card: None, .. } if message == "3EB0"
+    ));
+    assert!(map::exposed(&cancel));
 }
 
 #[test]
@@ -1437,6 +1459,107 @@ fn download_events_map() {
             chat: "status@broadcast".to_owned(),
             message: "3EB0".to_owned(),
             percent: 40,
+        }),
+        None
+    );
+}
+
+/// AC-4, AC-12: the core's named failure texts arrive as kinds; any other text is `Other`.
+#[test]
+fn downloaded_maps_failures() {
+    use zapfast::model::{DOWNLOAD_CANCELLED, MEDIA_UNAVAILABLE, STORAGE_FULL};
+    let failed = |text: &str| match map::event(Event::Media {
+        card: None,
+        chat: PERSON.to_owned(),
+        message: "3EB0".to_owned(),
+        result: Err(text.to_owned()),
+    }) {
+        Some(FfiEvent::Downloaded { failure, path, .. }) => {
+            assert_eq!(path, None);
+            failure
+        }
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(failed(MEDIA_UNAVAILABLE), Some(FfiDownloadFailure::Unavailable));
+    assert_eq!(failed(DOWNLOAD_CANCELLED), Some(FfiDownloadFailure::Cancelled));
+    assert_eq!(failed(STORAGE_FULL), Some(FfiDownloadFailure::StorageFull));
+    assert_eq!(failed("Not connected to WhatsApp"), Some(FfiDownloadFailure::Other));
+}
+
+fn album_item(id: &str) -> zapfast::model::MediaItem {
+    zapfast::model::MediaItem {
+        id: id.to_owned(),
+        timestamp: 1_700_000_000,
+        thumbnail: Some(vec![1, 2, 3]),
+        sender: PERSON.to_owned(),
+        caption: Some("Sunset".to_owned()),
+        width: Some(1080),
+        height: Some(1920),
+        size: 2048,
+        mime: "image/jpeg".to_owned(),
+        ..Default::default()
+    }
+}
+
+/// AC-13: the album leaves out card pictures, round videos and interactive messages' pictures.
+#[test]
+fn album_leaves_out_cards_round_videos_and_interactive() {
+    use zapfast::model::MediaItem;
+    let event = map::event(Event::ChatMedia {
+        chat: PERSON.to_owned(),
+        around: Some("p1".to_owned()),
+        items: vec![
+            MediaItem {
+                path: Some("/cache/media/p1.jpg".into()),
+                ..album_item("p1")
+            },
+            MediaItem {
+                card: Some(0),
+                ..album_item("card")
+            },
+            MediaItem {
+                note: true,
+                video: true,
+                ..album_item("round")
+            },
+            MediaItem {
+                interactive: true,
+                ..album_item("header")
+            },
+            MediaItem {
+                video: true,
+                seconds: Some(12),
+                from_me: true,
+                ..album_item("v1")
+            },
+        ],
+    });
+    let Some(FfiEvent::Album {
+        chat,
+        around,
+        items,
+    }) = event
+    else {
+        panic!("{event:?}")
+    };
+    assert_eq!(chat, PERSON);
+    assert_eq!(around.as_deref(), Some("p1"));
+    let ids: Vec<&str> = items.iter().map(|item| item.id.as_str()).collect();
+    assert_eq!(ids, ["p1", "v1"]);
+    let photo = &items[0];
+    assert_eq!(photo.time_ms, 1_700_000_000_000);
+    assert_eq!(photo.path.as_deref(), Some("/cache/media/p1.jpg"));
+    assert_eq!(photo.preview.as_deref(), Some(&[1, 2, 3][..]));
+    assert_eq!((photo.width, photo.height, photo.size), (Some(1080), Some(1920), 2048));
+    assert_eq!(photo.caption.as_deref(), Some("Sunset"));
+    assert!(!photo.video);
+    assert!(items[1].video && items[1].from_me);
+    assert_eq!(items[1].seconds, Some(12));
+    assert_eq!(
+        map::event(Event::ChatMedia {
+            chat: "status@broadcast".to_owned(),
+            around: None,
+            items: vec![album_item("p1")],
         }),
         None
     );

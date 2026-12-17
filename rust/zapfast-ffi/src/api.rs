@@ -64,6 +64,8 @@ pub enum FfiCommand {
         message: String,
         manual: bool,
     },
+    /// Stops a running download of a message's attachment; nothing happens when it is not downloading.
+    CancelDownload { chat: String, message: String },
     /// Asks for a page of the chat's photos and videos around a message (the newest page for `None`).
     LoadAlbum {
         chat: String,
@@ -110,6 +112,7 @@ impl std::fmt::Debug for FfiCommand {
             Self::MarkRead { .. } => "MarkRead",
             Self::Download { manual: true, .. } => "Download(manual)",
             Self::Download { manual: false, .. } => "Download(automatic)",
+            Self::CancelDownload { .. } => "CancelDownload",
             Self::LoadAlbum { .. } => "LoadAlbum",
             Self::FileMissing { .. } => "FileMissing",
             Self::SendText { .. } => "SendText",
@@ -265,6 +268,46 @@ pub enum FfiEvent {
     Blocked {
         ids: Vec<String>,
     },
+    /// A page of the chat's photos and playable videos, oldest first, answering `LoadAlbum` with its `around`.
+    Album {
+        chat: String,
+        around: Option<String>,
+        items: Vec<FfiAlbumItem>,
+    },
+}
+
+/// One photo or playable video of a chat's album (change 019). `Debug` shows only flags and sizes.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct FfiAlbumItem {
+    pub id: String,
+    pub time_ms: i64,
+    pub video: bool,
+    /// The downloaded file; `None` until downloaded.
+    pub path: Option<String>,
+    /// The stored JPEG thumbnail.
+    pub preview: Option<Vec<u8>>,
+    /// Who sent it, as the archive stores it; empty when unknown.
+    pub sender: String,
+    pub from_me: bool,
+    pub caption: Option<String>,
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+    pub seconds: Option<u32>,
+    /// The declared size in bytes; zero when unknown.
+    pub size: u64,
+    pub mime: String,
+}
+
+impl std::fmt::Debug for FfiAlbumItem {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AlbumItem")
+            .field("video", &self.video)
+            .field("saved", &self.path.is_some())
+            .field("preview", &self.preview.is_some())
+            .field("from_me", &self.from_me)
+            .field("caption", &self.caption.is_some())
+            .finish()
+    }
 }
 
 /// A chat's stored draft. `Debug` hides both fields.
@@ -763,6 +806,11 @@ impl std::fmt::Debug for FfiEvent {
             Self::Blocked { ids } => f
                 .debug_struct("Blocked")
                 .field("count", &ids.len())
+                .finish(),
+            Self::Album { around, items, .. } => f
+                .debug_struct("Album")
+                .field("around", &around.is_some())
+                .field("count", &items.len())
                 .finish(),
         }
     }

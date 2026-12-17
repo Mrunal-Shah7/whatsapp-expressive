@@ -4,21 +4,32 @@ import android.text.format.DateFormat
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,21 +42,28 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -79,6 +97,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
 
 private const val MAX_ZOOM = 4f
 private const val DOUBLE_TAP_ZOOM = 2.5f
@@ -109,14 +128,19 @@ fun MediaViewerRoute(request: ViewerRequest, onBack: () -> Unit, hooks: ViewerHo
         onBack = onBack,
         onDownload = viewModel::download,
         onOpenWith = { viewModel.openWith(it) },
+        onPage = viewModel::pageShown,
+        openedId = request.messageId,
         hooks = hooks
     )
 }
 
 private fun ViewerRequest.toKey() = "viewer:${chat.value}:$messageId"
 
-/** The viewer's content (spec 019): black, the item, and the bars a tap shows or hides. */
-@Suppress("LongParameterList")
+/**
+ * The viewer's content (spec 019): black, the album's items in a pager, oldest first, and the bars a tap shows or
+ * hides: the top scrim, the caption and the strip. [openedId] is the item opened, which starts at [startMs].
+ */
+@Suppress("LongParameterList", "LongMethod")
 @Composable
 fun ViewerScreen(
     state: ViewerUiState,
@@ -125,13 +149,30 @@ fun ViewerScreen(
     onDownload: (String) -> Unit,
     onOpenWith: (ViewerItem) -> Unit,
     modifier: Modifier = Modifier,
+    onPage: (String) -> Unit = {},
+    openedId: String? = state.current,
     hooks: ViewerHooks = ViewerHooks()
 ) {
-    val item = state.items.firstOrNull { it.id == state.current } ?: state.items.firstOrNull()
+    val items = state.items
+    val pager = rememberPagerState(items.indexOfFirst { it.id == state.current }.coerceAtLeast(0)) { items.size }
+    val item = items.getOrNull(pager.currentPage)
     var bars by remember { mutableStateOf(true) }
     var dragY by remember { mutableFloatStateOf(0f) }
     var zoomed by remember { mutableStateOf(false) }
     val closeAt = with(LocalDensity.current) { CloseDistance.toPx() }
+    val scope = rememberCoroutineScope()
+    val reduce = ZapTheme.state.reduceMotion
+    val latestPage by rememberUpdatedState(onPage)
+    val latestItems by rememberUpdatedState(items)
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.settledPage }.collect { page -> latestItems.getOrNull(page)?.let { latestPage(it.id) } }
+    }
+    // Pages added before the shown one move it: the pager follows the item, not its index.
+    LaunchedEffect(items, state.current) {
+        val index = items.indexOfFirst { it.id == state.current }
+        if (index >= 0 && index != pager.currentPage && !pager.isScrollInProgress) pager.scrollToPage(index)
+    }
+    LaunchedEffect(pager.currentPage) { zoomed = false }
     SystemBars(visible = bars && !hooks.pipActive)
     Box(
         modifier
@@ -145,37 +186,95 @@ fun ViewerScreen(
                 ) { _, amount -> dragY += amount }
             }
     ) {
-        Box(Modifier.fillMaxSize().offset { IntOffset(0, dragY.roundToInt()) }) {
-            if (item != null) {
-                ItemPage(
-                    item,
-                    state.downloads[item.id],
-                    startMs,
-                    bars,
-                    onBars = { bars = it },
-                    onZoom = { zoomed = it },
-                    onDownload = { onDownload(item.id) },
-                    onOpenWith = { onOpenWith(item) },
-                    hooks = hooks
-                )
-            }
+        HorizontalPager(
+            state = pager,
+            key = { items[it].id },
+            modifier = Modifier.fillMaxSize().offset { IntOffset(0, dragY.roundToInt()) }
+        ) { page ->
+            val shown = items[page]
+            ItemPage(
+                shown,
+                state.downloads[shown.id],
+                startMs.takeIf { shown.id == openedId },
+                bars,
+                onBars = { bars = it },
+                onZoom = { zoomed = it },
+                onDownload = { onDownload(shown.id) },
+                onOpenWith = { onOpenWith(shown) },
+                hooks = hooks
+            )
         }
         if (bars && !hooks.pipActive && item != null) {
             TopScrim(item, onBack, Modifier.align(Alignment.TopCenter))
-            item.caption?.takeIf { item.kind != MediaKind.Video }?.let {
-                Caption(it, Modifier.align(Alignment.BottomCenter))
+            Column(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = SCRIM_ALPHA))))
+                    .navigationBarsPadding()
+            ) {
+                item.caption?.takeIf { item.kind != MediaKind.Video }?.let { Caption(it) }
+                if (items.size > 1) {
+                    Strip(items, pager.currentPage) { index ->
+                        scope.launch { if (reduce) pager.scrollToPage(index) else pager.animateScrollToPage(index) }
+                    }
+                }
             }
         }
     }
 }
 
-/** The shown item: its download state, the player, the GIF or the zoomable photo. */
+/** Small pictures of the album, the shown one larger with a white ring (DESIGN §11 "Viewer"); a tap goes to one. */
+@Composable
+private fun Strip(items: List<ViewerItem>, current: Int, onPick: (Int) -> Unit) {
+    val list = rememberLazyListState()
+    LaunchedEffect(current) { list.animateScrollToItem((current - STRIP_LEAD).coerceAtLeast(0)) }
+    val shape = MaterialTheme.shapes.medium
+    LazyRow(
+        state = list,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().height(StripCurrent + 24.dp)
+    ) {
+        itemsIndexed(items, key = { _, it -> it.id }) { index, item ->
+            val selected = index == current
+            val label = stringResource(
+                if (item.kind == MediaKind.Video) R.string.viewer_video_of else R.string.viewer_photo_of,
+                index + 1,
+                items.size
+            )
+            Box(
+                Modifier
+                    .size(if (selected) StripCurrent else StripSize)
+                    .clip(shape)
+                    .then(if (selected) Modifier.border(2.dp, Color.White, shape) else Modifier)
+                    .background(Color.White.copy(alpha = EMPTY_ALPHA))
+                    .clickable { onPick(index) }
+                    .semantics { contentDescription = label }
+            ) {
+                val path = item.path?.takeIf { item.kind == MediaKind.Photo }
+                val model: Any? = path?.let(::File) ?: item.preview?.bytes
+                if (model != null) {
+                    AsyncImage(
+                        model = model,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** One page: its download state, the player, the GIF or the zoomable photo; [startMs] only for the opened item. */
 @Suppress("LongParameterList")
 @Composable
 private fun ItemPage(
     item: ViewerItem,
     download: DownloadState?,
-    startMs: Long,
+    startMs: Long?,
     bars: Boolean,
     onBars: (Boolean) -> Unit,
     onZoom: (Boolean) -> Unit,
@@ -190,8 +289,8 @@ private fun ItemPage(
         item.kind == MediaKind.Video ->
             PlayerPage(
                 path = path,
-                opened = true,
-                startMs = startMs,
+                opened = startMs != null,
+                startMs = startMs ?: 0L,
                 controls = bars,
                 onControls = onBars,
                 hooks = PlayerHooks(hooks.onPip, hooks.onEnterPip, onOpenWith, hooks.playPause),
@@ -253,25 +352,21 @@ private fun TopScrim(item: ViewerItem, onBack: () -> Unit, modifier: Modifier) {
 }
 
 @Composable
-private fun Caption(text: String, modifier: Modifier) {
+private fun Caption(text: String) {
     Text(
         text,
         color = Color.White,
         style = MaterialTheme.typography.bodyLarge,
         maxLines = CAPTION_LINES,
         overflow = TextOverflow.Ellipsis,
-        modifier = modifier
-            .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = SCRIM_ALPHA))))
-            .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 20.dp)
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp)
     )
 }
 
 @Composable
 private fun NotDownloaded(item: ViewerItem, download: DownloadState?, onDownload: () -> Unit) {
     val badge = when {
-        download is DownloadState.Running -> MediaBadge.Progress(download.percent?.let { it / PERCENT }, cancel = false)
+        download is DownloadState.Running -> MediaBadge.Progress(download.percent?.let { it / PERCENT }, cancel = true)
 
         download is DownloadState.Failed && download.failure == DownloadFailure.Unavailable ->
             MediaBadge.Unavailable(stringResource(R.string.media_unavailable))
@@ -289,13 +384,14 @@ private fun NotDownloaded(item: ViewerItem, download: DownloadState?, onDownload
     }
 }
 
-/** A photo, zoomed by pinch (1â€“4Ã—) or double tap (2.5Ã—), panned within its edges (plan 019, `Zoomable`). */
+/** A photo, zoomed by pinch (1–4×) or double tap (2.5×), panned within its edges (plan 019, `Zoomable`). */
 @Composable
 private fun PhotoPage(item: ViewerItem, onZoom: (Boolean) -> Unit, onTap: () -> Unit, onOpenWith: () -> Unit) {
     var scale by remember { mutableFloatStateOf(1f) }
     var offsetX by remember { mutableFloatStateOf(0f) }
     var offsetY by remember { mutableFloatStateOf(0f) }
     var broken by remember { mutableStateOf(false) }
+    var box by remember { mutableStateOf(IntSize.Zero) }
     val latestZoom by rememberUpdatedState(onZoom)
     fun set(next: Float) {
         scale = next.coerceIn(1f, MAX_ZOOM)
@@ -304,6 +400,13 @@ private fun PhotoPage(item: ViewerItem, onZoom: (Boolean) -> Unit, onTap: () -> 
             offsetY = 0f
         }
         latestZoom(scale > 1f)
+    }
+    val transform = rememberTransformableState { zoom, pan, _ ->
+        set(scale * zoom)
+        val maxX = box.width * (scale - 1) / 2
+        val maxY = box.height * (scale - 1) / 2
+        offsetX = (offsetX + pan.x).coerceIn(-maxX, maxX)
+        offsetY = (offsetY + pan.y).coerceIn(-maxY, maxY)
     }
     if (broken) {
         Column(
@@ -322,15 +425,14 @@ private fun PhotoPage(item: ViewerItem, onZoom: (Boolean) -> Unit, onTap: () -> 
             .pointerInput(Unit) {
                 detectTapGestures(onTap = { onTap() }, onDoubleTap = { set(if (scale > 1f) 1f else DOUBLE_TAP_ZOOM) })
             }
-            .pointerInput(Unit) {
-                detectTransformGestures { _, pan, zoom, _ ->
-                    set(scale * zoom)
-                    val maxX = size.width * (scale - 1) / 2
-                    val maxY = size.height * (scale - 1) / 2
-                    offsetX = (offsetX + pan.x).coerceIn(-maxX, maxX)
-                    offsetY = (offsetY + pan.y).coerceIn(-maxY, maxY)
-                }
-            }
+            .onSizeChanged { box = it }
+            // A one-finger drag pans only while zoomed and away from the edge it moves to; otherwise the pager
+            // takes it to the next item.
+            .transformable(transform, canPan = { pan ->
+                val maxX = box.width * (scale - 1) / 2
+                val atEdge = (pan.x > 0 && offsetX >= maxX) || (pan.x < 0 && offsetX <= -maxX)
+                scale > 1f && !(atEdge && abs(pan.x) > abs(pan.y))
+            })
     ) {
         AsyncImage(
             model = File(item.path.orEmpty()),
@@ -385,3 +487,7 @@ private fun GifPage(id: String, path: String, onTap: () -> Unit) {
 private const val SCRIM_ALPHA = 0.6f
 private const val DIM_ALPHA = 0.8f
 private const val CAPTION_LINES = 3
+private const val EMPTY_ALPHA = 0.12f
+private const val STRIP_LEAD = 2
+private val StripSize = 44.dp
+private val StripCurrent = 56.dp

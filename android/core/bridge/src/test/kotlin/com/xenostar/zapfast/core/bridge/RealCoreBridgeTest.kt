@@ -1,5 +1,7 @@
 package com.xenostar.zapfast.core.bridge
 
+import com.xenostar.zapfast.core.model.AlbumItem
+import com.xenostar.zapfast.core.model.AlbumPage
 import com.xenostar.zapfast.core.model.Attachment
 import com.xenostar.zapfast.core.model.ChatActivity
 import com.xenostar.zapfast.core.model.ChatId
@@ -49,6 +51,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import uniffi.zapfast_ffi.EventSink
+import uniffi.zapfast_ffi.FfiAlbumItem
 import uniffi.zapfast_ffi.FfiChat
 import uniffi.zapfast_ffi.FfiChatActivity
 import uniffi.zapfast_ffi.FfiChatKind
@@ -446,6 +449,31 @@ class RealCoreBridgeTest {
         assertEquals(
             PreviewAnswer("https://x.example", LinkCard("https://x.example", "T", null, byteArrayOf(1))),
             preview.await()
+        )
+    }
+
+    /** AC-5: an album page reaches [CoreBridge.album] with its items in the app's types. */
+    @Test
+    fun albumPagesArePassedOn() = runBlocking {
+        val sink = started()
+        val page = async(start = CoroutineStart.UNDISPATCHED) { bridge.album.first() }
+        val item = FfiAlbumItem(
+            "p1", 1_700_000_000_000L, true, "/m/p1.mp4", byteArrayOf(1, 2), "b", false, "Sunset",
+            1080u, 1920u, 12u, 2048uL, "video/mp4"
+        )
+        sink.onEvent(FfiEvent.Album("a", "p1", listOf(item)))
+        assertEquals(
+            AlbumPage(
+                ChatId("a"),
+                "p1",
+                listOf(
+                    AlbumItem(
+                        "p1", 1_700_000_000_000L, true, "/m/p1.mp4", Preview(byteArrayOf(1, 2)), "b", false, "Sunset",
+                        1080, 1920, 12, 2048L, "video/mp4"
+                    )
+                )
+            ),
+            page.await()
         )
     }
 

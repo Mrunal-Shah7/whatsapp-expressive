@@ -15,7 +15,7 @@ mod store;
 mod tests;
 
 pub use api::{
-    CoreConfig, EventSink, FfiChat, FfiChatActivity, FfiChatKind, FfiCommand, FfiContact,
+    CoreConfig, EventSink, FfiAlbumItem, FfiChat, FfiChatActivity, FfiChatKind, FfiCommand, FfiContact,
     FfiContent, FfiContentKind, FfiDownloadFailure, FfiError, FfiEvent, FfiLastMessage,
     FfiLinkStatus, FfiMediaKind, FfiMention, FfiMessage, FfiQuote, FfiReaction, FfiReceipt,
     LogLevel, SecretStore,

@@ -59,6 +59,33 @@ sealed interface MediaEvent {
     data class Failed(override val key: MediaKey, val failure: DownloadFailure) : MediaEvent
 }
 
+/**
+ * One photo or playable video of a chat's album (change 019): who sent it, when, and what a page needs to draw it
+ * before the file is loaded. [sender] is the archive's id, empty when unknown; [sizeBytes] is 0 when unknown.
+ */
+data class AlbumItem(
+    val id: String,
+    val timeMs: Long,
+    val video: Boolean,
+    val path: String?,
+    val preview: Preview?,
+    val sender: String,
+    val fromMe: Boolean,
+    val caption: String?,
+    val width: Int?,
+    val height: Int?,
+    val seconds: Int?,
+    val sizeBytes: Long,
+    val mime: String
+) {
+    override fun toString(): String = "AlbumItem(video=$video, downloaded=${path != null})"
+}
+
+/** A page of a chat's album, oldest first, answering a request around [around] (the newest page for null). */
+data class AlbumPage(val chat: ChatId, val around: String?, val items: List<AlbumItem>) {
+    override fun toString(): String = "AlbumPage(items=${items.size})"
+}
+
 /** What the viewer opens: a message's attachment, alone or among the chat's photos and videos, at [startMs]. */
 data class ViewerRequest(val chat: ChatId, val messageId: String, val single: Boolean, val startMs: Long) {
     override fun toString(): String = "ViewerRequest(single=$single)"

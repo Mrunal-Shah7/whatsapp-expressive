@@ -42,6 +42,11 @@ pub(crate) fn command(command: FfiCommand) -> Command {
             chat,
             message,
         },
+        FfiCommand::CancelDownload { chat, message } => Command::CancelDownload {
+            chat,
+            message,
+            card: None,
+        },
         FfiCommand::LoadAlbum { chat, around } => Command::LoadChatMedia { chat, around },
         FfiCommand::FileMissing {
             chat,
@@ -90,6 +95,7 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::FetchOlder { .. }
         | Command::MarkRead { .. }
         | Command::Download { .. }
+        | Command::CancelDownload { .. }
         | Command::LoadChatMedia { .. }
         | Command::AttachmentMissing { .. }
         | Command::SendText { .. }
@@ -124,7 +130,6 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::LoadPins(..)
         | Command::ReloadHistory { .. }
         | Command::SetHistoryPrefetch { .. }
-        | Command::CancelDownload { .. }
         | Command::DownloadMotion { .. }
         | Command::FetchAvatar { .. }
         | Command::LoadUntil { .. }
@@ -406,6 +411,15 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
             }
         }),
         Event::Media { card: Some(_), .. } => None,
+        Event::ChatMedia {
+            chat,
+            around,
+            items,
+        } => shown(&chat).then(|| FfiEvent::Album {
+            chat,
+            around,
+            items: items.into_iter().filter_map(media::album_item).collect(),
+        }),
         Event::Drafts(list) => Some(FfiEvent::Drafts {
             drafts: list
                 .into_iter()
@@ -457,7 +471,6 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
         | Event::ChatHits { .. }
         | Event::ChatShared { .. }
         | Event::ChatSharedChanged(..)
-        | Event::ChatMedia { .. }
         | Event::Pins { .. }
         | Event::PinChanged { .. }
         | Event::HistoryUnavailable { .. }

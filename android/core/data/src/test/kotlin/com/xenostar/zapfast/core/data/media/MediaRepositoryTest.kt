@@ -4,6 +4,8 @@ import com.xenostar.zapfast.core.data.AppForeground
 import com.xenostar.zapfast.core.data.VisibleChat
 import com.xenostar.zapfast.core.data.network.NetworkMonitor
 import com.xenostar.zapfast.core.data.network.NetworkSnapshot
+import com.xenostar.zapfast.core.model.AlbumItem
+import com.xenostar.zapfast.core.model.AlbumPage
 import com.xenostar.zapfast.core.model.Attachment
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatMessage
@@ -80,6 +82,8 @@ class MediaRepositoryTest {
     private fun downloads() = bridge.sent.filterIsInstance<FfiCommand.Download>()
 
     private fun key(id: String) = MediaKey(chat, id)
+
+    private fun cancels() = bridge.sent.filterIsInstance<FfiCommand.CancelDownload>()
 
     @Test
     fun shownStartsOnlyWhenVisibleConnectedAllowed() = runTest {
@@ -161,6 +165,7 @@ class MediaRepositoryTest {
         snapshot.value = snapshot.value.copy(metered = true)
         runCurrent()
         assertEquals(setOf(key("2"), key("3")), repository.states.value.keys)
+        assertEquals(listOf(FfiCommand.CancelDownload("a", "1")), cancels())
     }
 
     @Test
@@ -252,6 +257,45 @@ class MediaRepositoryTest {
         runCurrent()
         assertTrue(repository.states.value.isEmpty())
         assertEquals(listOf(MediaGone.Message(key("1")), MediaGone.Cleared(chat, 5L)), gone)
+        assertEquals(listOf(FfiCommand.CancelDownload("a", "1"), FfiCommand.CancelDownload("a", "2")), cancels())
+    }
+
+    /** AC-4: a cancel goes to the core; the download shows running until the core says it stopped. */
+    @Test
+    fun cancelSendsAndWaitsForTheCore() = runTest {
+        connect(true)
+        val repository = repository()
+        repository.cancel(key("1"))
+        runCurrent()
+        assertTrue("nothing running, nothing sent", cancels().isEmpty())
+        repository.download(key("1"), manual = true)
+        runCurrent()
+        repository.cancel(key("1"))
+        runCurrent()
+        assertEquals(listOf(FfiCommand.CancelDownload("a", "1")), cancels())
+        assertEquals(DownloadState.Running(null), repository.states.value[key("1")])
+        bridge.media.tryEmit(MediaEvent.Failed(key("1"), DownloadFailure.Cancelled))
+        runCurrent()
+        assertTrue(repository.states.value.isEmpty())
+    }
+
+    /** The album asks the core once and takes only the page answering it. */
+    @Test
+    fun albumTakesItsOwnPage() = runTest {
+        val repository = repository()
+        val pages = mutableListOf<AlbumPage>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            repository.album(chat, "p1").collect { pages += it }
+        }
+        runCurrent()
+        assertEquals(listOf(FfiCommand.LoadAlbum("a", "p1")), bridge.sent)
+        val item = AlbumItem("p1", 1L, false, null, null, "", true, null, null, null, null, 0L, "image/jpeg")
+        bridge.album.tryEmit(AlbumPage(chat, null, listOf(item)))
+        bridge.album.tryEmit(AlbumPage(ChatId("b"), "p1", listOf(item)))
+        bridge.album.tryEmit(AlbumPage(chat, "p1", listOf(item)))
+        bridge.album.tryEmit(AlbumPage(chat, "p1", emptyList()))
+        runCurrent()
+        assertEquals(listOf(AlbumPage(chat, "p1", listOf(item))), pages)
     }
 
     @Test

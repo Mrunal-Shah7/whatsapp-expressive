@@ -7,7 +7,9 @@ import com.xenostar.zapfast.core.data.PictureInPicture
 import com.xenostar.zapfast.core.data.VisibleChat
 import com.xenostar.zapfast.core.data.media.Handover
 import com.xenostar.zapfast.core.data.media.MediaGone
+import com.xenostar.zapfast.core.model.AlbumItem
 import com.xenostar.zapfast.core.model.Attachment
+import com.xenostar.zapfast.core.model.DownloadState
 import com.xenostar.zapfast.core.model.MediaKey
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
@@ -52,7 +54,14 @@ class ViewerViewModelTest {
         )
     )
 
-    private fun test(block: suspend TestScope.(ViewerViewModel) -> Unit) = runTest(main.dispatcher) {
+    private fun album(id: String, timeMs: Long, video: Boolean = false) =
+        AlbumItem(id, timeMs, video, null, null, "", false, null, 1080, 1920, null, 0L, "image/jpeg")
+
+    private fun test(
+        pages: Map<String?, List<AlbumItem>> = emptyMap(),
+        block: suspend TestScope.(ViewerViewModel) -> Unit
+    ) = runTest(main.dispatcher) {
+        media.albumPages += pages
         conversations.window(chat).value =
             conversations.window(chat).value.copy(messages = listOf(photo), loaded = true)
         val vm = ViewerViewModel(
@@ -100,6 +109,54 @@ class ViewerViewModelTest {
         vm.visible(false)
         runCurrent()
         assertNull(visible.chat.value)
+    }
+
+    /** AC-5: the album around the opened item grows at both ends as the owner nears them, and stops at each end. */
+    @Test
+    fun albumExtendsBothEndsAndStops() = test(
+        mapOf(
+            "p1" to listOf(album("s2", 20), album("p1", photo.timeMs), album("e1", photo.timeMs + 10)),
+            "s2" to listOf(album("s1", 10), album("s2", 20)),
+            "e1" to listOf(album("e1", photo.timeMs + 10), album("e2", photo.timeMs + 20, video = true)),
+            "s1" to listOf(album("s1", 10))
+        )
+    ) { vm ->
+        assertEquals(listOf("s2", "p1", "e1"), vm.state.value.items.map { it.id })
+        assertEquals("p1", vm.state.value.current)
+        vm.pageShown("p1")
+        runCurrent()
+        assertEquals(listOf("s1", "s2", "p1", "e1", "e2"), vm.state.value.items.map { it.id })
+        assertEquals(MediaKind.Video, vm.state.value.items.last().kind)
+        vm.pageShown("s1")
+        runCurrent()
+        vm.pageShown("s1")
+        runCurrent()
+        assertEquals(listOf<String?>("p1", "s2", "e1", "s1"), media.albums.map { it.second })
+        assertEquals("s1", vm.state.value.current)
+    }
+
+    /** A message that leaves while shown moves the viewer to the next item. */
+    @Test
+    fun movesOnWhenTheShownItemGoes() = test(
+        mapOf("p1" to listOf(album("p1", photo.timeMs), album("e1", photo.timeMs + 10)))
+    ) { vm ->
+        vm.pageShown("p1")
+        runCurrent()
+        media.gone.emit(MediaGone.Message(MediaKey(chat, "p1")))
+        runCurrent()
+        assertEquals(listOf("e1"), vm.state.value.items.map { it.id })
+        assertEquals("e1", vm.state.value.current)
+        assertFalse(vm.state.value.closed)
+    }
+
+    /** AC-4: a tap on a running download stops it. */
+    @Test
+    fun aTapOnARunningDownloadCancelsIt() = test { vm ->
+        media.states.value = mapOf(MediaKey(chat, "p1") to DownloadState.Running(40))
+        runCurrent()
+        vm.download("p1")
+        assertEquals(listOf(MediaKey(chat, "p1")), media.cancels)
+        assertTrue(media.downloads.isEmpty())
     }
 
     @Test

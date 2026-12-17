@@ -54,6 +54,9 @@ interface CoreBridge {
      */
     val media: SharedFlow<MediaEvent>
 
+    /** Album pages, each answering one `LoadAlbum` (change 019). Not replayed. */
+    val album: SharedFlow<AlbumPage>
+
     /** Contacts' names by id, merged as the core learns them; empty once the core stops or the link is lost. */
     val contacts: StateFlow<Map<String, Contact>>
 

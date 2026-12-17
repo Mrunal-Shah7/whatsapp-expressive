@@ -1,5 +1,7 @@
 package com.xenostar.zapfast.core.bridge
 
+import com.xenostar.zapfast.core.model.AlbumItem
+import com.xenostar.zapfast.core.model.AlbumPage
 import com.xenostar.zapfast.core.model.Attachment
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.DownloadFailure
@@ -41,6 +43,28 @@ internal fun FfiContent.Media.toMediaContent(): MessageContent.Media = MessageCo
         preview = preview?.let { Preview(it) }
     ),
     caption = caption
+)
+
+internal fun FfiEvent.Album.toAlbumPage(): AlbumPage = AlbumPage(
+    chat = ChatId(chat),
+    around = around,
+    items = items.map {
+        AlbumItem(
+            id = it.id,
+            timeMs = it.timeMs,
+            video = it.video,
+            path = it.path,
+            preview = it.preview?.let(::Preview),
+            sender = it.sender,
+            fromMe = it.fromMe,
+            caption = it.caption,
+            width = it.width?.toInt(),
+            height = it.height?.toInt(),
+            seconds = it.seconds?.toInt(),
+            sizeBytes = it.size.toLong(),
+            mime = it.mime
+        )
+    }
 )
 
 private fun FfiDownloadFailure?.toModel(): DownloadFailure = when (this) {

@@ -65,7 +65,7 @@ internal fun badgeFor(content: MessageContent.Media, download: DownloadState?, p
     val context = LocalContext.current
     val downloaded = content.attachment.path != null
     return when {
-        download is DownloadState.Running -> MediaBadge.Progress(download.percent?.let { it / PERCENT }, cancel = false)
+        download is DownloadState.Running -> MediaBadge.Progress(download.percent?.let { it / PERCENT }, cancel = true)
 
         download is DownloadState.Failed && download.failure == DownloadFailure.Unavailable ->
             MediaBadge.Unavailable(stringResource(R.string.media_unavailable))

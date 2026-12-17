@@ -487,3 +487,10 @@ captions throughout.
   picture-in-picture state reaches the viewer through `PictureInPictureViewModel`, and the window's play/pause
   action reaches the player through `ViewerHooks.playPause`.
 - The viewer's date words are `DateWords` in `DateWords.kt` (detekt's parameter limit).
+- Step 7: the core's album answer is `Event::ChatMedia` (`backend.rs`), the event the bridge had listed as not
+  exposed; `FfiEvent::Album` maps it. A stop the rules make (network change, message gone) sends `CancelDownload`
+  and drops the state at once; the owner's cancel keeps `Running` until the core's `Cancelled`.
+- Step 7: the viewer's pager and strip came with the album, as step 5 showed one item. A photo pans with
+  `transformable(canPan = …)`, which leaves a one-finger drag to the pager unless the photo is zoomed and away from
+  that edge; `detectTransformGestures` took every drag. The pager follows the shown item's id when older pages are
+  added before it. A tap on a running download in the viewer cancels it, as in the bubble.
