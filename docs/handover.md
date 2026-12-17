@@ -9,7 +9,26 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `fix/conversation-name-and-pills` (TR-046, change 021): the two phone bugs; checks, build note and pull request.
+## 2026-12-17 - the conversation's name and date pills fixed (TR-046, change 021, PR 37)
+
+- **Done** (merged as PR 37, `3b8095f`): the conversation's top-bar name and back arrow draw in `onSurface` (the
+  theme now provides `onSurface` as the content colour, so no uncoloured text is black on any screen), and the next
+  day's date pill pushes the pinned one up instead of sliding under it. See
+  [build note 021](changes/021-conversation-name-and-pills/build.md). Each fix has a test that failed first.
+  Walked on the OnePlus in the owner's "You" chat, in dark and light, scrolling both ways: both hold.
+- **Left for the owner:** nothing.
+- **Next:** two problems met on the way to the phone check, triaged as open. TR-047: the app had come unlinked on
+  the OnePlus before this build went on (its account folder last changed 2026-12-15 04:47; the owner relinked by QR
+  on 2026-12-17; cause not yet known). TR-048: opened while the phone is locked, the link screen stays on
+  "Starting…" after unlocking until the app is opened again (the service stops itself as "not linked and not on
+  screen").
+- **Still running:** nothing. Gradle stopped after the debug build.
+- **Settings changed and not put back:** none (the phone's dark mode was switched off for the light check and back
+  on).
+- **Slowed down by:**
+  - The phone had come unlinked, so the walkthrough waited for the owner to relink.
+  - `gh` is not installed: the pull request was opened and merged through MCPier's GitHub, so the app could not
+    bind it, and the merge was first passed to two sessions that do not own it.
 
 ## 2026-12-14 - item 10 merged: composer and text sending (TR-042, change 018, PR 35)
 
@@ -91,19 +110,3 @@ removed after it merges._
   - The collapsed title-bar images had been recorded before the collapse fix and had to be re-recorded.
   - A merge of `main` left conflict markers in two docs, caught only by the review.
   - The app could not bind the pull request (no `gh`), so CI was read through MCPier.
-
-## 2026-12-12 - item 9's intent and spec (TR-039, TR-040, change 016, PR 26)
-
-- **Done** (merged as PR 26, `062ba68`): item 9, reading a conversation, has its accepted
-  [intent](changes/016-conversation/intent.md) and [spec](changes/016-conversation/spec.md), written while item 7 is
-  built. The spec's EGM review found 1 blocker, 13 major, 14 nit: 21 fixed, 3 escalated and answered by the owner
-  (the owner shows online while a chat is visible; unread loads back up to 300; background history for the open
-  chat), 4 nits declined. Group-change and security-code rows need a fork change: TR-040, open.
-- **Left for the owner:** nothing.
-- **Next:** item 9's plan, once item 7 (TR-038, change 015) merges; check the spec's "Assumptions" against what item
-  7 merged.
-- **Still running:** nothing. No local builds were run.
-- **Settings changed and not put back:** none.
-- **Slowed down by:**
-  - The usage limit stopped the EGM reviewers twice; each was resumed after the reset.
-  - Two sessions handed out different TR and change numbers at first; settled by the parent session's split.
