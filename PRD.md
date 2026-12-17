@@ -502,8 +502,8 @@ The reference is the owner's Pixel-style M3E music player (four screenshots supp
 
 ### 10.2 Color
 
-- Dynamic color from the wallpaper (`dynamicLight/DarkColorScheme`) everywhere. **No per-chat re-tinting** (D-16).
-- Fallback scheme (ROMs without dynamic color only): generated from seed `#00A884`, tonal-spot style.
+- A vibrant colour scheme the app builds from the phone's system accent colour, at the phone's contrast level (DESIGN.md §3.2). **No per-chat re-tinting** (D-16).
+- Where dynamic colour is not available: the same vibrant style from seed `#00A884`.
 - **AMOLED black** (D-19): a switch, separate from the theme choice. When on and the theme is dark (including System at night), `background`/`surface`/`surfaceContainerLowest` are pure `#000000` and the other surface containers are darkened (values: DESIGN.md §3).
 - Bubbles: outgoing uses `primaryContainer`/`onPrimaryContainer`, incoming uses `surfaceContainerHigh`/`onSurface`. Quote stripes use `primary` for self and a deterministic per-sender accent in groups. Sender names use a stable palette derived from the scheme's tertiary/secondary families, kept to WCAG AA contrast.
 - State colors: errors use `error`/`errorContainer`; the end-call button uses `error`; the answer button uses `primary` (green appears only through the fallback scheme).
@@ -536,7 +536,7 @@ The reference is the owner's Pixel-style M3E music player (four screenshots supp
   - New message arrival: bubble springs in from the bottom; reaction pill pops.
   - Swipe-to-reply: the bubble follows the finger with resistance, and a reply icon scales in.
   - Pull-down sync: an M3E LoadingIndicator (shape-morphing) for "syncing".
-- Haptics (`HapticFeedbackConstants`): CONFIRM on send, GESTURE_THRESHOLD_ACTIVATE on swipe-to-reply/archive, LONG_PRESS on selection, SEGMENT_TICK on scrubbing, REJECT on a failed action.
+- Haptics (`HapticFeedbackConstants`): the moments listed in DESIGN.md §7.
 - Respect the system "Remove animations" setting: springs collapse to fades or instant changes; shape morphs are disabled.
 
 ### 10.6 Iconography
