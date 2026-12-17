@@ -55,22 +55,29 @@ scrolling. Both were found by the audit of change 020
   (`.github/workflows/ci.yml:205-207`, the `run` output; `app`, `service`, `core:bridge`, `core:data`, `core:model`,
   `core:testing`, Gradle set-up, Rust or scripts). This one changes only `core:designsystem` and
   `feature:conversation`, which have no device tests.
-- **Hands-on:** not done (see "Not checked").
+- **Hands-on** (OnePlus, debug build of `fc3c3c1`, 2026-12-17, by Claude over adb, in the owner's own "You" chat,
+  which had nothing unread, so no read receipts went out; nothing was sent or changed):
+  - dark: the top bar's name and back arrow are light on the dark bar and read clearly;
+  - light (system dark mode switched off for the check, then back on): the name and arrow are dark on the light bar;
+  - scrolling from December 10 forward through Sunday, Monday and Tuesday in 300 px drags, each next day's pill
+    pushed the pinned one up and out; no two pills overlapped in any frame;
+  - the way back: dragging toward older messages, the pinned pill went back from Monday to Sunday to December 10,
+    again with no overlap.
+  The screenshots showed real messages and were deleted; none are kept.
 - **Run log:** none.
 
 ## Found while building
 
 - Nothing new. The review's A3 (any uncoloured text on a screen without a `Surface` drew black) is covered by the
   theme change, for every screen.
+- Not from this change, met on the way to the phone check: the app on the OnePlus had come unlinked before this
+  build was installed (its account folder last changed 2026-12-15 04:47); the owner relinked by QR. And opened
+  while the phone was locked, the link screen stayed on "Starting…" after unlocking until the app was opened again
+  (the service had stopped itself as "not linked and not on screen"). Both are for triage, not this change.
 
 ## Not checked
 
-- **On the phone.** Nobody has opened a chat on the OnePlus with this build yet. For the owner, at the next phone
-  run:
-  - in dark and light, the name and back arrow in the conversation's top bar read clearly;
-  - in a chat with several days, scrolling up past each day's pill, the pinned pill is pushed up and away and never
-    overlaps the next one;
-  - the way back: scrolling down again, the pinned pill returns.
+- On the phone, a group chat and a chat whose days hold only one short message each: the walk used one chat.
 - AMOLED and 200 % font with the pushed pill: covered by no test.
 
 ## Way back
