@@ -8,7 +8,7 @@ Marks: see [README.md](README.md)._
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 3a (after DESIGN.md v1.1 and the foundation): messages slide in, M3E top bar, button press shapes, reaction pop, haptics tied to motion | TR-045 | spec drafted |
+| [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 3a (after DESIGN.md v1.1 and step 2a): messages slide in, M3E top bar, button press shapes, reaction pop, haptics tied to motion | TR-045 | spec reviewed |
 | [016-conversation](../changes/016-conversation/spec.md) (build order #9) | full | Conversation reading: bubbles, formatting, history paging, date pills, system rows, receipts, presence (F-CNV-1–9/12/14); quotes and reactions display only; other kinds as labelled placeholders; composer drawn disabled | TR-039 | merged (PR 33) |
 | [018-composer](../changes/018-composer/spec.md) (build order #10) | full | Composer and text sending: send, retry, reply, edit, drafts, typing presence, link previews typed and received (F-CMP-1–4/6/9–11, F-CNV-5); a line in place of the composer where the owner cannot send | TR-042 | merged (PR 35) |
 | [021-conversation-name-and-pills](../changes/021-conversation-name-and-pills/build.md) | light | The top bar's chat name and back arrow in `onSurface` (they were black on the phone); the pinned date pill is pushed out by the next day's pill instead of overlapping it | TR-046 | merged (PR 37) |
