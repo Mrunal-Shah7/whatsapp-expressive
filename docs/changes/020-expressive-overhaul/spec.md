@@ -1,6 +1,6 @@
 # Spec: the Material 3 Expressive overhaul, step 1 (what DESIGN.md will say)
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-17)
 **Triage:** [TR-045](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-17
 **Modules:** [10 Platform](../../system-review/10-platform.md),
 [01 Onboarding](../../system-review/01-onboarding-and-linking.md),

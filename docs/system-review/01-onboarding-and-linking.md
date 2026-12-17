@@ -7,7 +7,7 @@ Marks: see [README.md](README.md)._
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 3c (after DESIGN.md v1.1 and step 2a): M3E buttons with press shapes, Link tabs as a button group, haptics on linking and sync, emphasized title | TR-045 | spec reviewed |
+| [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 3c (after DESIGN.md v1.1 and step 2a): M3E buttons with press shapes, Link tabs as a button group, haptics on linking and sync, emphasized title | TR-045 | spec accepted |
 | Build order #6 | full | Onboarding and linking (pairing code, QR, link status, sync progress) | TR-030 | building ([007](../changes/007-onboarding/intent.md)) |
 | Build order #7 | full | A linked install and Syncing's "Open chats" open Chats; the placeholder Home is removed ([change 015](../changes/015-chat-list/build.md)) | TR-038 | merged (PR 28) |
 | Build order #28 | full | Unlink with keep/wipe, relink, "Device unlinked" state (F-ONB-8, F-SET-7) | — | not started |
