@@ -1,7 +1,7 @@
 //! Attachment downloads and the viewer's album as the app sees them (change 019). The core's failure text never
 //! crosses the bridge: it is sorted into a kind here.
 
-use zapfast::model::{MediaItem, DOWNLOAD_CANCELLED, MEDIA_UNAVAILABLE, STORAGE_FULL};
+use zapfast::model::{DOWNLOAD_CANCELLED, MEDIA_UNAVAILABLE, MediaItem, STORAGE_FULL};
 
 use crate::api::{FfiAlbumItem, FfiDownloadFailure};
 

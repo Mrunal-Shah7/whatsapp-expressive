@@ -1218,7 +1218,15 @@ fn debug_hides_message_fields() {
         ),
     ];
     for text in texts {
-        for secret in ["Maya", "Sounds", "🦄", "15550001111", "3EB0", "Sunset", "image/jpeg"] {
+        for secret in [
+            "Maya",
+            "Sounds",
+            "🦄",
+            "15550001111",
+            "3EB0",
+            "Sunset",
+            "image/jpeg",
+        ] {
             assert!(!text.contains(secret), "{text} shows {secret}");
         }
     }
@@ -1480,10 +1488,19 @@ fn downloaded_maps_failures() {
         }
         other => panic!("{other:?}"),
     };
-    assert_eq!(failed(MEDIA_UNAVAILABLE), Some(FfiDownloadFailure::Unavailable));
-    assert_eq!(failed(DOWNLOAD_CANCELLED), Some(FfiDownloadFailure::Cancelled));
+    assert_eq!(
+        failed(MEDIA_UNAVAILABLE),
+        Some(FfiDownloadFailure::Unavailable)
+    );
+    assert_eq!(
+        failed(DOWNLOAD_CANCELLED),
+        Some(FfiDownloadFailure::Cancelled)
+    );
     assert_eq!(failed(STORAGE_FULL), Some(FfiDownloadFailure::StorageFull));
-    assert_eq!(failed("Not connected to WhatsApp"), Some(FfiDownloadFailure::Other));
+    assert_eq!(
+        failed("Not connected to WhatsApp"),
+        Some(FfiDownloadFailure::Other)
+    );
 }
 
 fn album_item(id: &str) -> zapfast::model::MediaItem {
@@ -1550,7 +1567,10 @@ fn album_leaves_out_cards_round_videos_and_interactive() {
     assert_eq!(photo.time_ms, 1_700_000_000_000);
     assert_eq!(photo.path.as_deref(), Some("/cache/media/p1.jpg"));
     assert_eq!(photo.preview.as_deref(), Some(&[1, 2, 3][..]));
-    assert_eq!((photo.width, photo.height, photo.size), (Some(1080), Some(1920), 2048));
+    assert_eq!(
+        (photo.width, photo.height, photo.size),
+        (Some(1080), Some(1920), 2048)
+    );
     assert_eq!(photo.caption.as_deref(), Some("Sunset"));
     assert!(!photo.video);
     assert!(items[1].video && items[1].from_me);
