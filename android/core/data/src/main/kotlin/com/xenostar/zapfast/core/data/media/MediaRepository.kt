@@ -226,7 +226,12 @@ constructor(
 
     private fun onMedia(event: MediaEvent) {
         when (event) {
-            is MediaEvent.Progress -> put(event.key, DownloadState.Running(event.percent))
+            // Only for a download still running here: a cancelled one's transfer may report once more before
+            // it stops (hands-on run, change 019).
+            is MediaEvent.Progress ->
+                if (mutableStates.value[event.key] is DownloadState.Running) {
+                    put(event.key, DownloadState.Running(event.percent))
+                }
 
             is MediaEvent.Done -> {
                 remove(event.key)

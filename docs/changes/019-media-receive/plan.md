@@ -503,3 +503,8 @@ captions throughout.
   - The viewer's tap and drag blocks read their callbacks through `rememberUpdatedState` (CLAUDE.md, change 005).
   - With more than one item, the strip covered the player's time and buttons. The viewer measures its caption and
     strip and the player's controls sit above them (`ViewerScreenTest.playerControlsSitAboveTheStrip`).
+  - A cancel did not stop a large download: whatsapp-rust streams it on a blocking thread that aborting the task
+    does not stop, so it transferred to the end, the core threw the file away, and the ring stayed at 100 %. A
+    second fork change (owner, 2026-12-21; fork PR 7): each running download carries a stop flag that the core's
+    `LimitedWriter` checks on every write. The repository also ignores progress for a download it no longer runs
+    (`MediaRepositoryTest.cancelSendsAndWaitsForTheCore`).

@@ -299,6 +299,10 @@ class MediaRepositoryTest {
         bridge.media.tryEmit(MediaEvent.Failed(key("1"), DownloadFailure.Cancelled))
         runCurrent()
         assertTrue(repository.states.value.isEmpty())
+        // Hands-on run 2026-12-21: the transfer reported on after the cancel and the ring came back for good.
+        bridge.media.tryEmit(MediaEvent.Progress(key("1"), 40))
+        runCurrent()
+        assertTrue("a late report brings no ring back", repository.states.value.isEmpty())
     }
 
     /** The album asks the core once and takes only the page answering it. */
