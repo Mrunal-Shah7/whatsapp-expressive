@@ -17,7 +17,7 @@ still plans. Marks: see
 | Build order #2 | full | Core fork `android-core`: feature `core`, builds for aarch64-linux-android (TRD §4) | TR-024 | merged (PR 5) |
 | Build order #3 | full | FFI bridge minimum: `ZapCore`, events, Keystore secret store, bindings, the app shows the link status and requests a pairing code; core tests and an offline emulator job in CI (TRD §5, §12.2) | TR-025 | merged (PR 7) |
 | [016-conversation](../changes/016-conversation/spec.md) (build order #9) | full | The bridge carries a chat's message pages, live message updates, older-history requests, mark-read, presence, typing and the read-receipts setting | TR-039 | merged (PR 33) |
-| [019-media-receive](../changes/019-media-receive/spec.md) (build order #12) | full | The bridge carries attachment details, download and cancel, progress and outcome, and album pages; a fork change (in item 10's fork pull request) for cancel, the album's sender, caption and proportions, no re-upload for automatic downloads, and failure kinds; files stay in the core's cache folder | TR-043 | spec accepted |
+| [019-media-receive](../changes/019-media-receive/spec.md) (build order #12) | full | The bridge carries attachment details, download and cancel, progress and outcome, and album pages; a fork change (in item 10's fork pull request) for cancel, the album's sender, caption and proportions, no re-upload for automatic downloads, and failure kinds; files stay in the core's cache folder | TR-043 | built (`feature/media-receive`) |
 | Build order #4 | full | Design-system foundation: theme, AMOLED, Roboto Flex, shapes and morphs, motion, haptics, icons, the TRD §8.6 components, screenshot tests; the link screen moves onto the theme ([change 005](../changes/005-design-system/spec.md), TRD §8) | TR-027 | merged (PR 10) |
 | Build order #5 | full | Connection service owns the core (starts and stops it); `Reconnect` in the bridge; the bridge's stop fixed (Problems #4); the fork's sleep check off on Android | TR-028 | merged (PR 12) |
 | Build order #6 | full | The bridge passes the QR, sync progress and the owner's number; the fork restarts a dead pre-link session (TR-026), passes QR and code lifetimes and the code refresh, and names the device "ZapFast (Android)" ([change 007](../changes/007-onboarding/spec.md)) | TR-030 | building |
@@ -87,6 +87,13 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   `Event::EditFailed`. The same fork change carries item 12's download cancel (`Command::CancelDownload`) and album
   fields. Fork PR 6 then gave the Android link-preview client bundled roots (`webpki-root-certs`): reqwest's
   platform verifier needs a JVM handle on Android and aborted the app. [code; tested: fork tests, on the phone]
+- **Media (change 019):** the bridge carries attachment details, `Download` and `CancelDownload`, progress and
+  outcome, and album pages (`LoadAlbum`, `FfiEvent::Album`, from the core's `Event::ChatMedia`), mapped in
+  `MediaMappers.kt`; debug forms hide names, captions and paths. Fork PR 7 made a cancel stop the transfer: each
+  running download carries a stop flag that the core's `LimitedWriter` checks on every write, as whatsapp-rust
+  streams on a blocking thread that aborting the task does not stop. Files stay in the core's cache folder.
+  [code; tested: Rust `tests.rs`, fork `limited_writer_stops_once_cancelled`, `RealCoreBridgeTest`; observed on
+  the phone, run 2026-12-21]
 - **Lifecycle (change 006):** `RealCoreBridge` starts and stops the core on a one-at-a-time lifecycle dispatcher (IO
   threads), never the main thread; `stop` is suspending and leaves `Stopped`, or `Failed("The core did not stop in
   time")`; commands go through their own ordered dispatcher. The bridge exposes `Reconnect` too. [code; tested:

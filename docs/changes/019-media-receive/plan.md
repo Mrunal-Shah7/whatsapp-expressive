@@ -1,6 +1,6 @@
 # Plan: photos, videos, GIFs and documents in a conversation
 
-**Status:** Building (agreed: owner, 2026-12-14)
+**Status:** Built (agreed: owner, 2026-12-14)
 **Triage:** [TR-043](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/media-receive` from `main`
 (`485daee`)
 **EGM review:** plan 2026-12-14: 4 blocker, 49 major, 37 nit (3 reviewers, many duplicates); 90 fixed, 0 contested, 0 escalated, 0 declined
@@ -436,6 +436,9 @@ Each step leaves `:app:assembleDebug` and the module tests passing.
 | AC-15 | `BubbleWordsTest`, `PlayerControlsTest` semantics, 2.0× font images in `ConversationScreenshotTest`; hands-on with TalkBack |
 | AC-16 | Rust `debug_hides_message_fields` (new records and events); hands-on run, checklist 04, logcat read for names, paths and captions |
 | AC-17 | `MediaRepositoryTest.secondTapCancels`; `MediaBubbleTest.missingDetails`, `.longAndAccentedNames`; `ConversationViewModelTest.undecodableOpensWith`, `.notConnectedNotice`, `.deletedWhileDownloading`, `.editedCaption`, `.fastScrollDownloadsNothing`; `MainShellTest.unlinkLeavesViewer`; `ViewerScreenTest.rotationKeepsItem`, `.rightToLeftOrder` |
+
+_Built (2026-12-22): about 25 of the tests named above were not written; the tests that exist, and the gaps
+by criterion, are in [build.md](build.md#acceptance-criteria-and-their-tests)._
 
 Commands: in WSL from `rust/`: `cargo fmt --all --check`, `cargo clippy --locked --all-targets -- -D warnings`,
 `cargo test --locked`; `.\scripts\wsl-build-core.ps1`; module loops; `.\gradlew spotlessCheck detekt lint test

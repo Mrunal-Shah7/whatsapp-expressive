@@ -96,7 +96,7 @@ created._
 - [018-composer](changes/018-composer/intent.md): the composer and sending text, build-order item 10. TR-042. Full. Merged (PR 35).
 - [015-chat-list](changes/015-chat-list/intent.md): the owner's chats, read-only, in the main shell, build-order item 7. TR-038. Full. Merged (PR 28; spec revision 3: online while on screen).
 - [016-conversation](changes/016-conversation/intent.md): reading a conversation, build-order item 9. TR-039. Full. Merged (PR 33).
-- [019-media-receive](changes/019-media-receive/intent.md): photos, videos, GIFs and documents in a conversation, the viewer and the player, build-order item 12. TR-043. Full. Plan agreed; building.
+- [019-media-receive](changes/019-media-receive/intent.md): photos, videos, GIFs and documents in a conversation, the viewer and the player, build-order item 12. TR-043. Full. Built; pull request 38.
 - [009-dev-resources](changes/009-dev-resources/build.md): leaner disk and memory use, device tests on the OnePlus. TR-032. Light. Merged (PR 14).
 - [017-ci-docs-skip](changes/017-ci-docs-skip/build.md): CI skips the core and the Android checks on a pull request that changes only documents. TR-041. Light. Merged (PR 30).
 - [014-ci-pr-core-cache](changes/014-ci-pr-core-cache/build.md): CI keeps the built core when another job of the workflow changes. TR-037. Light. Merged (PR 25).
@@ -161,4 +161,4 @@ themselves are in `drift/`, which git ignores._
 
 _One line per run, newest first: date, checklist, build, result in a sentence, triage IDs it opened._
 
-None yet.
+- 2026-12-21, [04 media](system-review/checklists/04-media-voice-and-expressions.md) ([log](runs/2026-12-21-019-media-receive.md)), debug `feature/media-receive`: MED-01 to 06 passed after three fixes on the branch; MED-07 to 09 not checked. None opened.
