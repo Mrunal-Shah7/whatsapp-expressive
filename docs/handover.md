@@ -9,7 +9,8 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- None.
+- `docs/023-foundation-intent` (TR-050, change 023): the intent waits on the owner's word and the answers to its
+  four questions; the spec follows, the plan and build after item 12 (PR 38) merges.
 
 ## 2026-12-18 - change 020 step 1 merged: DESIGN.md v1.1 (TR-045, PR 40, PR 41)
 
