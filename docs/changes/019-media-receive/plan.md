@@ -508,3 +508,7 @@ captions throughout.
     second fork change (owner, 2026-12-21; fork PR 7): each running download carries a stop flag that the core's
     `LimitedWriter` checks on every write. The repository also ignores progress for a download it no longer runs
     (`MediaRepositoryTest.cancelSendsAndWaitsForTheCore`).
+- The viewer's screenshots (AC-6) showed the player without the caption the spec gives it and with
+  picture-in-picture among its buttons. The player now shows the caption over the seek bar, the times either side
+  of it, the speed chip, skips, mute and rotate under it, and picture-in-picture in the top bar.
+  `ViewerScreenshotTest` also records a photo still downloading (`ViewerDownloading`).
