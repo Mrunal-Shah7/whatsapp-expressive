@@ -1,13 +1,13 @@
 package com.xenostar.zapfast.core.testing
 
 import com.xenostar.zapfast.core.bridge.CoreBridge
+import com.xenostar.zapfast.core.model.AlbumPage
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatSummary
 import com.xenostar.zapfast.core.model.Contact
 import com.xenostar.zapfast.core.model.ConversationEvent
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.EditFailure
-import com.xenostar.zapfast.core.model.AlbumPage
 import com.xenostar.zapfast.core.model.MediaEvent
 import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.Presence

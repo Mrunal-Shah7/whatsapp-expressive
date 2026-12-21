@@ -1,5 +1,6 @@
 package com.xenostar.zapfast.core.bridge
 
+import com.xenostar.zapfast.core.model.AlbumPage
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatSummary
 import com.xenostar.zapfast.core.model.Contact

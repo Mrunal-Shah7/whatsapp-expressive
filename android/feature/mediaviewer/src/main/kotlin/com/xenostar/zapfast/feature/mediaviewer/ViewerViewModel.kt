@@ -100,8 +100,10 @@ constructor(
         ) { window, contacts, own, downloads, patches ->
             val names = Names(contacts, own, you, unknown)
             val message = window.messages.firstOrNull { it.id == request.messageId }
-            val opened = message?.takeIf { it.id !in patches.removed }?.let { itemOf(it, names, patches.saved[it.id]) }
-            val listed = patches.album.filter { it.id !in patches.removed }.map { itemOf(it, names, patches.saved[it.id]) }
+            val opened =
+                message?.takeIf { it.id !in patches.removed }?.let { itemOf(it, names, patches.saved[it.id]) }
+            val listed =
+                patches.album.filter { it.id !in patches.removed }.map { itemOf(it, names, patches.saved[it.id]) }
             val items = if (opened == null || listed.any { it.id == opened.id }) {
                 listed
             } else {
@@ -238,7 +240,11 @@ constructor(
     /** A tap on an item not downloaded: downloads it by hand, or stops its running download. */
     fun download(id: String) {
         val key = MediaKey(request.chat, id)
-        if (state.value.downloads[id] is DownloadState.Running) media.cancel(key) else media.download(key, manual = true)
+        if (state.value.downloads[id] is DownloadState.Running) {
+            media.cancel(key)
+        } else {
+            media.download(key, manual = true)
+        }
     }
 
     /** Hands an item Coil or the player cannot show to another app; true when one took it. */

@@ -1,6 +1,7 @@
 package com.xenostar.zapfast.core.bridge
 
 import android.util.Log
+import com.xenostar.zapfast.core.model.AlbumPage
 import com.xenostar.zapfast.core.model.ChatActivity
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatKind
@@ -14,7 +15,6 @@ import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.EditFailure
 import com.xenostar.zapfast.core.model.LastMessage
 import com.xenostar.zapfast.core.model.LinkStatus
-import com.xenostar.zapfast.core.model.AlbumPage
 import com.xenostar.zapfast.core.model.MediaEvent
 import com.xenostar.zapfast.core.model.MentionRef
 import com.xenostar.zapfast.core.model.MessageContent
@@ -246,6 +246,8 @@ constructor(
                         event.toConversationEvent()?.let { runBlocking { mutableConversation.emit(it) } }
                     }
 
+                    is FfiEvent.Album -> runBlocking { mutableAlbum.emit(event.toAlbumPage()) }
+
                     is FfiEvent.Contacts ->
                         mutableContacts.value =
                             mutableContacts.value + event.contacts.associate { it.id to it.toModel() }
@@ -313,8 +315,6 @@ constructor(
 
                 is FfiEvent.LinkPreview ->
                     runBlocking { mutablePreviews.emit(PreviewAnswer(event.url, event.card?.toModel())) }
-
-                is FfiEvent.Album -> runBlocking { mutableAlbum.emit(event.toAlbumPage()) }
 
                 else -> Unit
             }

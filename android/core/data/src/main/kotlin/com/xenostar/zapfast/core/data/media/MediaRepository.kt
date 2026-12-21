@@ -152,11 +152,10 @@ constructor(
         }
     }
 
-    override fun album(chat: ChatId, around: String?): Flow<AlbumPage> =
-        bridge.album
-            .onSubscription { bridge.send(FfiCommand.LoadAlbum(chat.value, around)) }
-            .filter { it.chat == chat && it.around == around }
-            .take(1)
+    override fun album(chat: ChatId, around: String?): Flow<AlbumPage> = bridge.album
+        .onSubscription { bridge.send(FfiCommand.LoadAlbum(chat.value, around)) }
+        .filter { it.chat == chat && it.around == around }
+        .take(1)
 
     override fun shown(chat: ChatId, messages: List<ChatMessage>) {
         scope.launch(dispatcher) {
