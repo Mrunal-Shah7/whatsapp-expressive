@@ -143,3 +143,11 @@ internal class MediaController(
         notice?.let { channel.trySend(MediaEffect.Notice(it)) }
     }
 }
+
+/** The words of a media notice. */
+internal fun noticeText(kind: NoticeKind): Int = when (kind) {
+    NoticeKind.NoApp -> R.string.media_no_app
+    NoticeKind.OpenOnPhone -> R.string.media_open_on_phone
+    NoticeKind.NotConnected -> R.string.media_not_connected
+    NoticeKind.StorageFull -> R.string.media_storage_full
+}

@@ -220,13 +220,6 @@ fun ConversationRoute(chatId: String, onTop: Boolean, onBack: () -> Unit, onOpen
     )
 }
 
-private fun noticeText(kind: NoticeKind): Int = when (kind) {
-    NoticeKind.NoApp -> R.string.media_no_app
-    NoticeKind.OpenOnPhone -> R.string.media_open_on_phone
-    NoticeKind.NotConnected -> R.string.media_not_connected
-    NoticeKind.StorageFull -> R.string.media_storage_full
-}
-
 /** The conversation (spec 016): the top bar, the messages over the doodle background, the jump button, the composer. */
 // One screen's layout; its parts are separate composables below.
 @Suppress("LongParameterList")
