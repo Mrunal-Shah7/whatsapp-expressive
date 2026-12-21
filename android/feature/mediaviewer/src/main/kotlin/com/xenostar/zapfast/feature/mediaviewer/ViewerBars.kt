@@ -35,7 +35,7 @@ import coil3.compose.AsyncImage
 import com.xenostar.zapfast.core.model.MediaKind
 import java.io.File
 
-private const val CAPTION_LINES = 3
+internal const val CAPTION_LINES = 3
 private const val EMPTY_ALPHA = 0.12f
 private const val STRIP_LEAD = 2
 private val StripSize = 44.dp

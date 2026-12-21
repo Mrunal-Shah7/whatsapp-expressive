@@ -3,7 +3,6 @@ package com.xenostar.zapfast.feature.mediaviewer
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.MediaKind
@@ -43,7 +42,7 @@ class ViewerScreenTest {
             ZapTheme { ViewerScreen(state, startMs = 0L, onBack = {}, onDownload = {}, onOpenWith = {}) }
         }
         rule.waitForIdle()
-        val time = rule.onNodeWithText(" / ", substring = true).getBoundsInRoot()
+        val time = rule.onNodeWithContentDescription("Back 10 seconds").getBoundsInRoot()
         val strip = rule.onNodeWithContentDescription("Video 2 of 2").getBoundsInRoot()
         assertTrue("time ends at ${time.bottom}, strip starts at ${strip.top}", time.bottom <= strip.top)
     }

@@ -214,7 +214,13 @@ fun ViewerScreen(
             )
         }
         if (bars && !hooks.pipActive && item != null) {
-            TopScrim(item, onBack, Modifier.align(Alignment.TopCenter))
+            TopScrim(
+                item,
+                onBack,
+                Modifier.align(Alignment.TopCenter),
+                // Picture-in-picture sits in the top bar while a downloaded video shows (DESIGN §11).
+                onPip = hooks.onEnterPip
+            )
             BottomBars(
                 item,
                 items,
@@ -255,6 +261,7 @@ private fun ItemPage(
                 onControls = onBars,
                 hooks = PlayerHooks(hooks.onPip, hooks.onEnterPip, onOpenWith, hooks.playPause),
                 pipActive = hooks.pipActive,
+                caption = item.caption,
                 above = above
             )
 
@@ -282,7 +289,7 @@ private fun SystemBars(visible: Boolean) {
 }
 
 @Composable
-private fun TopScrim(item: ViewerItem, onBack: () -> Unit, modifier: Modifier) {
+private fun TopScrim(item: ViewerItem, onBack: () -> Unit, modifier: Modifier, onPip: () -> Unit) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
@@ -305,9 +312,14 @@ private fun TopScrim(item: ViewerItem, onBack: () -> Unit, modifier: Modifier) {
             Icon(ZapIcons.ArrowBack.painter(), stringResource(R.string.viewer_back), tint = Color.White)
         }
         Spacer(Modifier.width(8.dp))
-        Column {
+        Column(Modifier.weight(1f)) {
             Text(item.sender, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1)
             Text(date, color = Color.White.copy(alpha = DIM_ALPHA), style = MaterialTheme.typography.bodySmall)
+        }
+        if (item.kind == MediaKind.Video && item.path != null) {
+            IconButton(onClick = onPip) {
+                Icon(ZapIcons.PictureInPictureAlt.painter(), stringResource(R.string.player_pip), tint = Color.White)
+            }
         }
     }
 }

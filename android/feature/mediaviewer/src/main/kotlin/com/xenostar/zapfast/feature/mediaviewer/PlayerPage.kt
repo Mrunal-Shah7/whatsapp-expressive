@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.AudioAttributes
@@ -92,6 +94,7 @@ internal fun PlayerPage(
     hooks: PlayerHooks,
     pipActive: Boolean,
     modifier: Modifier = Modifier,
+    caption: String? = null,
     above: Dp = 0.dp
 ) {
     val context = LocalContext.current
@@ -186,16 +189,39 @@ internal fun PlayerPage(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ZapWavySeekBar(
-                    positionMs = position,
-                    durationMs = duration,
-                    positionText = playerTime(position),
-                    onSeek = { position = it },
-                    onSeekFinished = { player.seekTo(position) }
-                )
+                // DESIGN §11 "VideoPlayer": the caption, the seek bar between the times, then the buttons.
+                caption?.let {
+                    Text(
+                        it,
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodyLarge,
+                        maxLines = CAPTION_LINES,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(playerTime(position), color = Color.White, style = MaterialTheme.typography.labelLarge)
+                    ZapWavySeekBar(
+                        positionMs = position,
+                        durationMs = duration,
+                        positionText = playerTime(position),
+                        onSeek = { position = it },
+                        onSeekFinished = { player.seekTo(position) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(playerTime(duration), color = Color.White, style = MaterialTheme.typography.labelLarge)
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${playerTime(position)} / ${playerTime(duration)}", color = Color.White)
-                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = {
+                        speed = Speeds[(Speeds.indexOf(speed) + 1) % Speeds.size]
+                        player.setPlaybackSpeed(speed)
+                    }) {
+                        Text("${speed.toString().removeSuffix(".0")}×", color = Color.White)
+                    }
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center) {
                         IconButton(onClick = { player.seekBack() }) {
                             Icon(
                                 ZapIcons.Replay10.painter(),
@@ -210,12 +236,8 @@ internal fun PlayerPage(
                                 tint = Color.White
                             )
                         }
-                        TextButton(onClick = {
-                            speed = Speeds[(Speeds.indexOf(speed) + 1) % Speeds.size]
-                            player.setPlaybackSpeed(speed)
-                        }) {
-                            Text("${speed.toString().removeSuffix(".0")}×", color = Color.White)
-                        }
+                    }
+                    Row {
                         IconButton(onClick = {
                             muted = !muted
                             player.volume = if (muted) 0f else 1f
@@ -238,13 +260,6 @@ internal fun PlayerPage(
                             Icon(
                                 ZapIcons.ScreenRotation.painter(),
                                 stringResource(R.string.player_rotate),
-                                tint = Color.White
-                            )
-                        }
-                        IconButton(onClick = { latest.onEnterPip() }) {
-                            Icon(
-                                ZapIcons.PictureInPictureAlt.painter(),
-                                stringResource(R.string.player_pip),
                                 tint = Color.White
                             )
                         }
