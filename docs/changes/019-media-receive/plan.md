@@ -501,3 +501,5 @@ captions throughout.
   - Back from the viewer put the list at the newest message: the "opened once" flag was `remember`, lost while the
     viewer was in front. It is `rememberSaveable` (`ConversationScreenTest.keepsItsPlaceWhenComingBack`).
   - The viewer's tap and drag blocks read their callbacks through `rememberUpdatedState` (CLAUDE.md, change 005).
+  - With more than one item, the strip covered the player's time and buttons. The viewer measures its caption and
+    strip and the player's controls sit above them (`ViewerScreenTest.playerControlsSitAboveTheStrip`).

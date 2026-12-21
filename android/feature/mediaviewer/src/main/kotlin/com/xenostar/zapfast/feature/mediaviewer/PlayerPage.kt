@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -90,7 +91,8 @@ internal fun PlayerPage(
     onControls: (Boolean) -> Unit,
     hooks: PlayerHooks,
     pipActive: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    above: Dp = 0.dp
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current
@@ -177,7 +179,11 @@ internal fun PlayerPage(
                 modifier = Modifier.align(Alignment.Center)
             )
             Column(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(16.dp),
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .then(if (above > 0.dp) Modifier.padding(bottom = above) else Modifier.navigationBarsPadding())
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 ZapWavySeekBar(

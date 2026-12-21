@@ -40,6 +40,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -62,6 +63,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -159,6 +161,9 @@ fun ViewerScreen(
     var bars by remember { mutableStateOf(true) }
     var dragY by remember { mutableFloatStateOf(0f) }
     var zoomed by remember { mutableStateOf(false) }
+    // The caption and strip's height, so the player's controls sit above them (hands-on run, change 019).
+    var barsHeight by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
     val closeAt = with(LocalDensity.current) { CloseDistance.toPx() }
     val scope = rememberCoroutineScope()
     val reduce = ZapTheme.state.reduceMotion
@@ -204,12 +209,18 @@ fun ViewerScreen(
                 onZoom = { zoomed = it },
                 onDownload = { onDownload(shown.id) },
                 onOpenWith = { onOpenWith(shown) },
-                hooks = hooks
+                hooks = hooks,
+                above = with(density) { barsHeight.toDp() }
             )
         }
         if (bars && !hooks.pipActive && item != null) {
             TopScrim(item, onBack, Modifier.align(Alignment.TopCenter))
-            BottomBars(item, items, pager.currentPage, Modifier.align(Alignment.BottomCenter)) { index ->
+            BottomBars(
+                item,
+                items,
+                pager.currentPage,
+                Modifier.align(Alignment.BottomCenter).onSizeChanged { barsHeight = it.height }
+            ) { index ->
                 scope.launch { if (reduce) pager.scrollToPage(index) else pager.animateScrollToPage(index) }
             }
         }
@@ -228,7 +239,8 @@ private fun ItemPage(
     onZoom: (Boolean) -> Unit,
     onDownload: () -> Unit,
     onOpenWith: () -> Unit,
-    hooks: ViewerHooks
+    hooks: ViewerHooks,
+    above: Dp
 ) {
     val path = item.path
     when {
@@ -242,7 +254,8 @@ private fun ItemPage(
                 controls = bars,
                 onControls = onBars,
                 hooks = PlayerHooks(hooks.onPip, hooks.onEnterPip, onOpenWith, hooks.playPause),
-                pipActive = hooks.pipActive
+                pipActive = hooks.pipActive,
+                above = above
             )
 
         item.kind == MediaKind.Gif -> GifPage(item.id, path) { onBars(!bars) }
