@@ -48,6 +48,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -448,8 +449,9 @@ private fun MessageList(
     val reduce = ZapTheme.state.reduceMotion
     val today = now.atZone(zone).toLocalDate()
 
-    // Opening position, once (plan 016, "Screen").
-    var opened by remember { mutableStateOf(false) }
+    // Opening position, once (plan 016, "Screen"); kept while the viewer is in front, so the way back keeps the
+    // owner's place (hands-on run, change 019).
+    var opened by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.openAt) {
         val openAt = state.openAt ?: return@LaunchedEffect
         if (opened) return@LaunchedEffect

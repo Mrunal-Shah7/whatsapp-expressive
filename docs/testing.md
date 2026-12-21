@@ -56,7 +56,9 @@ by USB cable, because Wi-Fi goes off and would cut wireless adb. The script swit
 and mobile data off, waits until `ping` fails, runs `core:bridge`'s and the service's instrumented tests, reads their
 result files, then restores airplane mode, Wi-Fi and data to what they were and stops Gradle. The tests install their
 own packages; the debug app, its archive and its key are not touched. The phone has no calls or data for about 3
-minutes, so tell the owner first.
+minutes, so tell the owner first. Ask the owner to switch off any VPN (WireGuard) for the run: an always-on VPN
+stays "connected" in airplane mode, so the tests' offline check sees a network and fails four of them (change 019).
+The script does not switch it back on; tell the owner when the run is over.
 
 ## Before each run
 

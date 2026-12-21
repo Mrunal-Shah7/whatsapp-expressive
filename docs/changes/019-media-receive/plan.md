@@ -494,3 +494,10 @@ captions throughout.
   `transformable(canPan = …)`, which leaves a one-finger drag to the pager unless the photo is zoomed and away from
   that edge; `detectTransformGestures` took every drag. The pager follows the shown item's id when older pages are
   added before it. A tap on a running download in the viewer cancels it, as in the bubble.
+- Found in the hands-on run (2026-12-21), fixed on this branch:
+  - Opening a chat settles its list before the chat is marked visible or the link is up, so the bubbles on screen
+    downloaded nothing until scrolled. The repository now looks again at the last shown list when the visible chat
+    becomes connected (`MediaRepositoryTest.shownBeforeConnectingStartsOnceConnected`).
+  - Back from the viewer put the list at the newest message: the "opened once" flag was `remember`, lost while the
+    viewer was in front. It is `rememberSaveable` (`ConversationScreenTest.keepsItsPlaceWhenComingBack`).
+  - The viewer's tap and drag blocks read their callbacks through `rememberUpdatedState` (CLAUDE.md, change 005).

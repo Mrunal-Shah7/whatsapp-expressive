@@ -105,8 +105,30 @@ class MediaRepositoryTest {
             listOf(media("3", MediaKind.Video), media("4"), media("5", size = AutoDownload.LIMIT + 1))
         )
         runCurrent()
-        assertEquals(listOf(FfiCommand.Download("a", "4", false)), downloads())
+        assertEquals(
+            "the photo shown while hidden starts once the chat shows",
+            listOf(FfiCommand.Download("a", "2", false), FfiCommand.Download("a", "4", false)),
+            downloads()
+        )
         assertEquals(DownloadState.Running(null), repository.states.value[key("4")])
+    }
+
+    /** Hands-on run 2026-12-21: a chat opened before the link came up downloaded nothing until it was scrolled. */
+    @Test
+    fun shownBeforeConnectingStartsOnceConnected() = runTest {
+        visible.show(chat)
+        val repository = repository()
+        repository.shown(chat, listOf(media("1")))
+        runCurrent()
+        assertEquals(0, downloads().size)
+        connect(true)
+        runCurrent()
+        assertEquals(listOf(FfiCommand.Download("a", "1", false)), downloads())
+        connect(false)
+        runCurrent()
+        connect(true)
+        runCurrent()
+        assertEquals("tried once until the chat is opened again", 1, downloads().size)
     }
 
     @Test

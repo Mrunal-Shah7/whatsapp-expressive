@@ -164,6 +164,7 @@ fun ViewerScreen(
     val reduce = ZapTheme.state.reduceMotion
     val latestPage by rememberUpdatedState(onPage)
     val latestItems by rememberUpdatedState(items)
+    val latestClose by rememberUpdatedState(onBack)
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.collect { page ->
             latestItems.getOrNull(page)?.let { shown -> latestPage(shown.id) }
@@ -183,7 +184,7 @@ fun ViewerScreen(
             .pointerInput(zoomed) {
                 if (zoomed) return@pointerInput
                 detectVerticalDragGestures(
-                    onDragEnd = { if (abs(dragY) > closeAt) onBack() else dragY = 0f },
+                    onDragEnd = { if (abs(dragY) > closeAt) latestClose() else dragY = 0f },
                     onDragCancel = { dragY = 0f }
                 ) { _, amount -> dragY += amount }
             }
@@ -310,8 +311,9 @@ private fun NotDownloaded(item: ViewerItem, download: DownloadState?, onDownload
 
         else -> MediaBadge.Download(null)
     }
+    val latestDownload by rememberUpdatedState(onDownload)
     Box(
-        Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { onDownload() } },
+        Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { latestDownload() } },
         contentAlignment = Alignment.Center
     ) {
         BlurredPreview(item.preview?.bytes, icon = null, modifier = Modifier.fillMaxSize())
@@ -328,6 +330,7 @@ private fun PhotoPage(item: ViewerItem, onZoom: (Boolean) -> Unit, onTap: () -> 
     var broken by remember { mutableStateOf(false) }
     var box by remember { mutableStateOf(IntSize.Zero) }
     val latestZoom by rememberUpdatedState(onZoom)
+    val latestTap by rememberUpdatedState(onTap)
     fun set(next: Float) {
         scale = next.coerceIn(1f, MAX_ZOOM)
         if (scale == 1f) {
@@ -358,7 +361,10 @@ private fun PhotoPage(item: ViewerItem, onZoom: (Boolean) -> Unit, onTap: () -> 
         Modifier
             .fillMaxSize()
             .pointerInput(Unit) {
-                detectTapGestures(onTap = { onTap() }, onDoubleTap = { set(if (scale > 1f) 1f else DOUBLE_TAP_ZOOM) })
+                detectTapGestures(
+                    onTap = { latestTap() },
+                    onDoubleTap = { set(if (scale > 1f) 1f else DOUBLE_TAP_ZOOM) }
+                )
             }
             .onSizeChanged { box = it }
             // A one-finger drag pans only while zoomed and away from the edge it moves to; otherwise the pager
@@ -391,6 +397,7 @@ private fun PhotoPage(item: ViewerItem, onZoom: (Boolean) -> Unit, onTap: () -> 
 @OptIn(UnstableApi::class)
 @Composable
 private fun GifPage(id: String, path: String, onTap: () -> Unit) {
+    val latestTap by rememberUpdatedState(onTap)
     val context = LocalContext.current
     val reduce = ZapTheme.state.reduceMotion
     val player = remember(path) {
@@ -410,7 +417,7 @@ private fun GifPage(id: String, path: String, onTap: () -> Unit) {
                     player.seekTo(0)
                     player.play()
                 } else {
-                    onTap()
+                    latestTap()
                 }
             }
         }

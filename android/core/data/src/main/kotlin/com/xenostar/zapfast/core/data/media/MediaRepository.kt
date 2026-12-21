@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
@@ -138,6 +139,15 @@ constructor(
                 .collect { onReconnected() }
         }
         scope.launch(dispatcher) { foreground.started.filter { it }.collect { pausedForStorage = false } }
+        // Bubbles on screen before the chat showed or the link came up are looked at again then: opening a chat
+        // settles its list at once, often before either.
+        scope.launch(dispatcher) {
+            combine(visibleChat.chat, bridge.state) { chat, state ->
+                chat.takeIf { (state as? CoreState.Running)?.link == LinkStatus.Connected }
+            }
+                .distinctUntilChanged()
+                .collect { chat -> chat?.let { lastShown[it] }?.let { evaluate(chat, it) } }
+        }
     }
 
     override fun download(key: MediaKey, manual: Boolean) {
@@ -160,17 +170,22 @@ constructor(
     override fun shown(chat: ChatId, messages: List<ChatMessage>) {
         scope.launch(dispatcher) {
             lastShown[chat] = messages
-            for (message in messages) {
-                val content = message.content as? MessageContent.Media ?: continue
-                val key = MediaKey(chat, message.id)
-                val path = content.attachment.path
-                when {
-                    path != null -> if (!fileExists(path)) bridge.send(FfiCommand.FileMissing(chat.value, key.id, path))
+            evaluate(chat, messages)
+        }
+    }
 
-                    mayStartAutomatically(key, content) -> {
-                        triedOnce.getOrPut(chat) { mutableSetOf() } += key.id
-                        start(key, manual = false)
-                    }
+    /** Downloads what the rules allow among [messages] on screen, and reports their missing files. */
+    private fun evaluate(chat: ChatId, messages: List<ChatMessage>) {
+        for (message in messages) {
+            val content = message.content as? MessageContent.Media ?: continue
+            val key = MediaKey(chat, message.id)
+            val path = content.attachment.path
+            when {
+                path != null -> if (!fileExists(path)) bridge.send(FfiCommand.FileMissing(chat.value, key.id, path))
+
+                mayStartAutomatically(key, content) -> {
+                    triedOnce.getOrPut(chat) { mutableSetOf() } += key.id
+                    start(key, manual = false)
                 }
             }
         }
