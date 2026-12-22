@@ -1,0 +1,33 @@
+# Run: the expressive conversation, change 025, 2026-12-22
+
+- **Build:** debug, branch `feature/expressive-conversation` at `0838174`; for scrolling also `9a37661`, its base.
+- **Device or browser:** OnePlus (CPH2613), Android 17, by USB. Dark, contrast 0.0, gesture navigation.
+- **Backend:** WhatsApp's servers for the real app, the owner's account linked as a companion. None for the sample host.
+- **Accounts:** the owner's own; one chat, "You". Two messages were sent there, "ZapFast test 1" and "ZapFast test 2", as
+  the spec allows. They are the owner's to delete.
+
+## Scrolling (AC-11)
+
+`scroll-phone.ps1` on "You": the builds in turn, 4 warm-up rounds and 6 measured rounds of four swipes. Late frames:
+
+| Run | 1 | 2 | 3 | 4 | 5 | 6 | Average |
+|---|---|---|---|---|---|---|---|
+| Before | 17.0 | 31.6 | 32.9 | 25.4 | 26.4 | 20.2 | 25.6 % |
+| After | 28.4 | 18.6 | 18.8 | 21.8 | 24.7 | 27.3 | 23.3 % |
+
+2.3 points lower, within the limit of 2 higher. Single runs differ by up to 16 points, so this shows no loss, not a gain.
+A first comparison was stopped in its second round: the script tapped a fixed place (plan, "Decided while building").
+
+## The real app (AC-13)
+
+| Step | Seen |
+|---|---|
+| A message sent from further up | The list went to the newest; no separate rise. One haptic |
+| A message sent at the newest | It came up from the box and faded in while the older ones glided up; read frame by frame |
+| Swipe to reply; the keyboard closed and opened with the card; the card closed | The card stayed, then went; the chat stayed open |
+| Scrolled up; the jump button | It showed, went to the newest, and was gone |
+| Back by the arrow | The list with its nav bar |
+| A word typed; the back gesture let go early, then completed | The chat and the word stayed; then the list with its nav bar |
+| Home 0.15 s after tapping the row, and back | The chat, whole, with the word. The word was then deleted |
+
+No crash.

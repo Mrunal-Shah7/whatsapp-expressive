@@ -67,7 +67,7 @@ function Get-Scroll([int]$ms) {
 }
 
 # Something that happens on the open page (change 025, SampleConversation).
-function Get-Event([string]$name) { "am start -n $activity --es do $name > /dev/null" }
+function Get-Event([string]$name) { "am start -n $activity --es do $name > /dev/null 2>&1" }
 
 # The middle of the element with this text or description, from Android's own view of the screen. -Part: it only has to
 # contain the name, as a bubble's description does.
@@ -172,7 +172,9 @@ $motions = @(
     @{ Name = 'conv-buttons'; Page = 'conversation'; Seconds = 10; Input = {
             Invoke-Phone (Get-Tap (Find-Element 'Message')) | Out-Null; Start-Sleep 1
             Invoke-Phone 'input text Hi' | Out-Null
-            Invoke-Phone "input swipe $middle $high $middle $([int]($height * 0.55)) 150" | Out-Null; Start-Sleep 1
+            # Far enough up for the jump button, above the keyboard.
+            $up = "input swipe $middle $high $middle $([int]($height * 0.55)) 150; sleep 0.3"
+            Invoke-Phone "$up; $up; $up; $up" | Out-Null; Start-Sleep 1
             $arrow = Find-Element 'Back'; $jump = Find-Element 'Scroll to newest message'; $send = Find-Element 'Send'
             # Held, then slid off, so the chat stays.
             "input motionevent DOWN $($arrow[0]) $($arrow[1]); sleep 0.6; " +

@@ -417,6 +417,7 @@ private fun MessageList(
 
     val words = bubbleWords()
     RiseArrivals(rises, state, reduce, listState)
+    val shifting = rememberShifting(items)
     LazyColumn(
         Modifier.fillMaxSize().testTag(LIST_TAG),
         state = listState,
@@ -433,7 +434,7 @@ private fun MessageList(
                 } else {
                     Modifier.animateItem(
                         fadeInSpec = if (rising) null else zapEffects(),
-                        placementSpec = zapEffects(),
+                        placementSpec = if (shifting) zapEffects() else null,
                         fadeOutSpec = zapEffects()
                     ).rise(item.key, moving)
                 }

@@ -1,6 +1,7 @@
 package com.xenostar.zapfast.core.designsystem.component
 
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -46,6 +47,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -65,6 +67,7 @@ import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.haptics.ZapHaptic
 import com.xenostar.zapfast.core.designsystem.haptics.rememberZapHaptics
 import com.xenostar.zapfast.core.designsystem.icons.painter
+import com.xenostar.zapfast.core.designsystem.motion.zapEffects
 import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
 import com.xenostar.zapfast.core.designsystem.shape.BubblePosition
 import com.xenostar.zapfast.core.designsystem.shape.bubbleShape
@@ -338,8 +341,20 @@ fun MessageBubble(
                         }
                     }
                 }
+                // The first reaction makes its room smoothly, so the messages above glide up (change 025).
+                val room by animateFloatAsState(
+                    if (reactions !=
+                        null
+                    ) {
+                        1f
+                    } else {
+                        0f
+                    },
+                    zapEffects(),
+                    label = "reaction room"
+                )
                 if (reactions != null) {
-                    Box(Modifier.offset(y = -ReactionOverlap).padding(horizontal = 8.dp)) { reactions() }
+                    Box(Modifier.takes { room }.offset(y = -ReactionOverlap).padding(horizontal = 8.dp)) { reactions() }
                 }
             }
         }
@@ -432,4 +447,10 @@ private fun ContentAndMeta(content: @Composable () -> Unit, meta: @Composable ()
             line.place(width - line.width, height - line.height)
         }
     }
+}
+
+/** Takes only [share] of its content's height; the content is drawn whole. */
+private fun Modifier.takes(share: () -> Float) = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, (placeable.height * share()).roundToInt()) { placeable.place(0, 0) }
 }

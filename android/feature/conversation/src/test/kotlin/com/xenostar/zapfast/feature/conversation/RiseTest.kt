@@ -2,16 +2,20 @@ package com.xenostar.zapfast.feature.conversation
 
 import androidx.compose.animation.core.TargetBasedAnimation
 import androidx.compose.animation.core.VectorConverter
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
 import com.xenostar.zapfast.core.designsystem.theme.SchemeSource
@@ -52,6 +56,7 @@ class RiseTest {
     private var typist by mutableStateOf<Pair<String, String>?>(null)
     private var session by mutableStateOf<Session?>(here)
     private var composer by mutableStateOf(ComposerUi())
+    private var height by mutableStateOf(844.dp)
 
     @After
     fun restore() = setAnimatorScale(1f)
@@ -71,15 +76,17 @@ class RiseTest {
         rule.setContent {
             ZapTheme(source = SchemeSource.Preview) {
                 val conversation = SampleConversations.mayaConversation.copy(messages = messages)
-                SampleConversationScreen(
-                    mayaState.copy(
-                        items = sampleItems(conversation, group, typist),
-                        session = session
-                    ),
-                    listState = list,
-                    composer = composer,
-                    rises = rises
-                )
+                Box(Modifier.height(height)) {
+                    SampleConversationScreen(
+                        mayaState.copy(
+                            items = sampleItems(conversation, group, typist),
+                            session = session
+                        ),
+                        listState = list,
+                        composer = composer,
+                        rises = rises
+                    )
+                }
             }
         }
         rule.waitForIdle()
@@ -445,6 +452,57 @@ class RiseTest {
         arrive(message(30))
         assertFalse(rose(4))
         rule.onNodeWithTag(LIST_TAG).performTouchInput { up() }
+    }
+
+    // --- What only changes size: the messages keep their distance, so none slides over another ---
+
+    /** The gaps between the messages [ns], oldest first, as they are drawn. */
+    private fun gaps(ns: List<Int>) = ns.map { place(it) }.zipWithNext { a, b ->
+        if (a == null || b == null) null else b.first - a.second
+    }
+
+    private fun assertGapsStay(ns: List<Int>, change: () -> Unit) {
+        change()
+        val seen = frames(60) { gaps(ns) }
+        val end = seen.last()
+        for (now in seen) {
+            now.zip(end).forEach { (a, b) ->
+                if (a != null &&
+                    b != null
+                ) {
+                    assertEquals("$now, at the end $end", b, a, 1f)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aReactionPushesTheMessagesAboveSmoothly() {
+        show()
+        val before = place(28)!!.first
+        val tops = mutableListOf(before)
+        val reaction = Reaction("REACTOR_A", fromMe = false, emoji = "A")
+        messages = messages.dropLast(1) + messages.last().copy(reactions = listOf(reaction))
+        // The bubble's own node ends above its pill, so only the messages before it are compared with it.
+        val gap = place(29)!!.first - place(28)!!.second
+        frames(60) {
+            tops += place(28)!!.first
+            assertEquals(gap, place(29)!!.first - place(28)!!.second, 1f)
+        }
+        val steps = tops.zipWithNext { a, b -> a - b }
+        assertTrue("moves up, never back: $tops", steps.sum() > 10f && steps.min() >= -0.5f)
+        assertTrue("not in one jump: $tops", steps.max() < steps.sum() / 2)
+    }
+
+    /** At the chat's start the list has to follow a box that goes down as the keyboard closes. */
+    @Test
+    fun atTheTopTheMessagesKeepTheirDistanceWhenTheKeyboardCloses() {
+        height = 440.dp
+        show()
+        rule.runOnIdle { runBlocking { list.scrollToItem(list.layoutInfo.totalItemsCount - 1) } }
+        frames(5) { }
+        assertGapsStay(List(16) { it }) { height = 700.dp }
+        assertTrue("more is in view", place(8) != null)
     }
 
     // --- Reduced motion ---
