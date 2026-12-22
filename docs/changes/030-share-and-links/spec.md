@@ -1,6 +1,6 @@
 # Spec: sharing into ZapFast, WhatsApp links and launcher shortcuts
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-057](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-22
 **From:** [PRD §9.18](../../../PRD.md#918-android-system-integration-sys) F-SYS-2, F-SYS-3, F-SYS-4; [PRD §9.10](../../../PRD.md#910-groups-grp) F-GRP-5 (opening invite links); [PRD §8](../../../PRD.md#8-information-architecture-and-navigation) (deep links land on a conversation with Chats beneath); PRD §9.15 F-SEC-2, F-SEC-3, F-SEC-8 · [TRD §7.7](../../../TRD.md#77-share-target-and-deep-links-f-sys-23) · [DESIGN.md](../../design/DESIGN.md) §11 "ShareTarget", "InvitePreview", "Forward", §12, §13 · [build order](../../README.md#build-order) item 15
 **Modules:** [08 Notifications and system](../../system-review/08-notifications-and-system.md), [02 Chat list and organization](../../system-review/02-chat-list-and-organization.md), [03 Conversation and messaging](../../system-review/03-conversation-and-messaging.md), [04 Media, voice and expressions](../../system-review/04-media-voice-and-expressions.md), [05 Chat info, groups and contacts](../../system-review/05-chat-info-groups-and-contacts.md), [10 Platform](../../system-review/10-platform.md)
@@ -115,11 +115,9 @@ shows the group's preview with Join group. Long-pressing ZapFast's icon shows th
   returns to the sheet with its edits kept and asks nothing; sending from it closes it and the sheet together. In
   every other case the card does nothing.
 - **After send** (owner, intent question 5; spec question 5): the sheet closes, the source app is back on screen,
-  and a short Android message (a toast) shows:
-  - text while connected: **"Sent"**, or **"Sent to 3 chats"**;
-  - files while connected: **"Sending to Maya"**, or **"Sending to 3 chats"**; the uploads go on in ZapFast, each in
-    its chat with progress, cancel and retry (item 13);
-  - text or files while not connected: **"Will send when connected"**.
+  and a short Android message (a toast) shows **"Sent"**, or **"Sent to 3 chats"**, for text and files, connected
+  or not (owner, spec question 5). Files go on uploading in ZapFast, each in its chat with progress, cancel and retry (item 13), and anything shared while not
+  connected goes once ZapFast connects.
 - **Files while not connected:** send works, as in item 13's preview (its spec question 12): the items wait in each
   chat as upload bubbles reading "Waiting for connection" and go by themselves, in order, once connected, while
   ZapFast runs. Text waits in the outbox.
@@ -272,9 +270,9 @@ shows the group's preview with Join group. Long-pressing ZapFast's icon shows th
 | AC-3 | The chat list holds writable, not writable (an admin-only group), archived and pinned chats | The sheet lists the writable ones in the chat list's order; the others are not there | View model test on the fake core |
 | AC-4 | Search with case and accent differences; tick while searching; end the search | Rows narrow as typed; ticks are kept | View model test; UI test |
 | AC-5 | Tick 1 to 6 chats | Send is available at 1 and shows the count from 2; the sixth is refused with its message | View model test |
-| AC-6 | Send text with and without a message to 1 and 2 chats, connected and not | Each chat gets one message: message, blank line, shared text, with its link card; queued in the outbox while not connected; "Sent", "Sent to 2 chats", or "Will send when connected" | Repository test on the fake core; hands-on in "You" and the named contact chat |
-| AC-7 | Send 3 photos and a PDF with a message to 1 and 2 chats | Each chat gets the 4 items as upload bubbles, the first with the caption; photos at standard quality without location; one upload at a time; "Sending to Maya", "Sending to 2 chats" | Repository test on the fake core; hands-on in "You" and the named contact chat |
-| AC-8 | Files share while not connected; then connect | Send works; "Will send when connected"; each chat shows the items as upload bubbles reading "Waiting for connection", which go one at a time once connected | Repository test on the fake core |
+| AC-6 | Send text with and without a message to 1 and 2 chats, connected and not | Each chat gets one message: message, blank line, shared text, with its link card; queued in the outbox while not connected; "Sent", "Sent to 2 chats" | Repository test on the fake core; hands-on in "You" and the named contact chat |
+| AC-7 | Send 3 photos and a PDF with a message to 1 and 2 chats | Each chat gets the 4 items as upload bubbles, the first with the caption; photos at standard quality without location; one upload at a time; "Sent", "Sent to 2 chats" | Repository test on the fake core; hands-on in "You" and the named contact chat |
+| AC-8 | Files share while not connected; then connect | Send works; "Sent"; each chat shows the items as upload bubbles reading "Waiting for connection", which go one at a time once connected | Repository test on the fake core |
 | AC-9 | One chat ticked: a tap on the card of a photo share, of a mixed share, of text; edit in the preview and close; send from it | The preview opens only for the photo share, with the items and the message, the Add tile hidden and the chat's draft untouched; closing keeps the edits and asks nothing; sending closes it and the sheet | UI test |
 | AC-10 | Files read on arrival: over item 13's count, an unreadable one, one pointing into ZapFast's own storage, a share with nothing usable, text over 65,536 characters | "Reading files…" until done; the messages in "Reading the files" and "Rules and edge cases" show; only what is sendable is kept | View model tests; instrumented test for the storage refusal |
 | AC-11 | Close the sheet each way; a second share arrives while it is open; unlink while it is open | Nothing is sent; copies are deleted; the second replaces the first; unlink closes it | UI test |
@@ -302,8 +300,8 @@ shows the group's preview with Join group. Long-pressing ZapFast's icon shows th
   WhatsApp's privacy ids into numbers once it knows the pair; the plan checks that a link to someone known so far
   only by a privacy id never makes a second chat. Decider: the plan.
 - **PRD §8** says share targets deep-link straight into a conversation. A share now stays in the source app (owner,
-  intent question 5); links and shortcuts still open a conversation. This change adds that to PRD §8 and its change
-  log when the spec is accepted. Decider: the owner, by accepting this spec.
+  intent question 5); links and shortcuts still open a conversation. PRD §8 and its changelog say so from this
+  spec's acceptance (PRD 1.0.6).
 - **DESIGN InvitePreview** draws the group's picture and a row "Tom Becker and 2 others you know are members". The
   core's preview gives neither, so the invite sheet shows the group icon and no such row. Neither mock draws the
   loading, not-linked, not-connected, error, approval or "Reading files…" states; they are drawn in each sheet's
@@ -334,6 +332,8 @@ shows the group's preview with Join group. Long-pressing ZapFast's icon shows th
    still uploading when the sheet closes, and anything shared while not connected waits until ZapFast connects, so
    "Sent" would say more than is true. Show "Sending to Maya" for files, "Will send when connected" for anything
    shared while not connected, and "Sent" otherwise? Recommendation: yes.
+   **Answer (owner, 2026-12-22, "Accept and keep "Sent""):** keep "Sent" after every share, for text and files,
+   connected or not. The spec is accepted with it.
 
 ## Revisions
 
@@ -341,6 +341,7 @@ shows the group's preview with Join group. Long-pressing ZapFast's icon shows th
   the 5-chat cap and the "Open by default" how-to are in the body.
 - 2026-12-22: checked against item 13's accepted spec: files shared while not connected now wait in the chat as
   item 13's do, and question 5 covers them.
+- 2026-12-22: accepted by the owner ("Accept and keep "Sent""): "Sent" after every share (question 5); PRD §8 updated.
 - 2026-12-22: EGM review resolved: Direct Share offers only writable top chats; files are read on arrival and
   ZapFast's own private files are refused; one upload at a time across the app; the preview's differences when
   opened from the sheet; link routing on Android 12 and later; core claims checked in the fork; unlink clears
