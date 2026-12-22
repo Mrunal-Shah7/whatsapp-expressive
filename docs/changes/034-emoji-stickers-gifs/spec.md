@@ -200,7 +200,7 @@ photo. Keyboard GIFs and stickers, the quick reaction bar's "+", round videos an
 
 ### Packs (F-STK-3; owner, intent questions 4 and 5)
 
-- **A pack's screen:** the pack's name, its publisher when it has one (shared packs and signal.art packs do),
+- **A pack's screen:** the pack's name, its publisher when it has one (shared packs do; revision 1),
   "{count} stickers", and a 4-column grid; a tap on a sticker opens the same sheet as in the panel. For a shared pack,
   **Add to my stickers**, which reads **Added** once added or when a pack of the same name is already the owner's;
   for the owner's own pack, **Delete pack**.
@@ -503,4 +503,5 @@ The EGM review raised eight more:
 
 ## Revisions
 
-None.
+1. 2026-12-22 (owner, plan question 1): a pack's screen shows the publisher on shared packs only. The core does
+   not keep an imported pack's publisher, and keeping it would be a seventh fork part.

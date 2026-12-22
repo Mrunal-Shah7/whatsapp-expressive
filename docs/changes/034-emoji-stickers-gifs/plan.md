@@ -475,13 +475,18 @@ screenshot, with the owner's approval of the eight screens that have no mock.
 1. **Own packs and their publisher.** The spec says a signal.art pack's screen shows its publisher, but the core does
    not keep a pack's publisher once imported, so it would need a seventh fork part. Recommendation: show the
    publisher on shared packs only, and add a revision line to the spec.
+   **Answer (owner, 2026-12-22):** yes.
 2. **GIFs from the keyboard and Gallery:** at most 640 px on the longer side, 30 frames a second and 60 seconds, the
    rest cut. Recommendation: these figures.
+   **Answer (owner, 2026-12-22):** yes.
 3. **The GIF decoder:** Glide's small GIF decoder library (Apache 2.0) for reading frames, since Android has no way
    to step through a GIF's frames. Recommendation: accept, and record its size in `build.md`.
+   **Answer (owner, 2026-12-22):** yes.
 4. **Values:** a 400 ms pause before a GIF search, more loaded within 8 tiles of the end, at most 200 emoji or
    sticker results. Recommendation: these values.
+   **Answer (owner, 2026-12-22):** yes.
 5. **EGM review of this plan.** Recommendation: run it here before you agree the plan.
+   **Answer (owner, 2026-12-22):** yes.
 
 ## Decided while building
 
