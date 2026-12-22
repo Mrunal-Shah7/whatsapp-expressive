@@ -11,8 +11,9 @@ removed after it merges._
 
 - `docs/040-voice-calls-intent` (TR-068, change 040): intent accepted (owner, 2026-12-22, PR 94; one fork change, the call audio seam); the spec is next. Documents
   only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
-- `docs/026-chat-list-intent` (TR-053, change 026): step 3b's intent and spec are accepted (owner,
-  2026-12-23, PR 88); the plan is next.
+- `docs/026-plan` (TR-053, change 026): step 3b's intent and spec are accepted (owner,
+  2026-12-23, PR 88); the plan
+  is agreed (PR 91); building on `feature/expressive-chat-list`.
 - `docs/036-contacts-plan` (TR-063, change 036): intent accepted (owner, 2026-12-22, PR 79; one fork change, for a contact's About); spec drafted, three answers recorded, EGM done; spec accepted (owner, 2026-12-22, PR 80); plan part 1 drafted, EGM review done and its fixes applied, agreed (owner, 2026-12-22, PR 89); part 2 (screens) after steps 3a and 3b. Documents
   only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/035-rich-messages-plan` (TR-062, change 035): intent and spec merged (PRs 77 and 82); plan part 1 drafted

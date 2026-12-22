@@ -82,7 +82,8 @@ into each other. When the list is at its top, a chat that moves up is in view. I
   a glide.
 - Pinned rows stay first, so a chat that gets a message is in view as far as the pinned rows leave room.
 - **Further down, it never follows a chat that moves.** The other rows stay, and only close or open the gap: rows above
-  the change stay where they are.
+  the change stay where they are. When the first
+  chat in view is the one that moves or leaves, the gap closes at once, without a glide.
 - **While the owner is scrolling, the app does not move the list.** A finger that only rests does not stop a change.
 - **Coming back shows the new state from the first frame:** the new order, the normal weight of the chat just read, and
   the avatar flying to the chat's new row. The old order never flashes.
@@ -207,3 +208,5 @@ The primary buttons will use the first of them too (step 3c).
 - 2026-12-23: the EGM review's 14 fixes (owner-approved): one rule for where the list stands; coming back to it; the
   rule of five dropped; what a tap opens; the weights in numbers; how AC-9 is measured; AC-11 without the weight; terms
   and cases.
+- 2026-12-23, from the plan's EGM review (owner, "Apply all 16"): further down, when the first chat in view moves, the
+  gap closes at once.
