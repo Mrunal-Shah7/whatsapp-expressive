@@ -167,3 +167,6 @@ For the owner, in one message. Each has a recommendation.
 - 2026-12-22: the owner's answers recorded under each question (yes to every recommendation); the
   item 11 constraint now records the owner's choice.
 - 2026-12-22: accepted by the owner.
+- 2026-12-22: correction while writing the spec: labels do not sync with the phone. The core keeps them on this
+  device only (they are not WhatsApp lists), so "each one syncs with the phone" in Problem holds for every action
+  but labels. Pin and mute reach the phone only while connected. The spec asks the owner about both.
