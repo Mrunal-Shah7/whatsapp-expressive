@@ -52,7 +52,8 @@ delete, info, copy); polls, interactive messages, view-once, location and contac
   rules. The list keeps its place while the viewer is in front (`rememberSaveable`). [tested:
   `MediaScreenshotTest`, `ConversationScreenTest.keepsItsPlaceWhenComingBack`]
 - **Colours (change 024):** outgoing bubbles and all in them keep the standard scheme at every contrast setting, because
-  Material's raised one hides links and ticks. Read ticks take the full text colour, the others 65 % of it. The time line is at 85 % of the text colour, at full strength in
+  Material's raised one hides links and ticks. In them read ticks take the full text colour, the others 65 % of it
+  [tested: `TickColoursTest`]. The time line is at 85 % of the text colour, at full strength in
   outgoing bubbles at raised contrast. There, bars, bubbles, pills, the message box, the jump button and the menu get a
   thin line. [tested: `OutlineTest`, `ReadableColoursTest`, `RaisedContrastScreenshots`] A colour change keeps the
   text typed and the place in the chat. [tested: `ColourChangeTest`]
