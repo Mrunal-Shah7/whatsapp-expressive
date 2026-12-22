@@ -165,7 +165,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew spotlessCheck detekt lint
       # `test` runs core:model's JVM tests too; `testDebugUnitTest` exists only in the Android modules.
-      - run: ./gradlew test
+      - id: tests
+        run: ./gradlew test
+      # A failed test is named in the run's annotations, which can be read without the log (change 023).
+      - if: failure() && steps.tests.outcome == 'failure'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - if: failure() && steps.tests.outcome == 'failure'
+        run: node ../scripts/failed-tests.mjs
       # Screenshot tests against the committed images (change 005); on a difference, the diff images are kept.
       - run: ./gradlew verifyRoborazziDebug
       - if: failure()

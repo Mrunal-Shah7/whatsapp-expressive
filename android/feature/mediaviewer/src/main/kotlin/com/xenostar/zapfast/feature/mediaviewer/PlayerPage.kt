@@ -14,11 +14,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -52,7 +49,6 @@ import com.xenostar.zapfast.core.designsystem.expressive.ZapSoundButton
 import com.xenostar.zapfast.core.designsystem.expressive.ZapWavySeekBar
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
-import com.xenostar.zapfast.core.designsystem.icons.painter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow

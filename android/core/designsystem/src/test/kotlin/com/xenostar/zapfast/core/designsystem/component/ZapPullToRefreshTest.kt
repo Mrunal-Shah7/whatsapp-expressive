@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
@@ -71,6 +72,24 @@ class ZapPullToRefreshTest {
             compose.waitForIdle()
             assertEquals(List(gesture + 1) { HapticFeedbackType.GestureThresholdActivate }, haptics.played)
         }
+    }
+
+    /** AC-5 (spec 023): restored while refreshing, the indicator is out but nothing plays. */
+    @Test
+    fun aRestoredRefreshIsSilent() {
+        val haptics = RecordingHaptics()
+        val restorer = StateRestorationTester(compose)
+        restorer.setContent {
+            ZapTheme(source = SchemeSource.Preview) {
+                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                    ZapPullToRefreshBox(refreshing = true, onRefresh = {}, Modifier.size(300.dp, 700.dp)) {
+                        LazyColumn(Modifier.fillMaxSize()) { item { Text("Maya Rodriguez") } }
+                    }
+                }
+            }
+        }
+        restorer.emulateSavedInstanceStateRestore()
+        assertEquals(emptyList<HapticFeedbackType>(), haptics.played)
     }
 
     @Test

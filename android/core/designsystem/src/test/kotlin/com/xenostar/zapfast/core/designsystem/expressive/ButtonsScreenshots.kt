@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
@@ -63,10 +62,10 @@ class ButtonsScreenshots {
     @Test
     fun disabled() = rule.captureZap("Buttons-disabled", both) { All(enabled = false) }
 
-    /** One finger can hold one button, so each pressed corner has its own image. */
-    private fun pressed(name: String, content: @Composable (Modifier) -> Unit) = rule.captureZap(
+    /** One finger can hold one button in one look, so each pressed corner has two images of its own. */
+    private fun pressed(name: String, variant: Variant, content: @Composable (Modifier) -> Unit) = rule.captureZap(
         "Buttons-pressed-$name",
-        setOf(Variant.Dark),
+        setOf(variant),
         widthDp = 200,
         before = {
             onNodeWithTag(PRESSED).performTouchInput { down(center) }
@@ -74,19 +73,17 @@ class ButtonsScreenshots {
         }
     ) { Row(Modifier.padding(16.dp)) { content(Modifier.testTag(PRESSED)) } }
 
-    @Test
-    fun smallPressed() = pressed("small") { ZapButton({}, it) { Text("Small") } }
+    private fun small(variant: Variant) = pressed("small", variant) { ZapButton({}, it) { Text("Small") } }
 
-    @Test
-    fun mediumPressed() = pressed("medium") {
+    private fun medium(variant: Variant) = pressed("medium", variant) {
         ZapButton({}, it, ZapButtonSize.Medium, ZapButtonStyle.Tonal) { Text("Medium") }
     }
 
-    @Test
-    fun primaryPressed() = pressed("primary") { ZapButton({}, it, ZapButtonSize.Primary) { Text("Primary") } }
+    private fun primary(variant: Variant) = pressed("primary", variant) {
+        ZapButton({}, it, ZapButtonSize.Primary) { Text("Primary") }
+    }
 
-    @Test
-    fun iconPressed() = pressed("icon") {
+    private fun icon(variant: Variant) = pressed("icon", variant) {
         ZapIconButton(
             ZapIcons.Close,
             "Close",
@@ -96,6 +93,37 @@ class ButtonsScreenshots {
         )
     }
 
+    private fun tonalIcon(variant: Variant) = pressed("tonal-icon", variant) {
+        ZapTonalIconButton(ZapIcons.Settings, "Settings", {}, it)
+    }
+
     @Test
-    fun tonalIconPressed() = pressed("tonal-icon") { ZapTonalIconButton(ZapIcons.Settings, "Settings", {}, it) }
+    fun smallPressedDark() = small(Variant.Dark)
+
+    @Test
+    fun smallPressedLight() = small(Variant.Light)
+
+    @Test
+    fun mediumPressedDark() = medium(Variant.Dark)
+
+    @Test
+    fun mediumPressedLight() = medium(Variant.Light)
+
+    @Test
+    fun primaryPressedDark() = primary(Variant.Dark)
+
+    @Test
+    fun primaryPressedLight() = primary(Variant.Light)
+
+    @Test
+    fun iconPressedDark() = icon(Variant.Dark)
+
+    @Test
+    fun iconPressedLight() = icon(Variant.Light)
+
+    @Test
+    fun tonalIconPressedDark() = tonalIcon(Variant.Dark)
+
+    @Test
+    fun tonalIconPressedLight() = tonalIcon(Variant.Light)
 }

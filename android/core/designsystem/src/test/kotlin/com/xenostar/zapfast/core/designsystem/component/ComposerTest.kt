@@ -129,6 +129,32 @@ class ComposerTest {
         assertEquals(emptyList<HapticFeedbackType>(), haptics.played)
     }
 
+    /** AC-7 (spec 023): saving an edit plays only Confirm, though the app then empties the field and shows the mic. */
+    @Test
+    fun aSavedEditOnlyConfirms() {
+        text = "Fixed"
+        var editing by mutableStateOf(true)
+        rule.setContent {
+            ZapTheme(source = SchemeSource.Preview) {
+                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                    ComposerPill(TextFieldValue(text), { text = it.text }, {}, {}, {}, ticks = !editing) {
+                        MorphingActionButton(
+                            hasText = text.isNotEmpty(),
+                            onSend = {
+                                text = ""
+                                editing = false
+                            },
+                            editing = editing
+                        )
+                    }
+                }
+            }
+        }
+        rule.onNodeWithContentDescription("Save edit").performClick()
+        rule.onNodeWithContentDescription("Record voice message").assertExists()
+        assertEquals(listOf(HapticFeedbackType.Confirm), haptics.played)
+    }
+
     /** AC-5 (spec 023): a restored composer is silent. */
     @Test
     fun aRestoredComposerIsSilent() {

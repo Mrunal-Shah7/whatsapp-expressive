@@ -62,8 +62,12 @@ class SpeedsTest {
     @Test
     fun buttonPressesAreFast() = assertEquals(setOf("fast"), asked { pressProgress(source) })
 
+    /** The library's own corners are fast too, so the default speed must be absent. */
     @Test
-    fun theButtonGroupWidensFast() = assertTrue("fast" in asked { ZapButtonGroup(2, 0, {}) { Text("Option $it") } })
+    fun theButtonGroupWidensFast() {
+        val asked = asked { ZapButtonGroup(2, 0, {}) { Text("Option $it") } }
+        assertTrue("$asked", "fast" in asked && "default" !in asked)
+    }
 
     /** The bar's own offset is the default speed; only the indicator is fast. */
     @Test
@@ -95,6 +99,14 @@ class SpeedsTest {
     @Test
     fun reducedMotionAsksForNoSpring() {
         setAnimatorScale(0f)
-        assertEquals(emptySet<String>(), asked { pressProgress(source) })
+        val asked =
+            asked {
+                pressProgress(source)
+                ZapNavBar(listOf(ZapNavItem(ZapIcons.Chat, "Chats")), 0, {})
+                MorphingActionButton(hasText = false, onSend = {})
+                ShapeAvatar("c", "Maya Rodriguez", 148.dp, hero = true)
+                ZapGrantBadge(false, HeroShape.Clover4, ZapIcons.Notifications)
+            }
+        assertEquals(emptySet<String>(), asked)
     }
 }

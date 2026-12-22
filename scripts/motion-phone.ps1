@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   Records the motions on the OnePlus from the debug app's sample host (change 023).
 
@@ -190,5 +190,12 @@ try {
     if ($wasWifi) { Invoke-Phone 'svc wifi enable' | Out-Null }
     if ($wasData) { Invoke-Phone 'svc data enable' | Out-Null }
     Invoke-Phone 'rm -f /data/local/tmp/zap-*' | Out-Null
-    Write-Output "Put back: airplane mode $(if ($wasAirplane) { 'on' } else { 'off' }), Wi-Fi $(if ($wasWifi) { 'on' } else { 'off' }), mobile data $(if ($wasData) { 'on' } else { 'off' }), animation speed $(if ($wasScale -eq 'null') { 'as set by Android' } else { $wasScale })."
+    # Read back from the phone, not from what was asked for: a pulled cable would leave it offline.
+    $now = Invoke-Phone 'settings get global airplane_mode_on; settings get global wifi_on; settings get global mobile_data; settings get global animator_duration_scale'
+    $want = "$([int]$wasAirplane) $([int]$wasWifi) $([int]$wasData) $wasScale"
+    if ((($now -split '\s+') -join ' ') -eq $want) {
+        Write-Output "Put back (airplane mode, Wi-Fi, mobile data, animation speed): $want"
+    } else {
+        Write-Warning "The phone's settings are NOT as before. Airplane mode, Wi-Fi, mobile data, animation speed were: $want; now: $now. Put them back by hand."
+    }
 }

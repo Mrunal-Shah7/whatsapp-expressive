@@ -49,4 +49,7 @@ The back gesture was followed, let go and completed. With "Remove animations" no
 **Put back:** airplane mode off, Wi-Fi on, mobile data off, the animation speed unset, all as before. The app then
 showed "Connected".
 
+**Changed after this run:** the collapsed bar's rows at 200 % font, and the linked haptic only while on screen; tested,
+not seen on the phone.
+
 **Follow-up:** the owner feels each haptic on the phone (AC-17).

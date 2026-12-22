@@ -1,6 +1,5 @@
 package com.xenostar.zapfast.core.designsystem.expressive
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width

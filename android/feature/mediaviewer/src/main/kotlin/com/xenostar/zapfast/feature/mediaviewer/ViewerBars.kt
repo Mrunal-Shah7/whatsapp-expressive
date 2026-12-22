@@ -115,10 +115,14 @@ internal fun CaptionSheet(caption: String, onDismiss: () -> Unit) {
  * How far to scroll for item [target] to come first. Every item is [StripSize] wide but the shown one, which counts for
  * more when the way back crosses it.
  */
-private fun LazyListState.distanceTo(target: Int, current: Int, density: Density): Float = with(density) {
-    val larger = if (current in target until firstVisibleItemIndex) (StripCurrent - StripSize).toPx() else 0f
-    (target - firstVisibleItemIndex) * (StripSize + StripGap).toPx() - larger - firstVisibleItemScrollOffset
-}
+private fun LazyListState.distanceTo(target: Int, current: Int, density: Density): Float =
+    stripDistance(target, current, firstVisibleItemIndex, firstVisibleItemScrollOffset, density)
+
+internal fun stripDistance(target: Int, current: Int, first: Int, offset: Int, density: Density): Float =
+    with(density) {
+        val larger = if (current in target until first) (StripCurrent - StripSize).toPx() else 0f
+        (target - first) * (StripSize + StripGap).toPx() - larger - offset
+    }
 
 /** Small pictures of the album, the shown one larger with a white ring (DESIGN §11 "Viewer"); a tap goes to one. */
 @Composable

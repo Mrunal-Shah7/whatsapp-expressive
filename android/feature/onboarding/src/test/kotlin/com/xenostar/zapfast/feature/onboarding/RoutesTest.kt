@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Application
 import android.content.ClipDescription
 import android.content.ClipboardManager
+import android.os.Looper
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
@@ -124,6 +125,30 @@ class RoutesTest {
         shown = false
         rule.waitForIdle()
         shown = true
+        rule.waitForIdle()
+        assertEquals(listOf(HapticFeedbackType.Confirm), haptics.played)
+    }
+
+    /** Linking that succeeds while the owner is in WhatsApp does not vibrate there. */
+    @Test
+    fun linkingInTheBackgroundIsSilentUntilTheReturn() {
+        val haptics = RecordingHaptics()
+        val repository = FakeLinkRepository()
+        val viewModel = LinkViewModel(repository, EnteredCountry())
+        rule.setContent {
+            ZapTheme(source = SchemeSource.Preview) {
+                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                    LinkRoute(navigate = {}, onBack = {}, viewModel = viewModel)
+                }
+            }
+        }
+        repository.state.value = CoreState.Running(LinkStatus.Unlinked())
+        rule.waitForIdle()
+        rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        repository.state.value = CoreState.Running(LinkStatus.Connected)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(emptyList<HapticFeedbackType>(), haptics.played)
+        rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         rule.waitForIdle()
         assertEquals(listOf(HapticFeedbackType.Confirm), haptics.played)
     }

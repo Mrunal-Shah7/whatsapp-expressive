@@ -7,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,6 +17,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -85,6 +87,23 @@ class NavBarTest {
         selected = 0
         rule.waitForIdle()
         assertEquals(listOf(HapticFeedbackType.SegmentTick), haptics.played)
+    }
+
+    /** AC-5 (spec 023). */
+    @Test
+    fun aRestoredBarIsSilent() {
+        val haptics = RecordingHaptics()
+        val restorer = StateRestorationTester(rule)
+        restorer.setContent {
+            var selected by rememberSaveable { mutableIntStateOf(2) }
+            ZapTheme(source = SchemeSource.Preview) {
+                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                    ZapNavBar(sampleNavItems, selected, { selected = it })
+                }
+            }
+        }
+        restorer.emulateSavedInstanceStateRestore()
+        assertEquals(emptyList<HapticFeedbackType>(), haptics.played)
     }
 
     @Test

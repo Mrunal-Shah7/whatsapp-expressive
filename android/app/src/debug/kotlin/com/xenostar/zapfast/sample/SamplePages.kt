@@ -234,6 +234,11 @@ private enum class Place { First, Second, Sub }
 @Composable
 private fun Transitions(modifier: Modifier) {
     val stack = remember { mutableStateListOf(Place.First) }
+
+    // A second tap while a screen is leaving must not empty the stack.
+    fun back() {
+        if (stack.size > 1) stack.removeAt(stack.lastIndex)
+    }
     val moves = rememberZapScreenTransitions()
     val through =
         NavDisplay.transitionSpec { moves.fadeThrough() } +
@@ -246,7 +251,7 @@ private fun Transitions(modifier: Modifier) {
     NavDisplay(
         backStack = stack,
         modifier = modifier,
-        onBack = { stack.removeAt(stack.lastIndex) },
+        onBack = ::back,
         entryProvider =
             entryProvider {
                 entry(Place.First) {
@@ -256,11 +261,11 @@ private fun Transitions(modifier: Modifier) {
                     }
                 }
                 entry(Place.Second, metadata = through) {
-                    Named("Second") { ZapButton({ stack.removeAt(stack.lastIndex) }) { Text("First tab") } }
+                    Named("Second") { ZapButton(::back) { Text("First tab") } }
                 }
                 entry(Place.Sub, metadata = axis) {
                     Named("Sub") {
-                        ZapIconButton(ZapIcons.ArrowBack, "Back from sub-screen", { stack.removeAt(stack.lastIndex) })
+                        ZapIconButton(ZapIcons.ArrowBack, "Back from sub-screen", ::back)
                     }
                 }
             }

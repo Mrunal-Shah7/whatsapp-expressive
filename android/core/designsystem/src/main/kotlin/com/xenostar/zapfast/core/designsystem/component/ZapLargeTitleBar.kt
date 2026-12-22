@@ -90,7 +90,10 @@ private class TitleRows(
 
 @Composable
 private fun titleRows(type: Typography): TitleRows = with(LocalDensity.current) {
-    fun row(design: Dp, style: TextStyle) = maxOf(design, style.lineHeight.toDp())
+    // Android grows large text by less than small text, and a line keeps its ratio to its text. So the line is worked
+    // out from the grown text: the line height on its own would come out too short.
+    fun row(design: Dp, style: TextStyle) =
+        maxOf(design, style.fontSize.toDp() * (style.lineHeight.value / style.fontSize.value))
     TitleRows(
         row(ExpandedTitleRow, ZapType.screenTitle),
         row(CollapsedTitleRow, type.titleLarge),

@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
+import androidx.core.graphics.createBitmap
 import com.xenostar.zapfast.R
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.samples.SampleChats
@@ -53,7 +54,7 @@ class SampleFiles(private val context: Context) {
     )
 
     private fun picture(name: String, from: Int, to: Int): File {
-        val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(WIDTH, HEIGHT)
         val paint =
             Paint().apply {
                 shader = LinearGradient(0f, 0f, 0f, HEIGHT.toFloat(), from, to, Shader.TileMode.CLAMP)

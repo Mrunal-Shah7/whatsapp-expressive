@@ -29,8 +29,8 @@ way to show motion on made-up data.
 
 ## How it was checked
 
-- **Commands:** `spotlessCheck detekt lint test verifyRoborazziDebug`: `BUILD SUCCESSFUL`; 634 tests in 102 classes, 0
-  failures (before: 575 in 94); 201 images, 19 of them new. `:app:assembleDebug`: `BUILD SUCCESSFUL`.
+- **Commands:** `spotlessCheck detekt lint test verifyRoborazziDebug`: `BUILD SUCCESSFUL`; 647 tests in 103 classes, 0
+  failures (before: 575 in 94); 206 images, 24 of them new. `:app:assembleDebug`: `BUILD SUCCESSFUL`.
 - **Images changed:** two, `LinkCode-dark-font200` and `LinkQR-dark-font200`: both Link tabs are now the same height at
   200 % font. No other existing image changed.
 - **AC-1:** no line of `libs.versions.toml` differs.
@@ -39,10 +39,22 @@ way to show motion on made-up data.
 - **AC-14:** `SampleHostTest`; a search of the host finds no bridge, repository, service or Hilt.
 - **AC-15:** the CI step's two searches were run on the debug APK, and both found something, so they can fail.
 - **Hands-on** (OnePlus, the owner's account, then the sample host offline): [run
-  record](../../runs/2026-12-22-023-expressive-foundation.md). The smooth title passed its measurement by 0.03 points.
+  record](../../runs/2026-12-22-023-expressive-foundation.md). AC-12: smooth 129 of 3760 frames janky (3.43 %), the
+  switch 130 of 3818 (3.40 %). Smooth is 0.03 points worse; the limit is 1.0.
+- **Fresh-context checks:** the verifier found the halfway title images showing a collapsed bar, and no test for a
+  saved edit, a restored nav bar and pull to refresh, and light pressed images. The reviewer found the two product
+  faults below and five nits. All fixed and tested, except that `phone-tests.ps1` still prints what it asked for, not
+  what it read back.
 - **The owner's word (AC-16, AC-17):** waiting.
 
 ## Found while building
+
+- **The collapsed title bar cut its subtitle at 200 % font.** Android grows large text by less than small text, so a
+  line height converted on its own is too short. Rows are now worked out from the grown text (`titleRows`).
+- **The linked haptic could play in the background,** inside WhatsApp, when linking on the same phone. It now waits
+  until ZapFast is on screen (`RoutesTest.linkingInTheBackgroundIsSilentUntilTheReturn`).
+- **CI's first run failed in `./gradlew test`,** which passes here, also from scratch in UTC on two cores. The cause is
+  not known: the log needs a sign-in. CI now names failed tests in its annotations (`scripts/failed-tests.mjs`).
 
 - The phone's video encoder refuses 1080 pixels wide, so recordings are 720 wide.
 - `screenrecord` leaves out the end of a still screen. Each recorded input therefore ends on one more change.
