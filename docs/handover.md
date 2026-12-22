@@ -14,8 +14,9 @@ removed after it merges._
 - Change 030 (TR-057): the intent and spec are accepted (owner, 2026-12-22, PRs 52 and 57). The plan follows once
   item 13's plan is agreed; building waits for item 13 and the overhaul.
   Documents only for now; built after item 13 and the overhaul steps it builds on (owner, 2026-12-22).
-- `docs/029-voice-notes-intent` (TR-056, change 029): the intent is accepted (owner, 2026-12-22); the spec follows on its own
-  branch. Documents only; built after steps 2b and 3a merge and after item 13 (owner, 2026-12-22).
+- `docs/029-voice-notes-spec` (TR-056, change 029): intent accepted and merged (PR 53); spec accepted (owner, 2026-12-22, PR 56);
+  the plan is next, on `docs/029-voice-notes-plan`. Documents only; built after steps 2b and 3a merge and after item
+  13 (owner, 2026-12-22).
 - `docs/028-media-send-spec` (TR-055, change 028): intent accepted and merged (PR 50); spec accepted (PR 51); the plan
   is next, on `docs/028-media-send-plan`. Needs a fork change (one fork PR, from
   the owner's computer). Built after steps 2b and 3a merge (owner, 2026-12-22).
