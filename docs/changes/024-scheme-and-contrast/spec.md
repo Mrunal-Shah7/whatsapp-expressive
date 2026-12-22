@@ -1,6 +1,6 @@
 # Spec: vivid colours and the contrast outline (overhaul step 2b)
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-051](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-22
 **From:** [DESIGN.md](../../design/DESIGN.md) v1.1 §3.1 (roles), §3.2 (scheme sources), §3.4 (fixed colours), §3.5
 (contrast), §6 (bubble meta), §8 (quote block), §13, §15 rows 8 and 11; [PRD](../../../PRD.md) §10.2 and §10.8; [spec
