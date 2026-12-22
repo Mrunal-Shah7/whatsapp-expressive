@@ -136,8 +136,6 @@ write the answer into that document and remove the line here._
 
 The 18 setup questions (TR-003 to TR-020) were answered on 2026-11-29 and written into the PRD, TRD and DESIGN.md.
 
-**The M3 Expressive foundation** (change 023, [spec](changes/023-expressive-foundation/spec.md#questions-for-the-owner)): the TRD's material3 version and haptics lines (1); the tick spacing while scrubbing a video (2).
-
 ## Later work (agreed, not scheduled)
 
 _Each gets a triage line when it is picked up._

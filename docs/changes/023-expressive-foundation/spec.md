@@ -229,10 +229,10 @@ The owner is told before the phone is used.
 1. **The TRD.** May pull request 1 change the TRD's version row to "Material 3 1.6.0-alpha03" (and the heading "Status in
    1.5.0" of its component table with it), and pull request 2 point its haptics line at DESIGN §7? Recommendation: yes;
    otherwise the TRD contradicts the build.
-   **Answer (role, date):**
+   **Answer (owner, 2026-12-22):** Yes.
 2. **Ticks while scrubbing a video.** DESIGN §7 gives scrubbing a tick but no spacing. Is one tick per twentieth of the
    video right to try first? Recommendation: yes; you can change it once you feel it.
-   **Answer (role, date):**
+   **Answer (owner, 2026-12-22):** Yes, one per twentieth.
 
 ## Revisions
 
