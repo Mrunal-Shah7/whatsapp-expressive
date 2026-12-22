@@ -1,6 +1,6 @@
 # Plan: search and starred messages
 
-**Status:** Draft
+**Status:** Agreed (owner, 2026-12-22)
 **Triage:** [TR-060](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** the fork change on the fork's
 `feature/search-scope` from `android-core`; then `feature/search-bridge`, then `feature/search-data`, from `main`;
 part 2 on `feature/search-screens` (see "Two parts")

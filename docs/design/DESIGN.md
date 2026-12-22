@@ -256,7 +256,8 @@ Any other `MaterialShapes` shape may be used for decoration and the attach grid,
 | Primary CTA | 64 (between medium, 56, and large, 96) | 32 → 16 |
 | Icon button in bars | 48, uniform width | full → 12 |
 | Tonal title icon button | 56 | full → 16 |
-| Composer mic / send | 56 | its own morph (§7) |
+| Jump-to-newest button | 40 | 12 → 8 |
+| Composer mic / send | 56 | its own morph (§7); send and save shrink to 92% while pressed |
 | Call controls | 72 | full → 16 |
 | Incoming call answer and decline | 88 | full → 16 |
 
@@ -270,8 +271,8 @@ Narrow and wide icon-button widths are not used.
 
 | Speed | Spatial / effects spec | Used for |
 |---|---|---|
-| Fast | `fastSpatialSpec` / `fastEffectsSpec` | Small controls: button and icon-button press shapes, toggles, checkboxes, the mic↔send icon crossfade, reaction pop, the nav indicator |
-| Default | `defaultSpatialSpec` / `defaultEffectsSpec` | List placement, new message slide-in, bars collapsing, the mic↔send shape morph, filter morph, sheets |
+| Fast | `fastSpatialSpec` / `fastEffectsSpec` | Small controls: button and icon-button press shapes, toggles, checkboxes, the mic↔send icon crossfade, the send button's press, reaction pop, the nav indicator |
+| Default | `defaultSpatialSpec` / `defaultEffectsSpec` | List placement, new message slide-in, the cards on the composer, bars collapsing, the mic↔send shape morph, filter morph, sheets |
 | Slow | `slowSpatialSpec` / `slowEffectsSpec` | Hero shapes and full-screen moments: onboarding heroes, the Syncing status morph, screen transitions |
 
 - **Required animations:**
@@ -283,7 +284,9 @@ Narrow and wide icon-button widths are not used.
 | Nav selection | Indicator width 64 → 72 with a bouncy spring; icon outlined → filled |
 | Filter selection | Selected button morphs to a full pill |
 | Row/hero press | Hero shape → circle morph; list items scale 0.98 |
-| New message | Bubble slides and fades in from the bottom; reaction pill pops (scale 0.6 → 1) |
+| New message | Bubble slides and fades in from the bottom; reaction pill pops (scale 0.6 → 1) each time its reactions change |
+| Messages already on screen | Whatever moves them (a new message, a card, the keyboard) ends without a bounce |
+| Reply, edit and preview cards | Grow out of the composer and fade in, and fold back the same way; the pill's top corners change with them; no bounce |
 | Swipe to reply | Follows the finger with resistance; reply icon scales in; haptic `GESTURE_THRESHOLD_ACTIVATE` at 64 dp |
 | Shared elements | Chat-row avatar → conversation bar avatar; media bubble → viewer |
 | Loading | `LoadingIndicator` / `ContainedLoadingIndicator` (shape morphing) |
@@ -291,7 +294,7 @@ Narrow and wide icon-button widths are not used.
 | Breathe | Hero avatars in calls/onboarding scale 1.00 ↔ 1.06 over 2.2 s; in calls driven by remote audio RMS |
 | Wavy progress | `LinearWavyProgressIndicator` with the default amplitude and wavelength |
 | Button press | Button and icon-button press shapes (fast spring); neighbours in a button group make room while one is pressed |
-| Screen changes | Top-level tab switches fade through; pushing a sub-screen slides on the shared X axis, and predictive back follows the gesture |
+| Screen changes | Top-level tab switches fade through; pushing a sub-screen slides on the shared X axis, and predictive back follows the gesture; the nav bar fades out as a sub-screen opens and in once it is closed |
 
 - **Haptics** come in two kinds. A **component's state change** (a selection, a toggle, a threshold) is played by the component as its motion starts. An **outcome** (sent, linked, copied, failed) is played once per event by the screen. Neither plays on first composition, rotation or restore. One gesture plays one haptic: library components' own haptics are turned off, and inside a single-select group only `SEGMENT_TICK` plays. A press that only changes shape plays nothing.
 
@@ -304,7 +307,7 @@ Narrow and wide icon-button widths are not used.
 | Swipe-to-archive and mark-read thresholds (item 17) | `GESTURE_THRESHOLD_ACTIVATE` |
 | Voice note: recording starts, locks, cancels (item 14) | `CONFIRM`, `SEGMENT_TICK`, `REJECT` |
 | Scrubbing | `SEGMENT_TICK` |
-| A failure: send failed, wrong unlock | `REJECT` |
+| A failure: a send or an edit that failed or was refused (in place of `CONFIRM` when known at the tap), wrong unlock | `REJECT` |
 | Nav bar selection changes | `SEGMENT_TICK` |
 | Selection changes in a button group (Link tabs, filters, media tabs) | `SEGMENT_TICK` |
 | A standalone switch or toggle button turned on / off | `TOGGLE_ON` / `TOGGLE_OFF` |
@@ -357,7 +360,7 @@ M3E = use the library component; Custom = build it in `core:designsystem`.
 | Doodle background | Custom `DoodleBackground` | §3.4; 240 dp tile drawn at 220 dp; parallax 0.5× | Conversations, Message info |
 | Dialog / sheet forms | M3E `ModalBottomSheet` | — | Labels edit, Invite, Send location |
 | Buttons and icon buttons | M3E `Button` and `IconButton` families with press shapes | §6 sizes | Everywhere |
-| Conversation top bar | M3E `TopAppBar` with title and subtitle slots, inside the 28 dp-cornered `surfaceContainer` | §6 | Conversations |
+| Conversation top bar | M3E `TopAppBar` with title and subtitle slots where it can look as §6 says, also at 200% font; otherwise a custom bar | Inside the 28 dp-cornered `surfaceContainer` (§6) | Conversations |
 | Candidates for later items | A docked toolbar (item 18 decides docked or floating for ChatSearch), `AppBarWithSearch` (items 18, 21), a split button (item 27's ExportChat; TR-015's send options), a carousel (items 13, 21), a slider (item 12's video seek; voice notes keep `WaveformSeekBar`), expressive menus with groups (items 9, 17; item 11 replaces `MessageMenu`) | Each item decides with its own mock and §11 text | — |
 
 ---
@@ -590,7 +593,7 @@ Decided by change 020 (2026-12-17). *Use, now*: built by the overhaul's foundati
 | 13 | Docked toolbar | Later | 18 decides docked or floating for ChatSearch |
 | 14 | Button groups | Use, now | Link tabs; later filters, media and panel tabs, call controls, ContactInfo actions |
 | 15 | Split buttons | Later | 27 (ExportChat), TR-015 (send options) |
-| 16 | FAB menu | Later | 17 (ChatsFab), 25, 22 |
+| 16 | FAB menu | Later | 21 (ChatsFab; moved from 17, owner 2026-12-22), 25, 22 |
 | 17 | Loading indicator | Use (already) | Unchanged |
 | 18 | Wavy progress | Use; circular later | Linear now (Syncing); circular in 12, 13 |
 | 19 | Button sizes and press shapes | Use, now | §6 size table; CTAs, Allow, "Use a pairing code instead" |
