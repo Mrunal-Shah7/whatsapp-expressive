@@ -19,7 +19,7 @@ drafts in the rows (change 018). Marks: see
 | [016-conversation](../changes/016-conversation/spec.md) (build order #9) | full | A chat row opens its conversation; reading a chat clears its unread count | TR-039 | merged (PR 33) |
 | Build order #18 | full | Global and in-chat search, starred messages (F-CHL-4, F-ORG-1/2) ([change 033](../changes/033-search-and-starred/spec.md)) | TR-060 | plan part 1 agreed |
 | [031-message-notifications](../changes/031-message-notifications/spec.md) (build order #16) | full | Muted and archived chats stay silent; read here or on the phone withdraws the notification; a one-time sheet on the chat list asks which app announces messages | TR-058 | spec accepted (PR 67); plan part 1 agreed |
-| [036-contacts-and-new-chat](../changes/036-contacts-and-new-chat/spec.md) (build order #21) | full | The new-chat button and its menu (New chat, New contact, Join via invite link); profile photos replace initials on the rows | TR-063 | spec drafted |
+| [036-contacts-and-new-chat](../changes/036-contacts-and-new-chat/spec.md) (build order #21) | full | The new-chat button and its menu (New chat, New contact, Join via invite link); profile photos replace initials on the rows | TR-063 | spec accepted |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
 

@@ -1,6 +1,6 @@
 # Spec: contacts, new chat and contact info
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-063](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-22
 **From:** [PRD §9.19](../../../PRD.md#919-contacts-con) F-CON-1 to F-CON-4;
 [PRD §9.2](../../../PRD.md#92-chat-list-chl) F-CHL-8;
