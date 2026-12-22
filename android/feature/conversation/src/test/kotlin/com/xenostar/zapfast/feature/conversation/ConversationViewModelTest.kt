@@ -7,18 +7,26 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.data.Conversation
 import com.xenostar.zapfast.core.data.PhoneHistory
 import com.xenostar.zapfast.core.data.VisibleChat
+import com.xenostar.zapfast.core.data.media.Handover
+import com.xenostar.zapfast.core.model.Attachment
 import com.xenostar.zapfast.core.model.ChatActivity
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.CoreState
+import com.xenostar.zapfast.core.model.DownloadFailure
+import com.xenostar.zapfast.core.model.DownloadState
 import com.xenostar.zapfast.core.model.LinkStatus
+import com.xenostar.zapfast.core.model.MediaKey
+import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Presence
 import com.xenostar.zapfast.core.model.Quote
+import com.xenostar.zapfast.core.model.ViewerRequest
 import com.xenostar.zapfast.core.testing.FakeChatRepository
 import com.xenostar.zapfast.core.testing.FakeComposerRepository
 import com.xenostar.zapfast.core.testing.FakeConversationRepository
 import com.xenostar.zapfast.core.testing.FakeLinkRepository
+import com.xenostar.zapfast.core.testing.FakeMediaRepository
 import com.xenostar.zapfast.core.testing.MainDispatcherRule
 import com.xenostar.zapfast.core.testing.SampleChats
 import com.xenostar.zapfast.core.testing.SampleConversations
@@ -50,11 +58,167 @@ class ConversationViewModelTest {
     private val visible = VisibleChat()
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val composer = FakeComposerRepository()
+    private val media = FakeMediaRepository()
+    private val opened = mutableListOf<String>()
+    private var handover = Handover.Opened
 
     private fun viewModel(chat: ChatId = maya.id) =
         ConversationViewModel(chat.value, conversations, chats, link, visible, {
             SampleChats.ZONE
-        }, context, main.dispatcher, composer, java.time.Clock.systemUTC())
+        }, context, main.dispatcher, composer, java.time.Clock.systemUTC(), media) { path, _, _ ->
+            opened += path
+            handover
+        }
+
+    private fun mediaMessage(kind: MediaKind, path: String?, id: String = "media1") =
+        SampleConversations.mayaMessages[0].copy(
+            id = id,
+            content = MessageContent.Media(
+                kind,
+                Attachment("image/jpeg", 1_000L, 10, 10, null, "Trail map.pdf", null, path, null),
+                null
+            )
+        )
+
+    private fun TestScope.effects(vm: ConversationViewModel): MutableList<MediaEffect> {
+        val seen = mutableListOf<MediaEffect>()
+        backgroundScope.launch { vm.mediaEffects.collect { seen += it } }
+        runCurrent()
+        return seen
+    }
+
+    /** Plan 019's tap table: not downloaded downloads by hand, and says so without a connection. */
+    @Test
+    fun aTapDownloads() = test { vm ->
+        val seen = effects(vm)
+        vm.onMediaTap(mediaMessage(MediaKind.Photo, path = null))
+        runCurrent()
+        assertEquals(listOf(MediaKey(maya.id, "media1") to true), media.downloads)
+        assertEquals(listOf<MediaEffect>(MediaEffect.Notice(NoticeKind.NotConnected)), seen)
+        connect()
+        runCurrent()
+        vm.onMediaTap(mediaMessage(MediaKind.Photo, path = null))
+        runCurrent()
+        assertEquals(1, seen.size)
+    }
+
+    /** AC-4: a tap on a running download stops it, never starts a second one; a tap on a failed one tries again. */
+    @Test
+    fun aTapCancelsAndRetries() = test { vm ->
+        connect()
+        val key = MediaKey(maya.id, "media1")
+        val photo = mediaMessage(MediaKind.Photo, path = null)
+        media.states.value = mapOf(key to DownloadState.Running(40))
+        vm.onMediaTap(photo)
+        runCurrent()
+        assertTrue(media.downloads.isEmpty())
+        assertEquals(listOf(key), media.cancels)
+        for (failure in listOf(DownloadFailure.Other, DownloadFailure.Unavailable)) {
+            media.states.value = mapOf(key to DownloadState.Failed(failure))
+            vm.onMediaTap(photo)
+            runCurrent()
+        }
+        assertEquals(listOf(key to true, key to true), media.downloads)
+    }
+
+    /** A downloaded photo opens the viewer; a video plays inline and a second tap pauses it. */
+    @Test
+    fun photosOpenTheViewerAndVideosPlayInline() = test { vm ->
+        val seen = effects(vm)
+        backgroundScope.launch { vm.media.collect {} }
+        vm.onMediaTap(mediaMessage(MediaKind.Photo, path = "/cache/a.jpg"))
+        runCurrent()
+        assertEquals(
+            MediaEffect.OpenViewer(ViewerRequest(maya.id, "media1", single = false, startMs = 0)),
+            seen.single()
+        )
+        vm.onMediaTap(mediaMessage(MediaKind.Gif, path = "/cache/a.mp4", id = "gif"))
+        runCurrent()
+        assertEquals(MediaEffect.OpenViewer(ViewerRequest(maya.id, "gif", single = true, startMs = 0)), seen.last())
+        val video = mediaMessage(MediaKind.Video, path = "/cache/v.mp4", id = "video")
+        vm.onMediaTap(video)
+        runCurrent()
+        assertEquals("video", vm.media.value.playing)
+        vm.onMediaTap(video)
+        runCurrent()
+        assertNull(vm.media.value.playing)
+        vm.onMediaTap(video)
+        vm.onFullScreen("video", 4_200L)
+        runCurrent()
+        assertNull(vm.media.value.playing)
+        assertEquals(
+            MediaEffect.OpenViewer(ViewerRequest(maya.id, "video", single = false, startMs = 4_200L)),
+            seen.last()
+        )
+    }
+
+    /** A document goes to another app; an app package is refused and the owner is told to open it on the phone. */
+    @Test
+    fun documentsAreHandedOver() = test { vm ->
+        val seen = effects(vm)
+        vm.onMediaTap(mediaMessage(MediaKind.Document, path = "/cache/map.pdf"))
+        runCurrent()
+        assertEquals(listOf("/cache/map.pdf"), opened)
+        assertTrue(seen.isEmpty())
+        handover = Handover.Refused
+        vm.onMediaTap(mediaMessage(MediaKind.Document, path = "/cache/app.apk"))
+        handover = Handover.NoApp
+        vm.onMediaTap(mediaMessage(MediaKind.Document, path = "/cache/odd.xyz"))
+        runCurrent()
+        assertEquals(
+            listOf<MediaEffect>(MediaEffect.Notice(NoticeKind.OpenOnPhone), MediaEffect.Notice(NoticeKind.NoApp)),
+            seen
+        )
+    }
+
+    /** A photo Coil could not draw is handed to another app instead of the viewer. */
+    @Test
+    fun anUndecodablePhotoIsHandedOver() = test { vm ->
+        val seen = effects(vm)
+        vm.onUndecodable("media1")
+        vm.onMediaTap(mediaMessage(MediaKind.Photo, path = "/cache/a.heic"))
+        runCurrent()
+        assertEquals(listOf("/cache/a.heic"), opened)
+        assertTrue(seen.isEmpty())
+    }
+
+    /** Review of change 019: a photo whose cached file was gone stayed blurred after it was downloaded again. */
+    @Test
+    fun aPhotoFetchedAgainIsTriedAgain() = test { vm ->
+        val seen = effects(vm)
+        backgroundScope.launch { vm.media.collect {} }
+        vm.onUndecodable("media1")
+        runCurrent()
+        assertEquals(setOf("media1"), vm.media.value.undecodable)
+        media.states.value = mapOf(MediaKey(maya.id, "media1") to DownloadState.Running(null))
+        runCurrent()
+        media.states.value = emptyMap()
+        runCurrent()
+        assertTrue(vm.media.value.undecodable.isEmpty())
+        vm.onMediaTap(mediaMessage(MediaKind.Photo, path = "/cache/a.jpg"))
+        runCurrent()
+        assertTrue(seen.single() is MediaEffect.OpenViewer)
+        assertTrue(opened.isEmpty())
+    }
+
+    /** Opening the chat tells the repository; storage running out while downloading is said once. */
+    @Test
+    fun storageFullIsSaidOnce() = test { vm ->
+        val seen = effects(vm)
+        assertEquals(listOf(maya.id), media.opened)
+        val key = MediaKey(maya.id, "media1")
+        media.states.value = mapOf(key to DownloadState.Running(40))
+        runCurrent()
+        media.states.value = mapOf(key to DownloadState.Failed(DownloadFailure.StorageFull))
+        runCurrent()
+        media.states.value =
+            mapOf(
+                key to DownloadState.Failed(DownloadFailure.StorageFull),
+                MediaKey(maya.id, "x") to DownloadState.Running(null)
+            )
+        runCurrent()
+        assertEquals(listOf<MediaEffect>(MediaEffect.Notice(NoticeKind.StorageFull)), seen)
+    }
 
     private fun test(chat: ChatId = maya.id, block: suspend TestScope.(ConversationViewModel) -> Unit) =
         runTest(main.dispatcher) {
@@ -234,6 +398,25 @@ class ConversationViewModelTest {
         runCurrent()
         assertEquals(1, conversations.count("markRead"))
         vm.onTop(true)
+        runCurrent()
+        assertEquals(2, conversations.count("markRead"))
+    }
+
+    /** AC-14 (spec 019): the viewer over the chat keeps it visible, so what arrives is still marked read. */
+    @Test
+    fun marksReadUnderViewer() = test { vm ->
+        connect()
+        vm.visible(true)
+        window().value = SampleConversations.mayaConversation
+        runCurrent()
+        assertEquals(1, conversations.count("markRead"))
+        visible.show(maya.id, "viewer")
+        vm.onTop(false)
+        window().value = SampleConversations.mayaConversation.copy(latestIncomingId = "n1")
+        runCurrent()
+        assertEquals(2, conversations.count("markRead"))
+        visible.hide(maya.id, "viewer")
+        window().value = SampleConversations.mayaConversation.copy(latestIncomingId = "n2")
         runCurrent()
         assertEquals(2, conversations.count("markRead"))
     }

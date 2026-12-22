@@ -4,12 +4,13 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import com.xenostar.zapfast.core.data.Conversation
+import com.xenostar.zapfast.core.data.Names
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.MessageContent
+import com.xenostar.zapfast.core.model.markup.MarkupMention
+import com.xenostar.zapfast.core.model.markup.parseMarkup
 import com.xenostar.zapfast.core.testing.SampleChats
 import com.xenostar.zapfast.core.testing.SampleConversations
-import com.xenostar.zapfast.feature.conversation.markup.MarkupMention
-import com.xenostar.zapfast.feature.conversation.markup.parseMarkup
 import java.time.Clock
 
 internal val sampleNames =
@@ -89,7 +90,8 @@ internal fun SampleConversationScreen(
     onBack: () -> Unit = {},
     composer: ComposerUi = ComposerUi(),
     composerCallbacks: ComposerCallbacks = ComposerCallbacks(),
-    bubbleActions: BubbleActions = BubbleActions()
+    bubbleActions: BubbleActions = BubbleActions(),
+    media: MediaUi = MediaUi()
 ) = ConversationScreen(
     state = state,
     chatId = state.avatarId,
@@ -105,5 +107,6 @@ internal fun SampleConversationScreen(
     clock = sampleClock,
     composer = composer,
     composerCallbacks = composerCallbacks,
-    bubbleActions = bubbleActions
+    bubbleActions = bubbleActions,
+    media = media
 )

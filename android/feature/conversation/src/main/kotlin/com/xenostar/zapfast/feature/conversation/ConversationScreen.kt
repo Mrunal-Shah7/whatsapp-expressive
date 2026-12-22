@@ -38,14 +38,17 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -84,13 +87,17 @@ import com.xenostar.zapfast.core.designsystem.component.ShapeAvatar
 import com.xenostar.zapfast.core.designsystem.component.SystemChip
 import com.xenostar.zapfast.core.designsystem.component.TypingBubble
 import com.xenostar.zapfast.core.designsystem.component.UnreadDivider
+import com.xenostar.zapfast.core.designsystem.component.WindowVisibleEffect
 import com.xenostar.zapfast.core.designsystem.component.sharedAvatar
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.motion.zapEffects
 import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
+import com.xenostar.zapfast.core.model.MediaKind
+import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Receipt
+import com.xenostar.zapfast.core.model.ViewerRequest
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -122,14 +129,17 @@ private val PillGap = 8.dp
 private data class PinnedDay(val date: LocalDate, val nextTop: Int?)
 
 /**
- * A conversation (spec 016) with its view model. [onTop] says whether it is the shell's top entry; [onBack] leaves.
+ * A conversation (spec 016) with its view model. [onTop] says whether it is the shell's top entry; [onBack] leaves;
+ * [onOpenViewer] opens a photo, video or GIF full screen (change 019).
  */
 @Composable
-fun ConversationRoute(chatId: String, onTop: Boolean, onBack: () -> Unit) {
+fun ConversationRoute(chatId: String, onTop: Boolean, onBack: () -> Unit, onOpenViewer: (ViewerRequest) -> Unit = {}) {
     val viewModel =
         hiltViewModel<ConversationViewModel, ConversationViewModel.Factory>(key = chatId) { it.create(chatId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val composer by viewModel.composerUi.collectAsStateWithLifecycle()
+    val media by viewModel.media.collectAsStateWithLifecycle()
+    val latestViewer by rememberUpdatedState(onOpenViewer)
     val context = LocalContext.current
     val resources = LocalResources.current
     val reduceMotion = ZapTheme.state.reduceMotion
@@ -151,8 +161,19 @@ fun ConversationRoute(chatId: String, onTop: Boolean, onBack: () -> Unit) {
                 keyboard?.show()
             }
         }
+        launch {
+            viewModel.mediaEffects.collect { effect ->
+                when (effect) {
+                    is MediaEffect.OpenViewer -> latestViewer(effect.request)
+                    is MediaEffect.Notice -> snackbars.showSnackbar(resources.getString(noticeText(effect.kind)))
+                }
+            }
+        }
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.leaveComposer() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        viewModel.leaveComposer()
+        viewModel.onPausePlayback()
+    }
     DisposableEffect(viewModel) { onDispose { viewModel.leaveComposer() } }
     var is24Hour by remember { mutableStateOf(DateFormat.is24HourFormat(context)) }
     LifecycleResumeEffect(viewModel) {
@@ -160,7 +181,7 @@ fun ConversationRoute(chatId: String, onTop: Boolean, onBack: () -> Unit) {
         onPauseOrDispose {}
     }
     LaunchedEffect(onTop) { viewModel.onTop(onTop) }
-    VisibilityEffect(viewModel::visible)
+    WindowVisibleEffect(viewModel::visible)
     ConversationScreen(
         state = state,
         chatId = chatId,
@@ -187,26 +208,17 @@ fun ConversationRoute(chatId: String, onTop: Boolean, onBack: () -> Unit) {
                 onEdit = viewModel::onEdit,
                 canEdit = viewModel::canEdit,
                 onRetry = viewModel::onRetry,
-                onOpenLink = { runCatching { uri.openUri(it) } }
+                onOpenLink = { runCatching { uri.openUri(it) } },
+                onMediaTap = viewModel::onMediaTap,
+                onFullScreen = viewModel::onFullScreen,
+                onUndecodable = viewModel::onUndecodable
             ),
         snackbars = snackbars,
-        fieldModifier = Modifier.focusRequester(focus)
+        fieldModifier = Modifier.focusRequester(focus),
+        media = media,
+        onSettled = viewModel::onSettled,
+        onPausePlayback = viewModel::onPausePlayback
     )
-}
-
-/** Reports whether the screen is resumed, its window focused and the device unlocked (spec 016, "Read receipts"). */
-@Composable
-private fun VisibilityEffect(report: (Boolean) -> Unit) {
-    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val focused = LocalWindowInfo.current.isWindowFocused
-    val context = LocalContext.current
-    val latest by rememberUpdatedState(report)
-    val resumed = lifecycle.isAtLeast(Lifecycle.State.RESUMED)
-    LaunchedEffect(resumed, focused) {
-        val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
-        latest(resumed && focused && !keyguard.isKeyguardLocked)
-    }
-    DisposableEffect(Unit) { onDispose { latest(false) } }
 }
 
 /** The conversation (spec 016): the top bar, the messages over the doodle background, the jump button, the composer. */
@@ -231,36 +243,85 @@ fun ConversationScreen(
     composerCallbacks: ComposerCallbacks = ComposerCallbacks(),
     bubbleActions: BubbleActions = BubbleActions(),
     snackbars: SnackbarHostState = remember { SnackbarHostState() },
-    fieldModifier: Modifier = Modifier
+    fieldModifier: Modifier = Modifier,
+    media: MediaUi = MediaUi(),
+    onSettled: (List<String>) -> Unit = {},
+    onPausePlayback: () -> Unit = {}
 ) {
-    val locale = LocalConfiguration.current.locales[0]
-    val today = stringResource(R.string.conv_today)
-    val yesterday = stringResource(R.string.conv_yesterday)
-    val formats = remember(locale, is24Hour, today, yesterday) { ConvFormats(locale, is24Hour, today, yesterday) }
-    val now = remember(state.items) { Instant.now(clock) }
-    DoodleBackground(enabled = true, offsetY = { 0f }, modifier = modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            TopBar(state, chatId, formats, now.toEpochMilli(), zone, onBack)
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                MessageList(
-                    state,
-                    formats,
-                    zone,
-                    now,
-                    listState,
-                    onTopReached,
-                    onTryAgain,
-                    onScrolledAway,
-                    onAtBottom,
-                    bubbleActions
-                )
-                JumpButton(state, listState, onJump, Modifier.align(Alignment.BottomEnd).padding(16.dp))
-                SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter))
+    val context = LocalContext.current
+    val latestPause by rememberUpdatedState(onPausePlayback)
+    val players = remember { InlinePlayers(context) { latestPause() } }
+    DisposableEffect(players) { onDispose { players.release() } }
+    CompositionLocalProvider(LocalConvMedia provides ConvMedia(media, players)) {
+        val locale = LocalConfiguration.current.locales[0]
+        val today = stringResource(R.string.conv_today)
+        val yesterday = stringResource(R.string.conv_yesterday)
+        val formats = remember(locale, is24Hour, today, yesterday) { ConvFormats(locale, is24Hour, today, yesterday) }
+        val now = remember(state.items) { Instant.now(clock) }
+        DoodleBackground(enabled = true, offsetY = { 0f }, modifier = modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize()) {
+                TopBar(state, chatId, formats, now.toEpochMilli(), zone, onBack)
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    MessageList(
+                        state,
+                        formats,
+                        zone,
+                        now,
+                        listState,
+                        onTopReached,
+                        onTryAgain,
+                        onScrolledAway,
+                        onAtBottom,
+                        bubbleActions
+                    )
+                    InlinePlayback(state.items, listState, players, onSettled, onPausePlayback)
+                    JumpButton(state, listState, onJump, Modifier.align(Alignment.BottomEnd).padding(16.dp))
+                    SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter))
+                }
+                ConversationComposer(composer, composerCallbacks, fieldModifier = fieldModifier)
             }
-            ConversationComposer(composer, composerCallbacks, fieldModifier = fieldModifier)
         }
     }
 }
+
+/**
+ * Which bubbles are on screen once scrolling stops (for automatic downloads), and what the inline players play: the
+ * tapped video while it stays on screen, then the downloaded GIFs on screen, none while stopped or under reduced motion
+ * (plan 019, "Inline players").
+ */
+@Composable
+private fun InlinePlayback(
+    items: List<ConvItem>,
+    listState: LazyListState,
+    players: InlinePlayers,
+    onSettled: (List<String>) -> Unit,
+    onPausePlayback: () -> Unit
+) {
+    val media = LocalConvMedia.current.ui
+    val reduce = ZapTheme.state.reduceMotion
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val started = lifecycle.isAtLeast(Lifecycle.State.STARTED)
+    val latestSettled by rememberUpdatedState(onSettled)
+    val latestPause by rememberUpdatedState(onPausePlayback)
+    val visible by remember {
+        derivedStateOf {
+            listState.layoutInfo.visibleItemsInfo.mapNotNull { (it.key as? String)?.removePrefix(MESSAGE_KEY) }
+        }
+    }
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.isScrollInProgress to visible }
+            .distinctUntilChanged()
+            .filter { !it.first }
+            .collect { latestSettled(it.second) }
+    }
+    LaunchedEffect(visible, media.playing, media.undecodable, items, started, reduce) {
+        val playing = media.playing
+        if (playing != null && (playing !in visible || !started)) latestPause()
+        players.update(inlineWants(items, visible, media, reduce).takeIf { started } ?: InlineWants())
+    }
+}
+
+private const val MESSAGE_KEY = "m:"
 
 @Composable
 @Suppress("LongParameterList")
@@ -372,8 +433,9 @@ private fun MessageList(
     val reduce = ZapTheme.state.reduceMotion
     val today = now.atZone(zone).toLocalDate()
 
-    // Opening position, once (plan 016, "Screen").
-    var opened by remember { mutableStateOf(false) }
+    // Opening position, once (plan 016, "Screen"); kept while the viewer is in front, so the way back keeps the
+    // owner's place (hands-on run, change 019).
+    var opened by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.openAt) {
         val openAt = state.openAt ?: return@LaunchedEffect
         if (opened) return@LaunchedEffect
@@ -546,7 +608,9 @@ private fun ListItem(
     when (item) {
         is ConvItem.Bubble -> {
             val time = formats.time(item.message.timeMs, zone)
-            val description = remember(item, time, words) { bubbleDescription(item, time, words) }
+            val spoken = mediaSpoken(item.message.id, item.message.content)
+            val description =
+                remember(item, time, words, spoken) { bubbleDescription(item, time, words, spoken) }
             val gap = if (item.position == com.xenostar.zapfast.core.designsystem.shape.BubblePosition.Single ||
                 item.position == com.xenostar.zapfast.core.designsystem.shape.BubblePosition.First
             ) {
@@ -564,7 +628,7 @@ private fun ListItem(
                         item.avatar?.let { (id, name) -> ShapeAvatar(id, name, SenderAvatarSize) }
                     }
                 }
-                ConvBubble(item, time, description, Modifier.weight(1f), actions)
+                ConvBubble(item, time, description, Modifier.weight(1f), actions, mediaAction = spoken?.action)
             }
         }
 

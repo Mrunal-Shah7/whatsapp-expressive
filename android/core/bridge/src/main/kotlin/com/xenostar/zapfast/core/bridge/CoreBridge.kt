@@ -1,11 +1,13 @@
 package com.xenostar.zapfast.core.bridge
 
+import com.xenostar.zapfast.core.model.AlbumPage
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatSummary
 import com.xenostar.zapfast.core.model.Contact
 import com.xenostar.zapfast.core.model.ConversationEvent
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.EditFailure
+import com.xenostar.zapfast.core.model.MediaEvent
 import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.Presence
 import com.xenostar.zapfast.core.model.PreviewAnswer
@@ -46,6 +48,15 @@ interface CoreBridge {
      * in the application scope, so none is lost. Emitting suspends the bridge's event thread while the buffer is full.
      */
     val conversation: SharedFlow<ConversationEvent>
+
+    /**
+     * Attachment downloads' progress and ends (change 019), in order; a saved file also reaches [conversation] as
+     * `FileSaved`. Not replayed, like [conversation].
+     */
+    val media: SharedFlow<MediaEvent>
+
+    /** Album pages, each answering one `LoadAlbum` (change 019). Not replayed. */
+    val album: SharedFlow<AlbumPage>
 
     /** Contacts' names by id, merged as the core learns them; empty once the core stops or the link is lost. */
     val contacts: StateFlow<Map<String, Contact>>

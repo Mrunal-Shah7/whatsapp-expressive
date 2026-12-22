@@ -2,6 +2,22 @@
 
 _Entries moved from [handover.md](handover.md) once it holds more than five, newest first, unchanged._
 
+## 2026-12-13 - item 9's plan agreed (TR-039, change 016, PR 32)
+
+- **Done** (merged as PR 32, `2d1c588`): [plan 016](changes/016-conversation/plan.md) has been agreed by the owner. Its
+  EGM review raised 5 blockers, 36 majors and 37 nits from 3 reviewers, with many duplicates; all were fixed, and 2
+  were escalated and answered. There is no fork change: the markup rules are ported to Kotlin. Spec revisions 1 to 3:
+  the owner shows online whenever ZapFast is on screen (item 7's rule); expired messages stay shown; there is no
+  background history; and labels are in the core's English.
+- **Left for the owner:** nothing until the hands-on run, which needs the chats the owner names for it.
+- **Next:** build on `feature/conversation` (cut from `2d1c588`, local only; this entry is its first commit), in the
+  plan's order. The riskiest step is the markup port (step 5).
+- **Still running:** nothing. No local builds were run.
+- **Settings changed and not put back:** none.
+- **Slowed down by:**
+  - The usage limit cut the session once, mid-plan.
+  - Writing to the CRLF spec with a script failed once; the edits were redone with the edit tool.
+
 ## 2026-12-13 - item 7 merged: the chat list (TR-038, change 015, PR 28)
 
 - **Done** (merged as PR 28, `571d349`): a linked install opens on Chats, the owner's real chats read-only in the

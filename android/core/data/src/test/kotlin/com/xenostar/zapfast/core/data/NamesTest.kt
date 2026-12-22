@@ -1,4 +1,4 @@
-package com.xenostar.zapfast.feature.conversation
+package com.xenostar.zapfast.core.data
 
 import com.xenostar.zapfast.core.model.Contact
 import com.xenostar.zapfast.core.model.MentionRef

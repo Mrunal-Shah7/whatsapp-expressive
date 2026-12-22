@@ -14,9 +14,9 @@ import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.Refusal
 import com.xenostar.zapfast.core.model.SendRefusal
 import com.xenostar.zapfast.core.model.Writable
+import com.xenostar.zapfast.core.model.markup.parseMarkup
 import com.xenostar.zapfast.feature.conversation.ComposerUi.Mode
 import com.xenostar.zapfast.feature.conversation.ComposerUi.PreviewUi
-import com.xenostar.zapfast.feature.conversation.markup.parseMarkup
 import java.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job

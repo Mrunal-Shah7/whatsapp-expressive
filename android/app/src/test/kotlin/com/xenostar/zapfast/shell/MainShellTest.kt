@@ -30,13 +30,16 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.designsystem.component.rememberZapLargeTitleBarState
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.ChatId
+import com.xenostar.zapfast.core.model.ViewerRequest
 import com.xenostar.zapfast.core.testing.SampleChats
 import com.xenostar.zapfast.feature.chats.ChatsScreen
 import com.xenostar.zapfast.feature.chats.ChatsUiState
 import com.xenostar.zapfast.feature.chats.toRow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,9 +70,11 @@ class MainShellTest {
         MainShell(
             viewModel,
             chats = { scroll, bottom, open -> Chats(scroll, bottom, open) },
-            conversation = { chatId, onTop, onBack ->
+            conversation = { chatId, onTop, onBack, _ ->
                 Text("Conversation $chatId on top $onTop", Modifier.clickable(onClick = onBack))
-            }
+            },
+            viewer = { request, onBack -> Text("Viewer ${request.messageId}", Modifier.clickable(onClick = onBack)) },
+            pictureInPictureClosed = { emptyFlow() }
         )
     }
 
@@ -212,5 +217,38 @@ class MainShellTest {
         tap("Calls")
         tester.emulateSavedInstanceStateRestore()
         rule.onNodeWithText("Your calls will live here.").assertIsDisplayed()
+    }
+
+    /** Change 019: the viewer opens over its conversation only, Back returns to it, and another chat closes it. */
+    @Test
+    fun theViewerSitsOverItsConversation() {
+        val viewModel = MainShellViewModel()
+        val chat = ChatId("15550001111@s.whatsapp.net")
+        val request = ViewerRequest(chat, "m4", single = false, startMs = 0)
+        viewModel.openViewer(request)
+        assertEquals(listOf<ShellKey>(ChatsKey), viewModel.stack.toList())
+        viewModel.open(chat)
+        viewModel.openViewer(request)
+        assertEquals(MediaViewerKey(request), viewModel.top)
+        viewModel.openViewer(request.copy(messageId = "m5"))
+        assertEquals(3, viewModel.stack.size)
+        assertTrue(viewModel.back())
+        assertEquals(ConversationKey(chat.value), viewModel.top)
+        viewModel.openViewer(request)
+        viewModel.open(ChatId("15550002222@s.whatsapp.net"))
+        assertEquals(listOf(ChatsKey, ConversationKey("15550002222@s.whatsapp.net")), viewModel.stack.toList())
+    }
+
+    /** Change 019: closing the picture-in-picture window closes its viewer, and nothing else. */
+    @Test
+    fun closingThePictureInPictureWindowClosesTheViewer() {
+        val viewModel = MainShellViewModel()
+        val chat = ChatId("15550001111@s.whatsapp.net")
+        viewModel.open(chat)
+        viewModel.openViewer(ViewerRequest(chat, "m4", single = false, startMs = 0))
+        viewModel.closeViewer()
+        assertEquals(ConversationKey(chat.value), viewModel.top)
+        viewModel.closeViewer()
+        assertEquals(ConversationKey(chat.value), viewModel.top)
     }
 }

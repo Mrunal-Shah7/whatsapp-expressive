@@ -1,7 +1,7 @@
 // The core's test helpers, ported as they are (see Markup.kt).
 @file:Suppress("CyclomaticComplexMethod", "NestedBlockDepth", "ReturnCount", "LoopWithTooManyJumpStatements")
 
-package com.xenostar.zapfast.feature.conversation.markup
+package com.xenostar.zapfast.core.model.markup
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

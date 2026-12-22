@@ -66,13 +66,13 @@ for steps 2b (colour and contrast) and 3a to 3c (each screen area).
   harness); through shared components only, [01 Onboarding](../../system-review/01-onboarding-and-linking.md),
   [02 Chat list](../../system-review/02-chat-list-and-organization.md),
   [03 Conversation](../../system-review/03-conversation-and-messaging.md) and item 12's media screens
-  ([04 Media](../../system-review/04-media-voice-and-expressions.md), once item 12 merges).
+  ([04 Media](../../system-review/04-media-voice-and-expressions.md)).
 - **Outside systems:** none. No core, bridge or WhatsApp change; the recording host never connects.
 
 ## Constraints
 
-- **Starts after item 12 merges** (owner, 2026-12-18): item 12 (pull request 38, waiting on the owner) adds and
-  changes design-system components, so this change's spec may be written now and its plan and build follow item 12.
+- **Item 12 came first** (owner, 2026-12-18) and merged on 2026-12-22 (pull request 38). It added and changed
+  design-system components, so the spec and plan start from main as it is after that merge.
 - **What must not change:** what any screen does, its text, its data and its accessibility (TalkBack labels, 48 dp
   targets, 200 % font, reduced motion as v1.1 §7 says); colour (step 2b); AMOLED; the layering rules (TRD §6.2:
   experimental APIs only through `core:designsystem` wrappers).
@@ -89,7 +89,7 @@ for steps 2b (colour and contrast) and 3a to 3c (each screen area).
 
 For the owner, in one message.
 
-1. **Item 12's new parts.** Item 12 adds media components (the player controls, the circular progress, the media
+1. **Item 12's new parts.** Item 12 added media components (the player controls, the circular progress, the media
    badge and document row). Should step 2a bring them up to v1.1 too (press shapes, speeds, haptics), or leave them
    for step 3a with the rest of the conversation? Recommendation: step 2a, because they are shared components and
    step 3a only places them.
@@ -107,4 +107,4 @@ For the owner, in one message.
 
 ## Revisions
 
-None.
+- 2026-12-22: item 12 merged (pull request 38); the constraint, the module list and question 1 say so.
