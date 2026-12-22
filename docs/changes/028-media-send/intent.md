@@ -44,8 +44,8 @@ From any chat the owner can:
 
 - open the attach sheet and pick photos and videos from the system photo picker, take a photo with the camera, or
   pick any file as a document;
-- see the chosen items in a send preview, write a caption for each, choose to send them as documents or (for one
-  photo) as view-once, and send them, also as a reply to a message;
+- see the chosen items in a send preview, crop and rotate a photo, write a caption for each, choose HD or standard
+  quality, send them as documents or (for one photo) as view-once, and send them, also as a reply to a message;
 - watch each item upload with progress on its bubble, cancel it, and retry one that failed, as text already does;
 - paste a picture from the clipboard or insert one from the keyboard, and it opens in the same preview;
 - save a received or sent photo, video or document to the phone, or share it to another app.
@@ -76,8 +76,10 @@ phone as a normal WhatsApp photo, with its caption.
   the owner agrees (the photo picker, the file picker and the system camera need none).
 - Built on the Material 3 Expressive foundation (step 2a, merged): the sheet's shape buttons, press shapes, haptics and
   speeds come from the design system. Step 2b's colours (PR 49) may land before or during this change.
-- Bundle any fork change into one fork pull request and move the core once (CLAUDE.md "Resources and disk"); the
-  core already has the send and upload commands, so none is expected.
+- Bundle any fork change into one fork pull request and move the core once (CLAUDE.md "Resources and disk"). None
+  is expected: the core already has the send and upload commands, it sends a picked JPEG at its original size
+  (`prepare_media`, `core/zapfast/src/backend/worker.rs:14227`) and video as picked, so standard quality and crop and
+  rotate can be done in the app on a copy before it is sent.
 - Pictures and files picked by the owner never go into logs, fixtures, screenshots or commits (PRD F-SEC-8).
 
 ## Open questions
@@ -87,18 +89,28 @@ For the owner, in one message.
 1. **The other attach buttons.** F-CMP-7 lists Location, Contact, Poll and Sticker, which belong to items 19 and 20.
    Show only Gallery, Camera and Document now, or show all seven with the four not yet built greyed out?
    Recommendation: only the three that work, so no button does nothing.
+   **Answer (owner, 2026-12-22):** only the three that work.
 2. **The camera.** Use the phone's own camera app (no camera permission, works today) or build an in-app camera
    (needs the camera permission; item 26 brings CameraX for video calls)? Recommendation: the phone's camera app now.
+   **Answer (owner, 2026-12-22):** the phone's own camera app.
 3. **"Send photos in HD".** The mock has an HD switch, but the core's send command has no quality setting; it decides
    the size itself, and "as document" sends the original bytes. Drop the HD switch and keep "as document" as the way
    to send full quality, or ask for a fork change? Recommendation: drop it for now and note it as later work.
+   **Answer (owner, 2026-12-22):** build the HD switch in this item, because it matters. (Read since: the core sends
+   a JPEG at its original size, so HD is the picked file and standard quality is a smaller copy the app makes; no
+   fork change.)
 4. **Crop and rotate.** The SendPreview mock shows crop and rotate. Include them in this item, or leave editing for
    later? Recommendation: later, so this item stays on sending.
+   **Answer (owner, 2026-12-22):** include crop and rotate in this item.
 5. **Scope of the P1 parts.** Keep clipboard and keyboard images (F-CMP-12) and save and share (F-ACT-4) in this
    item, as the build order says, or move them to a follow-up? Recommendation: keep them; they are small next to the
    sheet and preview.
+   **Answer (owner, 2026-12-22):** keep them in this item.
 6. **Hands-on chats.** Which chats may the hands-on run send to, besides "You"? One contact chat, as in item 10?
+   **Answer (owner, 2026-12-22):** "You" and one contact chat the owner named in that message (not written here,
+   CLAUDE.md "Test data").
 
 ## Revisions
 
-None.
+- 2026-12-22: the owner's answers recorded under each question; HD and crop and rotate added to the outcome; the fork
+  constraint now says why no fork change is expected.
