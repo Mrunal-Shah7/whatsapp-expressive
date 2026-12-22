@@ -1,6 +1,6 @@
 # Plan: contacts, new chat and contact info
 
-**Status:** Draft
+**Status:** Agreed (owner, 2026-12-22)
 **Triage:** [TR-063](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/contacts-data` from
 `main`; part 2 on `feature/contacts-screens` (see "Two parts")
 **EGM review:** plan 2026-12-22: 2 blocker, 30 major, 35 nit; 60 fixed, 0 contested, 0 escalated, 7 declined
