@@ -1,6 +1,6 @@
 # Intent: privacy and security
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-066](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-22 by Claude, with the owner
 **From:** [PRD §9.15](../../../PRD.md#915-privacy-and-security-sec) F-SEC-2 to F-SEC-7;
 [PRD §9.14](../../../PRD.md#914-notifications-and-background-not) F-NOT-9 (its second half);
@@ -173,48 +173,73 @@ For the owner, in one message. Each has a recommendation.
 1. **Where Privacy and App lock live before item 28.** The Settings tab is a placeholder today, and item 28 builds
    the full Settings screen. Make the Settings tab a plain list with only Privacy and App lock now, which item 28
    then builds the rest around? Recommendation: yes; no dead rows for item 28's screens.
+   **Answer (owner, 2026-12-22):** yes.
+
 2. **What app lock covers.** Recommendation: the whole app, including a notification tap, the share sheet, links and
    shortcuts, which open ZapFast's lock screen first; Recents shows nothing while app lock is on; the default is
    "After 1 minute" (DESIGN); while app lock is on, the phone's lock screen shows message notifications as "ZapFast ·
    New message", and once the phone is unlocked they show names and text and Reply and Mark as read work, as they do
    today. Incoming calls (item 25) still ring and can be answered without unlocking ZapFast.
+   **Answer (owner, 2026-12-22):** yes.
+
 3. **Locking a chat.** Lock and Unlock from the chat list's selection toolbar (item 17's place) and from a Lock chat
    switch in contact info (and group info with item 22), each asking for the fingerprint or device credential first;
    a lock here also locks the chat on the phone. Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
+
 4. **The Locked chats folder.** A "Locked chats" row beside the Archived row, shown only while at least one chat is
    locked; it opens after authentication and stays open for 30 seconds (TRD §7.8); locked conversations and the
    folder block screenshots; a notification for a locked chat opens the folder after authentication. No option to
    hide the row or use a secret code (WhatsApp's own extra) in v1. Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
+
 5. **Locked chats in search and sharing.** TRD §7.8 says search and the share sheet show locked chats while the folder
    is unlocked; item 18 says never. Keep them out always, and correct the TRD line? Recommendation: yes, always out;
    the folder is the one place to find them.
+   **Answer (owner, 2026-12-22):** yes.
+
 6. **A phone with no screen lock.** Without one, Android cannot authenticate. Recommendation: App lock and Lock chat
    are greyed out with "Set a screen lock in Android settings first", and the Locked chats row says the same and
    opens nothing, so locked chats are never shown unprotected.
+   **Answer (owner, 2026-12-22):** yes.
+
 7. **Privacy settings.** Recommendation: Last seen and online, Profile photo, About, Groups and Read receipts, read
    from the account and written back to the phone one at a time, each change reverting with a message if WhatsApp
    refuses it; a value the phone holds but does not offer here ("My contacts except…") is shown, and changed on the
    phone. Who can call the owner is left to item 25 (calls).
+   **Answer (owner, 2026-12-22):** yes.
+
 8. **Read receipts here.** Turning Read receipts off here turns it off for the whole account (WhatsApp has one
    setting), and ZapFast follows it as it does today. Recommendation: yes, as the PRD has it.
+   **Answer (owner, 2026-12-22):** yes.
+
 9. **The default message timer** (F-SET-2's "Disappearing default"). The core reads it but cannot change it; the
    WhatsApp library it uses can. Add a small fork change so Privacy can set it, or show it read-only with "Change it
    on your phone"? Recommendation: add it, as this item's one fork change.
+   **Answer (owner, 2026-12-22):** yes, make the fork change.
+
 10. **A typing switch.** Item 10 always sends "typing…" until this item adds a setting. Add a ZapFast-only "Send typing
     indicator" switch to Privacy, on by default? WhatsApp has no such account setting, so it changes only what
     ZapFast sends. Recommendation: yes.
+    **Answer (owner, 2026-12-22):** yes.
+
 11. **Blocked contacts and disappearing messages.** Recommendation: Privacy › Blocked contacts lists everyone blocked,
     by name as F-CON-1 gives it, with Unblock on each (item 21's command, no dialog as WhatsApp) and an "Add" that
     picks from item 21's contact list and asks before blocking; no design exists, so it follows the Privacy screen's
     look. Disappearing opens from contact info (group info with item 22) with Off, 24 hours, 7 days and 90 days; the
     chat list and the conversation header show a timer when one is on, and the system message already says when it
     changes. Privacy's "Default message timer" opens the same choices for new chats.
+    **Answer (owner, 2026-12-22):** yes.
+
 12. **Hands-on runs.** Which chats and settings may the run use? Recommendation: app lock on both phones freely (it is
     ZapFast's own); lock and unlock only the test contact chat named for the run, unlocked again at the end; change one
     privacy category only with your go-ahead in that run, set back at the end; block and unblock only a number you name
     for the run, unblocked again at the end; a disappearing timer only on a test chat you make for the run, set back
     to Off; the default timer only with your go-ahead, set back at the end.
+    **Answer (owner, 2026-12-22):** yes.
 
 ## Revisions
 
-None.
+- 2026-12-22: the owner's answers recorded under each question (yes to every recommendation, the fork change
+  for the default message timer included); the owner answered "proceed with your suggestions on all" in the chat.
+- 2026-12-22: accepted by the owner.
