@@ -23,7 +23,7 @@ shows the group's preview with Join group. Long-pressing ZapFast's icon shows th
 
 - **From [spec 019](../019-media-receive/spec.md#words-used-here):** the owner, the core, the fork, the archive, the
   bridge, the fake core, the primary phone, this device. **From [spec 018](../018-composer/spec.md#words-used-here):**
-  a writable chat, the field, the draft. **From item 13's spec (change 028, in review on its own branch):** an item,
+  a writable chat, the field, the draft. **From item 13's spec ([change 028](../028-media-send/spec.md#words-used-here), accepted 2026-12-22):** an item,
   the send preview, HD and standard quality, an upload bubble, item 13's limits. **The owner** is also the person
   whose decisions are cited as "(owner, …)".
 - **Build-order items** named here are rows of [the build order](../../README.md#build-order): item 6 onboarding and
@@ -117,12 +117,12 @@ shows the group's preview with Join group. Long-pressing ZapFast's icon shows th
 - **After send** (owner, intent question 5; spec question 5): the sheet closes, the source app is back on screen,
   and a short Android message (a toast) shows:
   - text while connected: **"Sent"**, or **"Sent to 3 chats"**;
-  - text while not connected: **"Will send when connected"**;
-  - files: **"Sending to Maya"**, or **"Sending to 3 chats"**; the uploads go on in ZapFast, each in its chat with
-    progress, cancel and retry (item 13).
-- **Files while not connected:** send is unavailable and a line above the field reads **"Waiting for connection to
-  send"**, as item 13's preview does; it becomes available by itself once connected, and nothing sends without a
-  tap. Text can be sent while not connected.
+  - files while connected: **"Sending to Maya"**, or **"Sending to 3 chats"**; the uploads go on in ZapFast, each in
+    its chat with progress, cancel and retry (item 13);
+  - text or files while not connected: **"Will send when connected"**.
+- **Files while not connected:** send works, as in item 13's preview (its spec question 12): the items wait in each
+  chat as upload bubbles reading "Waiting for connection" and go by themselves, in order, once connected, while
+  ZapFast runs. Text waits in the outbox.
 - **Not linked:** the sheet shows only **"Link ZapFast to your account first"** and an **Open ZapFast** button,
   which opens the app at onboarding; nothing of the share is kept.
 
@@ -274,7 +274,7 @@ shows the group's preview with Join group. Long-pressing ZapFast's icon shows th
 | AC-5 | Tick 1 to 6 chats | Send is available at 1 and shows the count from 2; the sixth is refused with its message | View model test |
 | AC-6 | Send text with and without a message to 1 and 2 chats, connected and not | Each chat gets one message: message, blank line, shared text, with its link card; queued in the outbox while not connected; "Sent", "Sent to 2 chats", or "Will send when connected" | Repository test on the fake core; hands-on in "You" and the named contact chat |
 | AC-7 | Send 3 photos and a PDF with a message to 1 and 2 chats | Each chat gets the 4 items as upload bubbles, the first with the caption; photos at standard quality without location; one upload at a time; "Sending to Maya", "Sending to 2 chats" | Repository test on the fake core; hands-on in "You" and the named contact chat |
-| AC-8 | Files share while not connected; then connect | Send is unavailable with "Waiting for connection to send"; available once connected; nothing sends by itself | UI test on the fake core |
+| AC-8 | Files share while not connected; then connect | Send works; "Will send when connected"; each chat shows the items as upload bubbles reading "Waiting for connection", which go one at a time once connected | Repository test on the fake core |
 | AC-9 | One chat ticked: a tap on the card of a photo share, of a mixed share, of text; edit in the preview and close; send from it | The preview opens only for the photo share, with the items and the message, the Add tile hidden and the chat's draft untouched; closing keeps the edits and asks nothing; sending closes it and the sheet | UI test |
 | AC-10 | Files read on arrival: over item 13's count, an unreadable one, one pointing into ZapFast's own storage, a share with nothing usable, text over 65,536 characters | "Reading files…" until done; the messages in "Reading the files" and "Rules and edge cases" show; only what is sendable is kept | View model tests; instrumented test for the storage refusal |
 | AC-11 | Close the sheet each way; a second share arrives while it is open; unlink while it is open | Nothing is sent; copies are deleted; the second replaces the first; unlink closes it | UI test |
@@ -309,8 +309,9 @@ shows the group's preview with Join group. Long-pressing ZapFast's icon shows th
   loading, not-linked, not-connected, error, approval or "Reading files…" states; they are drawn in each sheet's
   style. DESIGN.md is locked, so a `DESIGN: …` pull request adds a line for each, and the screenshots differ from
   the mocks there on purpose (DESIGN §13). Decider: the owner, on that pull request.
-- **Item 13 is still a draft.** This spec takes its terms, limits, preview and uploads from change 028; if that spec
-  changes before it is accepted, this one is checked again. The plan is written once item 13's plan is agreed, and
+- **Item 13's spec is accepted** (2026-12-22, PR 51). This spec was checked against it: media now waits in the
+  conversation while not connected, so a share's files can be sent offline too ("After send", AC-8). If its plan
+  changes the preview or uploads, this spec is checked again. The plan is written once item 13's plan is agreed, and
   builds after item 13 merges (intent, "Constraints"). Decider: the plan.
 
 ## Questions for the owner
@@ -330,14 +331,16 @@ shows the group's preview with Join group. Long-pressing ZapFast's icon shows th
 4. **EGM review of this spec.** Run it before you accept the spec, or skip it? Recommendation: run it.
    **Answer (owner, 2026-12-22, "Proceed with recommendations"):** run it; the result is on the header's line.
 5. **What the message says after sending.** You chose a short "Sent" after sharing (intent question 5). Files are
-   still uploading when the sheet closes, and text waits in the outbox while not connected, so "Sent" would say more
-   than is true. Show "Sending to Maya" for files and "Will send when connected" for text while not connected, and
-   "Sent" otherwise? Recommendation: yes.
+   still uploading when the sheet closes, and anything shared while not connected waits until ZapFast connects, so
+   "Sent" would say more than is true. Show "Sending to Maya" for files, "Will send when connected" for anything
+   shared while not connected, and "Sent" otherwise? Recommendation: yes.
 
 ## Revisions
 
 - 2026-12-22: the owner's answers to questions 1 to 4 recorded ("Proceed with recommendations"): the text format,
   the 5-chat cap and the "Open by default" how-to are in the body.
+- 2026-12-22: checked against item 13's accepted spec: files shared while not connected now wait in the chat as
+  item 13's do, and question 5 covers them.
 - 2026-12-22: EGM review resolved: Direct Share offers only writable top chats; files are read on arrival and
   ZapFast's own private files are refused; one upload at a time across the app; the preview's differences when
   opened from the sheet; link routing on Android 12 and later; core claims checked in the fork; unlink clears
