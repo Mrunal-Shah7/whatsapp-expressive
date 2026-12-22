@@ -139,7 +139,7 @@ write the answer into that document and remove the line here._
 
 The 18 setup questions (TR-003 to TR-020) were answered on 2026-11-29 and written into the PRD, TRD and DESIGN.md.
 
-- **Voice notes (change 029):** seven questions in [its spec](changes/029-voice-notes/spec.md#questions-for-the-owner): automatic downloads, playing in the background, away from the ear, the 15-minute cap, leaving with a recording, a fork change for failed sends, the EGM review.
+- **Voice notes (change 029):** the EGM review of [its spec](changes/029-voice-notes/spec.md#questions-for-the-owner) (the seven questions are answered).
 
 ## Later work (agreed, not scheduled)
 

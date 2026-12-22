@@ -71,7 +71,7 @@ pause, listen back, discard or send.
 - **Before the file is here,** the play button shows the download arrow; a tap downloads and then plays by itself.
   While downloading it carries the wavy ring with a close icon that cancels; a failure shows "Retry" on the button,
   and "No longer available" when the primary phone no longer has it, as spec 019 does for other media.
-- **By themselves** (spec question 1): voice notes download as photos do (spec 019's automatic downloads: while the
+- **By themselves** (owner, 2026-12-22, spec question 1): voice notes download as photos do (spec 019's automatic downloads: while the
   chat is visible and connected, for bubbles on screen), on unmetered and metered networks; audio files only on
   unmetered networks, as videos and documents. Roaming, Data Saver and the 64 MiB limit apply as in spec 019.
 
@@ -88,8 +88,8 @@ pause, listen back, discard or send.
 
 - While a voice note plays through the phone's speaker, holding the phone to the ear (the proximity sensor reads
   near) switches the sound to the earpiece and turns the screen off; touches do nothing while it is off.
-- Taking the phone away (spec question 3) turns the screen on and pauses the note; the next tap plays it through the
-  speaker again.
+- Taking the phone away turns the screen on and switches the sound back to the speaker; the note keeps playing
+  (owner, 2026-12-22, spec question 3).
 - With headphones or a Bluetooth headset connected, the sensor is not used and the sound stays on the headset.
 - Audio files and the recording preview do not switch to the earpiece.
 
@@ -101,8 +101,16 @@ pause, listen back, discard or send.
 - **Tap the card** opens the chat at that message. **Pause** pauses and keeps the card; **close** stops and removes
   it. The note ending removes the card; the run of unplayed notes does not go on from the card.
 - **Opening another chat** stops the playback and removes the card.
-- **ZapFast leaving the screen** (home, another app, the power button; not the earpiece turning it off) pauses the
-  playback; the card stays, paused, for when the owner comes back (spec question 2).
+- **ZapFast leaving the screen** (home, another app, the power button; not the earpiece turning it off) keeps the
+  playback going (owner, 2026-12-22, spec question 2). A media notification shows while it plays or is paused,
+  on the lock screen too: the chat's avatar and name, "Voice message" (or the audio file's name), the playing point and
+  length, play or pause, and close. A tap on the notification opens ZapFast in that chat at that message; close stops
+  the playback and removes both the notification and the card. Bluetooth and headset buttons play and pause.
+- **Following on in the background:** a run of unplayed notes that started in the open chat goes on after ZapFast
+  leaves the screen, with the played receipts sent as they start, and the notification follows each note. Leaving
+  the chat inside ZapFast still ends the run when the playing note ends.
+- **Ending:** the note or run ending, or a pause left for 10 minutes, removes the notification; the card stays in
+  ZapFast while paused. Swiping ZapFast away from the recent apps stops the playback.
 - The card waits on step 3b, which reworks the nav bar: if step 3b is not merged when the rest of this change is
   ready, the card moves to a follow-up and leaving the chat stops the playback (owner, intent question 3).
 
@@ -165,7 +173,7 @@ pause, listen back, discard or send.
 
 ### Other apps' sound (F-VOI-7)
 
-- Playing or recording pauses music and video in other apps for as long as it lasts.
+- Playing or recording pauses music and video in other apps for as long as it lasts, in the background too.
 - A phone call, or another app taking the sound, pauses the voice note or audio file; it does not resume by itself.
   Unplugging headphones or a Bluetooth headset going away pauses it too.
 
@@ -211,8 +219,10 @@ pause, listen back, discard or send.
 - **The waveform at 48 bars** (TRD §8.6) instead of DESIGN's 28: DESIGN draws the looks (DESIGN §1.2), so 28.
 - **Working out the waveform of notes sent without one,** by decoding the file on first play (TRD §7.5): extra work
   for few notes, since WhatsApp's apps send one; even bars instead.
-- **Playing on in the background with a media notification** when ZapFast leaves the screen: needs a media service
-  and notification controls; this change pauses instead (spec question 2).
+- **Pausing when ZapFast leaves the screen:** simpler, with no media service or notification; the owner chose to
+  keep playing with a notification (spec question 2).
+- **Pausing when the phone leaves the ear** (as WhatsApp does): the owner chose to switch back to the speaker and keep
+  playing (spec question 3).
 - **Keeping an unsent recording as a draft** when leaving the chat: the core keeps text drafts only; this change
   asks before discarding (spec question 5).
 - **Sending a recording at the 15-minute cap by itself:** a note sent without the owner's tap reaches real people;
@@ -225,6 +235,10 @@ pause, listen back, discard or send.
 - **Memory:** the core takes a recording whole, as samples, to encode it: a 15-minute note is about 170 MB while it
   is encoded. The 15-minute cap bounds it; the plan says how the recording reaches the core.
 - **Lost notes:** a voice note not yet sent when ZapFast is stopped is lost without a word.
+- **Playing in the background** keeps a media service running while a note plays or waits paused; Android may
+  limit it on some phones (battery savers on the OnePlus and the Moto). It is checked by hand on both.
+- **Switching to the speaker** when the phone leaves the ear plays the rest aloud; that is the owner's choice
+  (spec question 3).
 - **The proximity sensor** differs between phones; the OnePlus and the Moto are checked by hand.
 - **Privacy:** the microphone is used only while the owner holds the mic or the panel is recording; Android shows its
   own microphone dot meanwhile.
@@ -239,9 +253,9 @@ pause, listen back, discard or send.
 | AC-4 | An incoming voice note plays for the first time, then again; an own note; one played on the primary phone | `MarkPlayed` is sent once, for the first only; the unplayed dot goes | View model tests on the fake core |
 | AC-5 | Three incoming unplayed voice notes, one played, then a text, then another voice note | The run plays the unplayed ones in order, passes the played one, stops at the text | View model tests |
 | AC-6 | A voice note and an audio file not downloaded, on Wi-Fi and mobile data; a tap on each | Voice notes download by themselves on both; audio files only on Wi-Fi; a tap downloads and plays; cancel and Retry work | Repository and view model tests; hands-on |
-| AC-7 | A voice note plays from the speaker and the phone goes to the ear and away; with headphones | Earpiece and screen off when near; screen on and paused when away; with headphones nothing changes | Hands-on on the OnePlus and the Moto |
+| AC-7 | A voice note plays from the speaker and the phone goes to the ear and away; with headphones | Earpiece and screen off when near; screen on and back to the speaker, still playing, when away; with headphones nothing changes | Hands-on on the OnePlus and the Moto |
 | AC-8 | A voice note plays and the owner goes back to Chats, pauses, opens the card, closes it; opens another chat | The card shows with name and times; pause, tap and close work; another chat stops it | UI tests; screenshot test of the card |
-| AC-9 | ZapFast goes to the background while a note plays | The note pauses; the card stays paused | UI test; hands-on |
+| AC-9 | ZapFast goes to the background while a note plays, during a run, with the screen locked | It keeps playing and the run goes on; the notification shows with play, pause and close, on the lock screen too; its tap opens the chat; close stops it; a 10-minute pause removes it | Service and notification tests; hands-on on the OnePlus and the Moto |
 | AC-10 | Hold the mic and release after 3 s; after 0.5 s | A 3-second voice note is sent; the short one is not, and the tip shows | UI tests on the fake core; hands-on in "You" |
 | AC-11 | Hold, slide left; hold, slide up | Cancel discards with `REJECT`; lock shows the panel with `SEGMENT_TICK`; start played `CONFIRM` | UI tests; haptics by hand on the phone |
 | AC-12 | In the panel: pause, preview, resume, discard; and pause, send | Preview plays what was recorded; resume adds to it; discard removes it; send sends the whole recording | UI tests; hands-on |
@@ -267,6 +281,9 @@ pause, listen back, discard or send.
 - **A failed voice send** reaches the app only as a general error with no message (the core's `Sent` with an empty
   id), so the app cannot always tell which voice note failed (spec question 6). Item 13 makes a fork change for the
   same gap in media uploads (spec 028, question 4).
+- **Playing in the background needs a media playback service** (Android's `mediaPlayback` foreground service and a
+  media session). TRD §7.1's manifest lists only the connection and call services; the plan adds this one, and TRD
+  should list it (the owner's edit, SDLC-GUIDE 7.18, or a line in this change's pull request).
 - **Step 3b** reworks the nav bar the player card sits above; the card is built after it (owner, intent question 3).
 - **Build order:** documents only now; the build waits for steps 2b and 3a and for item 13 (owner, 2026-12-22).
 
@@ -275,31 +292,32 @@ pause, listen back, discard or send.
 1. **Downloading by themselves.** Voice notes download by themselves on Wi-Fi and on mobile data, as photos do; audio
    files only on Wi-Fi, as videos and documents do. Right? Recommendation: yes; voice notes are small and are
    usually played at once.
-   **Answer:**
+   **Answer (owner, 2026-12-22):** yes: voice notes on Wi-Fi and mobile data, audio files only on Wi-Fi.
 2. **ZapFast leaving the screen.** Pause the voice note when ZapFast goes to the background (home, another app, the
    power button), or keep playing with a media notification to control it? Recommendation: pause for now; playing on
    in the background needs a media notification and service, which can be later work.
-   **Answer:**
+   **Answer (owner, 2026-12-22):** keep playing, with a media notification.
 3. **Away from the ear.** When the phone leaves the ear, pause the note (as WhatsApp does), or switch back to the
    speaker and keep playing? Recommendation: pause, so the sound never jumps to the loudspeaker.
-   **Answer:**
+   **Answer (owner, 2026-12-22):** switch back to the speaker and keep playing.
 4. **The 15-minute cap.** At 15 minutes, stop and wait in the panel for send or discard, or send by itself?
    Recommendation: stop and wait.
-   **Answer:**
+   **Answer (owner, 2026-12-22):** stop and wait in the panel.
 5. **Leaving with a recording.** Ask "Discard voice message?" when the owner leaves the chat with a recording in the
    panel, or keep it as a voice draft for later? Recommendation: ask; a voice draft needs storage the core does not
    have.
-   **Answer:**
+   **Answer (owner, 2026-12-22):** ask "Discard voice message?".
 6. **Failed voice sends.** For "Retry" on exactly the voice note that failed, the core should say which voice note
    failed. Add voice notes to item 13's fork change (one fork pull request if item 13's is not yet made, otherwise a
    small one of this item's own), or leave it: a failed voice note's bubble goes away and a general "Couldn't send
    the voice message" notice shows, with no Retry. Recommendation: the fork change, joined to item 13's if it is
    still open.
-   **Answer:**
+   **Answer (owner, 2026-12-22):** yes, the fork change, joined to item 13's if it is still open.
 7. **EGM review of this spec.** Run it in this cloud session before you accept the spec (as item 13 did), or skip
    it? Recommendation: run it.
-   **Answer:**
+   **Answer (owner, 2026-12-22):** run it before the spec is accepted.
 
 ## Revisions
 
-None.
+- 2026-12-22: the owner's seven answers recorded; playing in the background with a media notification and
+  the speaker away from the ear written in.

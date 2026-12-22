@@ -12,7 +12,7 @@ removed after it merges._
 - `docs/024-colour-intent` (TR-051, change 024, PR 49): the intent and spec are accepted (owner, 2026-12-22); the
   plan is next.
 - `docs/029-voice-notes-spec` (TR-056, change 029): intent accepted and merged (PR 53); the spec waits on the owner's
-  answers to its seven questions and the EGM review. Documents only; built after steps 2b and 3a merge and after item
+  answers (recorded) and the EGM review. Documents only; built after steps 2b and 3a merge and after item
   13 (owner, 2026-12-22).
 - `docs/028-media-send-intent` (TR-055, change 028): the intent is accepted (owner, 2026-12-22); the spec follows on
   its own branch. Built after steps 2b and 3a merge (owner, 2026-12-22).
