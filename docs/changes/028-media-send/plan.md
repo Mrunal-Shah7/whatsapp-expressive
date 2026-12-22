@@ -1,10 +1,10 @@
 # Plan: sending photos, videos and documents
 
-**Status:** Draft
+**Status:** Agreed (owner, 2026-12-22)
 **Triage:** [TR-055](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/media-send-bridge`, then
 `feature/media-send-data`, from `main`; part 2 on `feature/media-send-screens` (see "Two parts")
 **EGM review:** plan 2026-12-22: 2 blocker, 29 major, 37 nit; 59 fixed, 0 contested, 3 escalated, 6 declined
-(escalated: plan questions 6 to 8)
+(escalated: plan questions 6 to 8, answered)
 
 <!-- Status becomes: Agreed (engineer, YYYY-MM-DD) | Building | Built | Merged (PR n) | Dropped: reason.
      EGM review becomes the result line written by the egm-gate skill, or: skipped (role, YYYY-MM-DD): reason.
@@ -563,16 +563,19 @@ It will hold, for the screens on step 3a's composer and conversation:
    is agreed.
    **Answer (owner, 2026-12-22):** run it.
 
-From the plan's EGM review (2026-12-22). The plan is written on each recommendation until answered.
+From the plan's EGM review (2026-12-22).
 
 6. **See-through pictures.** A PNG or WebP with transparent parts becomes a JPEG, which has none. Recommendation: draw
    it on white, as WhatsApp does (black is what Android gives by default).
+   **Answer (owner, 2026-12-22):** do as WhatsApp does: white.
 7. **Motion photos.** Some phones store a short video, or maker data, after the photo inside the same JPEG. Removing
    details cuts everything after the photo, so a motion photo goes as a still photo. Recommendation: cut it, since the
    extra data can hold details too.
+   **Answer (owner, 2026-12-22):** accepted.
 8. **Phone test time.** The new photo, video and save tests run on the phone through `scripts/phone-tests.ps1`, which
    keeps the phone offline longer than today's 3 minutes (likely 5 to 8; measured on the first run). Recommendation:
    accept, and record the time in `build.md`.
+   **Answer (owner, 2026-12-22):** accepted.
 
 ## Decided while building
 

@@ -17,7 +17,7 @@ removed after it merges._
 - `docs/029-voice-notes-intent` (TR-056, change 029): the intent is accepted (owner, 2026-12-22); the spec follows on its own
   branch. Documents only; built after steps 2b and 3a merge and after item 13 (owner, 2026-12-22).
 - `docs/028-media-send-plan` (TR-055, change 028): intent and spec merged (PRs 50, 51); plan part 1 (fork change,
-  bridge, upload queue, preparation, save and share) in review: EGM review done and fixed, questions 6 to 8 open;
+  bridge, upload queue, preparation, save and share) agreed (owner, 2026-12-22, PR 58);
   part 2 (the screens) is written after step 3a merges. Nothing is built until the UI overhaul is done, in the
   owner's own session (owner, 2026-12-22). Needs one fork PR, from the owner's computer.
 
