@@ -140,9 +140,6 @@ write the answer into that document and remove the line here._
 
 The 18 setup questions (TR-003 to TR-020) were answered on 2026-11-29 and written into the PRD, TRD and DESIGN.md.
 
-- **Media send (change 028):** five plan questions (large photos in HD, APK size, quality figures, building part 1
-  before step 3a, the plan's EGM review): [plan.md](changes/028-media-send/plan.md#questions-for-the-owner).
-
 
 ## Later work (agreed, not scheduled)
 
