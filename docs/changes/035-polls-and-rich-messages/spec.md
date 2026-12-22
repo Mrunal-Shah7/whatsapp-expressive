@@ -382,8 +382,9 @@ phone-only message contents in full (poll state, card buttons and options, carou
 
 - **Built on step 3a.** Every screen here is in the conversation, which step 3a reworks. The plan's part 2 (screens)
   is written after 3a merges, as for items 13 to 18.
-- **TRD §7.11 and the PRD's F-CNV-13 and F-CMP-13 change** (answers 1 and 4): their new words are in spec
-  question 3 and go in with this spec on the owner's yes. TRD §12.3's network line loses its map-tile half.
+- **TRD §7.11 and the PRD's principle 2, F-CNV-13, F-CNV-15 and F-CMP-13 change** (answers 1 and 4): made in this
+  spec's pull request on the owner's yes to spec question 3 (PRD 1.0.7, TRD 1.0.9, DESIGN SendLocation). TRD
+  §12.3's network line loses its map-tile half.
 - **Item 21's own fork change** (a contact's About) is separate. If items 20 and 21 are built together, the two fork
   changes can go in one fork pull request, as CLAUDE.md's "Bundle core changes" rule prefers; the plan notes it.
 - **Profile photos** in poll faces and contact cards come from item 21; until it is built they are initials.
@@ -393,11 +394,11 @@ phone-only message contents in full (poll state, card buttons and options, carou
 1. **Received locations with a sender's picture.** Show the sender's picture (a real map of the place, already on
    the device, no network), or always ZapFast's map card so every location looks the same? Recommendation: the
    sender's picture when there is one, and the map card otherwise.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-22):** yes: the sender's picture, and the map card when there is none.
 2. **No place name in Send location.** Naming the place ("North Trailhead Lot" in the mock) needs Android's
    geocoder, which sends the coordinates to the phone's geocoding service (usually Google's) and does not work on
    phones without one. Show only "Current location" and the accuracy? Recommendation: yes, no lookup.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-22):** yes: "Current location" and the accuracy only, no lookup.
 3. **The document edits that follow answers 1 and 4.** On your yes they go in with this spec:
    - PRD F-CNV-13: "View-once media is delivered by WhatsApp only to the primary phone. ZapFast shows a labelled
      bubble with 'Open on your phone' (change 035)."
@@ -407,13 +408,15 @@ phone-only message contents in full (poll state, card buttons and options, carou
      call; TRD §12.3's network line keeps only GIF previews.
    - DESIGN SendLocation: "OSM tile or styled card per TRD §7.11" becomes the drawn map card, and the attribution is
      dropped.
+   - PRD §5 principle 2: OpenStreetMap tiles leave the list of what may leave the device.
    Recommendation: yes, with PRD 1.0.7 and the next TRD version.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-22):** yes: made in this spec's pull request (PRD 1.0.7, TRD 1.0.9, DESIGN SendLocation).
 4. **EGM review of this spec** (CLAUDE.md, the cycle, step 4): install the EGM add-on for this thread session and
    run it here, run it in your own session, or skip it? Recommendation: install it here for this session; it needs
    your yes to install.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-22):** yes: install it for this thread session and run it here.
 
 ## Revisions
 
-None.
+- 2026-12-22: the owner's yes to the four spec questions; the PRD, TRD and DESIGN edits of question 3 made (PRD
+  principle 2 added to them, as it named the tiles too).

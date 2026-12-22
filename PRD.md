@@ -106,7 +106,7 @@ ZapFast on the primary phone itself is not a target. Because the official compan
 ## 5. Product principles
 
 1. **Core parity first, expressiveness always.** Every core feature gets a well-designed M3E surface. No "desktop port" screens.
-2. **Local and private by default.** Nothing leaves the device except traffic to WhatsApp's servers, link previews (for links you send and links you receive), GIF search and trending GIFs, and OpenStreetMap tiles for location previews. All of it honours the proxy set in F-SET-8. Message contents are never logged at release log levels.
+2. **Local and private by default.** Nothing leaves the device except traffic to WhatsApp's servers, link previews (for links you send and links you receive), and GIF search and trending GIFs. Location previews are drawn on the device (change 035). All of it honours the proxy set in F-SET-8. Message contents are never logged at release log levels.
 3. **Fewer settings, good defaults** (inherited from ZapFast). A new setting needs a written justification in the PRD.
 4. **Reliability beats features.** No lost messages, no stuck sends, no silent disconnects. Connection state is always visible.
 5. **Android-native behavior.** Predictive back, edge-to-edge, system share sheet, MessagingStyle notifications, Telecom-integrated calls and the system photo picker. Don't reinvent what Android does well.
@@ -273,9 +273,9 @@ Each requirement has an ID (`F-<AREA>-n`) and a priority. "Core" means the ZapFa
 | F-CNV-10 | P0 | Pinned-messages banner under the app bar; it cycles through pins and tapping jumps to each one. |
 | F-CNV-11 | P1 | Interactive/business messages: buttons, lists, quick replies and copy-code buttons, as the core supports. Unsupported kinds show an "Open on your phone" chip. |
 | F-CNV-12 | P0 | Read receipts are sent when the chat is visible: the app is unlocked, in the foreground and showing that chat (core `MarkRead`), respecting the privacy setting. The same rule decides when a chat's notifications are suppressed. |
-| F-CNV-13 | P1 | View-once media opens once, under `FLAG_SECURE`, then shows as "Opened". |
+| F-CNV-13 | P1 | View-once media: WhatsApp delivers it only to the primary phone, never to a linked device, so ZapFast shows a labelled bubble with "Open on your phone" (change 035). |
 | F-CNV-14 | P1 | Deleted ("This message was deleted") and edited messages update in place, with an animation. |
-| F-CNV-15 | P1 | Location messages show a static map preview, and tapping opens the system maps app via a `geo:` intent. |
+| F-CNV-15 | P1 | Location messages show the sender's map picture, or ZapFast's own drawn map card when there is none, and tapping opens the system maps app via a `geo:` intent. |
 | F-CNV-16 | P1 | Contact cards (vCard) show the name and number, with Message and Add contact actions. |
 
 ### 9.4 Composer and sending (CMP)
@@ -294,7 +294,7 @@ Each requirement has an ID (`F-<AREA>-n`) and a priority. "Core" means the ZapFa
 | F-CMP-10 | P0 | Drafts persist per chat (core `SaveDraft`) and are restored on reopen. |
 | F-CMP-11 | P0 | Outgoing messages show pending (clock), sent, failed (retry action) and upload progress (WavyCircularProgressIndicator on the media). |
 | F-CMP-12 | P1 | Paste an image from the clipboard; the keyboard's image/GIF insertion (rich content receiver) attaches the media. |
-| F-CMP-13 | P1 | Send location: current location via the platform location service, with a preview and confirmation (core `SendLocation`). Precise location permission is requested only at that moment. |
+| F-CMP-13 | P1 | Send location: current location via the platform location service, with a preview on ZapFast's drawn map card and confirmation (core `SendLocation`). Precise location permission is requested only at that moment; if it is refused, nothing is sent (change 035). |
 
 ### 9.5 Message actions (ACT)
 
@@ -698,6 +698,7 @@ Pre-releases are tagged `v0.<milestone>.<n>`, for example `v0.3.2` during M3, an
 | 2026-12-01 | 1.0.4 | F-ACT-3's copied-text format and F-CON-1's name order written in as the core has them, replacing their `[VERIFY@M0]` notes (change 004, TR-025; owner's answer to spec 004 Question 2) |
 | 2026-12-07 | 1.0.5 | Releases (change 008, TR-031; owner approved the wording in PR 16, 2026-12-07): D-06 the repository is public; §13 `v0.x` pre-releases, the first full release is `v1.1.0`, M8 exit `v1.1.0`; §14 heading v1 (`1.1.0`); P0 definition and M8 name say v1.1.0 (owner, 2026-12-07) |
 | 2026-12-22 | 1.0.6 | §8 navigation: a share from another app sends from a sheet and stays in that app; links and shortcuts still open a Conversation (change 030, TR-057; owner accepted spec 030, 2026-12-22) |
+| 2026-12-22 | 1.0.7 | Locations without map tiles (change 035, TR-062; owner's answers to intent 035 questions 1 and 4 and spec 035 question 3): principle 2 drops OpenStreetMap tiles; F-CNV-13 says view-once reaches only the primary phone; F-CNV-15 and F-CMP-13 use the sender's map picture or ZapFast's drawn map card, and F-CMP-13 sends nothing without precise location |
 
 ## 18. Glossary
 
