@@ -1,6 +1,6 @@
 # Intent: the expressive conversation screen (overhaul step 3a)
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-052](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-22 by Claude, from the owner's
 decisions in change 020
 **From:** [DESIGN.md](../../design/DESIGN.md) v1.1 §6 (buttons), §7 (motion and haptics), §8 (conversation top bar), §11
@@ -60,8 +60,10 @@ The owner would notice it on the first message: the conversation feels alive ins
 1. **The reply card, the link preview and the attach and camera buttons.** Should they move smoothly in and out too,
    though DESIGN does not mention them? DESIGN §7 would get a line for it. Recommendation: yes; they are what jumps most
    while typing.
+   **Answer (owner, 2026-12-22):** Yes.
 2. **Seeing it.** Motion cannot be judged from pictures. May the motions be recorded on the OnePlus, on made-up chats, for
    the owner to watch before the merge? The phone is offline meanwhile and is put back after. Recommendation: yes.
+   **Answer (owner, 2026-12-22):** Yes.
 
 ## Revisions
 
