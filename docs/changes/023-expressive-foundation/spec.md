@@ -1,6 +1,6 @@
 # Spec: the Material 3 Expressive foundation (overhaul step 2a)
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-050](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-22
 **From:** [DESIGN.md](../../design/DESIGN.md) v1.1 §4 (collapsing titles), §6 (button sizes), §7 (motion and haptics),
 §8, §13 step 6, §14 (library), §15; [spec 020](../020-expressive-overhaul/spec.md), "The later changes" and "Motion

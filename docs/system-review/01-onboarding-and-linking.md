@@ -7,7 +7,7 @@ Marks: see [README.md](README.md)._
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | The Link tabs become a button group with a haptic; the linked and copied haptics play once, not again on rotation | TR-050 | spec drafted |
+| [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | The Link tabs become a button group with a haptic; the linked and copied haptics play once, not again on rotation | TR-050 | spec accepted |
 | [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 3c, change 027 (after step 2a): M3E buttons with press shapes, Link tabs as a button group, haptics on linking and sync, emphasized title | TR-045, TR-054 | step 1 merged (PR 41) |
 | Build order #6 | full | Onboarding and linking (pairing code, QR, link status, sync progress) | TR-030 | building ([007](../changes/007-onboarding/intent.md)) |
 | Build order #7 | full | A linked install and Syncing's "Open chats" open Chats; the placeholder Home is removed ([change 015](../changes/015-chat-list/build.md)) | TR-038 | merged (PR 28) |
