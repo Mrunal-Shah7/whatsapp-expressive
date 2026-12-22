@@ -41,7 +41,7 @@ additions to it:
 2. **`SendBatch` carries the quality:** `hd: Boolean? = null`, where null means "the HD switch's stored value"
    (item 13's own sends) and a value is used as given; each `PendingUpload.hd` takes it. A share always sends
    `hd = false` (intent question 4); the send preview opened from the sheet (part 2) sends its own switch's value.
-   Plan question 4 asks the owner for this second addition.
+   Owner yes, 2026-12-22 (plan question 4); it is in item 13's plan.
 
 ### Bridge contract (`rust/zapfast-ffi/src/`)
 
@@ -326,10 +326,8 @@ For the owner's Claude Code session, after the overhaul is done and item 13 has 
   publishes again, so the list is at worst out of date until then.
 - **Pinned shortcuts after unlink:** a launcher may keep showing the old label until it refreshes. The relabel comes
   before disabling, and part 2's hands-on run checks the owner's launcher.
-- **Item 13's additions:** both are small, but this plan cannot be built until item 13's plan holds them (plan
-  questions 1 and 4).
-- **Open owner questions from the EGM review:** the second item-13 addition (plan question 4) and the words for a
-  failed number check (plan question 5) are unanswered; the plan is not agreed until they are.
+- **Item 13's additions:** both are now in item 13's plan (plan questions 1 and 4); item 13 must be built with them
+  before this plan's step 2.
 
 ### Proof
 
@@ -381,7 +379,7 @@ It will hold:
   the running task; AC-25's merged-manifest test;
 - **`MainActivity` and the shell:** links and shortcut taps to `LinkRouter`, `onNewIntent`, the shell opening a chat
   over Chats, the snackbars ("This link doesn't open a chat", "This number isn't on WhatsApp", "Connect to open this
-  chat", the could-not-check words, "This chat isn't available"), "Opening chat…";
+  chat", "Couldn't check this number. Try again.", "This chat isn't available"), "Opening chat…";
 - **starting `ShortcutPublisher`** from `ZapFastApplication`;
 - **the composer prefill** with the draft rule;
 - **the docs:** a how-to for Android's "Open by default" setting;
@@ -422,9 +420,11 @@ It will hold:
    send follows the HD switch the owner sets in the attach sheet. Shares go at standard quality (intent question 4),
    so the batch needs a quality field, used by shares and left empty by item 13's own sends. Recommendation: add
    `hd` to item 13's `SendBatch`, as "What part 1 needs from item 13" says.
+   **Answer (owner, 2026-12-22):** yes; added to item 13's plan in this pull request.
 5. **When WhatsApp can't check a number.** The core can answer a link's number check with "Could not check the
    number", for example when the connection drops mid-check. The spec has no words for it. Recommendation: show
    "Couldn't check this number. Try again." on the chat list, and open nothing.
+   **Answer (owner, 2026-12-22):** yes; part 2's snackbar uses these words.
 
 ## Decided while building
 
