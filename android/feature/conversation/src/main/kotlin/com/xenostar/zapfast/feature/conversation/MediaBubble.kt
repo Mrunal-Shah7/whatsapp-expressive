@@ -83,7 +83,7 @@ internal fun badgeFor(
                     ?.let { Formatter.formatShortFileSize(context, it) }
             )
 
-        undecodable -> MediaBadge.Unavailable(stringResource(R.string.media_cant_show))
+        undecodable -> MediaBadge.Note(stringResource(R.string.media_cant_show))
 
         content.kind == MediaKind.Video && !playing -> MediaBadge.Play
 

@@ -437,8 +437,8 @@ Each step leaves `:app:assembleDebug` and the module tests passing.
 | AC-16 | Rust `debug_hides_message_fields` (new records and events); hands-on run, checklist 04, logcat read for names, paths and captions |
 | AC-17 | `MediaRepositoryTest.secondTapCancels`; `MediaBubbleTest.missingDetails`, `.longAndAccentedNames`; `ConversationViewModelTest.undecodableOpensWith`, `.notConnectedNotice`, `.deletedWhileDownloading`, `.editedCaption`, `.fastScrollDownloadsNothing`; `MainShellTest.unlinkLeavesViewer`; `ViewerScreenTest.rotationKeepsItem`, `.rightToLeftOrder` |
 
-_Built (2026-12-22): about 25 of the tests named above were not written; the tests that exist, and the gaps
-by criterion, are in [build.md](build.md#acceptance-criteria-and-their-tests)._
+_Built (2026-12-22): some tests have other names than above, and a few were not written; the tests that exist, and
+the gaps by criterion, are in [build.md](build.md#acceptance-criteria-and-their-tests)._
 
 Commands: in WSL from `rust/`: `cargo fmt --all --check`, `cargo clippy --locked --all-targets -- -D warnings`,
 `cargo test --locked`; `.\scripts\wsl-build-core.ps1`; module loops; `.\gradlew spotlessCheck detekt lint test
@@ -515,3 +515,16 @@ captions throughout.
   picture-in-picture among its buttons. The player now shows the caption over the seek bar, the times either side
   of it, the speed chip, skips, mute and rotate under it, and picture-in-picture in the top bar.
   `ViewerScreenshotTest` also records a photo still downloading (`ViewerDownloading`).
+- After the review (2026-12-22):
+  - Files: `Zoomable.kt`, `PhotoPage.kt`, `GifPage.kt` and `MediaViewerRoute.kt` were never separate; they are in
+    `ViewerScreen.kt`. The player's state is `VideoPlayback.kt`, the pager's and window's effects `ViewerEffects.kt`.
+  - Photos are decoded by Coil at the size of their box, not again when zoomed. A swipe down closes past the
+    distance only; there is no fling rule.
+  - `Markup.kt` moved to `core:model` and `MarkupText.kt` to `core:designsystem`: the caption sheet formats captions
+    as the bubble does. A mention in the sheet shows its number, not its name: the album carries no mentions.
+  - TalkBack's action ("Double tap to download") is the click's label, not words in the description, or TalkBack
+    would say it twice.
+  - "Not downloaded", "No longer available" and "Can't show this photo" are three badges; the second has the retry
+    arrow the spec gives it. A document's details wrap instead of being cut at large font sizes.
+  - A call (a transient loss of the sound) pauses the player and the inline video for good; Media3 alone resumes.
+  - A stopped core ends its running downloads here; automatic ones may start once more when it is back.

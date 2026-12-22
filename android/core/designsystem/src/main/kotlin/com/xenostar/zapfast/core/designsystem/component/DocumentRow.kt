@@ -46,7 +46,7 @@ fun DocumentRow(name: String, detail: String, icon: ZapIcon, badge: MediaBadge, 
         }
         Column(Modifier.weight(1f)) {
             FittedName(name)
-            Text(detail, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(detail, style = MaterialTheme.typography.labelMedium)
         }
         MediaStateBadge(badge)
     }

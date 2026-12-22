@@ -35,7 +35,7 @@ Reading and writing in a chat: bubbles with formatting, quotes, reactions, link 
 - `ConversationViewModel` opens the chat through `ConversationRepository` (the bridge's `OpenChat`, the core's
   `LoadChat`), keeps its window in memory only (`ConversationStore`, at most 2,000 messages), and closes it when
   the screen goes. [tested: `ConversationRepositoryTest`, `ConversationStoreTest`]
-- Text is drawn by a Kotlin port of the core's markup rules (`feature/conversation/…/markup/Markup.kt`, core
+- Text is drawn by a Kotlin port of the core's markup rules (`core/model/…/markup/Markup.kt`, shared with the viewer, core
   28b0c8e), checked by the core's own cases. [tested: `MarkupTest`]
 - Kinds not built yet are a bubble with the kind's icon and the core's English label; timers and calls are
   system chips. [tested: `ItemsTest`, `ConversationScreenshotTest`]

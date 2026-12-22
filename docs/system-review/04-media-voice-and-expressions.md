@@ -39,13 +39,16 @@ Photos, videos, documents and GIFs in and out: inline rendering, auto-download p
   a download no longer running is ignored. [tested: `MediaRepositoryTest`] The core stops the transfer itself on a
   cancel (fork PR 7). [observed: run 2026-12-21, MED-02]
 - **Inline players** (`InlinePlayers.kt`): a downloaded video plays in its bubble on a tap with sound, one at a time;
-  GIFs loop silently; at most two moving pictures, the lowest on screen. [inline video observed: MED-04; GIFs and the limit: code]
+  GIFs loop silently and never take the sound from another app; at most two moving pictures, the lowest on screen;
+  under reduced motion GIFs keep still. The video stops when a call or the headphones take its sound. [tested:
+  `InlinePlayersTest`; inline video observed: MED-04]
 - **The viewer and the player** (`feature:mediaviewer`): a black pager over the chat's album, oldest first, asked
   from the core around the item opened and extended at either end (`ViewerViewModel`); the top bar with the sender
   and date (`DateWords.kt`), the caption and the strip (`ViewerBars.kt`); pinch and double-tap zoom. On a video,
   `PlayerPage` (Media3): the caption, the wavy seek bar between the times, speed, back and forward 10 s, mute,
-  rotate, and picture-in-picture in the top bar. [tested: `ViewerViewModelTest`, `ViewerScreenTest`,
-  `ViewerScreenshotTest`; observed: MED-05, MED-06]
+  rotate, and picture-in-picture in the top bar. A tap on the caption opens it whole and formatted. Only the page the
+  pager rests on plays; the opened video starts by itself once; a call pauses it for good (`VideoPlayback.kt`).
+  [tested: `ViewerViewModelTest`, `ViewerScreenTest`, `PlayerPageTest`, `ViewerScreenshotTest`; observed: MED-05, MED-06]
 - **Files** stay in the core's cache folder (`MediaFolder.kt`); documents go to other apps through the app's
   `FileProvider` (`media_paths.xml`), read only (`FileHandover.kt`). [tested: `FileHandoverTest`]
 
@@ -54,11 +57,13 @@ Photos, videos, documents and GIFs in and out: inline rendering, auto-download p
 - **Automatic downloads** only while the chat is visible and connected, for bubbles on screen: on unmetered
   networks every kind, on metered ones photos and GIFs, nothing on roaming, Data Saver or no network; never over
   64 MiB; never asking the primary phone to resend (`AutoDownload.kt`). A network change cancels automatic
-  downloads it no longer allows; the owner's continue. One retry when the link returns. The last list shown is
+  downloads it no longer allows; the owner's continue. One retry when the link returns, if the network still
+  allows it; a tap is never repeated by itself. A stopped core leaves no download running. The last list shown is
   looked at again when the chat becomes connected. [tested: `AutoDownloadTest`,
   `MediaRepositoryTest.shownStartsOnlyWhenVisibleConnectedAllowed`, `.shownBeforeConnectingStartsOnceConnected`]
 - **The chat stays visible under the viewer,** and not in picture-in-picture (`VisibleChat` owners,
-  `PictureInPicture.kt`). [owners tested: `VisibleChatTest`; not visible in picture-in-picture: code]
+  `PictureInPicture.kt`). [tested: `VisibleChatTest`, `ViewerViewModelTest.showsTheChatWhileVisible`,
+  `PresenceTest`]
 - **App packages are never handed to another app;** a type the extension and the sender disagree on opens the
   chooser. [tested: `FileHandoverTest`]
 - **Logs** carry no names, paths or captions (`ViewerItem.toString`, the bridge's debug forms). [observed: logcat,
@@ -68,7 +73,7 @@ Photos, videos, documents and GIFs in and out: inline rendering, auto-download p
 
 | # | Problem | Status |
 |---|---|---|
-| 1 | About 25 tests the plan named were not written; GIFs, the player's buttons, audio focus and TalkBack have none | open, build note 019 |
+| 1 | "Clear chat" on another device also stops downloads of messages newer than the cleared part | known, build note 019 |
 | 2 | `VideoPlayer` is recorded without a video file, so its images show the controls over black | known, build note 019 |
 
 ## Questions
@@ -77,8 +82,9 @@ None.
 
 ## How to test it
 
-`MediaRepositoryTest`, `AutoDownloadTest`, `FileHandoverTest` (`core:data`); `MediaScreenshotTest` and the bubble
-tests (`feature:conversation`); `ViewerViewModelTest`, `ViewerScreenTest`, `ViewerScreenshotTest`
+`MediaRepositoryTest`, `AutoDownloadTest`, `FileHandoverTest` (`core:data`); `MediaScreenshotTest`, `MediaBubbleTest`,
+`InlinePlayersTest` (`feature:conversation`); `ViewerViewModelTest`, `ViewerScreenTest`, `PlayerPageTest`,
+`ViewerScreenshotTest`
 (`feature:mediaviewer`). By hand: [checklist 04](checklists/04-media-voice-and-expressions.md).
 
 ## Not yet checked

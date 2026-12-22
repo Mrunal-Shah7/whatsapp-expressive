@@ -40,9 +40,9 @@ Missing: the bridge carried no attachments, downloads or album, and there was no
 ## How it was checked
 
 - **Commands** (2026-12-22, after the last code change, except the phone tests):
-  - `.\gradlew spotlessCheck detekt lint test verifyRoborazziDebug`: `BUILD SUCCESSFUL in 4m 10s`; 538 tests in 90
-    classes, 0 failures; 180 images compared (`feature:mediaviewer` 6 new: `Viewer`, `VideoPlayer`,
-    `ViewerDownloading`, dark and light; `feature:conversation` `ConvMedia` dark and light).
+  - `.\gradlew spotlessCheck detekt lint test verifyRoborazziDebug`: `BUILD SUCCESSFUL in 3m 27s`; 574 tests in 94
+    classes, 0 failures; 182 images compared (`feature:mediaviewer` 6 new: `Viewer`, `VideoPlayer`,
+    `ViewerDownloading`, dark and light; `feature:conversation` `ConvMedia` dark, light, 2.0× font and right to left).
   - Rust in `rust/`: `cargo fmt --check` and `cargo clippy --all-targets -D warnings` clean; `cargo test`: 54 passed.
   - Fork PR 7: `cargo clippy` clean and 59 download and cancel tests passed locally, the new
     `limited_writer_stops_once_cancelled` among them; its CI: 7 jobs passed, 2 skipped.
@@ -50,7 +50,10 @@ Missing: the bridge carried no attachments, downloads or album, and there was no
     before the fixes of the hands-on run, not repeated).
   - `node scripts/check-docs.mjs`: `docs: no findings`.
   - New tests that failed before their fix: `MediaRepositoryTest.shownBeforeConnectingStartsOnceConnected`,
-    `ConversationScreenTest.keepsItsPlaceWhenComingBack`, `ViewerScreenTest.playerControlsSitAboveTheStrip`.
+    `ConversationScreenTest.keepsItsPlaceWhenComingBack`, `ViewerScreenTest.playerControlsSitAboveTheStrip`,
+    `MediaRepositoryTest.networkChangeKeepsAnAllowedDownloadScrolledAway`, `.retryOnReconnectFollowsTheNetworkRule`,
+    `.aTapWhileDisconnectedIsNotRetriedByItself`, `.aStoppedCoreLeavesNothingRunning`.
+    The review's player, viewer and bubble tests were written with their fixes and not run without them.
     The late progress report in `MediaRepositoryTest.cancelSendsAndWaitsForTheCore` was only run with its fix in place.
 - **Hands-on** (debug build, the OnePlus on Android 17, WhatsApp's servers, the owner's account, two chats the
   owner named; [run log](../../runs/2026-12-21-019-media-receive.md)):
@@ -67,30 +70,28 @@ Missing: the bridge carried no attachments, downloads or album, and there was no
 
 ### Acceptance criteria and their tests
 
-The verifier (fresh context, 2026-12-22) found that the plan's proof table names about 25 tests that were not
-written (among them `ZoomableTest`, `PlayerPageTest`, `PlayerControlsTest`, `MediaBubbleTest`, `PresenceTest`,
-and the `ConversationViewModelTest`, `ConversationScreenTest`, `ViewerScreenTest` and `MainShellTest` edge cases).
-What the real tests cover:
+The verifier (fresh context, 2026-12-22) found that about 25 tests named in the plan's proof table were missing.
+Most are now written, some under other names:
 
 | AC | Covered by | Gap |
 |---|---|---|
-| AC-1 | `MediaScreenshotTest.mediaStates`, `MediaSizeTest.proportions` | no unit test of the badge words |
-| AC-2 | `DocumentRowTest` (4 middle cuts), `DocumentWordsTest` | — |
-| AC-3 | `AutoDownloadTest`, `MediaRepositoryTest` (8 rule tests) | fast scrolling |
-| AC-4 | `ConversationViewModelTest.aTapDownloads`, `MediaRepositoryTest.events`, `.cancelSendsAndWaitsForTheCore`, `ViewerViewModelTest.aTapOnARunningDownloadCancelsIt`, fork `limited_writer_stops_once_cancelled`; hands-on | retry after a failure |
-| AC-5 | `ViewerViewModelTest` (album, item gone), `RealCoreBridgeTest.albumPagesArePassedOn`; hands-on | zoom, bars, caption sheet, strip and swipe down by test |
+| AC-1 | `MediaScreenshotTest.mediaStates`, `MediaSizeTest.proportions`, `MediaBubbleTest` | — |
+| AC-2 | `DocumentRowTest` (4 middle cuts), `DocumentWordsTest`, `MediaBubbleTest.eachKindIsRead` | — |
+| AC-3 | `AutoDownloadTest`, `MediaRepositoryTest` (12 rule tests) | nothing downloading while scrolling |
+| AC-4 | `ConversationViewModelTest.aTapDownloads`, `.aTapCancelsAndRetries`, `MediaRepositoryTest.events`, `.cancelSendsAndWaitsForTheCore`, `ViewerViewModelTest.aTapOnARunningDownloadCancelsIt`, fork `limited_writer_stops_once_cancelled`; hands-on | — |
+| AC-5 | `ViewerViewModelTest` (album, item gone), `ViewerScreenTest` (bars, caption sheet, strip, swipe down, zoom), `RealCoreBridgeTest.albumPagesArePassedOn`; hands-on | — |
 | AC-6 | `ViewerScreenshotTest` | differences below |
-| AC-7 | `ViewerScreenTest.playerControlsSitAboveTheStrip`; hands-on (inline, full screen, pause) | speed, skips, mute, rotate, the end, one inline video |
-| AC-8 | `PictureInPictureTest`, `MainShellTest.closingThePictureInPictureWindowClosesTheViewer`; hands-on | not marked read and offline in picture-in-picture |
-| AC-9 | — | GIFs: two moving at most, reduced motion, play once in the viewer |
-| AC-10 | `FileHandoverTest` (6), `ConversationViewModelTest.documentsAreHandedOver` | the player's "can't play" screen |
-| AC-11 | — | audio focus and headphones |
+| AC-7 | `PlayerPageTest` (start, speed, skips, mute, rotate, seek), `ViewerScreenTest.theOpenedVideoStartsByItselfOnce`, `InlinePlayersTest.theTappedVideoAndTheGifsOnScreenPlay`; hands-on (inline, full screen, pause) | playing again from the end |
+| AC-8 | `PictureInPictureTest`, `PresenceTest.offlineInPictureInPicture`, `ViewerViewModelTest.showsTheChatWhileVisible`, `PlayerPageTest.onlyTheActivePageSpeaksToTheWindow`, `MainShellTest.closingThePictureInPictureWindowClosesTheViewer`; hands-on | — |
+| AC-9 | `InlinePlayersTest.atMostTwoMoveTheVideoFirst`, `.gifsLoopSilentlyAndLeaveTheSoundAlone`, `.reducedMotionKeepsGifsStill` | playing once in the viewer under reduced motion |
+| AC-10 | `FileHandoverTest` (6), `ConversationViewModelTest.documentsAreHandedOver`, `PlayerPageTest.anUnplayableVideoOffersOpenWith` | — |
+| AC-11 | `PlayerPageTest.aCallPausesForGood`, `InlinePlayersTest.theVideoStopsWhenItsSoundIsTaken`: the player's callbacks, not a real call | headphones in the player |
 | AC-12 | `ConversationStoreTest.fileSaved`, `MediaRepositoryTest.goneCancelsRunning`, `.missingFileReported`, `ViewerViewModelTest.closesWhenTheMessageGoes` | — |
-| AC-13 | Rust `every_content_variant_maps`, `album_leaves_out_cards_round_videos_and_interactive` | voice notes and stickers never downloading by themselves |
-| AC-14 | `VisibleChatTest.ownersOverlap`, `ConversationViewModelTest.marksReadOnlyWhenVisibleConnectedAndOnTop` | marked read under the viewer |
-| AC-15 | — | TalkBack words for media, 2.0× font media images, reduced motion |
+| AC-13 | Rust `every_content_variant_maps`, `album_leaves_out_cards_round_videos_and_interactive` | — |
+| AC-14 | `VisibleChatTest.ownersOverlap`, `ConversationViewModelTest.marksReadUnderViewer` | — |
+| AC-15 | `MediaBubbleTest`, `PlayerPageTest.speedStepsAndReadsItsWords`, `.theSeekBarIsASlider`, `ConvMedia` at 2.0× font | TalkBack itself |
 | AC-16 | Rust `debug_hides_message_fields`; the log scan on the phone | — |
-| AC-17 | `ConversationViewModelTest.anUndecodablePhotoIsHandedOver` | the other edge cases |
+| AC-17 | `MediaBubbleTest.unknownDetailsAreLeftOut`, `.anUndecodablePhotoSaysSo`, `ConversationViewModelTest.anUndecodablePhotoIsHandedOver`, `.aPhotoFetchedAgainIsTriedAgain`, `ConvMedia` right to left | edited caption, unlink and rotation with the viewer open |
 
 ### Differences from the design (AC-6)
 
@@ -103,6 +104,8 @@ What the real tests cover:
 
 ## Found while building
 
+- **The review** (fresh context, 2026-12-22, at `2f6a8c9`): 9 Important findings, all fixed here (plan, "Decided
+  while building"), and 5 nits, 4 fixed; the fifth is under "Not checked".
 - Fixed here (plan, "Decided while building"): photos on screen not downloading when a chat opened before the
   link was up; the conversation losing its place behind the viewer; the viewer's pointer callbacks not read
   through `rememberUpdatedState`; the strip covering the player's controls; a cancel not stopping the transfer
@@ -122,10 +125,11 @@ What the real tests cover:
 - The player's new layout (caption, picture-in-picture in the top bar) on the phone: it was changed after the
   hands-on run and seen only in the screenshots, which have no video file.
 
-## Not built yet
-
-- The spec's caption sheet: a tap on the viewer's caption should open the whole caption. Captions stop at three
-  lines and the rest cannot be read in the viewer. To be built on this branch before the merge.
+- The review's fixes on the phone: a core stopped during a download, the retry after the network changed, a cache
+  cleared by Android, a call during a video, the seek bar under a finger, the caption sheet, closing the
+  picture-in-picture window.
+- Known and left: "Clear chat" on another device also stops downloads of messages newer than the cleared part; the
+  bubble is then back to "not downloaded" and a tap downloads it.
 
 ## Way back
 

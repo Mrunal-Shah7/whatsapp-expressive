@@ -32,8 +32,11 @@ sealed interface MediaBadge {
     /** Failed: a tap tries again. */
     data class Retry(val label: String) : MediaBadge
 
-    /** WhatsApp's servers no longer have it. */
+    /** WhatsApp's servers no longer have it; a tap asks the phone for it. */
     data class Unavailable(val label: String) : MediaBadge
+
+    /** Words alone, such as for a photo that cannot be shown. */
+    data class Note(val label: String) : MediaBadge
 
     /** A downloaded video, not playing. */
     data object Play : MediaBadge
@@ -67,7 +70,9 @@ fun MediaStateBadge(badge: MediaBadge, modifier: Modifier = Modifier) {
 
         is MediaBadge.Retry -> Pill(ZapIcons.Autorenew, badge.label, modifier)
 
-        is MediaBadge.Unavailable -> Pill(null, badge.label, modifier)
+        is MediaBadge.Unavailable -> Pill(ZapIcons.Autorenew, badge.label, modifier)
+
+        is MediaBadge.Note -> Pill(null, badge.label, modifier)
 
         MediaBadge.Play -> Circle(ZapIcons.PlayArrow, modifier)
 
