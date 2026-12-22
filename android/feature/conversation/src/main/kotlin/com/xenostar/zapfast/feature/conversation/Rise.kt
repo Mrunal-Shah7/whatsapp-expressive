@@ -20,14 +20,10 @@ import androidx.compose.ui.zIndex
 import com.xenostar.zapfast.core.designsystem.motion.zapEffects
 import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** The key of [ConvItem.Typing]. */
 private const val TYPING_KEY = "typing"
-
-/** Longer than any glide takes: the default speed's effects spring is at rest in about a fifth of a second. */
-private const val GLIDE_MS = 400L
 
 /** The most a new message may pass its place: less than the smallest gap between two bubbles (3 dp). */
 private val MostPast = 2.dp
@@ -168,21 +164,6 @@ private fun LazyListState.follow(keys: Set<String>, reduce: Boolean): Rise? {
     val rise = Rise(keys, below = typing?.size ?: 0, from = firstVisibleItemScrollOffset)
     requestScrollToItem(0)
     return rise.takeUnless { reduce }
-}
-
-/**
- * Whether items have just come or gone, so that the others glide to their new place. When only a size changes (a
- * reaction, the message box, the keyboard) they follow at once: gliding after it, one would slide over the next.
- */
-@Composable
-internal fun rememberShifting(items: List<ConvItem>): Boolean {
-    val keys = remember(items) { items.map { it.key } }
-    var settled by remember { mutableStateOf(keys) }
-    LaunchedEffect(keys) {
-        delay(GLIDE_MS)
-        settled = keys
-    }
-    return keys != settled
 }
 
 /** An item on its way: a new one comes up behind what stays below it, and fades in. */

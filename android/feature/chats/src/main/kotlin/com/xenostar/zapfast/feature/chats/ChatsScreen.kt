@@ -52,6 +52,7 @@ import com.xenostar.zapfast.core.designsystem.expressive.ZapContainedLoadingIndi
 import com.xenostar.zapfast.core.designsystem.expressive.ZapLoadingIndicator
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
+import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.ChatId
 
 /**
@@ -99,7 +100,8 @@ fun ChatsRoute(
         listState = rememberLazyListState(),
         navBarScroll = navBarScroll,
         bottomPadding = bottomPadding,
-        onOpenChat = onOpenChat
+        onOpenChat = onOpenChat,
+        moves = viewModel.moves
     )
 }
 
@@ -114,7 +116,8 @@ fun ChatsScreen(
     navBarScroll: NestedScrollConnection,
     bottomPadding: Dp,
     modifier: Modifier = Modifier,
-    onOpenChat: (ChatId) -> Unit = {}
+    onOpenChat: (ChatId) -> Unit = {},
+    moves: RowMoves = remember { RowMoves() }
 ) {
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize()) {
@@ -162,14 +165,17 @@ fun ChatsScreen(
                         val locale = LocalConfiguration.current.locales[0]
                         val yesterday = stringResource(R.string.chats_yesterday)
                         val formats = remember(locale, is24Hour, yesterday) { TimeFormats(locale, is24Hour, yesterday) }
+                        val still = state.subtitle is ChatsSubtitle.Syncing || ZapTheme.state.reduceMotion
+                        val drawn = rememberDrawnRows(rows, moves, listState, still)
+                        val background = MaterialTheme.colorScheme.background
                         LazyColumn(
                             scroll.fillMaxSize(),
                             state = listState,
                             contentPadding = PaddingValues(bottom = bottomPadding)
                         ) {
-                            items(rows, key = {
-                                it.id.value
-                            }) { row -> ChatRow(row, formats, onClick = { onOpenChat(row.id) }) }
+                            items(drawn.rows, key = { it.id.value }) { row ->
+                                ChatRow(row, formats, rowMove(row.id.value, drawn, background)) { onOpenChat(row.id) }
+                            }
                         }
                     }
                 }

@@ -52,6 +52,9 @@ constructor(
     private val ticks = MutableStateFlow(0)
     private val refreshing = MutableStateFlow(false)
 
+    /** What the list knows of its own past; it outlives the list, which leaves with each chat or tab (change 026). */
+    val moves = RowMoves()
+
     /** The time and zone now, again at each minute boundary and at each [tick]. */
     private val now: Flow<Pair<Instant, ZoneId>> =
         ticks.flatMapLatest {
