@@ -59,7 +59,7 @@ composer, typing "@" opens a list of members to mention.
 - New group offers the disappearing timer (Off, 24 hours, 7 days, 90 days) and the permissions (intent questions 5
   and 6). The intent said both are set right after the group is made; the WhatsApp library can put the timer and
   three of the permissions in the create request itself, so this spec sends them with it and sets only the other two
-  right after (spec question 7).
+  right after (spec question 6).
 - People WhatsApp will not add because of their privacy settings are offered the invite link, sent only on the
   owner's Send (intent question 7).
 - Exit group and Exit and delete, each confirmed (intent question 8).
@@ -400,7 +400,7 @@ What a caller sees; the plan says how.
 - **The fork change** (intent questions 2, 3 and 4; spec question 1), one fork pull request: the group's created
   time kept from its metadata; the "share link" permission; join requests listed, approved and rejected, and
   "requests changed" on WhatsApp's request notifications; typed answers for name, description and photo changes and
-  for leaving; the timer and three permissions in the create request (spec question 7). Nothing else in the fork
+  for leaving; the timer and three permissions in the create request (spec question 6). Nothing else in the fork
   changes.
 - The fake core does each of these, including refusals, every failure kind, not connected and late answers.
 
@@ -449,7 +449,7 @@ What a caller sees; the plan says how.
   (spec question 3).
 - **Set the timer and every permission right after the group is made,** as the intent first said: no change to
   the core's create command, but up to five more requests, each of which can fail on its own and each announced to
-  the group as a change; the library's create request takes the timer and three of them (spec question 7).
+  the group as a change; the library's create request takes the timer and three of them (spec question 6).
 - **About on member rows,** as DESIGN GroupInfo draws: one request per member on every open; spec 036 left About
   off its lists for the same reason (spec question 2).
 
@@ -550,12 +550,12 @@ What a caller sees; the plan says how.
    Recommendation: yes.
 5. **New join requests.** Show the count in group info only, with no notification for a new request (notifications
    are item 16's)? Recommendation: yes.
-7. **Settings in the create request.** The intent said the timer and permissions are set right after the group is
+6. **Settings in the create request.** The intent said the timer and permissions are set right after the group is
    made. The WhatsApp library can send the timer and three of the switches (Add other members, Invite via link,
    Approve new members) inside the create request, which the fork would pass; only Edit group settings and Send
    messages would still be set after. Do that? Recommendation: yes; fewer requests, fewer "changed the settings"
    notices in the new group, and less that can fail.
-8. **EGM review.** Run the EGM review on this spec before you accept it (installed for this session only)?
+7. **EGM review.** Run the EGM review on this spec before you accept it (installed for this session only)?
    Recommendation: run it, since everything here is seen by the group's members.
 
 ## Revisions
