@@ -9,6 +9,8 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
+- `docs/029-voice-notes-intent` (TR-056, change 029): the intent waits for the owner's answers; documents only,
+  built after steps 2b and 3a merge (owner, 2026-12-22); the order with item 13 is asked in the intent.
 - `docs/028-media-send-intent` (TR-055, change 028): the intent is accepted (owner, 2026-12-22); the spec follows on
   its own branch. Built after steps 2b and 3a merge (owner, 2026-12-22).
 
