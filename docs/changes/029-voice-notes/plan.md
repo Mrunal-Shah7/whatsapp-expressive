@@ -1,6 +1,6 @@
 # Plan: voice notes
 
-**Status:** Draft
+**Status:** Agreed (owner, 2026-12-22)
 **Triage:** [TR-056](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/voice-bridge`, then
 `feature/voice-engine`, from `main`; part 2 on `feature/voice-screens` (see "Two parts")
 **EGM review:** plan 2026-12-22: 3 blocker, 22 major, 33 nit; 55 fixed, 0 contested, 0 escalated, 3 declined
