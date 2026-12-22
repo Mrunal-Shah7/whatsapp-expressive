@@ -8,6 +8,7 @@ _2026-11-29; reading a conversation added 2026-12-13 (change 016), writing text 
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
+| [025-expressive-conversation](../changes/025-expressive-conversation/spec.md) | full | Messages slide in, reactions pop on each change, press shapes, M3E top bar, the sideways move into a chat, a buzz when a message fails | TR-052 | spec accepted |
 | [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | Vivid colours; outlined bubbles and message box, and readable links, time and ticks, at raised contrast | TR-051 | merged (PR 61) |
 | [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | Composer buttons get press shapes; sending plays one haptic | TR-050 | merged (PR 47) |
 | [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 3a, change 025 (after step 2a): messages slide in, M3E top bar, button press shapes, reaction pop, haptics tied to motion | TR-045, TR-052 | step 1 merged (PR 41) |
@@ -19,6 +20,7 @@ _2026-11-29; reading a conversation added 2026-12-13 (change 016), writing text 
 | Build order #11 | full | Message actions: reactions, selection, forward, star, pin, delete, info (F-ACT-1–3, F-CNV-3/4/10) | — | not started |
 | [019-media-receive](../changes/019-media-receive/spec.md) (build order #12) | full | Photo, video, GIF and document bubbles replace item 9's labelled placeholders for those kinds | TR-043 | merged (PR 38) |
 | Build order #20 | full | Polls, interactive messages, view-once, location, contact cards (F-POL-*, F-CNV-11/13/15/16, F-CMP-13) | — | not started |
+| [031-message-notifications](../changes/031-message-notifications/spec.md) (build order #16) | full | A chat opens from a notification as from the chat list; replies from a notification go through the outbox; "Message not sent" when a send fails after leaving its chat | TR-058 | spec accepted (PR 67) |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
 

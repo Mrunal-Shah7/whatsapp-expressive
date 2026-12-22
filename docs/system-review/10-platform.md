@@ -11,6 +11,7 @@ still plans. Marks: see
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
+| [025-expressive-conversation](../changes/025-expressive-conversation/spec.md) | full | Shared components: message box cards that open smoothly, a press on the send button, the reaction pop; the shell uses the shared X axis | TR-052 | spec accepted |
 | [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | The app builds its own vivid scheme from the accent colour at the contrast setting; the contrast outline | TR-051 | merged (PR 61) |
 | [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | Speed tokens, haptics in components, button wrappers and group, collapsing title, transitions, the debug sample host | TR-050 | merged (PR 47) |
 | [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 1 (merged, PR 41): DESIGN.md v1.1 decides every M3 Expressive feature; step 2a (change 023) builds the foundation (speed tokens, haptics in components with the haptics rule and `HapticsTest` rewritten, M3E buttons and groups, the collapsing title, transitions, a recording host on sample data); step 2b (change 024) the vibrant scheme from the system accent and the contrast outline | TR-045, TR-050, TR-051 | step 1 merged (PR 41) |
@@ -31,6 +32,7 @@ still plans. Marks: see
 | Build order #29 | full | Empty, error and offline states, accessibility audit, motion polish (PRD §10.8, §10.9) | — | not started |
 | Build order #30 | full | Hardening: Baseline Profile, Macrobenchmarks, 7-day soak, size check (NFR-1–8) | — | not started |
 | TR-022 | light | detekt 1.23.8 → 2.x before Gradle 10 | TR-022 | open |
+| [031-message-notifications](../changes/031-message-notifications/spec.md) (build order #16) | full | The bridge passes live incoming messages, mute and archive state (with item 17) and a content-free locked state; Chats and Groups channels; conversation shortcuts for notified chats; a `<queries>` entry for the official app | TR-058 | spec accepted (PR 67) |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
 

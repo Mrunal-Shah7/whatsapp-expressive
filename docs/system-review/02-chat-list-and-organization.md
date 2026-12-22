@@ -8,6 +8,7 @@ drafts in the rows (change 018). Marks: see
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
+| [025-expressive-conversation](../changes/025-expressive-conversation/spec.md) | full | A chat slides in from the side and back; the bottom bar fades with it | TR-052 | spec accepted |
 | [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | Vivid colours; an outline on the nav bar at raised contrast | TR-051 | merged (PR 61) |
 | [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | The Chats title collapses smoothly; haptics on the nav bar and pull to refresh | TR-050 | merged (PR 47) |
 | [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 3b, change 026 (after step 2a): row press scale, smooth title collapse, nav haptic, emphasized unread names and times, tab transitions | TR-045, TR-053 | step 1 merged (PR 41) |
@@ -17,6 +18,7 @@ drafts in the rows (change 018). Marks: see
 | [032-chat-list-actions](../changes/032-chat-list-actions/intent.md) (build order #17) | full | Chat-list actions, swipe, archive, favorites, filters, labels, drafts, mute (F-CHL-3/5–8/10/11, F-ORG-3–6) | TR-059 | spec accepted |
 | [016-conversation](../changes/016-conversation/spec.md) (build order #9) | full | A chat row opens its conversation; reading a chat clears its unread count | TR-039 | merged (PR 33) |
 | Build order #18 | full | Global and in-chat search, starred messages (F-CHL-4, F-ORG-1/2) ([change 033](../changes/033-search-and-starred/spec.md)) | TR-060 | plan |
+| [031-message-notifications](../changes/031-message-notifications/spec.md) (build order #16) | full | Muted and archived chats stay silent; read here or on the phone withdraws the notification; a one-time sheet on the chat list asks which app announces messages | TR-058 | spec accepted (PR 67) |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
 
