@@ -188,7 +188,7 @@ the poster runs. `Alert` is `Sound`, `Quiet` (posted silently) or `None` (an upd
 ### Building a notification (`MessageNotifications`)
 
 - **Channels** (`createChannels()`, called in part 2): `messages` ("Chats") and `groups` ("Groups"), both
-  `IMPORTANCE_HIGH`, badges on. Errors keeps its existing setting (plan question 1).
+  `IMPORTANCE_HIGH`, badges on. Errors keeps its existing setting; its "Message not sent" posts carry no badge icon (owner, plan question 1).
 - **A chat notification:** `NotificationCompat.Builder(context, messages or groups)`, small icon `ic_stat_bolt`,
   `MessagingStyle(Person("You"))` with the group's title and `setGroupConversation(true)` for groups, one `Message`
   per line with its time and its sender's `Person` (name, `shortcutIcon(…)` from the sender's id and name), the
@@ -235,7 +235,7 @@ Run by `ConnectionService.onStartCommand` once part 2 wires it; the service star
 
 ### Reads while not connected (`HeldReads`)
 
-Spec 016 marks nothing read while not connected; a notification's read keeps that rule (plan question 2).
+Spec 016 marks nothing read while not connected; a notification's read keeps that rule (owner, plan question 2).
 
 - `read(chat)` sends `FfiCommand::MarkRead` at once when connected. Otherwise it keeps the chat in a small DataStore
   set and sends `MarkRead` for each when the link status next becomes `Connected`, then clears it. The notification
@@ -296,11 +296,12 @@ For the owner's Claude Code session, after the overhaul is done and item 15 has 
   nothing (fork requirement 3).
 - **Android's limits:** "Posting" keeps under the post rate and the count; part 2's hands-on run counts refused posts
   during a reconnect with many held messages.
-- **Mark as read while not connected** leaves the chat unread in the list until the connection returns (plan
+- **Mark as read while not connected** leaves the chat unread in the list until the connection returns (owner, plan
   question 2).
 - **Pushed shortcuts:** Android may refuse them in the background; see "Shortcuts".
-- **The Errors channel's badge:** Android does not let an app change a channel's badge setting once it exists
-  (plan question 1).
+- **The Errors channel's badge:** Android does not let an app change a channel's badge setting once it exists. Each
+  "Message not sent" carries no badge icon, so most launchers show no dot for it; some may. This is a known limit of the
+  spec's channel line, which says Errors has no badges (owner, plan question 1).
 
 ### Proof
 
@@ -359,12 +360,16 @@ It will hold:
    Errors channel was made with Android's default, which shows badges, and Android won't let an app change that
    later. Recommendation: keep it, mark each "Message not sent" with no badge icon (most launchers then show no dot
    for it), and note the spec line as a limit.
+   **Answer (owner, 2026-12-22):** yes.
 2. **Mark as read, or a reply, while not connected.** The core drops the blue ticks to the sender when it reads a chat
    offline. Recommendation: hold the read until connected, so the ticks are sent, as spec 016 does for the
    conversation; the notification still goes at once, and the chat shows unread in the list until then.
+   **Answer (owner, 2026-12-22):** yes.
 3. **One fork change:** a read-only command that gives a chat's unread messages for the notification, in its own fork
    pull request from your computer. Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
 4. **EGM review of this plan:** run it here before you agree the plan? Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes, in this session.
 
 ## Decided while building
 
