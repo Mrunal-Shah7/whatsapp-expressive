@@ -1,6 +1,6 @@
 # Intent: polls, locations, contact cards, interactive messages and view-once
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-062](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-22 by Claude, with the owner
 **From:** [PRD §9.9](../../../PRD.md#99-polls-pol) F-POL-1, F-POL-2; [PRD §9.3](../../../PRD.md#93-conversation-reading-cnv)
 F-CNV-11, F-CNV-13, F-CNV-15, F-CNV-16; [PRD §9.4](../../../PRD.md#94-composer-and-sending-cmp) F-CMP-7 (the
@@ -77,11 +77,11 @@ The PRD's words:
   answers" switch and "Send poll". The core's limits show as the owner types, so "Send poll" never fails on them.
 - **Locations.** A received location shows the map picture its sender's phone attached, with the place name and
   address when it has them; a tap opens the phone's maps app at that spot. A location with no picture (one sent from
-  ZapFast, or from a client that attaches none) shows a map tile (question 4). A live location shows its first
+  ZapFast, or from a client that attaches none) shows ZapFast's own map card, drawn in its Material 3 Expressive design (question 4). A live location shows its first
   position, marked "Live location" with "See newer positions on your phone".
 - **Send location.** The attach sheet gets a **Location** tile. The first tap asks for precise location, and only
-  then (F-CMP-13). The Send location sheet (DESIGN SendLocation) shows the current spot on a map with a marker and
-  the attribution, then "Send location". Nothing is sent before that tap.
+  then (F-CMP-13). The Send location sheet (DESIGN SendLocation) shows the current spot on ZapFast's own map card
+  with a marker, then "Send location". Nothing is sent before that tap.
 - **Contact cards.** A contact card shows the name, the number and the avatar letter, with **Message** (opens or
   starts the chat with that number) and **Add contact** (question 3). A card holding several contacts shows the
   first name and "and 2 others", and opens a list.
@@ -107,8 +107,8 @@ watch the bars move as others vote.
   permission; any fork change), and [08 Notifications and system](../../system-review/08-notifications-and-system.md)
   only for the `geo:` hand-off to the maps app.
 - **Outside systems:** WhatsApp (votes, polls, locations, contact cards and quick replies are real messages on the
-  real account); the phone's location service; the phone's maps app and contact picker; OpenStreetMap's tile
-  servers, if question 4 keeps the tile (allowed by TR-007, through the proxy once item 28 adds it).
+  real account); the phone's location service; the phone's maps app and contact picker. No map tiles are
+  fetched (question 4).
 
 ## Constraints
 
@@ -141,8 +141,8 @@ watch the bars move as others vote.
   item 23 (privacy) for `FLAG_SECURE`, not needed if view-once stays a placeholder; item 28 (settings) for the proxy
   (F-SET-8) that map tiles go through.
 - **Privacy.** Location is asked for only at the Location tile (F-CMP-13), never at start or in the background. The
-  location is read once per sheet and kept nowhere but the message. Map tiles, if kept, are the only new network
-  traffic, and only as TR-007 allowed.
+  location is read once per sheet and kept nowhere but the message. No map tiles are fetched (question 4), so this item
+  adds no new network traffic.
 - **What must not change:** every other bubble as items 9 to 15 and the overhaul leave them; the attach sheet's
   existing tiles; the layering rules (TRD §6.2). The only new permission is precise location.
 - Bundle any fork change into one fork pull request and move the core once (CLAUDE.md "Resources and disk").
@@ -159,28 +159,37 @@ For the owner, in one message. Each has a recommendation.
    be built here. Keep the labelled bubble ("View once photo", "Open on your phone") and change F-CNV-13 in the PRD
    to say so, or drop it from the item? Recommendation: keep the bubble and change the PRD's words, on your yes, in
    this item's spec.
+   **Answer (owner, 2026-12-22):** Yes: keep the bubble and change F-CNV-13's words in the spec.
 2. **Sending a contact card.** The core has no command for it. Add one small fork change (send a vCard), with the
    contact picked through the phone's own contact picker (no contacts permission), or leave the Contact tile out
    for now? Recommendation: add it, in this item's one fork pull request from your computer.
+   **Answer (owner, 2026-12-22):** Do the fork change (send a vCard), in this item's one fork pull request.
 3. **"Add contact" on a received card.** Open the phone's own new-contact form, filled in (saves to the phone,
    needs no permission), or save it to your WhatsApp contacts through item 21's New contact? Recommendation: the
    phone's form now; item 21 can add the WhatsApp save to its own screen later.
+   **Answer (owner, 2026-12-22):** Yes: the phone's own new-contact form.
 4. **Map pictures for locations sent from ZapFast** and in the Send location sheet, which have no sender's picture.
    One OpenStreetMap tile with its attribution, cached (TRD §7.11, allowed by TR-007; it goes direct until item 28
    adds the proxy), or a plain card with the coordinates and no map? Recommendation: the tile.
+   **Answer (owner, 2026-12-22):** Not the OpenStreetMap tile: ZapFast draws its own map card, following its Material 3 Expressive design. The spec says what the card shows and whether received locations keep their sender's picture.
 5. **Precise location refused.** If you allow only approximate location, or none, should ZapFast send nothing and
    say why with a button to the phone's settings, or send the approximate spot? Recommendation: send nothing and
    say why.
+   **Answer (owner, 2026-12-22):** Yes: send nothing and say why.
 6. **Link buttons in business messages.** Open the link straight away, as links in text do, or show the address
    first with Open and Cancel? Recommendation: show the address first, because a button hides where it goes.
+   **Answer (owner, 2026-12-22):** Yes: show the address first.
 7. **"Allow multiple answers"** when creating a poll: on or off to start? Recommendation: on, as WhatsApp and the
    core start it.
+   **Answer (owner, 2026-12-22):** Yes: on to start.
 8. **Live locations.** Show the first position with "See newer positions on your phone", and leave sharing a live
    location out (the core cannot send one)? Recommendation: yes.
+   **Answer (owner, 2026-12-22):** Yes.
 9. **Hands-on checks.** Votes, polls, locations, contact cards and quick replies reach real people. Which chats may
    be used? Recommendation: your "You" chat and the contact chat already named for items 13 to 15; a poll in a group
    only in a group you name for that run; a quick reply only to a business you name.
+   **Answer (owner, 2026-12-22):** Yes.
 
 ## Revisions
 
-None.
+- 2026-12-22: accepted with the owner's nine answers; the map picture follows answer 4.
