@@ -9,9 +9,9 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `docs/031-notifications-intent` (TR-058, change 031): intent draft with seven owner questions; waiting on the
-  owner. Documents only: built after the overhaul and item 15, in the owner's own Claude Code session (owner,
-  2026-12-22).
+- `docs/031-notifications-intent` (TR-058, change 031): the owner answered the seven questions (yes to all);
+  waiting on acceptance. Documents only: built after the overhaul and item 15, in the owner's own Claude Code
+  session (owner, 2026-12-22).
 - `docs/024-plan` (TR-051, change 024): the intent and spec are accepted (PR 49); the plan is agreed
   (owner, 2026-12-22, PR 55); building is next.
 - `docs/030-share-links-plan` (TR-057, change 030): the intent and spec are accepted (owner, 2026-12-22, PRs 52 and

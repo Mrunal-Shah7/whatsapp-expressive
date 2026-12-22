@@ -132,22 +132,30 @@ For the owner, in one message. Each has a recommendation.
    calls half)? It would show once after the update for an already linked ZapFast, and in onboarding for a new link.
    Until item 28's Settings › Notifications exists, the answer is changed with Android's own per-app notification
    switch. Recommendation: yes, here, messages only.
+   **Answer (owner, 2026-12-22):** yes.
 2. **Pictures in notifications.** ZapFast does not fetch profile pictures yet (the chat list draws initials). Use
    the same initials on the chat's colour for now, and real pictures when a later item brings them across?
    Recommendation: yes, initials now.
+   **Answer (owner, 2026-12-22):** yes.
 3. **Chats locked on the phone.** Locking is item 23, but a chat locked on the phone already exists. Announce it as
    "New message" from ZapFast, with no name, text or picture, opening the chat list (F-NOT-9), or stay silent for it
    until item 23 builds the locked folder? Recommendation: "New message", opening the chat list.
+   **Answer (owner, 2026-12-22):** yes, "New message", opening the chat list.
 4. **Archived chats.** Stay silent for archived chats (as WhatsApp does when chats are kept archived, and as the
    core's desktop app does), until item 28's "Keep chats archived" setting can say otherwise? Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
 5. **Failed sends.** When a text or file sent from ZapFast fails after the owner has left its chat (or from a share
    or a notification reply), post "Message not sent" for that chat on the Errors channel, opening the chat?
    Recommendation: yes; items 13 and 15 left it to this item.
+   **Answer (owner, 2026-12-22):** yes.
 6. **Replying from the shade** marks the chat read, as WhatsApp does (read receipts only as the owner's privacy
    setting allows)? Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
 7. **Order and hands-on.** Build after item 15 (whose shortcuts it reuses), and run the hands-on checks with
    messages from the contact chat named for item 13 (name kept out of the repository) and item 15's test group,
    with replies only in "You" and that contact chat? Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes: built after item 15; hands-on with the contact chat named for item 13
+   (not written here, CLAUDE.md "Test data") and item 15's test group, replies only in "You" and that chat.
 
 The spec decides the smaller points itself and writes them down as assumptions: how many messages a notification
 keeps (TRD: 8), whether messages that arrive late after ZapFast was offline are announced (the desktop app skips
@@ -155,4 +163,4 @@ those older than a minute), and how mentions in muted groups behave.
 
 ## Revisions
 
-None.
+- 2026-12-22: the owner's answers recorded under each question (yes to all seven).
