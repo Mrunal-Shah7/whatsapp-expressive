@@ -8,7 +8,7 @@ drafts in the rows (change 018). Marks: see
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | The Chats title collapses smoothly; haptics on the nav bar and pull to refresh | TR-050 | built, waiting on the owner |
+| [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | The Chats title collapses smoothly; haptics on the nav bar and pull to refresh | TR-050 | merged (PR 47) |
 | [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 3b, change 026 (after step 2a): row press scale, smooth title collapse, nav haptic, emphasized unread names and times, tab transitions | TR-045, TR-053 | step 1 merged (PR 41) |
 | [015-chat-list](../changes/015-chat-list/build.md) (build order #7) | full | Chat list read-only, top-level navigation, connection subtitle, pull to reconnect, online while on screen (F-CHL-1/2/9/14) | TR-038 | merged (PR 28) |
 | [018-composer](../changes/018-composer/spec.md) (build order #10) | full | A chat with a draft shows "Draft: …" in its row; a message sent from ZapFast updates its row | TR-042 | merged (PR 35) |

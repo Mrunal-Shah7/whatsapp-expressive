@@ -1,6 +1,6 @@
 # Plan: the Material 3 Expressive foundation (overhaul step 2a)
 
-**Status:** Built (agreed: owner, 2026-12-22)
+**Status:** Merged (PR 47) (agreed: owner, 2026-12-22)
 **Triage:** [TR-050](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/expressive-foundation` from
 `main`
 **EGM review:** plan 2026-12-22: 1 blocker, 17 major, 11 nit (29 consolidated from 51 raw); 29 fixed, 0 contested, 1
