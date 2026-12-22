@@ -222,9 +222,10 @@ history-unavailable event that ends a load that cannot be read.
 ## Rules and edge cases
 
 - **Case and accents in messages (the message rule):** the core matches message text containing the query,
-  case-blind for the English alphabet only, with no accent folding: "cafe" does not find "café" in a message, and
-  "ÉCLAIR" does not find "éclair", though both do in a chat name. A query typed exactly as the message has it is
-  always found (fork change 6).
+  case-blind for the English alphabet only, with no accent folding: "cafe" does not find "café" in a message, though
+  it does in a chat name. Any other letter is found when typed as the message has it, or typed in either case when the
+  message has it small: "Éclair" and "ÉCLAIR" find a message "Éclair", any case of "éclair" finds "éclair", and only
+  "éclair" misses "Éclair". A query typed exactly as the message has it is always found (fork change 6).
 - **Special characters:** `%`, `_` and `\` in the query are searched as themselves (the core already escapes them).
 - **Very long queries** are searched as typed; the field takes up to 200 characters.
 - **Right-to-left and emoji names and text** are searched and drawn as the chat list and the conversation draw them.
@@ -297,7 +298,7 @@ history-unavailable event that ends a load that cannot be read.
 | AC-2 | The owner taps the search bar, then back; and taps the Archived screen's search icon | Expanded search opens with the keyboard and the four chips, All selected; back returns to the chat list as it was; the icon opens the same search | UI test on the fake core |
 | AC-3 | Typing a query that matches chat names, contacts without chats and messages (sample data) | Chats, Contacts and Messages sections in that order, matches bold `primary`, hits newest first; snippets with "Jonas: " and "You: " prefixes, the "…" start after the first line, and poll, contact and location words; in light and dark it matches DESIGN ChatsSearch | View model test; screenshot tests |
 | AC-4 | A one-character query | Only Chats and Contacts are listed | View model test |
-| AC-5 | Case and accent differences in chat names; "ÉCLAIR" against a message "Éclair" and against "ÉCLAIR" | "jose" finds "José"; the message is found only when typed as stored | Unit test (shared name match); fork tests |
+| AC-5 | Case and accent differences in chat names; "Éclair", "ÉCLAIR" and "éclair" against a message "Éclair", and "ÉCLAIR" against a message "éclair" | "jose" finds "José"; "Éclair" and "ÉCLAIR" find "Éclair", "éclair" misses it, and "ÉCLAIR" finds "éclair" | Unit test (shared name match); fork tests |
 | AC-6 | Each scope, with a query and with an empty field | Only that kind is listed (Photos with videos and GIFs), from all chats, newest first; Chats and Contacts hidden; Photos as a grid | View model test on the fake core; fork tests |
 | AC-7 | More hits than the core returns, with a query and with an empty field under a scope | "More results: refine your search", or "Showing the newest 50 photos" | View model test |
 | AC-8 | No results, under All and under each scope; the core reports an error | The exact "No results…", "No photos…" words; "Couldn't search. Try again." | View model test |
@@ -359,3 +360,5 @@ The EGM review raised three more, answered together with its fixes:
 
 - 2026-12-22: the EGM review's fixes and the owner's three answers on it (unstar timing, exact case, the date
   button with an empty field).
+- 2026-12-22: the message case rule and AC-5 corrected while writing the plan ("ÉCLAIR" does find "éclair"; only a
+  small non-English letter misses its capital), owner's answer 1 on the plan.

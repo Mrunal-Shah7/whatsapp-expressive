@@ -12,8 +12,8 @@ removed after it merges._
 - `docs/031-notifications-intent` (TR-058, change 031): intent accepted (owner, 2026-12-22, PR 63); the spec
   is next, on its own branch. Documents only: built after the overhaul and item 15, in the owner's own Claude Code
   session (owner, 2026-12-22).
-- `docs/033-search-starred-spec` (TR-060, change 033): the intent and spec are accepted (owner, 2026-12-22,
-  PRs 64 and 65); the plan is next. Documents only: built after the UI overhaul, in the
+- `docs/033-search-starred-plan` (TR-060, change 033): the intent and spec are accepted (owner, 2026-12-22,
+  PRs 64 and 65); plan part 1 (the non-screen work) is drafted with three questions for the owner. Documents only: built after the UI overhaul, in the
   owner's own Claude Code session (owner, 2026-12-22).
 - `docs/032-chat-list-actions-intent` (TR-059, change 032): intent accepted (owner, 2026-12-22, PR 62); the spec is next. Documents
   only: built after the UI overhaul (step 3b), in the owner's own Claude Code session (owner, 2026-12-22).

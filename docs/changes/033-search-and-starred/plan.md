@@ -417,11 +417,14 @@ It will hold:
    case when the message has it small. So "Éclair" finds "Éclair" and "ÉCLAIR", "éclair" finds "éclair" whatever its
    case, and only "éclair" (small é) misses "Éclair". Recommendation: accept this rule, and correct the spec's
    example and AC-5 in this pull request.
+   **Answer (owner, 2026-12-22):** accepted; the spec's example and AC-5 are corrected, with a Revisions entry.
 2. **A message that can't be read when opening it.** Opening a hit can fail two ways: the message is gone (the spec
    says "This message isn't available anymore"), or the archive could not be read, which is rare. Recommendation: the
    chat opens at the newest message with "Couldn't open this message. Try again." for the second.
+   **Answer (owner, 2026-12-22):** accepted.
 3. **EGM review of this plan:** run it in this cloud session, as for the spec (the add-on is still installed for this
    session only)? Recommendation: run it before the plan is agreed.
+   **Answer (owner, 2026-12-22):** accepted; run before the plan is agreed.
 
 ## Decided while building
 
