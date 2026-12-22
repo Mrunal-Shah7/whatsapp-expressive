@@ -115,8 +115,6 @@ internal fun ConvBubble(
     val content = message.content
     val deleted = content is MessageContent.Deleted
     val reduce = ZapTheme.state.reduceMotion
-    val accent = MaterialTheme.colorScheme.primary
-    val quoteBar = MaterialTheme.colorScheme.onSurfaceVariant
     var menu by remember { mutableStateOf(false) }
     val replyLabel = stringResource(R.string.conv_reply)
     val retryLabel = stringResource(R.string.conv_retry_action)
@@ -243,24 +241,24 @@ internal fun ConvBubble(
                             onClick = { latest.onOpenLink(card.url) }
                         )
                     }
-                    MarkupBody(item.spans, message.emojiOnly, accent, quoteBar)
+                    MarkupBody(item.spans, message.emojiOnly)
                 }
 
                 is MessageContent.Interactive -> {
-                    MarkupBody(item.spans, false, accent, quoteBar)
+                    MarkupBody(item.spans)
                     OnPhoneLine()
                 }
 
                 is MessageContent.Labelled -> {
                     IconLine(content.kind?.let(::contentIcon), content.label)
-                    if (item.captionSpans.isNotEmpty()) MarkupBody(item.captionSpans, false, accent, quoteBar)
+                    if (item.captionSpans.isNotEmpty()) MarkupBody(item.captionSpans)
                     if (content.phoneOnly) OnPhoneLine()
                 }
 
                 // The picture is the bubble's media slot; here are a document's row and the caption (change 019).
                 is MessageContent.Media -> {
                     if (content.kind == MediaKind.Document) DocumentContent(message.id, content)
-                    if (item.captionSpans.isNotEmpty()) MarkupBody(item.captionSpans, false, accent, quoteBar)
+                    if (item.captionSpans.isNotEmpty()) MarkupBody(item.captionSpans)
                 }
 
                 MessageContent.Deleted ->
@@ -278,7 +276,10 @@ internal fun ConvBubble(
 }
 
 @Composable
-private fun MarkupBody(spans: List<Span>, emojiOnly: Boolean, accent: Color, quoteBar: Color) {
+private fun MarkupBody(spans: List<Span>, emojiOnly: Boolean = false) {
+    // Read here, inside the bubble, whose colours can differ from the screen's (DESIGN §3.5).
+    val accent = MaterialTheme.colorScheme.primary
+    val quoteBar = MaterialTheme.colorScheme.onSurfaceVariant
     val text = remember(spans, accent, quoteBar) { markupText(spans, accent, quoteBar) }
     val style = if (emojiOnly) MaterialTheme.typography.displaySmall else MaterialTheme.typography.bodyLarge
     Text(text, style = style.copy(textDirection = TextDirection.Content))

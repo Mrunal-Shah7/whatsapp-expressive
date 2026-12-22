@@ -8,7 +8,7 @@ drafts in the rows (change 018). Marks: see
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | Vivid colours; an outline on the nav bar at raised contrast | TR-051 | spec accepted |
+| [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | Vivid colours; an outline on the nav bar at raised contrast | TR-051 | merged (PR 61) |
 | [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | The Chats title collapses smoothly; haptics on the nav bar and pull to refresh | TR-050 | merged (PR 47) |
 | [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 3b, change 026 (after step 2a): row press scale, smooth title collapse, nav haptic, emphasized unread names and times, tab transitions | TR-045, TR-053 | step 1 merged (PR 41) |
 | [015-chat-list](../changes/015-chat-list/build.md) (build order #7) | full | Chat list read-only, top-level navigation, connection subtitle, pull to reconnect, online while on screen (F-CHL-1/2/9/14) | TR-038 | merged (PR 28) |
@@ -16,7 +16,7 @@ drafts in the rows (change 018). Marks: see
 | [030-share-and-links](../changes/030-share-and-links/spec.md) (build order #15) | full | The first four chats become launcher and sharing shortcuts; chat links and invite links open over the chat list | TR-057 | spec accepted |
 | [032-chat-list-actions](../changes/032-chat-list-actions/intent.md) (build order #17) | full | Chat-list actions, swipe, archive, favorites, filters, labels, drafts, mute (F-CHL-3/5–8/10/11, F-ORG-3–6) | TR-059 | spec drafted, EGM done |
 | [016-conversation](../changes/016-conversation/spec.md) (build order #9) | full | A chat row opens its conversation; reading a chat clears its unread count | TR-039 | merged (PR 33) |
-| Build order #18 | full | Global and in-chat search, starred messages (F-CHL-4, F-ORG-1/2) ([change 033](../changes/033-search-and-starred/intent.md)) | TR-060 | intent |
+| Build order #18 | full | Global and in-chat search, starred messages (F-CHL-4, F-ORG-1/2) ([change 033](../changes/033-search-and-starred/spec.md)) | TR-060 | plan |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
 
@@ -43,7 +43,8 @@ The Chats tab: the flat list of chats with previews, badges and live presence, f
 - **The screen.** `ChatsViewModel` turns the list into rows (`ChatRows.kt`) and the connection into the subtitle;
   `ChatsScreen` draws the collapsing large title (`ZapLargeTitleBar`), pull to reconnect (`ZapPullToRefresh`) and the
   rows (`ChatRow`). The title's letters change smoothly as it collapses; the nav bar ticks when a tap changes the tab and
-  a pull plays one threshold haptic (change 023). Rows do nothing on tap or long-press yet. [tested] `ChatsViewModelTest`, `ChatsScreenTest`,
+  a pull plays one threshold haptic (change 023). At raised contrast the nav bar has a thin line (change 024). Rows do
+  nothing on tap or long-press yet. [tested] `ChatsViewModelTest`, `ChatsScreenTest`,
   `ChatsScreenshotTest`
 - **Drafts (change 018).** `ChatsViewModel` reads the drafts and the blocklist from `ComposerRepository`; a chat
   whose owner can write and that has a stored draft shows "Draft: " in `error` and the draft's first line, unless

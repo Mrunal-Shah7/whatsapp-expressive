@@ -12,6 +12,8 @@ dependencies {
     implementation(libs.androidx.graphics.shapes)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    // Only theme/VividScheme.kt uses it (change 024).
+    implementation(libs.material.color.utilities)
     // For the content icons (change 016): the model is plain Kotlin.
     implementation(project(":core:model"))
 }

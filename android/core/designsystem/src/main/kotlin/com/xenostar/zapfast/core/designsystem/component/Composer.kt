@@ -62,6 +62,7 @@ import com.xenostar.zapfast.core.designsystem.shape.MorphShape
 import com.xenostar.zapfast.core.designsystem.shape.SendSquarePolygon
 import com.xenostar.zapfast.core.designsystem.shape.polygon
 import com.xenostar.zapfast.core.designsystem.shape.rememberMorphProgress
+import com.xenostar.zapfast.core.designsystem.theme.contrastOutline
 
 private const val MAX_LINES = 6
 private const val ATTACH_TILT = -45f
@@ -113,9 +114,13 @@ fun ComposerPill(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.Bottom
     ) {
-        Column(Modifier.weight(1f)) {
+        val cards = replyCard != null || previewCard != null
+        val outer = if (cards) ReplyCardRadius else PillRadius
+        // One line round the pill and the cards on it (DESIGN §3.5).
+        val outline = RoundedCornerShape(outer, outer, PillRadius, PillRadius)
+        Column(Modifier.weight(1f).contrastOutline(outline)) {
             ComposerCards(replyCard, previewCard)
-            val top = if (replyCard != null || previewCard != null) SquaredRadius else PillRadius
+            val top = if (cards) SquaredRadius else PillRadius
             Surface(
                 Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(top, top, PillRadius, PillRadius),

@@ -2,6 +2,31 @@
 
 _Entries moved from [handover.md](handover.md) once it holds more than five, newest first, unchanged._
 
+## 2026-12-14 - item 10 merged: composer and text sending (TR-042, change 018, PR 35)
+
+- **Done** (merged as PR 35, `52eaf87`): the composer sends text, replies, edits within 15 minutes, keeps drafts
+  ("Draft:" rows), sends typing, shows pending and failed states with retry, and shows link previews typed and
+  received. Two fork pull requests: PR 5 (`33aeb05`, the outbox, typed refusals, and item 12's download cancel and
+  album fields) and PR 6 (`1fbea26`, bundled certificate roots for link previews on Android). See
+  [build note 018](changes/018-composer/build.md). The owner accepted the screenshots.
+  Hands-on on the OnePlus in the self chat and one contact chat the owner named: send, reply, edit, drafts and link
+  previews passed; the log check is clean. It found three bugs, all fixed: a crash on the first link preview (fork
+  PR 6), the day's first message not shown live, and the window panning when the keyboard opened.
+- **Left for the owner:** nothing. The owner kept the seven test messages in the two chats.
+- **Next:** item 12 (media receive, TR-043; its fork parts are already in the core). TR-044: at the next phone run,
+  on a cable, the outbox offline and "Not sent", TalkBack and 200 % font, and typing seen on the other phone.
+- **Still running:** nothing. Gradle stopped, WSL terminated; the fork's `target/` and the old damaged fork clone
+  deleted; the `feature/composer` worktree to be removed after this records pull request.
+- **Settings changed and not put back:** none (the phone's stay-awake turned off, logcat buffer back to default).
+- **Slowed down by:**
+  - The first hands-on send was not shown: the follow rule missed the date pill. A screen test with a short chat
+    passed without the fix; it needed a list longer than the screen.
+  - The link-preview crash needed a second fork pull request, so the core moved twice and CI rebuilt it twice.
+  - The WSL `git push` to the fork hung waiting for credentials; pushed from Windows through the submodule.
+  - Offline could not be tried on the phone: airplane mode drops wireless adb, and the per-app network block did
+    nothing on this phone.
+  - The context ran out during the build, and the usage limit stopped the session once.
+
 ## 2026-12-13 - item 9 merged: reading a conversation (TR-039, change 016, PR 33)
 
 - **Done** (merged as PR 33, `c8e124a`): the conversation screen opens from a chat row and reads the chat: bubbles,

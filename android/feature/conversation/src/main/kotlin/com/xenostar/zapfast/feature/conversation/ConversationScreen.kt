@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -94,6 +95,7 @@ import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.motion.zapEffects
 import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
+import com.xenostar.zapfast.core.designsystem.theme.contrastOutline
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Receipt
@@ -337,6 +339,7 @@ private fun TopBar(
     Row(
         Modifier
             .fillMaxWidth()
+            .contrastOutline(RoundedCornerShape(bottomStart = BarRadius, bottomEnd = BarRadius))
             .clip(RoundedCornerShape(bottomStart = BarRadius, bottomEnd = BarRadius))
             .background(colors.surfaceContainer)
             .windowInsetsPadding(WindowInsets.statusBars)
@@ -719,12 +722,17 @@ private fun JumpButton(state: ConversationUiState, listState: LazyListState, onJ
                 modifier = Modifier.semantics { contentDescription = description }.testTag(JUMP_TAG),
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
             ) {
-                Icon(ZapIcons.KeyboardArrowDown.painter(), null)
+                // The line goes on the button's own 40 dp: its modifier is 48 dp wide, the touch area.
+                Box(
+                    Modifier.size(JumpSize).contrastOutline(FloatingActionButtonDefaults.smallShape),
+                    contentAlignment = Alignment.Center
+                ) { Icon(ZapIcons.KeyboardArrowDown.painter(), null) }
             }
         }
     }
 }
 
+private val JumpSize = 40.dp
 internal const val LIST_TAG = "conversation-list"
 internal const val JUMP_TAG = "conversation-jump"
 internal const val COMPOSER_TAG = "conversation-composer"
