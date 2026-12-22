@@ -167,3 +167,10 @@ For the owner, in one message. Each has a recommendation.
 - 2026-12-22: the owner's answers recorded under each question (yes to every recommendation); the
   item 11 constraint now records the owner's choice.
 - 2026-12-22: accepted by the owner.
+- 2026-12-22: correction while writing the spec: labels do not sync with the phone. The core keeps them on this
+  device only (they are not WhatsApp lists), so "each one syncs with the phone" in Problem holds for every action
+  but labels. Pin and mute reach the phone only while connected. The spec asks the owner about both.
+- 2026-12-22 (owner, the spec's EGM review): intent question 3 revisited: the new-chat button and Join via invite
+  link move to item 21, whose New chat screen holds Join via invite link. Intent question 4 revisited: the Archived
+  screen shows one neutral line about the phone's "Keep chats archived" setting instead of saying which one is on,
+  because the setting does not reach the app without a fork change. No fork change for this item.

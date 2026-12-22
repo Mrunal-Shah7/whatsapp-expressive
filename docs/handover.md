@@ -15,7 +15,7 @@ removed after it merges._
 - `docs/033-search-starred-spec` (TR-060, change 033): the intent and spec are accepted (owner, 2026-12-22,
   PRs 64 and 65); the plan is next. Documents only: built after the UI overhaul, in the
   owner's own Claude Code session (owner, 2026-12-22).
-- `docs/032-chat-list-actions-intent` (TR-059, change 032): intent accepted (owner, 2026-12-22, PR 62); the spec is next. Documents
+- `docs/032-chat-list-actions-plan` (TR-059, change 032): intent and spec accepted (owner, 2026-12-22, PRs 62 and 66; no fork change; the new-chat button moves to item 21); plan part 1 next. Documents
   only: built after the UI overhaul (step 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/030-share-links-plan` (TR-057, change 030): the intent and spec are accepted (owner, 2026-12-22, PRs 52 and
   57); plan part 1 (the non-screen work) agreed (owner, 2026-12-22, PR 60). Documents only: built after the overhaul
