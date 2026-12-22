@@ -59,6 +59,10 @@ chat was on screen, which a rise, a pop and a buzz all need.
 - **For 0.4 s after a message comes or goes,** a change of size at the same time can still make messages overlap.
 - **In a debug build the first part of the move into a chat is lost** while the chat is composed, about a seventh of a
   second. In the release build, signed with the debug key for this check, the whole move shows.
+- **The recordings may have left the phone's animations off** outside ZapFast: the owner saw them changed. The script
+  set the animator speed to 0 and then deleted the setting, as it had been unset; Android can go on using the last
+  value after a delete. Likely, not proven: it was set to 1 at the owner's request before it could be measured. The
+  script now writes 1.
 - **The jump button shows for a moment** when a message is sent from further up and arrives during the scroll. Its rule
   is older than this change; left as it is.
 

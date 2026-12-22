@@ -221,14 +221,16 @@ function Save-Motion($motion, [string]$suffix) {
 $wasAirplane = (Invoke-Phone 'settings get global airplane_mode_on') -eq '1'
 $wasWifi = (Invoke-Phone 'settings get global wifi_on') -ne '0'
 $wasData = (Invoke-Phone 'settings get global mobile_data') -eq '1'
+# Unset means 1. It is put back as 1, never deleted: after a delete Android can go on using the last value, 0, so every
+# app's animations would stay off (2026-12-22).
 $wasScale = Invoke-Phone 'settings get global animator_duration_scale'
+if (-not $wasScale -or $wasScale -eq 'null') { $wasScale = '1' }
 if ((Invoke-Phone 'settings get secure navigation_mode') -ne '2') {
     throw 'The phone does not use gesture navigation, so the back gesture cannot be recorded.'
 }
 
 function Restore-Scale {
-    if ($wasScale -eq 'null' -or -not $wasScale) { Invoke-Phone 'settings delete global animator_duration_scale' | Out-Null }
-    else { Invoke-Phone "settings put global animator_duration_scale $wasScale" | Out-Null }
+    Invoke-Phone "settings put global animator_duration_scale $wasScale" | Out-Null
 }
 
 try {

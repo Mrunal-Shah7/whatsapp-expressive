@@ -61,5 +61,6 @@ No crash.
 
 The pictures of the real chat were deleted after they were read.
 
-**Put back:** airplane mode off, Wi-Fi on, mobile data off, animation speed unset, touch feedback on at its strength;
-the phone locked. The final code's release build, signed with the debug key, stays installed.
+**Put back:** airplane mode off, Wi-Fi on, mobile data off, animation speed first unset, then all three set to 1 at the
+owner's request, touch feedback on at its strength; the phone locked. The final code's release build, signed with the
+debug key, stays installed.
