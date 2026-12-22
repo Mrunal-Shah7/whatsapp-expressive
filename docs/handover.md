@@ -44,11 +44,13 @@ removed after it merges._
   failed message is felt once ([build note](changes/025-expressive-conversation/build.md)). The owner accepted the buzz and
   closed the step. Documents: PR 70, 73 and 75.
 - **Left for the owner:** deleting "ZapFast test 1" and "ZapFast test 2" from "You".
-- **Next:** TR-064, the owner still finds the motion a little laggy next to WhatsApp, on the release build; or step 3b
-  (TR-053, change 026), the chat list and tabs, which needs its intent. Item 11 waits for the owner's word.
+- **Next:** step 3b (TR-053, change 026), the chat list and tabs, which needs its intent. Item 11 waits for the owner's word.
+  The lag next to WhatsApp (TR-064) is explained and closed, 2026-12-23: the fresh install was not compiled; compiled, the
+  owner finds it smooth. Compile after every install ([testing.md](testing.md)).
 - **Still running:** nothing. Gradle stopped.
 - **Settings changed and not put back:** the phone's three animation speeds are written as 1, at the owner's request (one was
-  unset before). The OnePlus has the release build of this change, signed with the debug key; it has no sample host.
+  unset before). The OnePlus has the release build of this change, signed with the debug key and compiled; it has
+  no sample host.
 - **Slowed down by:**
   - The owner judged smoothness on a debug build, which drops a fifth of its frames; the release build drops none in the chat
     list. Builds given to the owner to judge motion should be release builds.
