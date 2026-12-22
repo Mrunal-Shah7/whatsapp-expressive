@@ -9,6 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
+- `docs/026-chat-list-intent` (TR-053, change 026): step 3b's intent waits for the owner's answers to three questions.
 - `docs/036-contacts-spec` (TR-063, change 036): intent accepted (owner, 2026-12-22, PR 79; one fork change, for a contact's About); spec drafted, three answers recorded, EGM done; spec accepted (owner, 2026-12-22); plan part 1 next. Documents
   only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/035-rich-messages-spec` (TR-062, change 035): intent accepted (owner, 2026-12-22, PR 77) with the owner's nine
