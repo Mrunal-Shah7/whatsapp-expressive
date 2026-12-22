@@ -1,6 +1,6 @@
 # Intent: chat-list actions and organization
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-059](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-22 by Claude, with the owner
 **From:** [PRD §9.2](../../../PRD.md#92-chat-list-chl) F-CHL-3, F-CHL-5 to F-CHL-8, F-CHL-10, F-CHL-11;
 [PRD §9.11](../../../PRD.md#911-organization-search-starred-pinned-labels-archive-org) F-ORG-3 to F-ORG-6;
@@ -166,3 +166,4 @@ For the owner, in one message. Each has a recommendation.
 
 - 2026-12-22: the owner's answers recorded under each question (yes to every recommendation); the
   item 11 constraint now records the owner's choice.
+- 2026-12-22: accepted by the owner.
