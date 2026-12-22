@@ -9,8 +9,8 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `docs/034-expressions-intent` (TR-061, change 034): intent drafted, waiting on the owner's eleven answers; the spec
-  follows. Documents only: built after overhaul step 3a, in the owner's own Claude Code session (owner, 2026-12-22).
+- `docs/034-expressions-intent` (TR-061, change 034): intent accepted (owner, 2026-12-22, PR 78); the spec
+  is next. Documents only: built after overhaul step 3a, in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/025-plan` (TR-052, change 025): step 3a's intent and spec are accepted (owner, 2026-12-22, PR 70); the plan
   is agreed (PR 75); building on `feature/expressive-conversation`.
 - `docs/031-notifications-plan` (TR-058, change 031): intent and spec accepted (owner, 2026-12-22, PRs 63 and 67);

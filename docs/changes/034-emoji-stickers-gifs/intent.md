@@ -1,6 +1,6 @@
 # Intent: emoji, stickers and GIFs
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-061](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-22 by Claude, with the owner
 **From:** [PRD §9.8](../../../PRD.md#98-emoji-stickers-and-gifs-stk) F-STK-1 to F-STK-6;
 [PRD §9.6](../../../PRD.md#96-media-photos-videos-documents-med) F-MED-8, F-MED-10; the parts of F-CMP-12 and F-ACT-1
@@ -153,35 +153,47 @@ For the owner, in one message. Each has a recommendation.
    anyone can take it. Ask for the owner's own key once, in the GIF tab the first time it opens, kept encrypted on the
    phone, with a Settings row to change it when item 28 builds Settings? Recommendation: yes; the GIF tab explains
    where to get a key, and the Emoji and Stickers tabs work without one.
+   **Answer (owner, 2026-12-22):** yes.
 2. **One change or two.** Item 19 is large: the panel with emoji, stickers and GIFs (P0), then packs, the maker,
    round videos and motion photos (P1). Keep it as one change, with the plan's parts keeping each pull request small?
    Recommendation: one change; the P1 parts share the sticker bubble, the panel and the fork change.
+   **Answer (owner, 2026-12-22):** yes.
 3. **The emoji picker.** The TRD names Android's ready-made emoji picker. It has categories, recents and skin tones,
    but no search field, and it does not look like DESIGN EmojiPanel. Draw ZapFast's own emoji grid as the mock shows,
    with search by emoji name from the core's emoji list? Recommendation: ZapFast's own grid, so the panel matches the
    mock and search works; the TRD line changes on your word.
+   **Answer (owner, 2026-12-22):** yes.
 4. **Pack order.** The core keeps no order for packs, so "reorder" (F-STK-3) has nothing to sync with. Keep the
    order on this phone only, set by dragging in pack management? Recommendation: yes; it needs no fork change.
+   **Answer (owner, 2026-12-22):** yes.
 5. **Archive import.** signal.art links import as they are. Importing a `.wastickers` or zip archive needs one small
    fork change. Include it? Recommendation: yes, in this item's one fork pull request.
+   **Answer (owner, 2026-12-22):** yes.
 6. **The maker from the share sheet.** F-STK-4 asks for making a sticker from a picture shared from another app. Item
    15 builds the share sheet entry. Add a second entry, "Make sticker", for a single picture, built after item 15?
    Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
 7. **Motion photos.** F-MED-10 plays the clip on a long press, but a long press on a bubble selects it (item 11).
    Show a small motion badge on the photo, and play the clip in the viewer on a long press there, or by a Motion
    button in the viewer? Recommendation: the badge in the conversation, and a long press in the viewer plays the clip
    while held.
+   **Answer (owner, 2026-12-22):** yes.
 8. **Round videos.** Play a round video when tapped, with sound, inside its circle, like other videos (no autoplay,
    F-MED-4)? Recommendation: yes; a second tap pauses, and the full-screen player opens from the circle's corner.
+   **Answer (owner, 2026-12-22):** yes.
 9. **A tap on a received sticker.** Open a small sheet with "Add to favorites" (or "Remove from favorites") and, when
    the sticker came from a known pack, "View pack"? Long press stays item 11's selection. Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
 10. **Keyboard GIFs and stickers.** Send a GIF or sticker the keyboard inserts at once, as a GIF or a sticker, without
     a preview, the way a tap in the panel sends? Recommendation: yes; a picture that is neither still goes to item 13's
     send preview.
+    **Answer (owner, 2026-12-22):** yes.
 11. **Hands-on chats.** Every sticker and GIF sent is real, and favorites and Recent change on the phone too. Which
     chats may the hands-on run use? Recommendation: send only in "You" and the contact chat you name for the run; add
     one test sticker to favorites and remove it afterwards; import one test pack and delete it at the end.
+    **Answer (owner, 2026-12-22):** yes.
 
 ## Revisions
 
-None.
+- 2026-12-22: the owner's answers recorded under each question (yes to every recommendation, the TRD
+  line for the emoji picker included); accepted by the owner.
