@@ -9,13 +9,15 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `docs/036-contacts-spec` (TR-063, change 036): intent accepted (owner, 2026-12-22, PR 79; one fork change, for a contact's About); spec drafted, three answers recorded, EGM done; spec accepted (owner, 2026-12-22); plan part 1 next. Documents
+- `docs/036-contacts-plan` (TR-063, change 036): intent accepted (owner, 2026-12-22, PR 79; one fork change, for a contact's About); spec drafted, three answers recorded, EGM done; spec accepted (owner, 2026-12-22, PR 80); plan part 1 drafted, EGM review done and its fixes applied, agreed (owner, 2026-12-22, PR 89); part 2 (screens) after steps 3a and 3b. Documents
   only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
-- `docs/035-rich-messages-spec` (TR-062, change 035): intent accepted (owner, 2026-12-22, PR 77) with the owner's nine
-  answers; spec drafted, owner said yes to its four questions; PRD 1.0.7, TRD 1.0.9 and DESIGN SendLocation edited; EGM review done, owner said yes to its two fork questions (the core checks contact numbers in send-contact and reads received cards), fixes made; spec accepted (owner, 2026-12-22, PR 82); plan part 1 next. Documents only: built after the UI overhaul (step 3a), in the owner's own Claude Code
-  session (owner, 2026-12-22).
+- `docs/035-rich-messages-plan` (TR-062, change 035): intent and spec merged (PRs 77 and 82); plan part 1 drafted
+  (the fork's send-contact and card reader, the bridge, the data side; no screens), the owner's yes to its five
+  questions; EGM review done, the owner's yes to two more fork edits, fixes made; plan part 1 agreed (PR 86).
+  Documents only: built after the UI overhaul, in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/034-expressions-plan` (TR-061, change 034): intent accepted (owner, 2026-12-22, PR 78); the spec is
-  accepted (PR 81); plan part 1 drafted, EGM review done and its fixes applied (owner, 2026-12-22), agreed (owner, 2026-12-22, PR 87); part 2 (screens) written after step 3a merges. Documents only: built after overhaul step 3a, in the
+  accepted (PR 81); plan part 1 drafted, EGM review done and its fixes applied (owner, 2026-12-22), agreed (owner,
+  2026-12-22, PR 87); part 2 (screens) written after step 3a merges. Documents only: built after overhaul step 3a, in the
   owner's own Claude Code session (owner, 2026-12-22).
 - `docs/031-notifications-plan` (TR-058, change 031): intent and spec accepted (owner, 2026-12-22, PRs 63 and 67);
   plan part 1 agreed (owner, 2026-12-22, PR 76); part 2 after the overhaul. Documents only: built after the overhaul and item 15, in the owner's own Claude Code session
@@ -44,11 +46,13 @@ removed after it merges._
   failed message is felt once ([build note](changes/025-expressive-conversation/build.md)). The owner accepted the buzz and
   closed the step. Documents: PR 70, 73 and 75.
 - **Left for the owner:** deleting "ZapFast test 1" and "ZapFast test 2" from "You".
-- **Next:** TR-064, the owner still finds the motion a little laggy next to WhatsApp, on the release build; or step 3b
-  (TR-053, change 026), the chat list and tabs, which needs its intent. Item 11 waits for the owner's word.
+- **Next:** step 3b (TR-053, change 026), the chat list and tabs, which needs its intent. Item 11 waits for the owner's word.
+  The lag next to WhatsApp (TR-064) is explained and closed, 2026-12-23: the fresh install was not compiled; compiled, the
+  owner finds it smooth. Compile after every install ([testing.md](testing.md)).
 - **Still running:** nothing. Gradle stopped.
 - **Settings changed and not put back:** the phone's three animation speeds are written as 1, at the owner's request (one was
-  unset before). The OnePlus has the release build of this change, signed with the debug key; it has no sample host.
+  unset before). The OnePlus has the release build of this change, signed with the debug key and compiled; it has
+  no sample host.
 - **Slowed down by:**
   - The owner judged smoothness on a debug build, which drops a fifth of its frames; the release build drops none in the chat
     list. Builds given to the owner to judge motion should be release builds.

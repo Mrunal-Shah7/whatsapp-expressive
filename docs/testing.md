@@ -73,6 +73,15 @@ lists what ZapFast played.
 two debug builds in turn, scrolls the owner's own chat (found by its name, and checked once open) and compares the share of late
 frames. Single runs vary by several points, so compare its averages only. About 9 minutes; it types and sends nothing.
 
+**A build the owner judges** (TR-064): the release build, never a debug one (about a fifth of its frames come late), and
+compiled, because Android runs a fresh install uncompiled until the phone has been idle and charging:
+
+1. `.\gradlew :app:assembleRelease`, then `zipalign` and `apksigner` (`$env:ANDROID_HOME\build-tools\<version>`) with the
+   ordinary debug key, so the installed app's data stays.
+2. `adb install -r <signed apk>`
+3. `adb shell cmd package compile -m speed -f com.xenostar.zapfast`; `adb shell dumpsys package dexopt` then says
+   `status=speed` for it.
+
 ## Before each run
 
 - Check which build is installed and whether it uses `FakeCoreBridge` or the real core. A real-core build talks to
