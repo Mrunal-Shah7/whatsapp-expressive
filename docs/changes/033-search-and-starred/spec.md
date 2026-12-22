@@ -1,6 +1,6 @@
 # Spec: search and starred messages
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-060](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-22
 **From:** [build order](../../README.md#build-order) item 18; [PRD §9.2](../../../PRD.md#92-chat-list-chl) F-CHL-4, F-CHL-12; [PRD §9.11](../../../PRD.md#911-organization-search-starred-pinned-labels-archive-org) F-ORG-1, F-ORG-2; [PRD §9.15](../../../PRD.md#915-privacy-and-security-sec) F-SEC-3, F-SEC-8; [DESIGN.md](../../design/DESIGN.md) §6 (Search, Selection toolbar, Candidates for later items), §7 (search bar), §11 "Chats", "ChatsSearch", "ChatSearch", "Starred", "MediaDocs", `screens/ChatsSearch-*.png`, `screens/ChatSearch-*.png`, `screens/Starred-*.png`
 **Modules:** [02 Chat list and organization](../../system-review/02-chat-list-and-organization.md), [03 Conversation and messaging](../../system-review/03-conversation-and-messaging.md), [04 Media, voice and expressions](../../system-review/04-media-voice-and-expressions.md), [10 Platform](../../system-review/10-platform.md)
