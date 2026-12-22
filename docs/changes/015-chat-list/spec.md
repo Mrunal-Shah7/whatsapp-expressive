@@ -319,3 +319,7 @@ opened (item 9); group typing does not.
    to an online device. ZapFast now shows online while on screen ("Online while on screen", AC-26), which "What will
    not change" ruled out before. The same check found the core's own debug lines writing JIDs and numbers to
    logcat (AC-24); the bridge now masks them (AC-27).
+4. 2026-12-22 ([spec 032](../032-chat-list-actions/spec.md), item 17): the bridge passes archived chats, marked
+   archived, for the Archived screen; the app's repository keeps the list exactly as "Left out" says, so AC-7 now
+   holds for the list rather than for what crosses the bridge. The pin limit is ZapFast's to check, as ZapFast
+   desktop does; the core does not enforce it.

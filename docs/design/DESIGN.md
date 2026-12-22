@@ -590,7 +590,7 @@ Decided by change 020 (2026-12-17). *Use, now*: built by the overhaul's foundati
 | 13 | Docked toolbar | Later | 18 decides docked or floating for ChatSearch |
 | 14 | Button groups | Use, now | Link tabs; later filters, media and panel tabs, call controls, ContactInfo actions |
 | 15 | Split buttons | Later | 27 (ExportChat), TR-015 (send options) |
-| 16 | FAB menu | Later | 17 (ChatsFab), 25, 22 |
+| 16 | FAB menu | Later | 21 (ChatsFab; moved from 17, owner 2026-12-22), 25, 22 |
 | 17 | Loading indicator | Use (already) | Unchanged |
 | 18 | Wavy progress | Use; circular later | Linear now (Syncing); circular in 12, 13 |
 | 19 | Button sizes and press shapes | Use, now | §6 size table; CTAs, Allow, "Use a pairing code instead" |
