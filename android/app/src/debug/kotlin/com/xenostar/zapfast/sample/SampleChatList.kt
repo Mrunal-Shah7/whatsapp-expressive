@@ -17,7 +17,7 @@ import kotlinx.coroutines.delay
 private const val ROUNDS = 8
 private const val WEEK_MILLIS = 7 * 24 * 3_600_000L
 
-/** The row "in view" that [SampleChatList.on]'s "chat-near" writes to, counted from 0. */
+/** The row in view that "chat-near" writes to, counted from 0. */
 private const val NEAR = 4
 
 /** "chat-ten": from the third row on, ten chats, one message each. */
@@ -41,7 +41,6 @@ private val lines =
 internal class SampleChatList {
     val moves = RowMoves()
     private var messages = 0
-    private var typing = SampleChats.typing
     private var chats by mutableStateOf(
         (0 until ROUNDS).flatMap { round ->
             SampleChats.chats.sortedByDescending { it.lastActivityMs }.map {
@@ -55,7 +54,7 @@ internal class SampleChatList {
     )
 
     val rows: List<ChatRowUi>
-        get() = chats.map { toRow(it, typing[it.id], SampleChats.NOW.toEpochMilli(), SampleChats.ZONE) }
+        get() = chats.map { toRow(it, null, SampleChats.NOW.toEpochMilli(), SampleChats.ZONE) }
 
     fun name(id: String): String = chats.first { it.id.value == id }.name
 

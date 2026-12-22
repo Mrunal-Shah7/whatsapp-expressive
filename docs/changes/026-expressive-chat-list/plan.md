@@ -276,4 +276,13 @@ arrow and gesture, change tabs. Way back: nothing is stored or sent.
 
 ## Decided while building
 
-None.
+- **A row's press is its own gesture loop,** not `detectTapGestures` with a wait in `onPress`. That one takes the
+  finger for itself after a long press, so the row stayed small and the list could not be scrolled until the finger was
+  lifted (`RowPressTest.aScrollAfterThePressSpringsBack` failed). Now a scroll after a long hold works and springs the
+  row back. The rules are the plan's: 100 ms before the press shows, 80 ms for a quick tap, nothing on a long press.
+- **A leaving row is hidden once it is out of view.** `animateItem` keeps it for two frames just above the list's edge.
+  When the first row is partly hidden, that is on top of the first rows, where its words flashed over theirs
+  (`RowMovesTest.theRowThatLeavesDoesNotShowOverTheFirstOne`, seen to fail without the fix). It is drawn only while the
+  list counts it as in view.
+- **"typing…" is gone from the sample host's chat list,** and its rounds lie a week apart, so the times go down the list
+  in order.
