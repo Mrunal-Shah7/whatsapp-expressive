@@ -8,6 +8,7 @@ _2026-11-29; reading a conversation added 2026-12-13 (change 016), writing text 
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
+| [025-expressive-conversation](../changes/025-expressive-conversation/intent.md) | full | Messages slide in, reactions pop on each change, press shapes, M3E top bar, the sideways move into a chat, a buzz when a message fails | TR-052 | intent draft |
 | [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | Vivid colours; outlined bubbles and message box, and readable links, time and ticks, at raised contrast | TR-051 | merged (PR 61) |
 | [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | Composer buttons get press shapes; sending plays one haptic | TR-050 | merged (PR 47) |
 | [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 3a, change 025 (after step 2a): messages slide in, M3E top bar, button press shapes, reaction pop, haptics tied to motion | TR-045, TR-052 | step 1 merged (PR 41) |
