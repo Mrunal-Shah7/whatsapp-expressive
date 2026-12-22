@@ -131,7 +131,7 @@ ZapFast on the primary phone itself is not a target. Because the official compan
 | D-13 | Distribution | **GitHub Releases + Obtainium**, signed APK built by CI on tag | Owner's choice |
 | D-14 | Languages | **English only**; all strings in resources | Owner's choice |
 | D-15 | ABIs | **arm64-v8a only** for release APKs (x86_64 test builds for CI emulators only; see TRD) | Owner's choice; covers both phones |
-| D-16 | Color | **Wallpaper dynamic color only**, plus AMOLED black option; fallback static scheme seeded from ZapFast green `#00A884` only where the ROM lacks dynamic color | Owner's choice |
+| D-16 | Color | **The phone's accent colour only** (no per-chat tinting, no color picker), in a vibrant scheme the app builds itself (§10.2; DESIGN.md §3.2), plus AMOLED black option; the same scheme from ZapFast green `#00A884` only where the ROM lacks dynamic color | Owner's choice (reworded 2026-12-22, change 024) |
 | D-17 | Typeface | **Roboto Flex** (variable, bundled) | Owner's choice |
 | D-18 | Shapes | **Expressive shapes + morphing**: circles in lists, MaterialShapes in hero spots, morph on press and selection | Owner's choice |
 | D-19 | Theme mode | Follow system light/dark, plus optional **pure-black (AMOLED)** dark mode | Owner's choice |
