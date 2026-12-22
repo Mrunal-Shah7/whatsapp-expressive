@@ -22,7 +22,7 @@ removed after it merges._
 - `docs/038-privacy-spec` (TR-066, change 038): intent accepted (owner, 2026-12-22, PR 95); spec accepted (owner,
   2026-12-24, PR 97); plan part 1 and a TRD correction next. Documents only: built after the UI overhaul (steps 3a and
   3b), in the owner's own Claude Code session (owner, 2026-12-22).
-- `docs/037-groups-spec` (TR-065, change 037): intent accepted (owner, 2026-12-22, PR 92; yes to all thirteen); spec drafted with seven questions for the owner. Documents only: built after the UI overhaul and item 21, in the owner's own Claude Code session (owner, 2026-12-22).
+- `docs/037-groups-spec` (TR-065, change 037): intent accepted (owner, 2026-12-22, PR 92; yes to all thirteen); spec drafted (PR 99) with seven questions for the owner. The merged branch `docs/037-groups-intent` is left for the owner to delete. Documents only: built after the UI overhaul and item 21, in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/036-contacts-plan` (TR-063, change 036): intent accepted (owner, 2026-12-22, PR 79; one fork change, for a contact's About); spec drafted, three answers recorded, EGM done; spec accepted (owner, 2026-12-22, PR 80); plan part 1 drafted, EGM review done and its fixes applied, agreed (owner, 2026-12-22, PR 89); part 2 (screens) after steps 3a and 3b. Documents
   only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/035-rich-messages-plan` (TR-062, change 035): intent and spec merged (PRs 77 and 82); plan part 1 drafted
