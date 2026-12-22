@@ -1,7 +1,6 @@
 package com.xenostar.zapfast.sample
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,12 +27,9 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.xenostar.zapfast.core.designsystem.component.ShapeAvatar
-import com.xenostar.zapfast.core.designsystem.component.ZapNavBar
-import com.xenostar.zapfast.core.designsystem.component.ZapNavItem
 import com.xenostar.zapfast.core.designsystem.component.ZapStatus
 import com.xenostar.zapfast.core.designsystem.component.ZapStatusIndicator
 import com.xenostar.zapfast.core.designsystem.component.rememberZapLargeTitleBarState
-import com.xenostar.zapfast.core.designsystem.component.rememberZapNavBarState
 import com.xenostar.zapfast.core.designsystem.expressive.ZapButton
 import com.xenostar.zapfast.core.designsystem.expressive.ZapButtonSize
 import com.xenostar.zapfast.core.designsystem.expressive.ZapButtonStyle
@@ -47,9 +42,6 @@ import com.xenostar.zapfast.core.samples.SampleChats
 import com.xenostar.zapfast.feature.chats.ChatsScreen
 import com.xenostar.zapfast.feature.chats.ChatsUiState
 import com.xenostar.zapfast.feature.chats.toRow
-import com.xenostar.zapfast.feature.conversation.ComposerCallbacks
-import com.xenostar.zapfast.feature.conversation.ComposerUi
-import com.xenostar.zapfast.feature.conversation.ConversationScreen
 import com.xenostar.zapfast.feature.mediaviewer.ViewerHooks
 import com.xenostar.zapfast.feature.mediaviewer.ViewerItem
 import com.xenostar.zapfast.feature.mediaviewer.ViewerScreen
@@ -59,24 +51,27 @@ import com.xenostar.zapfast.feature.onboarding.link.LinkScreen
 import com.xenostar.zapfast.feature.onboarding.link.LinkStatusLine
 import com.xenostar.zapfast.feature.onboarding.link.LinkUiState
 import com.xenostar.zapfast.feature.onboarding.link.ShownCode
-import java.time.Clock
+import com.xenostar.zapfast.shell.MainShell
+import com.xenostar.zapfast.shell.MainShellViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 internal const val PAGE_CHATS = "chats"
 private const val ROUNDS = 8
 private const val LINK_DELAY_MILLIS = 3_000L
 private const val CODE_SECONDS = 180
-private val NavBarRoom = 96.dp
 
 /** One of the host's pages (plan 023); an unknown name is Chats. Whatever is typed or tapped is forgotten on close. */
 @Composable
-internal fun SamplePage(page: String, files: SampleFiles, onExit: () -> Unit) = when (page) {
-    "conversation" -> ConversationPage(onExit)
+internal fun SamplePage(page: String, files: SampleFiles, events: Flow<String>, onExit: () -> Unit) = when (page) {
+    "conversation" -> SampleConversationPage(remember { SampleConversation(group = false) }, events, onExit)
+    "group" -> SampleConversationPage(remember { SampleConversation(group = true) }, events, onExit)
     "link" -> LinkPage(onExit)
     "viewer" -> ViewerPage(files.album, onExit)
     "player" -> ViewerPage(listOf(files.video), onExit)
     "motion" -> MotionPage()
-    else -> ChatsPage()
+    else -> ChatsPage(events)
 }
 
 /** The sample chats [ROUNDS] times over, so the list scrolls; the list needs each ID once. */
@@ -88,42 +83,31 @@ private val manyRows =
         }
     }
 
+/** The app's own shell, without Hilt: the sample chats, and Maya's messages under whichever row was tapped. */
 @Composable
-private fun ChatsPage() {
-    var tab by remember { mutableIntStateOf(0) }
-    val navBar = rememberZapNavBarState()
-    val tabs =
-        listOf(
-            ZapNavItem(ZapIcons.Chat, "Chats"),
-            ZapNavItem(ZapIcons.DonutLarge, "Updates"),
-            ZapNavItem(ZapIcons.Call, "Calls"),
-            ZapNavItem(ZapIcons.Settings, "Settings")
-        )
-    Box(Modifier.fillMaxSize()) {
-        if (tab == 0) {
+private fun ChatsPage(events: Flow<String>) {
+    val shell = remember { MainShellViewModel() }
+    val chat = remember { SampleConversation(group = false) }
+    MainShell(
+        shell,
+        chats = { scroll, bottom, open ->
             ChatsScreen(
                 state = ChatsUiState(rows = manyRows),
                 is24Hour = true,
                 onRefresh = {},
                 titleBarState = rememberZapLargeTitleBarState(),
                 listState = rememberLazyListState(),
-                navBarScroll = navBar.connection,
-                bottomPadding = NavBarRoom
+                navBarScroll = scroll,
+                bottomPadding = bottom,
+                onOpenChat = open
             )
-        } else {
-            Named(tabs[tab].label)
-        }
-        ZapNavBar(
-            tabs,
-            tab,
-            {
-                navBar.hidden = false
-                tab = it
-            },
-            Modifier.align(Alignment.BottomCenter),
-            navBar
-        )
-    }
+        },
+        conversation = { id, _, onBack, _ ->
+            SampleConversationPage(chat, events, onBack, id, manyRows.first { it.id.value == id }.name)
+        },
+        viewer = { _, _ -> },
+        pictureInPictureClosed = { emptyFlow() }
+    )
 }
 
 @Composable
@@ -138,30 +122,6 @@ private fun Named(name: String, content: @Composable () -> Unit = {}) =
             content()
         }
     }
-
-@Composable
-private fun ConversationPage(onExit: () -> Unit) {
-    var composer by remember { mutableStateOf(ComposerUi(canSend = true)) }
-    ConversationScreen(
-        state = mayaState,
-        chatId = mayaState.avatarId,
-        is24Hour = true,
-        onBack = onExit,
-        onTopReached = {},
-        onTryAgain = {},
-        onJump = {},
-        onScrolledAway = {},
-        onAtBottom = {},
-        zone = SampleChats.ZONE,
-        clock = Clock.fixed(SampleChats.NOW, SampleChats.ZONE),
-        composer = composer,
-        composerCallbacks =
-            ComposerCallbacks(
-                onValueChange = { composer = composer.copy(value = it) },
-                onSend = { composer = ComposerUi(canSend = true) }
-            )
-    )
-}
 
 /** Link, waiting for a code; "Get code" shows a made-up one and, a little later, the linked state. */
 @Composable

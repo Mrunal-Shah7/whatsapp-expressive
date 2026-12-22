@@ -48,11 +48,15 @@ class ComposerController(
     private val snackbarFlow = MutableSharedFlow<Int>(extraBufferCapacity = SIGNALS)
     private val scrollFlow = MutableSharedFlow<Unit>(extraBufferCapacity = SIGNALS)
     private val focusFlow = MutableSharedFlow<Unit>(extraBufferCapacity = SIGNALS)
+    private val failureFlow = MutableSharedFlow<Unit>(extraBufferCapacity = SIGNALS)
 
     /** String ids of the snackbars to show, in order. */
     val snackbars: SharedFlow<Int> = snackbarFlow.asSharedFlow()
     val scrollToBottom: SharedFlow<Unit> = scrollFlow.asSharedFlow()
     val focus: SharedFlow<Unit> = focusFlow.asSharedFlow()
+
+    /** A send, retry or edit was refused, other than by the answer of [send] or [save] (change 025). */
+    val failures: SharedFlow<Unit> = failureFlow.asSharedFlow()
 
     private var summary: ChatSummary? = null
     private var connected = false
@@ -129,15 +133,18 @@ class ComposerController(
         previewRule(capped.text)
     }
 
-    fun send() {
+    /** True when handed over, false when refused at once, null when there was nothing to send. */
+    // Each return is one of the answers.
+    @Suppress("ReturnCount")
+    fun send(): Boolean? {
         val now = state.value
         val text = now.value.text.trim()
-        if (text.isEmpty() || now.writable != Writable.Yes || now.mode is Mode.Edit) return
+        if (text.isEmpty() || now.writable != Writable.Yes || now.mode is Mode.Edit) return null
         val quoteId = (now.mode as? Mode.Reply)?.id
         val card = (now.preview as? PreviewUi.Shown)?.card
         if (!repository.send(chat, text, quoteId, card)) {
             snackbarFlow.tryEmit(R.string.conv_refused_other)
-            return
+            return false
         }
         state.update { it.copy(mode = Mode.Normal) }
         removePreview()
@@ -150,6 +157,7 @@ class ComposerController(
         repository.saveDraft(chat, "")
         stopTyping()
         scrollFlow.tryEmit(Unit)
+        return true
     }
 
     fun reply(message: ChatMessage) {
@@ -168,6 +176,7 @@ class ComposerController(
         val content = message.content
         if (!editable(message) || content !is MessageContent.Text) {
             snackbarFlow.tryEmit(R.string.conv_edit_expired)
+            failureFlow.tryEmit(Unit)
             return
         }
         val aside = state.value.value
@@ -182,23 +191,26 @@ class ComposerController(
         focusFlow.tryEmit(Unit)
     }
 
-    fun save() {
-        val mode = state.value.mode as? Mode.Edit ?: return
+    /** True when saved or unchanged, false when it cannot be saved now, null when there was nothing to save. */
+    // Each return is one of the answers.
+    @Suppress("ReturnCount")
+    fun save(): Boolean? {
+        val mode = state.value.mode as? Mode.Edit ?: return null
         val text = state.value.value.text.trim()
-        when {
-            text == mode.original -> leaveEdit()
-
-            text.isBlank() -> Unit
-
-            !connected -> snackbarFlow.tryEmit(R.string.conv_edit_offline)
-
-            clock.millis() - editTimeMs > EDIT_WINDOW_MS -> snackbarFlow.tryEmit(R.string.conv_edit_expired)
-
-            else -> {
-                repository.edit(chat, mode.id, text)
-                leaveEdit()
-            }
+        val refused = when {
+            text == mode.original -> null
+            text.isBlank() -> return null
+            !connected -> R.string.conv_edit_offline
+            clock.millis() - editTimeMs > EDIT_WINDOW_MS -> R.string.conv_edit_expired
+            else -> null
         }
+        if (refused != null) {
+            snackbarFlow.tryEmit(refused)
+            return false
+        }
+        if (text != mode.original) repository.edit(chat, mode.id, text)
+        leaveEdit()
+        return true
     }
 
     /** Sends a failed text again as a new message, with its quote and without a card (spec 018, "Retry"). */
@@ -207,6 +219,7 @@ class ComposerController(
         if (state.value.writable != Writable.Yes) return
         if (!repository.send(chat, content.text, message.quote?.id, null)) {
             snackbarFlow.tryEmit(R.string.conv_refused_other)
+            failureFlow.tryEmit(Unit)
         }
     }
 
@@ -233,6 +246,7 @@ class ComposerController(
     }
 
     private fun onRefusal(refusal: SendRefusal) {
+        failureFlow.tryEmit(Unit)
         snackbarFlow.tryEmit(
             when (refusal.reason) {
                 Refusal.Blocked -> R.string.conv_refused_blocked
@@ -256,6 +270,7 @@ class ComposerController(
     }
 
     private fun onEditFailure(failure: EditFailure) {
+        failureFlow.tryEmit(Unit)
         snackbarFlow.tryEmit(if (failure.blocked) R.string.conv_refused_blocked else R.string.conv_edit_failed)
     }
 

@@ -106,7 +106,7 @@ class OutlineTest {
 
     private val plain: Map<String, @Composable () -> Unit> =
         mapOf(
-            "reaction pill" to { ReactionPill(listOf("❤"), "1 234 567 890", pop = false) },
+            "reaction pill" to { ReactionPill(listOf("❤"), "1 234 567 890") },
             "quote" to { QuoteBlock("Maya", "Hey!") },
             "link card" to { LinkCardBlock("Eagle ridge", "Trail", "example.org", null, {}) }
         )

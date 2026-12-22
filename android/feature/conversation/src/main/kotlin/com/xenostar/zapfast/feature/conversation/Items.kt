@@ -43,8 +43,6 @@ sealed interface ConvItem {
         val avatar: Pair<String, String>?,
         val quoteName: String?,
         val captionSpans: List<Span>,
-        /** The reactions changed while shown: the pill pops. */
-        val pop: Boolean,
         /** An incoming bubble in a group: room for the sender's avatar beside it. */
         val indent: Boolean = false,
         /** An own text that failed, or is stuck pending (change 018): "Not sent", tap to try again. */
@@ -123,10 +121,13 @@ data class SendState(
         val ref = MessageRef(message.chat, message.id)
         val outbox = waiting
         val handed = handedAtMs(ref)
-        val beforeStart = message.timeMs < startedAtMs && handed == null
         val tooLong = connected && nowMs - (handed ?: message.timeMs) >= STUCK_MS
-        return outbox != null && ownPending(message) && ref !in outbox && (beforeStart || tooLong)
+        return outbox != null && ownPending(message) && ref !in outbox && (leftOver(message) || tooLong)
     }
+
+    /** Sent before this start, with no word since. */
+    fun leftOver(message: ChatMessage): Boolean =
+        message.timeMs < startedAtMs && handedAtMs(MessageRef(message.chat, message.id)) == null
 
     fun waits(message: ChatMessage): Boolean =
         ownPending(message) && waiting?.contains(MessageRef(message.chat, message.id)) == true
@@ -152,7 +153,6 @@ fun items(
     zone: ZoneId,
     spans: (ChatMessage) -> List<Span>,
     captionSpans: (ChatMessage, String) -> List<Span>,
-    popped: (ChatMessage) -> Boolean,
     sends: SendState = SendState()
 ): List<ConvItem> {
     val out = mutableListOf<ConvItem>()
@@ -233,7 +233,6 @@ fun items(
             } else {
                 emptyList()
             },
-            pop = popped(message),
             indent = incomingInGroup,
             shownFailed = shownFailed,
             waiting = sends.waits(message),

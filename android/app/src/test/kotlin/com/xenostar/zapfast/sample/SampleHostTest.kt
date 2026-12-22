@@ -7,9 +7,11 @@ import android.content.pm.PackageManager
 import androidx.activity.BackEventCompat
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -19,9 +21,11 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
+import com.xenostar.zapfast.core.testing.setAnimatorScale
 import kotlin.coroutines.EmptyCoroutineContext
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -68,6 +72,7 @@ class SampleHostTest {
     fun startsNothing() {
         assertNull(shadowOf(app).nextStartedService)
         scenario?.close()
+        setAnimatorScale(1f)
         SingletonImageLoader.reset()
     }
 
@@ -89,16 +94,93 @@ class SampleHostTest {
         open("chats")
         assertTrue(rule.onAllNodes(hasText("Maya Rodriguez", substring = true)).fetchSemanticsNodes().isNotEmpty())
         rule.onNode(hasText("Calls") and hasClickAction()).performClick()
-        rule.onNodeWithText("Calls page").assertIsDisplayed()
+        rule.onNodeWithText("Your calls will live here.").assertIsDisplayed()
+    }
+
+    /** Makes something happen on the open page, as adb does. */
+    private fun event(name: String) {
+        scenario!!.onActivity {
+            val intent = Intent(app, SampleHostActivity::class.java).putExtra("do", name)
+            InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, intent)
+        }
+        rule.waitForIdle()
+    }
+
+    private fun bubbles(text: String) =
+        rule.onAllNodes(hasContentDescription(text, substring = true, ignoreCase = true)).fetchSemanticsNodes().size
+
+    /** Each row opens the conversation under its own name (change 025). */
+    @Test
+    fun aChatOpensAndCloses() {
+        open("chats")
+        rule.onAllNodesWithText("Maya Rodriguez", useUnmergedTree = true).onFirst().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Record voice message").assertExists()
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Record voice message").assertDoesNotExist()
+        rule.onNode(hasText("Calls") and hasClickAction()).assertIsDisplayed()
     }
 
     @Test
-    fun conversationDropsWhatIsSent() {
+    fun aSentMessageStaysOnThePage() {
         open("conversation")
-        rule.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Hi")
+        rule.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Made up")
         rule.onNodeWithContentDescription("Send").performClick()
         rule.onNodeWithContentDescription("Record voice message").assertExists()
-        assertEquals(0, rule.onAllNodes(hasText("Hi")).fetchSemanticsNodes().size)
+        assertEquals(1, bubbles("Made up"))
+    }
+
+    @Test
+    fun messagesArrive() {
+        open("conversation")
+        event("message")
+        assertEquals(1, bubbles("Just packed the maps"))
+        event("three")
+        assertEquals(1, bubbles("The forecast changed again"))
+        event("own")
+        assertEquals(1, bubbles("On my way"))
+    }
+
+    @Test
+    fun aReactionComesAndChanges() {
+        open("conversation")
+        event("react")
+        rule.mainClock.advanceTimeBy(2_000)
+        rule.onNodeWithText("❤️👍", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun aPreviewLoadsAndCloses() {
+        open("conversation")
+        event("preview")
+        rule.mainClock.advanceTimeBy(2_000)
+        rule.onNodeWithText("Eagle Ridge Trail — conditions").assertExists()
+        rule.onNodeWithContentDescription("Remove preview").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Eagle Ridge Trail — conditions").assertDoesNotExist()
+    }
+
+    @Test
+    fun aMessageFails() {
+        open("conversation")
+        event("fail")
+        rule.mainClock.advanceTimeBy(2_000)
+        assertEquals(1, bubbles("Can you hear me?"))
+        assertEquals(1, bubbles("not sent"))
+    }
+
+    /** In the group only: a chat of two shows it in its top bar. */
+    @Test
+    fun someoneTypesAndWrites() {
+        // The bubble's dots never rest otherwise.
+        setAnimatorScale(0f)
+        open("group")
+        event("typing")
+        rule.onNodeWithText("Jonas is typing…").assertExists()
+        event("message")
+        rule.onNodeWithText("Jonas is typing…").assertDoesNotExist()
+        assertEquals(1, bubbles("Just packed the maps"))
     }
 
     @Test

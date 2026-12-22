@@ -2,9 +2,12 @@
 
 package com.xenostar.zapfast.shell
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -18,7 +21,10 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -33,10 +39,14 @@ import com.xenostar.zapfast.R
 import com.xenostar.zapfast.core.data.PictureInPicture
 import com.xenostar.zapfast.core.designsystem.component.LocalZapSharedTransition
 import com.xenostar.zapfast.core.designsystem.component.ZapNavBar
+import com.xenostar.zapfast.core.designsystem.component.ZapNavBarState
 import com.xenostar.zapfast.core.designsystem.component.ZapNavItem
 import com.xenostar.zapfast.core.designsystem.component.ZapSharedTransition
 import com.xenostar.zapfast.core.designsystem.component.rememberZapNavBarState
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
+import com.xenostar.zapfast.core.designsystem.motion.ZapSpeed
+import com.xenostar.zapfast.core.designsystem.motion.rememberZapScreenTransitions
+import com.xenostar.zapfast.core.designsystem.motion.zapEffects
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ViewerRequest
 import com.xenostar.zapfast.feature.chats.ChatsRoute
@@ -149,6 +159,12 @@ fun MainShell(
             ZapNavItem(ZapIcons.Call, stringResource(R.string.nav_calls)),
             ZapNavItem(ZapIcons.Settings, stringResource(R.string.nav_settings))
         )
+    val moves = rememberZapScreenTransitions()
+    // A chat is a sub-screen: the short move from the side, which follows the back gesture (DESIGN §7, change 025).
+    val fromTheSide =
+        NavDisplay.transitionSpec { moves.forward() } +
+            NavDisplay.popTransitionSpec { moves.back() } +
+            NavDisplay.predictivePopTransitionSpec { moves.back() }
     Box(Modifier.fillMaxSize()) {
         SharedTransitionLayout {
             val shared = this
@@ -162,7 +178,7 @@ fun MainShell(
                         entry<ChatsKey> {
                             Shared(shared) { chats(navBar.connection, bottom) { viewModel.open(it) } }
                         }
-                        entry<ConversationKey> { key ->
+                        entry<ConversationKey>(metadata = fromTheSide) { key ->
                             Shared(shared) {
                                 conversation(key.chatId, viewModel.top == key, { viewModel.back() }) {
                                     viewModel.openViewer(it)
@@ -194,18 +210,52 @@ fun MainShell(
                     }
             )
         }
-        if (viewModel.top is TopLevelKey) {
+        FadingNavBar(
+            shown = viewModel.top is TopLevelKey,
+            items = items,
+            selectedIndex = topLevelKeys.indexOf(viewModel.stack.last { it is TopLevelKey }),
+            onSelect = { index ->
+                navBar.hidden = false
+                viewModel.select(topLevelKeys[index])
+            },
+            state = navBar,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
+    }
+}
+
+/**
+ * The nav bar, fading out as a chat opens and in once the owner is back (DESIGN §7). While it fades out it takes no
+ * action: a tap on it does nothing, neither to the bar nor to the chat under it.
+ */
+@Suppress("LongParameterList")
+@Composable
+private fun FadingNavBar(
+    shown: Boolean,
+    items: List<ZapNavItem>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    state: ZapNavBarState,
+    modifier: Modifier
+) {
+    val spec = zapEffects<Float>(ZapSpeed.Slow)
+    AnimatedVisibility(shown, modifier, enter = fadeIn(spec), exit = fadeOut(spec)) {
+        Box {
             ZapNavBar(
                 items = items,
-                selectedIndex = topLevelKeys.indexOf(viewModel.stack.last { it is TopLevelKey }),
-                onSelect = { index ->
-                    navBar.hidden = false
-                    viewModel.select(topLevelKeys[index])
-                },
-                modifier = Modifier.align(Alignment.BottomCenter),
-                state = navBar
+                selectedIndex = selectedIndex,
+                onSelect = onSelect,
+                modifier = if (shown) Modifier else Modifier.clearAndSetSemantics {},
+                state = state
             )
+            if (!shown && !state.hidden) Box(Modifier.matchParentSize().pointerInput(Unit) { dropTaps() })
         }
+    }
+}
+
+private suspend fun PointerInputScope.dropTaps() {
+    awaitPointerEventScope {
+        while (true) awaitPointerEvent().changes.forEach { it.consume() }
     }
 }
 

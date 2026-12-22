@@ -117,20 +117,20 @@ class ComponentScreenshotsB {
 
     @Test
     fun composerEmpty() = rule.captureZap("Composer", all) {
-        ComposerPill(TextFieldValue(""), {}, {}, {}, {}) { MorphingActionButton(hasText = false, onSend = {}) }
+        ComposerPill(TextFieldValue(""), {}, {}, {}, {}) { MorphingActionButton(hasText = false, onSend = { true }) }
     }
 
     @Test
     fun composerWithText() = rule.captureZap("Composer-text", both + Variant.DarkRtl) {
         ComposerPill(TextFieldValue("See you at 7"), {}, {}, {}, {}) {
-            MorphingActionButton(hasText = true, onSend = {})
+            MorphingActionButton(hasText = true, onSend = { true })
         }
     }
 
     @Test
     fun composerSixLines() = rule.captureZap("Composer-sixlines", both) {
         ComposerPill(TextFieldValue((1..8).joinToString("\n") { "Packing list item $it" }), {}, {}, {}, {}) {
-            MorphingActionButton(hasText = true, onSend = {})
+            MorphingActionButton(hasText = true, onSend = { true })
         }
     }
 
@@ -143,14 +143,14 @@ class ComponentScreenshotsB {
             {},
             {},
             replyCard = { Column(Modifier.padding(12.dp)) { SampleQuote() } }
-        ) { MorphingActionButton(hasText = false, onSend = {}) }
+        ) { MorphingActionButton(hasText = false, onSend = { true }) }
     }
 
     @Test
     fun micAndSend() = rule.captureZap("MicSend", all) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            MorphingActionButton(hasText = false, onSend = {})
-            MorphingActionButton(hasText = true, onSend = {})
+            MorphingActionButton(hasText = false, onSend = { true })
+            MorphingActionButton(hasText = true, onSend = { true })
         }
     }
 

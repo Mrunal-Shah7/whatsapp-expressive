@@ -8,7 +8,7 @@ drafts in the rows (change 018). Marks: see
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [025-expressive-conversation](../changes/025-expressive-conversation/spec.md) | full | A chat slides in from the side and back; the bottom bar fades with it | TR-052 | spec accepted |
+| [025-expressive-conversation](../changes/025-expressive-conversation/spec.md) | full | A chat slides in from the side and back; the bottom bar fades with it | TR-052 | merged (PR 83) |
 | [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | Vivid colours; an outline on the nav bar at raised contrast | TR-051 | merged (PR 61) |
 | [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | The Chats title collapses smoothly; haptics on the nav bar and pull to refresh | TR-050 | merged (PR 47) |
 | [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 3b, change 026 (after step 2a): row press scale, smooth title collapse, nav haptic, emphasized unread names and times, tab transitions | TR-045, TR-053 | step 1 merged (PR 41) |
@@ -45,9 +45,10 @@ The Chats tab: the flat list of chats with previews, badges and live presence, f
 - **The screen.** `ChatsViewModel` turns the list into rows (`ChatRows.kt`) and the connection into the subtitle;
   `ChatsScreen` draws the collapsing large title (`ZapLargeTitleBar`), pull to reconnect (`ZapPullToRefresh`) and the
   rows (`ChatRow`). The title's letters change smoothly as it collapses; the nav bar ticks when a tap changes the tab and
-  a pull plays one threshold haptic (change 023). At raised contrast the nav bar has a thin line (change 024). Rows do
-  nothing on tap or long-press yet. [tested] `ChatsViewModelTest`, `ChatsScreenTest`,
-  `ChatsScreenshotTest`
+  a pull plays one threshold haptic (change 023). At raised contrast the nav bar has a thin line (change 024). A tap on
+  a row opens the chat, which comes a short way from the side as the list leaves; the nav bar fades with it, takes no taps
+  meanwhile, and fades in once the owner is back (change 025). Long-press does nothing yet. [tested] `ChatsViewModelTest`, `ChatsScreenTest`,
+  `ChatsScreenshotTest`, `MainShellTest`
 - **Drafts (change 018).** `ChatsViewModel` reads the drafts and the blocklist from `ComposerRepository`; a chat
   whose owner can write and that has a stored draft shows "Draft: " in `error` and the draft's first line, unless
   someone is typing or recording. [tested] `ChatRowsTest.draftRow`, `.noDraftWhenNotWritable`,

@@ -15,9 +15,8 @@ removed after it merges._
   answers; the spec follows on its own branch. Documents only: built after the UI overhaul (step 3a), in the owner's own Claude Code
   session (owner, 2026-12-22).
 - `docs/034-expressions-spec` (TR-061, change 034): intent accepted (owner, 2026-12-22, PR 78); the spec is
-  accepted (PR 81); plan part 1 follows on its own branch. Documents only: built after overhaul step 3a, in the owner's own Claude Code session (owner, 2026-12-22).
-- `docs/025-plan` (TR-052, change 025): step 3a's intent and spec are accepted (owner, 2026-12-22, PR 70); the plan
-  is agreed (PR 75); building on `feature/expressive-conversation`.
+  accepted (PR 81); plan part 1 follows on its own branch. Documents only: built after overhaul step 3a, in the
+  owner's own Claude Code session (owner, 2026-12-22).
 - `docs/031-notifications-plan` (TR-058, change 031): intent and spec accepted (owner, 2026-12-22, PRs 63 and 67);
   plan part 1 agreed (owner, 2026-12-22, PR 76); part 2 after the overhaul. Documents only: built after the overhaul and item 15, in the owner's own Claude Code session
   (owner, 2026-12-22).
@@ -37,6 +36,28 @@ removed after it merges._
   bridge, upload queue, preparation, save and share) agreed (owner, 2026-12-22, PR 58);
   part 2 (the screens) is written after step 3a merges. Nothing is built until the UI overhaul is done, in the
   owner's own session (owner, 2026-12-22). Needs one fork PR, from the owner's computer.
+
+## 2026-12-22 - overhaul step 3a merged: the expressive conversation (TR-052, change 025, PR 83)
+
+- **Done** (merged as PR 83, `e4d89d6`): new messages rise, reactions pop on every change, the back, jump and send buttons
+  answer a press, the message box's cards grow and fold, a chat comes from the side and follows the back gesture, and a
+  failed message is felt once ([build note](changes/025-expressive-conversation/build.md)). The owner accepted the buzz and
+  closed the step. Documents: PR 70, 73 and 75.
+- **Left for the owner:** deleting "ZapFast test 1" and "ZapFast test 2" from "You".
+- **Next:** TR-064, the owner still finds the motion a little laggy next to WhatsApp, on the release build; or step 3b
+  (TR-053, change 026), the chat list and tabs, which needs its intent. Item 11 waits for the owner's word.
+- **Still running:** nothing. Gradle stopped.
+- **Settings changed and not put back:** the phone's three animation speeds are written as 1, at the owner's request (one was
+  unset before). The OnePlus has the release build of this change, signed with the debug key; it has no sample host.
+- **Slowed down by:**
+  - The owner judged smoothness on a debug build, which drops a fifth of its frames; the release build drops none in the chat
+    list. Builds given to the owner to judge motion should be release builds.
+  - The recording script deleted the animation setting instead of writing 1, and probably left other apps without
+    animations. A setting is put back as a value, never deleted.
+  - The scroll script tapped a fixed place on the real chat list; the branch's review stopped it. Scripts find their target by
+    name and check what opened.
+  - Recordings showed what tests had not: messages sliding over each other for a moment.
+  - The session that watched CI is gone; its results are now read by hand.
 
 ## 2026-12-22 - overhaul step 2b merged: vivid colours and the contrast outline (TR-051, change 024, PR 61)
 
@@ -113,24 +134,3 @@ removed after it merges._
   - Five API reference pages returned 404; the API names were checked from the cached material3 1.5.0 classes
     instead.
   - Two of the spec's API names were wrong until that check.
-
-## 2026-12-17 - the conversation's name and date pills fixed (TR-046, change 021, PR 37)
-
-- **Done** (merged as PR 37, `3b8095f`): the conversation's top-bar name and back arrow draw in `onSurface` (the
-  theme now provides `onSurface` as the content colour, so no uncoloured text is black on any screen), and the next
-  day's date pill pushes the pinned one up instead of sliding under it. See
-  [build note 021](changes/021-conversation-name-and-pills/build.md). Each fix has a test that failed first.
-  Walked on the OnePlus in the owner's "You" chat, in dark and light, scrolling both ways: both hold.
-- **Left for the owner:** nothing.
-- **Next:** two problems met on the way to the phone check, triaged as open. TR-047: the app had come unlinked on
-  the OnePlus before this build went on (its account folder last changed 2026-12-15 04:47; the owner relinked by QR
-  on 2026-12-17; cause not yet known). TR-048: opened while the phone is locked, the link screen stays on
-  "Starting…" after unlocking until the app is opened again (the service stops itself as "not linked and not on
-  screen").
-- **Still running:** nothing. Gradle stopped after the debug build.
-- **Settings changed and not put back:** none (the phone's dark mode was switched off for the light check and back
-  on).
-- **Slowed down by:**
-  - The phone had come unlinked, so the walkthrough waited for the owner to relink.
-  - `gh` is not installed: the pull request was opened and merged through MCPier's GitHub, so the app could not
-    bind it, and the merge was first passed to two sessions that do not own it.
