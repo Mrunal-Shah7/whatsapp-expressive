@@ -9,7 +9,8 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-_None._
+- `docs/023-foundation-intent` (TR-050, change 023, PR 43): the intent and spec are accepted (owner,
+  2026-12-22); the plan is next.
 
 ## 2026-12-22 - item 12 merged: media receive and viewer (TR-043, change 019, PR 38)
 
@@ -19,8 +20,8 @@ _None._
   Important findings are fixed; the owner accepted the screenshots. The second phone run
   ([log](runs/2026-12-22-019-media-receive.md)) found that the sound played on after the picture-in-picture window
   was closed; fixed with a test.
-- **Left for the owner:** whether `~/src/zapfast-fork/target` in WSL may be deleted. A photo and a captioned video
-  meant for the phone run had not reached ZapFast's "You" chat by 09:46 while it showed "Connected": if WhatsApp
+- **Left for the owner:** (`~/src/zapfast-fork/target` in WSL stays: the owner chose to keep it.) A photo and a
+  captioned video meant for the phone run had not reached ZapFast's "You" chat by 09:46 while it showed "Connected": if WhatsApp
   itself shows them there, open a triage line for the sync.
 - **Next:** step 2a's intent (TR-050, change 023), which brings this item's screens up with the rest. At the next phone
   run, the build note's "Not checked": the caption sheet, documents, GIFs, mobile data, a call during a video, TalkBack.

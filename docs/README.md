@@ -91,6 +91,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 _One line per change folder, newest first: number, title, triage IDs, path, status. Added when the folder is
 created._
 
+- [023-expressive-foundation](changes/023-expressive-foundation/intent.md): the Material 3 Expressive foundation, step 2a of change 020 (the pinned material3 alpha, speed tokens, haptics in components, M3E buttons and groups, the collapsing title, transitions, a recording host on sample data). TR-050. Full. Intent accepted; [spec](changes/023-expressive-foundation/spec.md) accepted; the plan is next.
 - [021-conversation-name-and-pills](changes/021-conversation-name-and-pills/build.md): the conversation top bar's name drawn in `onSurface`, and date pills that no longer overlap. TR-046. Light. Merged (PR 37).
 - [020-expressive-overhaul](changes/020-expressive-overhaul/spec.md): the UI brought up to Material 3 Expressive: DESIGN.md revision, design-system foundation, then each built screen area; gap table in [review.md](changes/020-expressive-overhaul/review.md). TR-045. Full. Step 1 merged: spec (PR 40), DESIGN.md v1.1 and PRD §10.2, §10.5 (PR 41). Next: step 2a (TR-050, change 023), then 2b (TR-051, 024), 3a (TR-052, 025), 3b (TR-053, 026), 3c (TR-054, 027).
 - [018-composer](changes/018-composer/intent.md): the composer and sending text, build-order item 10. TR-042. Full. Merged (PR 35).
@@ -134,6 +135,7 @@ _Every open question, grouped by topic, each pointing at the document that holds
 write the answer into that document and remove the line here._
 
 The 18 setup questions (TR-003 to TR-020) were answered on 2026-11-29 and written into the PRD, TRD and DESIGN.md.
+
 ## Later work (agreed, not scheduled)
 
 _Each gets a triage line when it is picked up._
