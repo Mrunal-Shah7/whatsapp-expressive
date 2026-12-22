@@ -1,6 +1,6 @@
 # Plan: the expressive conversation screen (overhaul step 3a)
 
-**Status:** Agreed (owner, 2026-12-22)
+**Status:** Building (agreed: owner, 2026-12-22)
 **Triage:** [TR-052](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/expressive-conversation` from
 `main`
 **EGM review:** plan 2026-12-22: 1 blocker, 11 major, 3 nit (15 consolidated from 61 raw); 15 fixed, 0 contested, 0
@@ -313,4 +313,25 @@ TalkBack and touch feedback are put back and read back.
 
 ## Decided while building
 
-None.
+- **`WindowOnScreenEffect` listens to the pause itself** instead of a recomposition. `ConversationRouteTest` showed
+  that a pause may be followed by no frame: the old session then stayed, and what arrived meanwhile rose on return.
+- **Three new files,** as detekt limits a file's length: `conv/TopBar.kt` and `ds/component/ActionButton.kt` hold what
+  was in `ConversationScreen.kt` and `Composer.kt`; `RecordingMotion.kt` is `MotionTesting.kt` renamed after what is
+  left in it.
+- **The send button's tap area does not shrink with it,** so a finger on its edge stays on the button.
+- **Two new images,** not one: the pressed jump button in dark and in light, as the other pressed buttons have.
+- **Steps 1 and 2 are one commit:** both change `Composer.kt`.
+- **From a little further up than the newest** (index 0, some offset) the rise moves the messages on screen itself,
+  without a bounce: the branch's review showed that `requestScrollToItem` then drops the list's own animation, so they
+  jumped. An own message sent from there rises too; only from an item further up does the list scroll at the tap.
+  `distance` is gone: each new item tells its height as it is measured, so the first frame is right.
+- **More than 20 new items at once do not rise:** the jump button has read the newest page again (the review).
+- **The scroll after a send runs on its own,** so one that is cut short no longer ends the listening for the next send.
+- **`scroll-phone.ps1` finds the chat by name and checks which one opened,** and takes `-Chat` instead of `-Row`. It
+  first tapped a fixed place, which a message in another chat could have moved someone else's row to (the review). The
+  one run started that way was stopped after its second round; the chat it had open was "You".
+- **Tests in other places than "Proof" says:** an own message from further up is in `ConversationRouteTest`, and the
+  keyboard with a card is tried on the phone only.
+- **After the verifier:** a stuck message buzzes only if it is a text, as only then does it read "Not sent"; the last
+  reaction gives its room back smoothly; retry, a photo, the nav bar's way back and three rules of the buzz got tests.
+  TalkBack could not be tried: the phone has none.

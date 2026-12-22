@@ -1,0 +1,386 @@
+package com.xenostar.zapfast.feature.conversation
+
+import android.content.Context
+import android.os.Looper
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.xenostar.zapfast.core.data.VisibleChat
+import com.xenostar.zapfast.core.data.media.Handover
+import com.xenostar.zapfast.core.designsystem.theme.SchemeSource
+import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
+import com.xenostar.zapfast.core.model.ChatMessage
+import com.xenostar.zapfast.core.model.CoreState
+import com.xenostar.zapfast.core.model.LinkStatus
+import com.xenostar.zapfast.core.model.MessageContent
+import com.xenostar.zapfast.core.model.Receipt
+import com.xenostar.zapfast.core.model.Refusal
+import com.xenostar.zapfast.core.model.SendRefusal
+import com.xenostar.zapfast.core.samples.SampleChats
+import com.xenostar.zapfast.core.samples.SampleConversations
+import com.xenostar.zapfast.core.testing.FakeChatRepository
+import com.xenostar.zapfast.core.testing.FakeComposerRepository
+import com.xenostar.zapfast.core.testing.FakeConversationRepository
+import com.xenostar.zapfast.core.testing.FakeLinkRepository
+import com.xenostar.zapfast.core.testing.FakeMediaRepository
+import com.xenostar.zapfast.core.testing.RecordingHaptics
+import com.xenostar.zapfast.core.testing.setAnimatorScale
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
+import kotlinx.coroutines.Dispatchers
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+
+/** AC-2, AC-7 and AC-14 (spec 025) with the real view model and the activity's own lifecycle. */
+@RunWith(AndroidJUnit4::class)
+class ConversationRouteTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val maya = SampleConversations.maya.copy(unread = 0)
+    private val conversations = FakeConversationRepository()
+    private val composer = FakeComposerRepository()
+    private val link = FakeLinkRepository().apply { state.value = CoreState.Running(LinkStatus.Connected) }
+    private val sample = SampleConversations.mayaMessages.first()
+    private val viewModel by lazy {
+        ConversationViewModel(
+            maya.id.value,
+            conversations,
+            FakeChatRepository().apply { chats.value = listOf(maya) },
+            link,
+            VisibleChat(),
+            { SampleChats.ZONE },
+            ApplicationProvider.getApplicationContext<Context>(),
+            Dispatchers.Main.immediate,
+            composer,
+            clock,
+            FakeMediaRepository()
+        ) { _, _, _ -> Handover.Opened }
+    }
+
+    private var rises = Rises()
+    private val haptics = RecordingHaptics()
+    private val clock = MovableClock()
+
+    /** Another screen (the viewer) covers the chat, whose place in the shell's stack stays. */
+    private var covered by mutableStateOf(false)
+
+    /** A new composition, as after turning the phone. */
+    private var turned by mutableIntStateOf(0)
+
+    private fun message(n: Int, mine: Boolean = false) = sample.copy(
+        id = "n$n",
+        timeMs = sample.timeMs + n * 1_000L,
+        content = MessageContent.Text("msg-$n."),
+        fromMe = mine,
+        receipt = if (mine) Receipt.Sent else Receipt.None,
+        reactions = emptyList()
+    )
+
+    private fun show(messages: List<ChatMessage> = List(30) { message(it) }) {
+        window(messages)
+        rule.setContent {
+            ZapTheme(source = SchemeSource.Preview) {
+                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                    key(turned) {
+                        if (!covered) {
+                            rises = Rises()
+                            ConversationRoute(viewModel, maya.id.value, onTop = true, onBack = {}, rises = rises)
+                        }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+    }
+
+    private fun window(messages: List<ChatMessage>) {
+        val window = conversations.window(maya.id)
+        window.value = SampleConversations.mayaConversation.copy(messages = messages)
+    }
+
+    private fun arrive(message: ChatMessage) = window(conversations.window(maya.id).value.messages + message)
+
+    private fun idle(time: Duration = Duration.ZERO) = shadowOf(Looper.getMainLooper()).idleFor(time)
+
+    private fun rose(frames: Int = 12): Boolean = (0 until frames).map {
+        idle()
+        Snapshot.sendApplyNotifications()
+        rule.mainClock.advanceTimeByFrame()
+        rises.running.isNotEmpty()
+    }.any { it }
+
+    private fun settle() = repeat(150) {
+        idle()
+        rule.mainClock.advanceTimeByFrame()
+    }
+
+    private fun awayAndBack(time: Duration) {
+        rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        idle(time)
+        arrive(message(30))
+        idle(Duration.ofMillis(100))
+        rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+    }
+
+    @Test
+    fun whatArrivesOnScreenRises() {
+        show()
+        arrive(message(30))
+        assertTrue(rose())
+    }
+
+    /** The state is still collected for five seconds after the screen goes. */
+    @Test
+    fun whatArrivedDuringAShortAbsenceDoesNotRise() {
+        show()
+        awayAndBack(Duration.ofSeconds(1))
+        assertFalse(rose())
+        settle()
+        arrive(message(31))
+        assertTrue(rose())
+    }
+
+    @Test
+    fun whatArrivedDuringALongAbsenceDoesNotRise() {
+        show()
+        awayAndBack(Duration.ofSeconds(8))
+        assertFalse(rose())
+        settle()
+        arrive(message(31))
+        assertTrue(rose())
+    }
+
+    @Test
+    fun backFromTheViewerDoesNotRise() {
+        show()
+        covered = true
+        settle()
+        arrive(message(30))
+        settle()
+        covered = false
+        assertFalse(rose())
+        settle()
+        arrive(message(31))
+        assertTrue(rose())
+    }
+
+    @Test
+    fun turningThePhoneDoesNotRise() {
+        show()
+        turned++
+        arrive(message(30))
+        assertFalse(rose())
+    }
+
+    /** Leaving while a message is on its way: on return it is in its place. */
+    @Test
+    fun leavingDuringARiseLeavesNothingHalfDrawn() {
+        show()
+        arrive(message(30))
+        assertTrue(rose(5))
+        rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        idle(Duration.ofSeconds(1))
+        rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        rose(1)
+        assertTrue(rises.running.isEmpty())
+    }
+
+    private fun send() {
+        viewModel.onValueChange(TextFieldValue("Hi"))
+        viewModel.onSend()
+    }
+
+    /** At the newest message a send does not scroll, so its message rises. */
+    @Test
+    fun anOwnMessageSentAtTheNewestRises() {
+        show()
+        send()
+        assertFalse(rose(3))
+        arrive(message(30, mine = true))
+        assertTrue(rose())
+    }
+
+    /** From further up the list goes to the newest message, and nothing rises, whenever the message comes. */
+    private fun sentFromAbove(framesBeforeItComes: Int) {
+        show()
+        rule.mainClock.autoAdvance = true
+        rule.onNodeWithTag(LIST_TAG).performScrollToIndex(6)
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        send()
+        rose(framesBeforeItComes)
+        arrive(message(30, mine = true))
+        assertFalse(rose(60))
+        settle()
+        assertAtTheBox(30)
+    }
+
+    /** The list ends at message [n]: its bottom is at the message box. */
+    private fun assertAtTheBox(n: Int) {
+        val list = rule.onNodeWithTag(LIST_TAG).fetchSemanticsNode()
+        val node = rule.onNode(hasContentDescription("msg-$n.", substring = true)).fetchSemanticsNode()
+        val gap = list.positionInRoot.y + list.size.height - (node.positionInRoot.y + node.size.height)
+        assertTrue("$gap px above the box", gap in 0f..40f)
+    }
+
+    /** A few pixels from the newest is still "at the newest message": the next one, once there, rises. */
+    @Test
+    fun anOwnMessageSentCloseToTheNewestIsNotFromAbove() {
+        show()
+        rule.onNodeWithTag(LIST_TAG).performTouchInput { swipe(center, center + Offset(0f, 60f), 400) }
+        settle()
+        send()
+        rose(90)
+        arrive(message(30, mine = true))
+        assertTrue(rose())
+        settle()
+        assertAtTheBox(30)
+    }
+
+    /** The message ends the first scroll on its way; the second send must scroll all the same. */
+    @Test
+    fun aScrollCutShortDoesNotEndTheNext() {
+        sentFromAbove(5)
+        rule.mainClock.autoAdvance = true
+        rule.onNodeWithTag(LIST_TAG).performScrollToIndex(6)
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        send()
+        settle()
+        assertAtTheBox(30)
+    }
+
+    @Test
+    fun sentFromAboveArrivingAtOnce() = sentFromAbove(0)
+
+    @Test
+    fun sentFromAboveArrivingDuringTheScroll() = sentFromAbove(5)
+
+    @Test
+    fun sentFromAboveArrivingAfterTheScroll() = sentFromAbove(90)
+
+    private fun rejects(): Int {
+        rose(4)
+        return haptics.played.count { it == HapticFeedbackType.Reject }
+    }
+
+    private fun fail(id: String) = window(
+        conversations.window(maya.id).value.messages.map { if (it.id == id) it.copy(receipt = Receipt.Failed) else it }
+    )
+
+    /** AC-7: only while the chat is on screen, also after a refusal WhatsApp sends later. */
+    @Test
+    fun aFailureOnScreenIsFelt() {
+        show()
+        arrive(message(30, mine = true))
+        assertEquals(0, rejects())
+        fail("n30")
+        assertEquals(1, rejects())
+        covered = true
+        rose(4)
+        arrive(message(31, mine = true))
+        fail("n31")
+        composer.refusals.tryEmit(SendRefusal(maya.id, "Hi", null, Refusal.Other))
+        assertEquals(1, rejects())
+        covered = false
+        assertEquals(1, rejects())
+    }
+
+    /** The button's own "rejected" counts: a refusal that follows at once is not felt again. */
+    @Test
+    fun aRefusalAtTheTapIsFeltOnce() {
+        show()
+        rule.mainClock.autoAdvance = true
+        viewModel.onValueChange(TextFieldValue("Hi"))
+        composer.running = false
+        rule.onNodeWithContentDescription("Send").performClick()
+        composer.refusals.tryEmit(SendRefusal(maya.id, "Hi", null, Refusal.Other))
+        rule.waitForIdle()
+        assertEquals(listOf(HapticFeedbackType.Reject), haptics.played)
+    }
+
+    @Test
+    fun turningThePhoneAfterAFailureIsSilent() {
+        show()
+        arrive(message(30, mine = true))
+        rose(4)
+        fail("n30")
+        assertEquals(1, rejects())
+        turned++
+        assertEquals(1, rejects())
+    }
+
+    @Test
+    fun withReducedMotionAFailureIsStillFelt() {
+        setAnimatorScale(0f)
+        try {
+            show()
+            arrive(message(30, mine = true))
+            rose(4)
+            fail("n30")
+            assertEquals(1, rejects())
+        } finally {
+            setAnimatorScale(1f)
+        }
+    }
+
+    /** The menu is a window of its own and has the focus; the chat is still on screen (plan 025). */
+    @Test
+    fun editChosenTooLateIsFelt() {
+        clock.now = Instant.ofEpochMilli(sample.timeMs + 60_000L)
+        show(listOf(message(0), message(1, mine = true)))
+        rule.mainClock.autoAdvance = true
+        rule.onNode(
+            hasContentDescription("msg-1.", substring = true)
+        ).performSemanticsAction(SemanticsActions.OnLongClick)
+        rule.waitForIdle()
+        clock.now = clock.now.plus(Duration.ofMinutes(16))
+        rule.onNodeWithText("Edit").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(HapticFeedbackType.Reject), haptics.played.filter { it == HapticFeedbackType.Reject })
+    }
+
+    /** A clock the test moves. */
+    private class MovableClock : Clock() {
+        var now: Instant = Instant.now()
+
+        override fun getZone(): ZoneId = ZoneOffset.UTC
+
+        override fun withZone(zone: ZoneId?): Clock = this
+
+        override fun instant(): Instant = now
+    }
+}

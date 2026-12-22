@@ -19,6 +19,23 @@ import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
 import java.time.LocalDateTime
 
+private const val OLDER_COUNT = 30
+private const val OLDER_HOUR = 9
+private val OLDER_OWN = setOf(1, 4, 5, 8)
+private val OLDER_LINES =
+    listOf(
+        "Morning! Are we still on for Saturday?",
+        "Yes, wouldn’t miss it",
+        "Great. I was thinking of the ridge trail this time, the lake one gets so busy at weekends",
+        "Also the parking there is free before eight",
+        "Early start then",
+        "I can drive, there’s room for four",
+        "Perfect",
+        "Jonas said he might come too, he only has to check his shift",
+        "Tell him to bring the good coffee",
+        "Ha, I will"
+    )
+
 /**
  * The two conversations of `docs/design/html/Conv.html` and `ConvGroup.html` (change 016, plan "Sample
  * conversations"), on [SampleChats.NOW]'s day. Names and words are the mocks' (DESIGN §12), never real chats.
@@ -87,6 +104,21 @@ object SampleConversations {
             ),
             message("m6", maya.id, MAYA, 12, 48, MessageContent.Text("Sounds great, see you at 7 at the trailhead"))
         )
+
+    /** What was said before m1, so that Maya's chat scrolls (change 025). */
+    val mayaOlder: List<ChatMessage> =
+        List(OLDER_COUNT) {
+            val own = it % OLDER_LINES.size in OLDER_OWN
+            message(
+                "o$it",
+                maya.id,
+                if (own) OWN_ID else MAYA,
+                OLDER_HOUR,
+                it,
+                MessageContent.Text(OLDER_LINES[it % OLDER_LINES.size]),
+                receipt = if (own) Receipt.Read else Receipt.None
+            )
+        }
 
     val groupMessages: List<ChatMessage> =
         listOf(

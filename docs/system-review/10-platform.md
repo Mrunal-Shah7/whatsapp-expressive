@@ -139,11 +139,14 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 - **Motion and buttons (change 023):** `zapSpatial` and `zapEffects` take a speed. `ZapButton`, `ZapIconButton` and
   `ZapTonalIconButton` spring their corners on press; `ZapButtonGroup` lets a pressed option widen as far as its
   neighbour's label allows. The large title's letters change in 64 steps with its size; under reduced motion they switch at
-  the end. `rememberZapScreenTransitions` gives fade-through and the shared X axis to `NavDisplay`; no screen uses them yet.
+  the end. `rememberZapScreenTransitions` gives fade-through and the shared X axis to `NavDisplay`; a chat uses the axis
+  (change 025), nothing the fade-through yet. `ZapSmallFab` is the jump button.
   [tested; observed on the OnePlus]
 - **The sample host (change 023):** `SampleHostActivity` in `app`'s debug sources shows Chats, a conversation, Link, the
   viewer, the player and a motion page on `core:samples`, in the process `:sample`. It has no Hilt injection and starts
-  neither the service nor the core. `scripts/motion-phone.ps1` records it with the phone offline. [tested: SampleHostTest;
+  neither the service nor the core. Its Chats page is the app's own shell, and with `--es do <event>` messages, reactions,
+  a preview or a failure come to the open chat (change 025). `scripts/motion-phone.ps1` records it with the phone offline.
+  [tested: SampleHostTest;
   observed on the OnePlus]
 - **Screenshot tests:** every module with the Compose convention gets Roborazzi on Robolectric (native graphics,
   SDK 35, a plain `Application`, 390 x 844 dp at density 2) and `core:testing`'s `captureZap`/`captureScreen`; images
