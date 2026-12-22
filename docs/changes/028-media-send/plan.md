@@ -235,7 +235,9 @@ Migrations: none. The HD switch's store is a new file; nothing old is read.
 - `SendItem(source: String, mime: String, sizeBytes: Long, fileName: String?, origin: SendOrigin, caption: String?,
   mentions: List<String>, edit: PhotoEdit?)`. `source` is a content URI as text, or for the camera's own file a path
   under `filesDir/uploads/camera/` (part 2).
-- `SendBatch(chat: String, items: List<SendItem>, quoteId: String?, viewOnce: Boolean)`.
+- `SendBatch(chat: String, items: List<SendItem>, quoteId: String?, viewOnce: Boolean, hd: Boolean? = null)`. `hd`
+  null means the HD switch's stored value (this item's own sends); a value is used as given (item 15's shares send
+  false; owner, 2026-12-22, item 15's plan).
 - `UploadEvent`: `Progress(id, percent: Int)`, `Stored(id, chat, messageId)`, `Sent(id, messageId)`, `Cancelled(id)`,
   `Failed(id, failure: CoreUploadFailure)`. `CoreUploadFailure`: the eight kinds of `FfiUploadFailure`.
 - `UploadFailure { Unreadable, StorageFull, TooLarge, Network, NotWritable, Other }`: what the bubble and the notices
@@ -353,8 +355,8 @@ For a video sent as media, which is always an MP4 (`SendRules.goesAsDocument` se
   - `fun cancel(id)`, `fun retry(id)`, `fun delete(id)` (a failed item's bubble).
 - **Each item's record,** inside `UploadQueue` only: `Entry(id, chat, item: SendItem, hd: Boolean, quoteId: String?,
   viewOnce: Boolean, folder: File, sourceCopied: Boolean, granted: Boolean, prepared: PrepareResult.Ready?, preview:
-  File?, state, sentAtMs)`. `hd` is read from `SendQualityStore` once, at `send`, so a later change of the switch does
-  not change what is already sent. `uploads` is the entries mapped to `PendingUpload`.
+  File?, state, sentAtMs)`. `hd` is the batch's `hd` when it is set, else read from `SendQualityStore` once, at `send`,
+  so a later change of the switch does not change what is already sent. `uploads` is the entries mapped to `PendingUpload`.
 - **On `send`:** each item becomes a `PendingUpload` in `Waiting` with a new `UploadId`, at the end of the list, with
   its own caption and mentions; only the first carries `quoteId`; `viewOnce` only when `SendRules.viewOnceAllowed`.
   For each source the repository calls `takePersistableUriPermission(uri, READ)` (a `SecurityException` is caught);
@@ -478,7 +480,7 @@ screens, logcat, a message received on the other phone) comes with part 2. Devic
 | AC-8 | `PhotoPreparerTest` and `VideoPreparerTest` (device): a 4,000 px photo to 1,600 with HD off and kept with HD on; a 1,200 px one kept; a HEIC sample becomes JPEG; a transparent PNG becomes a JPEG on white; a 4K MP4 to 720p with HD off, kept with HD on; a 1080p MP4 to 720p; a 480p MP4 kept; a broken MP4 under the limit sent at its own size; a result over `MAX_BYTES` is `TooLarge`; `SendRulesTest`: GIF, MOV and documents go as documents |
 | AC-9 (part 1) | `UploadQueueTest.itemsGoInOrderWithTheirCaptionsAndOnlyTheFirstReplies` (fake core) |
 | AC-10 (part 1) | `UploadQueueTest.itemsWaitForTheConnectionThenGoInOrder`, `anOfflineRefusalWaitsAndTriesAgain` |
-| AC-12 (part 1) | `UploadQueueTest`: `progressAndStoredMoveTheState`, `cancelWhileWaitingPreparingAndUploading`, `aCancelTooLateEndsAsSent`, `eachFailureKindMapsAsPlanned`, `aFailedAfterCancelEndsAsCancelled`, `retryReusesThePreparedFileUnderANewId`, `retryDropsAGoneReply`, `sendReturnsTheIdsInOrder` |
+| AC-12 (part 1) | `UploadQueueTest`: `progressAndStoredMoveTheState`, `cancelWhileWaitingPreparingAndUploading`, `aCancelTooLateEndsAsSent`, `eachFailureKindMapsAsPlanned`, `aFailedAfterCancelEndsAsCancelled`, `retryReusesThePreparedFileUnderANewId`, `retryDropsAGoneReply`, `sendReturnsTheIdsInOrder`, `aBatchQualityOverridesTheSwitch` |
 | AC-13 | `UploadQueueTest.aDropFailsTheRunningItemAndTheRestWait`, `aStopAfterStoredLeavesNoRetry` |
 | AC-14 (part 1) | `UploadQueueTest.nothingSurvivesARestart` (the folder wiped, the list empty) |
 | AC-16 | `SafeNamesTest`; `MediaStoreSaverTest` (device): three kinds into their folders, twice (numbered), a name with a slash and a direction mark, an app package refused; `aFullPhoneIsStorageFull`, with the free-space check given a size larger than the free space |

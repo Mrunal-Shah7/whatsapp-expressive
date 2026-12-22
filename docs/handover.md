@@ -11,9 +11,9 @@ removed after it merges._
 
 - `docs/024-plan` (TR-051, change 024): the intent and spec are accepted (PR 49); the plan is agreed
   (owner, 2026-12-22, PR 55); building is next.
-- Change 030 (TR-057): the intent and spec are accepted (owner, 2026-12-22, PRs 52 and 57). The plan follows once
-  item 13's plan is agreed; building waits for item 13 and the overhaul.
-  Documents only for now; built after item 13 and the overhaul steps it builds on (owner, 2026-12-22).
+- `docs/030-share-links-plan` (TR-057, change 030): the intent and spec are accepted (owner, 2026-12-22, PRs 52 and
+  57); plan part 1 (the non-screen work) agreed (owner, 2026-12-22, PR 60). Documents only: built after the overhaul
+  is done and item 13 merges, in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/029-voice-notes-plan` (TR-056, change 029): intent (PR 53) and spec (PR 56) accepted and merged; plan part 1
   agreed (owner, 2026-12-22, PR 59); part 2 (the screens) is written after steps 3a and 3b merge. Documents only: nothing is built in this environment;
   building starts after the UI overhaul (steps 2b, 3a, 3b) and item 13's part 1 (owner, 2026-12-22).
