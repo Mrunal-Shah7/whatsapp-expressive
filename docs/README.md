@@ -140,6 +140,9 @@ write the answer into that document and remove the line here._
 
 The 18 setup questions (TR-003 to TR-020) were answered on 2026-11-29 and written into the PRD, TRD and DESIGN.md.
 
+- **Media send (change 028):** the plan's questions 6 to 8 (see-through pictures, motion photos, phone test time)
+  are open in [plan.md](changes/028-media-send/plan.md).
+
 
 ## Later work (agreed, not scheduled)
 
