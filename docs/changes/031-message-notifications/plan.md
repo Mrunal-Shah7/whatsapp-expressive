@@ -1,6 +1,6 @@
 # Plan: message notifications
 
-**Status:** Draft
+**Status:** Agreed (owner, 2026-12-22)
 **Triage:** [TR-058](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/notifications-bridge`, then
 `feature/notifications-data`, from `main`; part 2 on `feature/notifications-screens` (see "Two parts")
 **EGM review:** plan 2026-12-22: 7 blocker, 42 major, 32 nit; 79 fixed, 0 contested, 2 escalated, 0 declined
