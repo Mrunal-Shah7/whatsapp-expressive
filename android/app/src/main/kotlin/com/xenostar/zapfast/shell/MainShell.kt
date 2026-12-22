@@ -165,6 +165,11 @@ fun MainShell(
         NavDisplay.transitionSpec { moves.forward() } +
             NavDisplay.popTransitionSpec { moves.back() } +
             NavDisplay.predictivePopTransitionSpec { moves.back() }
+    // Tabs are side by side: they fade through (DESIGN §7, change 026).
+    val throughEachOther =
+        NavDisplay.transitionSpec { moves.fadeThrough() } +
+            NavDisplay.popTransitionSpec { moves.fadeThrough() } +
+            NavDisplay.predictivePopTransitionSpec { moves.fadeThrough() }
     Box(Modifier.fillMaxSize()) {
         SharedTransitionLayout {
             val shared = this
@@ -175,7 +180,7 @@ fun MainShell(
                     listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
                 entryProvider =
                     entryProvider {
-                        entry<ChatsKey> {
+                        entry<ChatsKey>(metadata = throughEachOther) {
                             Shared(shared) { chats(navBar.connection, bottom) { viewModel.open(it) } }
                         }
                         entry<ConversationKey>(metadata = fromTheSide) { key ->
@@ -186,21 +191,21 @@ fun MainShell(
                             }
                         }
                         entry<MediaViewerKey> { key -> Shared(shared) { viewer(key.request) { viewModel.back() } } }
-                        entry<UpdatesKey> {
+                        entry<UpdatesKey>(metadata = throughEachOther) {
                             PlaceholderDestination(
                                 stringResource(R.string.nav_updates),
                                 ZapIcons.DonutLarge,
                                 stringResource(R.string.placeholder_updates)
                             )
                         }
-                        entry<CallsKey> {
+                        entry<CallsKey>(metadata = throughEachOther) {
                             PlaceholderDestination(
                                 stringResource(R.string.nav_calls),
                                 ZapIcons.Call,
                                 stringResource(R.string.placeholder_calls)
                             )
                         }
-                        entry<SettingsKey> {
+                        entry<SettingsKey>(metadata = throughEachOther) {
                             PlaceholderDestination(
                                 stringResource(R.string.nav_settings),
                                 ZapIcons.Settings,

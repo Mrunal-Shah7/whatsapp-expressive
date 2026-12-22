@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -25,10 +24,9 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.lerp
 import androidx.graphics.shapes.Morph
 import com.xenostar.zapfast.core.designsystem.R
-import com.xenostar.zapfast.core.designsystem.expressive.pressProgress
+import com.xenostar.zapfast.core.designsystem.expressive.zapPressScale
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.haptics.ZapHaptic
@@ -78,7 +76,6 @@ fun MorphingActionButton(
     val takesClick = sendShape && enabled && hasText
     // Only the click has the source, so the mic and a switched-off button stay at rest.
     val source = remember { MutableInteractionSource() }
-    val press = pressProgress(source)
     // Outside the scale, so a finger on the button's edge stays on it as it shrinks.
     val click =
         if (takesClick) {
@@ -115,11 +112,8 @@ fun MorphingActionButton(
                 contentDescription = label
                 this[ZapMorphProgressKey] = progress
             }.then(click)
-            .graphicsLayer {
-                val scale = lerp(1f, PRESSED_SCALE, press)
-                scaleX = scale
-                scaleY = scale
-            }.clip(MorphShape(morph, progress))
+            .zapPressScale(source, PRESSED_SCALE)
+            .clip(MorphShape(morph, progress))
             .background(colors.primary)
             .then(gestures),
         contentAlignment = Alignment.Center
