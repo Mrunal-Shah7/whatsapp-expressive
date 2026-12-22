@@ -1,6 +1,6 @@
 # Spec: the expressive conversation screen (overhaul step 3a)
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-052](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-22
 **From:** [DESIGN.md](../../design/DESIGN.md) v1.1 §6 (buttons), §7 (motion and haptics), §8 (conversation top bar), §15;
 [spec 020](../020-expressive-overhaul/spec.md), "The later changes"; [spec 023](../023-expressive-foundation/spec.md), whose
