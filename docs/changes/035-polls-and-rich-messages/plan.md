@@ -1,6 +1,6 @@
 # Plan: polls, locations, contact cards, interactive messages and view-once
 
-**Status:** Draft
+**Status:** Agreed (owner, 2026-12-22) for part 1; part 2 not written
 **Triage:** [TR-062](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/rich-messages-bridge`,
 then `feature/rich-messages-data`, from `main`; part 2 on `feature/rich-messages-screens` (see "Two parts")
 **EGM review:** plan 2026-12-22: 3 blocker, 16 major, 40 nit; 54 fixed, 0 contested, 2 escalated, 3 declined
