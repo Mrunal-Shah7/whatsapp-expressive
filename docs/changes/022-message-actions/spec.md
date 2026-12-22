@@ -118,7 +118,7 @@ Until part 2 is built, the toolbar shows only part 1's buttons.
 ### Copy and "Select text" (F-ACT-2, F-ACT-3)
 
 - **One message:** Copy puts its text, or its caption, on the clipboard as written, with its formatting marks, so it
-  pastes into WhatsApp unchanged (spec question 1).
+  pastes into WhatsApp unchanged (owner, spec question 1).
 - **Two or more:** Copy puts PRD F-ACT-3's lines on the clipboard, in chat order, one per message: `[H:MM, M/D/YYYY]
   Name: text` with its reply part, its marker (`[photo]`, `[voice message, 0:12]`, …) and its reactions exactly as
   F-ACT-3 writes them. A message with neither text nor a marker uses its preview words (spec 016).
@@ -195,7 +195,7 @@ Until part 2 is built, the toolbar shows only part 1's buttons.
 - **Expiry and changes:** a pin leaves the banner when its time runs out, while the screen is open; pins made or
   removed on another device appear and leave there too. With no active pins there is no banner.
 - **Pin notices** (intent question 6): for each active pin, a system row at the time it was made, as spec 016 draws
-  system rows: **"Ada pinned a message"**, **"You pinned a message"** for the owner's own (spec question 2), and
+  system rows: **"Ada pinned a message"**, **"You pinned a message"** for the owner's own (owner, spec question 2), and
   **"A message was pinned"** when the archive does not say who.
 
 ### Message info (F-ACT-2), part 2
@@ -227,7 +227,7 @@ Until part 2 is built, the toolbar shows only part 1's buttons.
 - **Swipe to reply, the composer, edit's 15-minute rule** (spec 018) and how messages are drawn (spec 016, step 3a).
 - **The full emoji picker** and the quick bar's "+" (item 19); **Share** and **Save** (item 13); **search and the Starred
   screens** (item 18); **reporting** (F-ACT-5); **deleting a whole chat** (item 17).
-- **Delete for everyone on other people's messages**, as a group admin can on WhatsApp: not offered here (spec
+- **Delete for everyone on other people's messages**, as a group admin can on WhatsApp: not offered here (owner, spec
   question 3); item 22 decides it with the group screens.
 - **The chat list:** a forwarded message shows in its chat's row as any new message does.
 - **No new permission, setting or notification.**
@@ -319,13 +319,17 @@ Until part 2 is built, the toolbar shows only part 1's buttons.
 
 1. **Copying one message.** One message copies its text alone, as WhatsApp does; two or more use F-ACT-3's stamped
    lines (the desktop stamps even one)? Recommendation: text alone for one.
+   **Answer (owner, 2026-12-22):** yes, text alone for one.
 2. **Your own pin notices.** Show "You pinned a message" for your own pins too, as WhatsApp and the desktop do?
    Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
 3. **Delete for everyone on others' messages as a group admin.** Leave it to item 22, with the group screens?
    Recommendation: yes; the core's admin rules are checked there.
+   **Answer (owner, 2026-12-22):** yes, item 22.
 4. **EGM review of this spec** (CLAUDE.md, the cycle, step 4): install the EGM add-on for this thread session and run
    it here, run it in your own session, or skip it? Recommendation: install it here for this session; it needs your
    yes to install.
+   **Answer (owner, 2026-12-22):** install it for this thread session and run it here.
 
 ## Revisions
 
