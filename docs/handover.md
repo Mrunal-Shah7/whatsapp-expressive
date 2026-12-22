@@ -9,6 +9,8 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
+- `docs/024-colour-intent` (TR-051, change 024, PR 49): the intent and spec are accepted (owner, 2026-12-22); the
+  plan is next.
 - `docs/029-voice-notes-spec` (TR-056, change 029): intent accepted and merged (PR 53); the spec waits on the owner's
   answers to its seven questions and the EGM review. Documents only; built after steps 2b and 3a merge and after item
   13 (owner, 2026-12-22).
