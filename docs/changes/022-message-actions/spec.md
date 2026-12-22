@@ -1,6 +1,6 @@
 # Spec: message actions
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-049](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-22
 **From:** [build order](../../README.md#build-order) item 11; [PRD §9.5](../../../PRD.md#95-message-actions-act) F-ACT-1 to
 F-ACT-3; [PRD §9.3](../../../PRD.md#93-conversation-reading-cnv) F-CNV-3, F-CNV-4, F-CNV-10; PRD F-SEC-8 (logs);
@@ -470,3 +470,4 @@ Haptics and motion are checked by the owner on the phone, as DESIGN §13 says.
   tap; acceptance criteria split by part and extended; DESIGN references corrected and its gaps listed; wording
   corrected. Declined: a typed failure event for every action, criteria for haptics and motion (checked by hand), and
   style nits.
+- 2026-12-22: accepted by the owner.
