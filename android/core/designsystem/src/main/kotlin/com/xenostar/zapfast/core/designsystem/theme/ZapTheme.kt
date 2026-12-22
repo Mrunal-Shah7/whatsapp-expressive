@@ -5,8 +5,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -17,11 +15,20 @@ import com.xenostar.zapfast.core.designsystem.shape.ZapShapes
 import com.xenostar.zapfast.core.designsystem.type.ZapTypography
 
 /** What the theme tells its content (spec 005): components never ask the phone for these themselves. */
-data class ZapThemeState(val dark: Boolean, val amoled: Boolean, val reduceMotion: Boolean)
+data class ZapThemeState(
+    val dark: Boolean,
+    val amoled: Boolean,
+    val reduceMotion: Boolean,
+    /** The phone's contrast setting is above standard: floating surfaces get a line (DESIGN §3.5). */
+    val raisedContrast: Boolean = false
+)
 
 val LocalZapThemeState = staticCompositionLocalOf { ZapThemeState(dark = false, amoled = false, reduceMotion = false) }
 
-/** ZapFast's theme (TRD §8.1): wallpaper colours, AMOLED black, Roboto Flex, the shape scale, expressive motion. */
+/**
+ * ZapFast's theme (TRD §8.1): its own vivid colours from the phone's accent at the phone's contrast, AMOLED black,
+ * Roboto Flex, the shape scale, expressive motion.
+ */
 @Composable
 fun ZapTheme(
     prefs: ThemePrefs = ThemePrefs(),
@@ -30,16 +37,18 @@ fun ZapTheme(
 ) {
     val context = LocalContext.current
     val systemDark = isSystemInDarkTheme()
+    // Read each time, not remembered: a new accent is picked up whenever the theme recomposes.
+    val accent = phoneAccent(context)
+    val contrast = rememberPhoneContrast()
     val resolved =
-        remember(prefs, systemDark, source, context) {
-            zapScheme(prefs, systemDark, source) { dark ->
-                if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            }
+        remember(prefs, systemDark, source, accent, contrast) {
+            zapScheme(prefs, systemDark, source, accent, contrast)
         }
     val reduceMotion = rememberReduceMotion()
     ZapSystemBars(resolved.dark)
     CompositionLocalProvider(
-        LocalZapThemeState provides ZapThemeState(resolved.dark, resolved.amoled, reduceMotion)
+        LocalZapThemeState provides ZapThemeState(resolved.dark, resolved.amoled, reduceMotion, resolved.raised),
+        LocalZapSchemes provides ZapSchemes(resolved.standard, resolved.onBlack)
     ) {
         MaterialExpressiveTheme(
             colorScheme = resolved.scheme,

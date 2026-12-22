@@ -3,15 +3,22 @@ package com.xenostar.zapfast.feature.chats
 import android.content.Context
 import android.os.Looper
 import android.provider.Settings
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.xenostar.zapfast.core.designsystem.component.ZapNavBar
+import com.xenostar.zapfast.core.designsystem.component.ZapNavItem
 import com.xenostar.zapfast.core.designsystem.component.rememberZapLargeTitleBarState
+import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ContentKind
 import com.xenostar.zapfast.core.model.Receipt
+import com.xenostar.zapfast.core.testing.RaisedViolet
 import com.xenostar.zapfast.core.testing.Variant
 import com.xenostar.zapfast.core.testing.captureScreen
 import org.junit.After
@@ -51,6 +58,16 @@ class ChatsScreenshotTest {
         rule.captureScreen("Chats", setOf(Variant.Dark, Variant.Light, Variant.Amoled, Variant.DarkLargeFont)) {
             SampleChatsScreen(list)
         }
+
+    /** AC-6 (spec 024): the app's own colours at high contrast, with the nav bar and its line. */
+    @Test
+    fun raised() = rule.captureScreen("ChatsRaised", source = RaisedViolet) {
+        Box {
+            SampleChatsScreen(list)
+            val tabs = listOf(ZapNavItem(ZapIcons.Chat, "Chats"), ZapNavItem(ZapIcons.Settings, "Settings"))
+            ZapNavBar(tabs, 0, {}, Modifier.align(Alignment.BottomCenter))
+        }
+    }
 
     @Test
     fun collapsed() = rule.captureScreen("ChatsCollapsed") {

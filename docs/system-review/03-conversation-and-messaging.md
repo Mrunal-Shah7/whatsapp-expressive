@@ -8,7 +8,7 @@ _2026-11-29; reading a conversation added 2026-12-13 (change 016), writing text 
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | Vivid colours; outlined bubbles and message box, and readable links, time and ticks, at raised contrast | TR-051 | spec accepted |
+| [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | Vivid colours; outlined bubbles and message box, and readable links, time and ticks, at raised contrast | TR-051 | built, waiting on the owner |
 | [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | Composer buttons get press shapes; sending plays one haptic | TR-050 | merged (PR 47) |
 | [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 3a, change 025 (after step 2a): messages slide in, M3E top bar, button press shapes, reaction pop, haptics tied to motion | TR-045, TR-052 | step 1 merged (PR 41) |
 | [016-conversation](../changes/016-conversation/spec.md) (build order #9) | full | Conversation reading: bubbles, formatting, history paging, date pills, system rows, receipts, presence (F-CNV-1–9/12/14); quotes and reactions display only; other kinds as labelled placeholders; composer drawn disabled | TR-039 | merged (PR 33) |
@@ -51,6 +51,12 @@ delete, info, copy); polls, interactive messages, view-once, location and contac
   state and inline playback, through `MediaController` and the `MediaUi` composition local; review 04 has the
   rules. The list keeps its place while the viewer is in front (`rememberSaveable`). [tested:
   `MediaScreenshotTest`, `ConversationScreenTest.keepsItsPlaceWhenComingBack`]
+- **Colours (change 024):** outgoing bubbles and all in them keep the standard scheme at every contrast setting, because
+  Material's raised one hides links and ticks. In them read ticks take the full text colour, the others 65 % of it
+  [tested: `TickColoursTest`]. The time line is at 85 % of the text colour, at full strength in
+  outgoing bubbles at raised contrast. There, bars, bubbles, pills, the message box, the jump button and the menu get a
+  thin line. [tested: `OutlineTest`, `ReadableColoursTest`, `RaisedContrastScreenshots`] A colour change keeps the
+  text typed and the place in the chat. [tested: `ColourChangeTest`]
 - **Composer feel (change 023):** its icon buttons spring on press. The mic↔send tick follows the owner's own typing,
   never the app's changes, and is off while editing; send and save play only confirm. [tested: `ComposerTest`]
 - The composer (change 018) is `ComposerController` inside the view model: the field, its mode (normal, reply,

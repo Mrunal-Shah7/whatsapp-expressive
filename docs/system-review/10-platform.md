@@ -11,7 +11,7 @@ still plans. Marks: see
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | The app builds its own vivid scheme from the accent colour at the contrast setting; the contrast outline | TR-051 | spec accepted |
+| [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | The app builds its own vivid scheme from the accent colour at the contrast setting; the contrast outline | TR-051 | built, waiting on the owner |
 | [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | Speed tokens, haptics in components, button wrappers and group, collapsing title, transitions, the debug sample host | TR-050 | merged (PR 47) |
 | [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 1 (merged, PR 41): DESIGN.md v1.1 decides every M3 Expressive feature; step 2a (change 023) builds the foundation (speed tokens, haptics in components with the haptics rule and `HapticsTest` rewritten, M3E buttons and groups, the collapsing title, transitions, a recording host on sample data); step 2b (change 024) the vibrant scheme from the system accent and the contrast outline | TR-045, TR-050, TR-051 | step 1 merged (PR 41) |
 | [018-composer](../changes/018-composer/spec.md) (build order #10) | full | The bridge carries send, edit, draft, typing and link-preview commands; refusals, drafts, preview answers, writability and the blocklist | TR-042 | merged (PR 35) |
@@ -122,8 +122,9 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   linked (`shouldStartService`, change 007; change 004's link screen is gone). The debug APK (125 MB since change 008) carries the library
   for arm64-v8a and x86_64. [observed]
 - **Design system (`core:designsystem`, change 005):** `ZapTheme(prefs, source)` resolves light or dark from the
-  theme choice (System, Light, Dark; the app passes System until item 28), takes the wallpaper scheme or, if the system
-  call throws, the fallback scheme generated from seed `#00A884`, and applies AMOLED black when dark; previews and
+  theme choice (System, Light, Dark; the app passes System until item 28), builds its own vivid scheme from the phone's
+  accent colour at the phone's contrast setting (`VividScheme.kt`, change 024; seed `#00A884` where there is no accent,
+  no colour where the accent has none), and applies AMOLED black when dark; previews and
   tests pass DESIGN §3.3's preview scheme through the same path. It provides `ZapTheme.state` (dark, AMOLED, reduced
   motion), follows "Remove animations" while running (expressive or standard motion scheme), and sets the system-bar
   icons from its result with no contrast scrim. Roboto Flex is bundled; `ZapTypography` sets every M3 style in it with
@@ -232,6 +233,11 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   changes the tab, the option or, by the owner's typing, the mic↔send button; toggle on or off; a threshold once a
   gesture. A screen plays an outcome once. None plays on first show, rotation or restore. [tested: HapticsTest, NavBarTest,
   ButtonGroupTest, ComposerTest, ZapPullToRefreshTest, SeekBarTest, ButtonsTest, RoutesTest; observed: change 023's run]
+- Every text colour stands out by at least 4.5 to 1 and every icon by 3 to 1, for any accent, at every contrast setting;
+  disabled controls, the typing dots and a waveform's unplayed part are faint on purpose. Outgoing bubbles keep their
+  standard colours at raised contrast, and floating surfaces get a 1 dp line. [tested: ReadableColoursTest, OutlineTest]
+- Only `theme/VividScheme.kt` uses the colour library; its values are checked against Google's own tool. [tested:
+  VividSchemeTest]
 - Every animation uses one of three speeds (`ZapSpeed`), except the endless loops; under reduced motion each is instant and
   buttons keep their rest shape. [tested: SpeedsTest, ButtonsTest, ButtonGroupTest, ScreenTransitionsTest]
 - The sample host and the sample chats are in debug builds only, and only adb can open the host. [tested: SampleHostTest;

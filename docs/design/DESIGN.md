@@ -229,7 +229,7 @@ Any other `MaterialShapes` shape may be used for decoration and the attach grid,
 | Floating nav bar | 80 tall; inset 12 start/end, 16 bottom (+ nav-bar inset); radius 28; `surfaceContainer`; shadow; indicator 64×32 → **72×32 when selected** (`secondaryContainer`), filled icon when selected; label `labelMedium` |
 | FAB | 80×80, radius 28, `primaryContainer`; bottom 112 (above the nav bar), end 16 |
 | Bubble | padding 7/12/6 (top/horizontal/bottom); max width 78% (media 85%); gap 3 within a run, 8 between runs |
-| Bubble meta | `labelSmall` at 85% alpha (WCAG AA; full strength in outgoing bubbles at raised contrast); ticks 15 dp (`done` / `done_all`; read = `primary`) |
+| Bubble meta | `labelSmall` at 85% alpha (WCAG AA; full strength in outgoing bubbles at raised contrast); ticks 15 dp (`done` / `done_all`): in outgoing bubbles read = the full text colour, the others 65% of it; over a photo read = `primary` |
 | Date pill | `surfaceContainerHigh`, radius 12, padding 4×12, `labelMedium` |
 | System chip | `surfaceContainer`, radius 12, padding 6×14, `bodySmall`, max width 85% |
 | Reaction pill | `surfaceContainerHighest`, radius 12, padding 2×8, 2 dp ring in the background color, overlaps the bubble by −6 |

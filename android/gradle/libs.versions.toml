@@ -6,6 +6,8 @@ ksp = "2.3.14"
 hilt = "2.60.1"
 # Compose BOM and Material 3 per TRD T-06; the BOM chooses the Compose library versions.
 composeBom = "2026.11.01"
+# Works out ZapFast's own colours (change 024): Google's colour code, republished by MaterialKolor.
+materialColorUtilities = "6.1.0"
 coreKtx = "1.19.1"
 activityCompose = "1.13.0"
 lifecycle = "2.11.1"
@@ -35,6 +37,7 @@ navigation3 = "1.2.0"
 zxing = "3.5.3"
 
 [libraries]
+material-color-utilities = { module = "com.materialkolor:material-color-utilities", version.ref = "materialColorUtilities" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycle" }

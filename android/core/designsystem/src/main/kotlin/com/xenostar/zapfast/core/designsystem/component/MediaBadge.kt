@@ -20,6 +20,7 @@ import com.xenostar.zapfast.core.designsystem.expressive.ZapWavyCircularProgress
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
+import com.xenostar.zapfast.core.designsystem.theme.OnBlackColors
 
 /** What a media bubble shows over its picture (spec 019, "Bubbles"). Texts come from the caller's resources. */
 sealed interface MediaBadge {
@@ -62,7 +63,7 @@ fun MediaStateBadge(badge: MediaBadge, modifier: Modifier = Modifier) {
 
         is MediaBadge.Progress ->
             Box(modifier.size(BadgeSize).clip(CircleShape).background(MediaScrim), Alignment.Center) {
-                ZapWavyCircularProgress(badge.fraction, Modifier.size(BadgeSize - 6.dp))
+                OnBlackColors { ZapWavyCircularProgress(badge.fraction, Modifier.size(BadgeSize - 6.dp)) }
                 if (badge.cancel) {
                     Icon(ZapIcons.Close.painter(), contentDescription = null, tint = Color.White)
                 }

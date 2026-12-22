@@ -43,6 +43,7 @@ import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
 import com.xenostar.zapfast.core.designsystem.shape.HeroShape
 import com.xenostar.zapfast.core.designsystem.shape.toShape
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
+import com.xenostar.zapfast.core.designsystem.theme.contrastBorder
 
 private val BannerRadius = 16.dp
 private val BannerIcon = 24.dp
@@ -75,7 +76,8 @@ fun ConnectionBanner(
         Surface(
             Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(BannerRadius),
-            color = MaterialTheme.colorScheme.tertiaryContainer
+            color = MaterialTheme.colorScheme.tertiaryContainer,
+            border = contrastBorder()
         ) {
             Row(
                 Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
@@ -107,7 +109,8 @@ fun FloatingOngoingCard(
     Surface(
         modifier.fillMaxWidth().height(CardHeight),
         shape = RoundedCornerShape(CardRadius),
-        color = MaterialTheme.colorScheme.primaryContainer
+        color = MaterialTheme.colorScheme.primaryContainer,
+        border = contrastBorder()
     ) {
         Row(
             Modifier.padding(horizontal = 16.dp),

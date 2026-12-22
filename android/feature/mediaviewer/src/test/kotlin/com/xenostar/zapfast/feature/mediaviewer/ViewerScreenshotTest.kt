@@ -8,13 +8,22 @@ import android.graphics.Paint
 import android.graphics.Shader
 import android.os.Looper
 import android.provider.Settings
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.xenostar.zapfast.core.designsystem.theme.ThemeMode
+import com.xenostar.zapfast.core.designsystem.theme.ThemePrefs
+import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.DownloadState
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.Preview
+import com.xenostar.zapfast.core.testing.RaisedViolet
+import com.xenostar.zapfast.core.testing.Variant
 import com.xenostar.zapfast.core.testing.captureScreen
+import com.xenostar.zapfast.core.testing.zapRoborazziOptions
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.time.LocalDate
@@ -133,7 +142,30 @@ class ViewerScreenshotTest {
 
     /** A video opened alone: the player's controls, beside `VideoPlayer-*.png`. */
     @Test
-    fun videoPlayer() = rule.captureScreen("VideoPlayer") {
+    fun videoPlayer() = rule.captureScreen("VideoPlayer") { Player() }
+
+    /** AC-9 (spec 024): in light too, the accents on black are the dark theme's, at high contrast as well. */
+    @Test
+    fun videoPlayerRaised() = rule.captureScreen(
+        "VideoPlayerRaised",
+        setOf(Variant.Light),
+        source = RaisedViolet
+    ) { Player() }
+
+    /** The whole caption's sheet, a window of its own: a normal light or dark sheet with its line. */
+    @Test
+    fun captionSheetRaised() {
+        rule.setContent {
+            ZapTheme(ThemePrefs(ThemeMode.Dark), RaisedViolet) {
+                CaptionSheet("The view from last time, before the rain: https://trails.example.org") {}
+            }
+        }
+        rule.waitForIdle()
+        rule.onNode(isDialog()).captureRoboImage("src/test/snapshots/CaptionRaised-dark.png", zapRoborazziOptions)
+    }
+
+    @Composable
+    private fun Player() {
         val video = item(
             "v1",
             MediaKind.Video,

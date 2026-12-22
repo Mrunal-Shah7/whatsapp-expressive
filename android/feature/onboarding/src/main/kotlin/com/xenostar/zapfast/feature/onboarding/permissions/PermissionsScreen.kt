@@ -31,6 +31,7 @@ import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.shape.HeroShape
+import com.xenostar.zapfast.core.designsystem.theme.contrastBorder
 import com.xenostar.zapfast.core.designsystem.type.ZapType
 import com.xenostar.zapfast.feature.onboarding.PrimaryCta
 import com.xenostar.zapfast.feature.onboarding.R
@@ -156,7 +157,8 @@ private fun PermissionCard(
     Surface(
         Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(CARD_RADIUS.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = contrastBorder()
     ) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

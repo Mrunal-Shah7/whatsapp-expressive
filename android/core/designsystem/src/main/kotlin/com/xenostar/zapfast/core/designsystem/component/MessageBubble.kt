@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +40,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.Layout
@@ -65,6 +68,10 @@ import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
 import com.xenostar.zapfast.core.designsystem.shape.BubblePosition
 import com.xenostar.zapfast.core.designsystem.shape.bubbleShape
+import com.xenostar.zapfast.core.designsystem.theme.OnBlackColors
+import com.xenostar.zapfast.core.designsystem.theme.OwnBubbleColors
+import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
+import com.xenostar.zapfast.core.designsystem.theme.contrastOutline
 import com.xenostar.zapfast.core.designsystem.type.ZapType
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -73,7 +80,15 @@ import kotlinx.coroutines.launch
 
 private const val MAX_WIDTH = 0.78f
 private const val MAX_WIDTH_MEDIA = 0.85f
-private const val META_ALPHA = 0.75f
+
+/** The time line's share of the text colour (DESIGN §6): the least that keeps WCAG AA in own bubbles. */
+internal const val META_ALPHA = 0.85f
+
+/** The ticks of an own message that is not read yet: faint beside the read ones, at 3 to 1 or more (DESIGN §6). */
+internal const val TICK_ALPHA = 0.65f
+
+/** An own bubble's text colour, for its ticks; unspecified elsewhere. */
+private val LocalOwnText = compositionLocalOf { Color.Unspecified }
 
 /** The bubble follows the finger at this share of its travel (plan 005), up to [MaxTravel]. */
 private const val RESISTANCE = 0.6f
@@ -87,8 +102,9 @@ private val TickSize = 15.dp
 internal const val BUBBLE_TAG = "zap-bubble"
 
 /**
- * A message's delivery state as the meta line shows it (DESIGN §6: `done`, `done_all`, read in `primary`; change 016:
- * `schedule` while pending, `error` in `error` when it failed).
+ * A message's delivery state as the meta line shows it (DESIGN §6: `done`, `done_all`; change 016: `schedule` while
+ * pending, `error` in `error` when it failed). In an own bubble the read ones take the text's full colour and the
+ * others are faint (change 024: `primary` is too close to the text there); over a photo the read ones are `primary`.
  */
 enum class MessageTicks { None, Pending, Sent, Delivered, Read, Failed }
 
@@ -116,15 +132,16 @@ fun BubbleMeta(time: String, modifier: Modifier = Modifier, ticks: MessageTicks 
                 MessageTicks.Failed -> ZapIcons.Error
             }
         if (icon != null) {
+            val text = LocalOwnText.current
             Icon(
                 icon.painter(),
                 contentDescription = null,
                 modifier = Modifier.size(TickSize),
                 tint =
                     when (ticks) {
-                        MessageTicks.Read -> MaterialTheme.colorScheme.primary
+                        MessageTicks.Read -> text.takeOrElse { MaterialTheme.colorScheme.primary }
                         MessageTicks.Failed -> MaterialTheme.colorScheme.error
-                        else -> LocalContentColor.current
+                        else -> if (text.isSpecified) text.copy(alpha = TICK_ALPHA) else LocalContentColor.current
                     }
             )
         }
@@ -166,8 +183,10 @@ fun MessageBubble(
     content: @Composable () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val container = if (outgoing) colors.primaryContainer else colors.surfaceContainerHigh
-    val onContainer = if (outgoing) colors.onPrimaryContainer else colors.onSurface
+    // Taken here, not in the bubble: the line has to stand out from the chat's background.
+    val shape = bubbleShape(position, outgoing)
+    val outline = Modifier.contrastOutline(shape)
+    val metaAlpha = if (outgoing && ZapTheme.state.raisedContrast) 1f else META_ALPHA
     // The gestures outlive a composition (a list reuses the bubble): they read the latest callbacks.
     val haptics by rememberUpdatedState(rememberZapHaptics())
     val latestReply by rememberUpdatedState(onReply)
@@ -285,32 +304,37 @@ fun MessageBubble(
                     .widthIn(max = maxBubble),
                 horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start
             ) {
-                Column(
-                    Modifier
-                        .testTag(BUBBLE_TAG)
-                        .onGloballyPositioned { coordinates[0] = it }
-                        .clip(bubbleShape(position, outgoing))
-                        .background(container)
-                        .then(if (replies || taps) presses else Modifier)
-                        .then(if (replies) swipe else Modifier)
-                        .then(
-                            if (mediaContent == null) {
-                                Modifier.padding(start = 12.dp, end = 12.dp, top = 7.dp, bottom = 6.dp)
-                            } else {
-                                Modifier.padding(MediaInset)
-                            }
-                        )
-                ) {
-                    CompositionLocalProvider(
-                        LocalContentColor provides onContainer,
-                        LocalTextStyle provides ZapType.message
+                BubbleColors(outgoing) { container, onContainer ->
+                    Column(
+                        Modifier
+                            .testTag(BUBBLE_TAG)
+                            .onGloballyPositioned { coordinates[0] = it }
+                            .then(outline)
+                            .clip(shape)
+                            .background(container)
+                            .then(if (replies || taps) presses else Modifier)
+                            .then(if (replies) swipe else Modifier)
+                            .then(
+                                if (mediaContent == null) {
+                                    Modifier.padding(start = 12.dp, end = 12.dp, top = 7.dp, bottom = 6.dp)
+                                } else {
+                                    Modifier.padding(MediaInset)
+                                }
+                            )
                     ) {
-                        if (mediaContent == null) {
-                            sender?.invoke()
-                            quote?.invoke()
-                            ContentAndMeta(content, meta, onContainer.copy(alpha = META_ALPHA))
-                        } else {
-                            MediaParts(sender, quote, mediaContent, metaOnMedia, content, meta, onContainer)
+                        CompositionLocalProvider(
+                            LocalContentColor provides onContainer,
+                            LocalOwnText provides if (outgoing) onContainer else Color.Unspecified,
+                            LocalTextStyle provides ZapType.message
+                        ) {
+                            if (mediaContent == null) {
+                                sender?.invoke()
+                                quote?.invoke()
+                                ContentAndMeta(content, meta, onContainer.copy(alpha = metaAlpha))
+                            } else {
+                                val metaColor = onContainer.copy(alpha = metaAlpha)
+                                MediaParts(sender, quote, mediaContent, metaOnMedia, content, meta, metaColor)
+                            }
                         }
                     }
                 }
@@ -319,6 +343,18 @@ fun MessageBubble(
                 }
             }
         }
+    }
+}
+
+/** The bubble's background and text colour; an own bubble and all in it keep the standard scheme (DESIGN §3.5). */
+@Composable
+private fun BubbleColors(outgoing: Boolean, bubble: @Composable (container: Color, onContainer: Color) -> Unit) {
+    if (outgoing) {
+        OwnBubbleColors {
+            bubble(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+        }
+    } else {
+        bubble(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -335,7 +371,7 @@ private fun MediaParts(
     metaOnMedia: Boolean,
     caption: @Composable () -> Unit,
     meta: @Composable () -> Unit,
-    onContainer: Color
+    metaColor: Color
 ) {
     if (sender != null || quote != null) {
         Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 3.dp, bottom = 4.dp)) {
@@ -354,13 +390,19 @@ private fun MediaParts(
                     .background(MediaScrim)
                     .padding(horizontal = 8.dp, vertical = 2.dp)
             ) {
-                CompositionLocalProvider(LocalContentColor provides Color.White) { meta() }
+                OnBlackColors {
+                    CompositionLocalProvider(
+                        LocalContentColor provides Color.White,
+                        LocalOwnText provides Color.Unspecified,
+                        content = meta
+                    )
+                }
             }
         }
     }
     if (!metaOnMedia) {
         Box(Modifier.padding(start = 8.dp, end = 8.dp, top = 5.dp, bottom = 2.dp)) {
-            ContentAndMeta(caption, meta, onContainer.copy(alpha = META_ALPHA))
+            ContentAndMeta(caption, meta, metaColor)
         }
     }
 }

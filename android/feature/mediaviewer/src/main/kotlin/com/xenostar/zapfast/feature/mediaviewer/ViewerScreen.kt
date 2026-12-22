@@ -72,6 +72,7 @@ import com.xenostar.zapfast.core.designsystem.expressive.ZapButtonStyle
 import com.xenostar.zapfast.core.designsystem.expressive.ZapIconButton
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
+import com.xenostar.zapfast.core.designsystem.theme.OnBlackColors
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.DownloadFailure
 import com.xenostar.zapfast.core.model.DownloadState
@@ -169,67 +170,74 @@ fun ViewerScreen(
     LaunchedEffect(pager.currentPage) { zoomed = false }
     PipOnlyForVideos(items.firstOrNull { it.id == restingOn }, hooks.onPip)
     if (hooks.ownsSystemBars) SystemBars(visible = bars && !hooks.pipActive)
-    Box(
-        modifier
-            .fillMaxSize()
-            .background(Color.Black)
-            .pointerInput(zoomed) {
-                if (zoomed) return@pointerInput
-                detectVerticalDragGestures(
-                    onDragEnd = { if (dragY > closeAt) latestClose() else dragY = 0f },
-                    onDragCancel = { dragY = 0f }
-                ) { _, amount -> dragY = (dragY + amount).coerceAtLeast(0f) }
+    OnBlackColors {
+        Box(
+            modifier
+                .fillMaxSize()
+                .background(Color.Black)
+                .pointerInput(zoomed) {
+                    if (zoomed) return@pointerInput
+                    detectVerticalDragGestures(
+                        onDragEnd = { if (dragY > closeAt) latestClose() else dragY = 0f },
+                        onDragCancel = { dragY = 0f }
+                    ) { _, amount -> dragY = (dragY + amount).coerceAtLeast(0f) }
+                }
+        ) {
+            HorizontalPager(
+                state = pager,
+                key = { items[it].id },
+                modifier = Modifier.fillMaxSize().offset { IntOffset(0, dragY.roundToInt()) }
+            ) { page ->
+                val shown = items[page]
+                ItemPage(
+                    shown,
+                    state.downloads[shown.id],
+                    startMs.takeIf { shown.id == openedId && !started },
+                    bars,
+                    onBars = { bars = it },
+                    onZoom = { zoomed = it },
+                    onDownload = { onDownload(shown.id) },
+                    onOpenWith = { onOpenWith(shown) },
+                    hooks = PlayerHooks(
+                        onPip = hooks.onPip,
+                        onCantPlay = { onOpenWith(shown) },
+                        onCaption = { sheet = shown.id },
+                        onStarted = { if (shown.id == openedId) started = true },
+                        playPause = hooks.playPause
+                    ),
+                    pipActive = hooks.pipActive,
+                    active = shown.id == restingOn,
+                    above = with(density) { barsHeight.toDp() }
+                )
             }
-    ) {
-        HorizontalPager(
-            state = pager,
-            key = { items[it].id },
-            modifier = Modifier.fillMaxSize().offset { IntOffset(0, dragY.roundToInt()) }
-        ) { page ->
-            val shown = items[page]
-            ItemPage(
-                shown,
-                state.downloads[shown.id],
-                startMs.takeIf { shown.id == openedId && !started },
-                bars,
-                onBars = { bars = it },
-                onZoom = { zoomed = it },
-                onDownload = { onDownload(shown.id) },
-                onOpenWith = { onOpenWith(shown) },
-                hooks = PlayerHooks(
-                    onPip = hooks.onPip,
-                    onCantPlay = { onOpenWith(shown) },
-                    onCaption = { sheet = shown.id },
-                    onStarted = { if (shown.id == openedId) started = true },
-                    playPause = hooks.playPause
-                ),
-                pipActive = hooks.pipActive,
-                active = shown.id == restingOn,
-                above = with(density) { barsHeight.toDp() }
-            )
-        }
-        items.firstOrNull { it.id == sheet }?.caption?.let { CaptionSheet(it) { sheet = null } }
-        if (bars && !hooks.pipActive && item != null) {
-            TopScrim(
-                item,
-                onBack,
-                Modifier.align(Alignment.TopCenter),
-                // Picture-in-picture sits in the top bar while a downloaded video shows (DESIGN §11).
-                onPip = hooks.onEnterPip
-            )
-            BottomBars(
-                item,
-                items,
-                pager.currentPage,
-                Modifier.align(Alignment.BottomCenter).onSizeChanged { barsHeight = it.height },
-                onCaption = { sheet = item.id }
-            ) { index ->
-                scope.launch {
-                    if (reduce) pager.scrollToPage(index) else pager.animateScrollToPage(index, animationSpec = paging)
+            if (bars && !hooks.pipActive && item != null) {
+                TopScrim(
+                    item,
+                    onBack,
+                    Modifier.align(Alignment.TopCenter),
+                    // Picture-in-picture sits in the top bar while a downloaded video shows (DESIGN §11).
+                    onPip = hooks.onEnterPip
+                )
+                BottomBars(
+                    item,
+                    items,
+                    pager.currentPage,
+                    Modifier.align(Alignment.BottomCenter).onSizeChanged { barsHeight = it.height },
+                    onCaption = { sheet = item.id }
+                ) { index ->
+                    scope.launch {
+                        if (reduce) {
+                            pager.scrollToPage(index)
+                        } else {
+                            pager.animateScrollToPage(index, animationSpec = paging)
+                        }
+                    }
                 }
             }
         }
     }
+    // A normal light or dark sheet, so outside the colours for black.
+    items.firstOrNull { it.id == sheet }?.caption?.let { CaptionSheet(it) { sheet = null } }
 }
 
 /** One page: its download state, the player, the GIF or the zoomable photo; [startMs] only for the opened item. */
