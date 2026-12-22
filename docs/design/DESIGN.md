@@ -564,7 +564,7 @@ Layouts are listed top → bottom. "Top inset" means the system-bar inset (§1.3
 - **Live demos on the canvas** (nav switching, mic↔send, voice play) are interactive only on the canvas. The HTML exports and PNGs are static.
 - **Proxy settings** have their own Settings › Network row; Linked device › Network and About › Proxy open the same screen.
 - **Chat list is flat** (PRD D-20). Segmented expressive lists are used only on settings and info screens.
-- **Library:** material3 **1.6.0 alpha**, one pinned version, on top of the stable BOM (owner, 2026-12-15); experimental APIs only through `core:designsystem` wrappers. A later correction to a name in this file goes in its own `DESIGN: …` pull request, never inside a code pull request.
+- **Library:** material3 **1.5.0**, from the stable BOM (owner, 2026-12-22, change 023; this replaces the 1.6.0 alpha chosen on 2026-12-15); experimental APIs only through `core:designsystem` wrappers. A later correction to a name in this file goes in its own `DESIGN: …` pull request, never inside a code pull request.
 - **v1.1 and the PNGs:** the Chats PNG (unread rows' weight) and the onboarding PNGs (the CTA's weight) differ from v1.1's type (§4); this file's text wins there.
 
 ---
