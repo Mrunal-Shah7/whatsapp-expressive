@@ -1,6 +1,6 @@
 # Intent: message notifications
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-058](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-22 by Claude, with the owner
 **From:** [PRD §9.14](../../../PRD.md#914-notifications-and-background-not) F-NOT-3 to F-NOT-11;
 [TRD §7.3](../../../TRD.md#73-notifications-f-not-310), §7.2 (short wake locks for posting);
@@ -164,3 +164,4 @@ those older than a minute), and how mentions in muted groups behave.
 ## Revisions
 
 - 2026-12-22: the owner's answers recorded under each question (yes to all seven).
+- 2026-12-22: accepted by the owner.
