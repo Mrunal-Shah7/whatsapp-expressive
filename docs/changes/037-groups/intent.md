@@ -1,6 +1,6 @@
 # Intent: groups
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-065](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-22 by Claude, with the owner
 **From:** [PRD §9.10](../../../PRD.md#910-groups-grp) F-GRP-1 to F-GRP-5;
 [PRD §9.4](../../../PRD.md#94-composer-and-sending-cmp) F-CMP-5 (@mentions);
@@ -148,44 +148,59 @@ For the owner, in one message. Each has a recommendation.
    Search; Media, links and docs; Starred messages; Notifications (mute); members with "Admin" chips and You first;
    Exit group and Exit and delete. Left for their items, not shown until then: Voice and Video (item 31, group
    calls), Disappearing and Lock chat (item 23), Export chat (item 27).
+   **Answer (owner, 2026-12-22):** yes.
 2. **"Created by … on …".** The core knows the creator but not the date. Add the date in a small fork change, or show
    "Created by Jonas" alone? Recommendation: add it to the fork pull request if question 3 or 4 makes one anyway;
    otherwise show the creator alone and leave the core as it is.
+   **Answer (owner, 2026-12-22):** yes.
 3. **"Invite via link" for members.** DESIGN GroupPerms has it as a switch; the core reads it but cannot change it.
    Add it to the core (fork change), or drop the switch? Recommendation: add it, so ZapFast's permission switches
    match WhatsApp's.
+   **Answer (owner, 2026-12-22):** yes.
 4. **Pending join requests.** With "Approve new members" on, people asking to join wait for an admin; the core can
    turn approval on but cannot list, approve or reject them. Add that to the core and show "Pending requests" in
    Group info for admins? Or keep the switch and say "Approve requests on your phone"? Recommendation: add it, in the
    same fork pull request, if the WhatsApp library under the core supports it (the spec checks); otherwise the note.
+   **Answer (owner, 2026-12-22):** yes.
 5. **Disappearing timer on New group.** F-GRP-1 asks for it; item 23 owns the Disappearing screen. Offer the timer
    on New group (Off, 24 hours, 7 days, 90 days), set right after the group is made, with item 23 reusing the same
    choices? Recommendation: yes; if setting it fails, the group stays and the owner is told.
+   **Answer (owner, 2026-12-22):** yes.
 6. **Permissions on New group.** DESIGN NewGroupDetails has a "Group permissions" row. Let the owner set them before
    creating, applied one by one right after the group exists (the core can set them only on a made group)?
    Recommendation: yes, with WhatsApp's defaults preset, and any switch that fails named afterwards.
+   **Answer (owner, 2026-12-22):** yes.
 7. **People WhatsApp will not add.** When someone's privacy settings stop them being added, WhatsApp offers to send
    them the invite link. Offer "Invite via link" for them, which sends the link in each person's own chat only when
    the owner taps Send? Recommendation: yes; nothing goes out without that tap.
+   **Answer (owner, 2026-12-22):** yes.
 8. **Leaving.** Recommendation: Group info ends with Exit group (the chat stays, read-only, as WhatsApp keeps it)
    and Exit and delete (leaves, then deletes the chat on every linked device with item 17's delete), each with its
    own confirmation. An admin who is the last admin gets WhatsApp's own rule (it picks a new admin); no extra step.
+   **Answer (owner, 2026-12-22):** yes.
 9. **Member actions.** A tap on a member opens a sheet: Message, View (contact info, item 21), and for admins Make
    group admin or Dismiss as admin and Remove (with confirmation). Nothing for the owner's own row or the creator,
    as the core rules. Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
 10. **What a non-admin sees.** Hide what the owner may not do (the edit button when only admins edit, Add members,
     Group permissions, the link when members may not share it) rather than show it disabled? Recommendation: hide,
     as WhatsApp does, with a line under the description saying "Only admins can edit this group's info" when locked.
+    **Answer (owner, 2026-12-22):** yes.
 11. **Mentions.** The popup lists members by the F-CON-1 names rule, filtered by name as the owner types, the owner
     left out, and "Everyone" first when the core allows `@all` (any member in a group of up to 32, admins in larger
     ones). A mention survives editing the message. Recommendation: yes.
+    **Answer (owner, 2026-12-22):** yes.
 12. **Group photo.** Pick from item 13's photo picker or camera, crop to a square in ZapFast, and Remove photo when
     there is one. Recommendation: yes.
+    **Answer (owner, 2026-12-22):** yes.
 13. **Hands-on runs.** Recommendation: make one test group for the run with only the test contact you name for it;
     do every action there (edit, photo, permissions, admin, remove and add back the test contact, link copy, share
     and reset, mentions, Exit group), then Exit and delete it at the end. The invite link is shared only to your own
     chat ("You"). No real group is touched.
+    **Answer (owner, 2026-12-22):** yes.
 
 ## Revisions
 
-None.
+- 2026-12-22: the owner's answers recorded under each question (yes to every recommendation); the owner
+  answered "proceed with your suggestions on all" in the chat.
+- 2026-12-22: accepted by the owner.
