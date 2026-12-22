@@ -1,6 +1,7 @@
 # Build note: photos, videos, GIFs and documents in a conversation (TR-043)
 
-Branch `feature/media-receive`, from `main`. Built 2026-12-22. Pull request 38.
+Branch `feature/media-receive`, from `main`. Built 2026-12-22. Merged as pull request 38 (`818548d`,
+2026-12-22).
 
 ## Problem
 
