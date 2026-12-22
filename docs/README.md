@@ -91,7 +91,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 _One line per change folder, newest first: number, title, triage IDs, path, status. Added when the folder is
 created._
 
-- [032-chat-list-actions](changes/032-chat-list-actions/intent.md): selecting, swiping, pinning, muting, archiving, favorites, labels, filters, the Archived screen, clear and delete, and the FAB menu on the chat list, build-order item 17. TR-059. Full. Intent drafted, waiting on the owner. Documents only; built after the UI overhaul (step 3b).
+- [032-chat-list-actions](changes/032-chat-list-actions/intent.md): selecting, swiping, pinning, muting, archiving, favorites, labels, filters, the Archived screen, clear and delete, and the FAB menu on the chat list, build-order item 17. TR-059. Full. Intent drafted, questions answered, waiting on the owner's acceptance. Documents only; built after the UI overhaul (step 3b).
 - [024-scheme-and-contrast](changes/024-scheme-and-contrast/intent.md): vibrant colours from the phone's accent and the contrast outline, step 2b of change 020. TR-051. Full. Intent accepted; [spec](changes/024-scheme-and-contrast/spec.md) accepted; [plan](changes/024-scheme-and-contrast/plan.md) agreed; building.
 - [030-share-and-links](changes/030-share-and-links/spec.md): sharing into ZapFast from other apps, `wa.me` and invite links, and launcher shortcuts, build-order item 15. TR-057. Full. Intent and spec accepted (PRs 52 and 57); [plan](changes/030-share-and-links/plan.md) part 1 agreed (owner, 2026-12-22, PR 60); part 2 (the screens) after the overhaul steps and item 13's part 2. Documents only; built after the overhaul and item 13.
 - [029-voice-notes](changes/029-voice-notes/plan.md): voice notes, recording and playback with the waveform, speed, autoplay, the earpiece and the mini player, and received audio files, build-order item 14. TR-056. Full. Intent and spec accepted; plan part 1 agreed.
@@ -141,7 +141,7 @@ write the answer into that document and remove the line here._
 
 ### Chat list and organization
 
-- Item 17 (TR-059): seven questions in [intent 032](changes/032-chat-list-actions/intent.md#open-questions): item 11 first, Lock, the FAB entries, Archived's Change button, where clear lives, the Labels screen, hands-on chats.
+- Item 17 (TR-059): [intent 032](changes/032-chat-list-actions/intent.md) waits on the owner's acceptance; its seven questions are answered.
 
 The 18 setup questions (TR-003 to TR-020) were answered on 2026-11-29 and written into the PRD, TRD and DESIGN.md.
 

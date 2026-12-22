@@ -103,7 +103,8 @@ phone too.
 - **Item 11 is not started.** The build order lists item 17 as needing items 7 (merged) and 11 (message actions,
   not started). What item 17 would take from item 11 is the floating selection toolbar (DESIGN §15 row 12 names it
   "later" for items 11, 17, 18 and 12) and the selection pattern; the actions themselves are different commands.
-  Question 1 asks whether to keep that order.
+  The owner chose to let item 17 go without item 11 (question 1): whichever is built first adds the floating
+  toolbar to the design system, and the other reuses it.
 - **Work in flight it meets** (2026-12-22): step 2b (colours, PR 49) and step 3b in the owner's session; item 13
   (TR-055) adds the camera button's photo send (F-CHL-13), which sits in the same top bar; item 15 (TR-057) reads
   the chat list's order for its launcher and share shortcuts (archived chats left out) and owns the invite-link
@@ -131,29 +132,37 @@ For the owner, in one message. Each has a recommendation.
    selection toolbar. Item 11 is not started. Keep that order, or let item 17 go without it, with whichever item is
    built first adding the toolbar to the design system for the other to reuse? Recommendation: let item 17 go
    without item 11, so its plan does not wait on an item nobody has started.
+   **Answer (owner, 2026-12-22):** yes.
 2. **Lock and the Locked row.** Locking a chat needs app lock and authentication (item 23, after this item). Leave
    Lock out of the toolbar and the Locked row out of the list until item 23 adds both? Recommendation: yes; item 23
    adds them.
+   **Answer (owner, 2026-12-22):** yes.
 3. **FAB menu entries.** New chat and New contact (item 21) and New group (item 22) have no screens yet; Join via
    invite link can use item 15's invite preview once it is built. Show only the entries that work (at first, Join
    via invite link: paste a link, then item 15's preview), and add the rest as items 21 and 22 land?
    Recommendation: yes, no dead entries.
+   **Answer (owner, 2026-12-22):** yes.
 4. **"Change" on the Archived screen.** The mock's banner has a Change button for "Keep chats archived". The core
    follows the phone's own setting when the phone has sent one, which it normally has, and never sends a change
    back to the phone, so a switch in ZapFast would usually do nothing. Show the banner with the setting in effect,
    with no Change button (it is changed on the phone)? Recommendation: yes; item 28's Settings switch then gets the
    same answer.
+   **Answer (owner, 2026-12-22):** yes.
 5. **Where clear and delete live.** Delete is in the selection toolbar (one or more chats, with confirmation). Put
    Clear chat in the selection overflow menu, offered when one chat is selected, and leave the conversation's own
    menu and chat info to item 21? Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
 6. **The Labels screen.** Build the Labels screen (list, New label, the edit sheet) here, reached from the Labels
    sheet that assigns labels to the selected chats ("Manage labels"), with item 28 adding the Settings row that
    also opens it? Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
 7. **Hands-on chats.** Every action here changes the real account. Which chats may the hands-on run use?
    Recommendation: pin, mute, archive, mark unread, favorite and labels on "You" and the contact chat named for
    item 13, each put back afterwards, with a test label deleted at the end; clear and delete only on a test group
    you make for the run.
+   **Answer (owner, 2026-12-22):** yes (the contact chat is not named here, CLAUDE.md "Test data").
 
 ## Revisions
 
-None.
+- 2026-12-22: the owner's answers recorded under each question (yes to every recommendation); the
+  item 11 constraint now records the owner's choice.
