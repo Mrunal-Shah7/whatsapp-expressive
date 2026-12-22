@@ -9,7 +9,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,9 +17,10 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
-import com.xenostar.zapfast.core.designsystem.type.LocalZapSmoothTitle
+import com.xenostar.zapfast.core.designsystem.motion.setAnimatorScale
 import com.xenostar.zapfast.core.testing.Variant
 import com.xenostar.zapfast.core.testing.captureZap
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,10 +52,10 @@ private fun Bar(collapsed: Boolean, withSubtitle: Boolean) {
 }
 
 @Composable
-private fun Half(smooth: Boolean) {
+private fun Half() {
     val state = rememberZapLargeTitleBarState()
     SideEffect { state.behavior.state.heightOffset = state.behavior.state.heightOffsetLimit / 2 }
-    CompositionLocalProvider(LocalZapSmoothTitle provides smooth) { ZapLargeTitleBar("Chats", state) }
+    ZapLargeTitleBar("Chats", state)
 }
 
 /** The large title bar, expanded and collapsed, with and without a subtitle (change 015, plan step 4). */
@@ -63,6 +63,9 @@ private fun Half(smooth: Boolean) {
 class ZapLargeTitleBarTest {
     @get:Rule
     val compose = createComposeRule()
+
+    @After
+    fun restore() = setAnimatorScale(1f)
 
     @Test
     fun expanded() = compose.captureZap("TitleBarExpanded", both) { Bar(collapsed = false, withSubtitle = false) }
@@ -74,12 +77,15 @@ class ZapLargeTitleBarTest {
     @Test
     fun collapsed() = compose.captureZap("TitleBarCollapsed", both) { Bar(collapsed = true, withSubtitle = false) }
 
-    /** AC-11 (spec 023): halfway, the smooth title and the switch. */
+    /** AC-11 (spec 023): halfway, the smooth title, and the switch under reduced motion. */
     @Test
-    fun halfway() = compose.captureZap("TitleBarHalf", setOf(Variant.Dark)) { Half(smooth = true) }
+    fun halfway() = compose.captureZap("TitleBarHalf", setOf(Variant.Dark)) { Half() }
 
     @Test
-    fun halfwaySwitched() = compose.captureZap("TitleBarHalfSwitch", setOf(Variant.Dark)) { Half(smooth = false) }
+    fun halfwayWithReducedMotion() {
+        setAnimatorScale(0f)
+        compose.captureZap("TitleBarHalfSwitch", setOf(Variant.Dark)) { Half() }
+    }
 
     /** At 200 % font nothing is clipped, expanded or collapsed. */
     @Test

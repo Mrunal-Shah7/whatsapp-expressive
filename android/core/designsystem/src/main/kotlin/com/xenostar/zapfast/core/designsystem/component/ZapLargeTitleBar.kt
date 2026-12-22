@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
-import com.xenostar.zapfast.core.designsystem.type.LocalZapSmoothTitle
 import com.xenostar.zapfast.core.designsystem.type.ZapType
 import com.xenostar.zapfast.core.designsystem.type.collapsingTitle
 
@@ -147,7 +146,7 @@ fun ZapLargeTitleBar(
         }
     }
     val fraction = state.collapsedFraction
-    val smooth = LocalZapSmoothTitle.current && !ZapTheme.state.reduceMotion
+    val smooth = !ZapTheme.state.reduceMotion
     val colors = MaterialTheme.colorScheme
     Column(
         modifier

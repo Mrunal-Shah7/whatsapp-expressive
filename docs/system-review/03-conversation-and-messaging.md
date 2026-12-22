@@ -8,7 +8,7 @@ Marks: see [README.md](README.md)._
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | Composer buttons get press shapes; sending plays one haptic | TR-050 | spec accepted |
+| [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | Composer buttons get press shapes; sending plays one haptic | TR-050 | built, waiting on the owner |
 | [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 3a, change 025 (after step 2a): messages slide in, M3E top bar, button press shapes, reaction pop, haptics tied to motion | TR-045, TR-052 | step 1 merged (PR 41) |
 | [016-conversation](../changes/016-conversation/spec.md) (build order #9) | full | Conversation reading: bubbles, formatting, history paging, date pills, system rows, receipts, presence (F-CNV-1–9/12/14); quotes and reactions display only; other kinds as labelled placeholders; composer drawn disabled | TR-039 | merged (PR 33) |
 | [018-composer](../changes/018-composer/spec.md) (build order #10) | full | Composer and text sending: send, retry, reply, edit, drafts, typing presence, link previews typed and received (F-CMP-1–4/6/9–11, F-CNV-5); a line in place of the composer where the owner cannot send | TR-042 | merged (PR 35) |

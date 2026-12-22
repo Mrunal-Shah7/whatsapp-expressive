@@ -8,7 +8,7 @@ Marks: see [README.md](README.md)._
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | The viewer and player get press shapes, motion speeds and seek ticks | TR-050 | spec accepted |
+| [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | The viewer and player get press shapes, motion speeds and seek ticks | TR-050 | built, waiting on the owner |
 | [019-media-receive](../changes/019-media-receive/spec.md) (build order #12) | full | Media receive and viewer: inline photos, videos, GIFs and documents, automatic downloads on screen, progress with cancel and retry, the viewer, the player with picture-in-picture (F-MED-1–7/11/12) | TR-043 | merged (PR 38) |
 | Build order #13 | full | Media send: attach sheet, photo picker, documents, camera, send preview, clipboard (F-CMP-7/8/12, F-ACT-4) | — | not started |
 | Build order #14 | full | Voice notes: record, lock, playback, waveform, speed, proximity, mini player (F-VOI-*) | — | not started |
@@ -49,7 +49,8 @@ Photos, videos, documents and GIFs in and out: inline rendering, auto-download p
   `PlayerPage` (Media3): the caption, the wavy seek bar between the times, speed, back and forward 10 s, mute,
   rotate, and picture-in-picture in the top bar. A tap on the caption opens it whole and formatted. Only the page the
   pager rests on plays; the opened video starts by itself once; a call pauses it for good (`VideoPlayback.kt`), and so
-  does leaving the screen, which closing the picture-in-picture window is.
+  does leaving the screen, which closing the picture-in-picture window is. The buttons spring on press, the seek bar
+  ticks at each twentieth of the video and the sound button plays toggle on or off (change 023).
   [tested: `ViewerViewModelTest`, `ViewerScreenTest`, `PlayerPageTest`, `ViewerScreenshotTest`; observed: MED-05, MED-06]
 - **Files** stay in the core's cache folder (`MediaFolder.kt`); documents go to other apps through the app's
   `FileProvider` (`media_paths.xml`), read only (`FileHandover.kt`). [tested: `FileHandoverTest`]

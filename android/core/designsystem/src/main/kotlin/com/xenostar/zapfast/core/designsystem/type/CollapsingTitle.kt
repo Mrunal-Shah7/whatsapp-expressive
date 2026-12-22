@@ -2,7 +2,6 @@
 
 package com.xenostar.zapfast.core.designsystem.type
 
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.lerp
@@ -20,14 +19,8 @@ internal val CollapsedLetters = LetterShape(560, 105f, 24f)
 private const val STEPS = 64
 
 /**
- * Whether a collapsing title changes its letters smoothly. Only for change 023's comparison on the phone: it goes once
- * one of the two is chosen.
- */
-val LocalZapSmoothTitle = staticCompositionLocalOf { true }
-
-/**
- * The letters at [fraction] of a collapse: [smooth], every axis moves in step; otherwise the switch, which keeps the
- * expanded letters until the title is fully collapsed.
+ * The letters at [fraction] of a collapse: [smooth], every axis moves in step; otherwise (reduced motion) the switch,
+ * which keeps the expanded letters until the title is fully collapsed.
  */
 internal fun collapsingLetters(fraction: Float, smooth: Boolean): LetterShape {
     if (!smooth) return if (fraction < 1f) ExpandedLetters else CollapsedLetters

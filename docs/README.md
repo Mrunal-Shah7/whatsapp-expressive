@@ -91,7 +91,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 _One line per change folder, newest first: number, title, triage IDs, path, status. Added when the folder is
 created._
 
-- [023-expressive-foundation](changes/023-expressive-foundation/intent.md): the Material 3 Expressive foundation, step 2a of change 020 (speed tokens, haptics in components, M3E buttons and groups, the collapsing title, transitions, a recording host on sample data). TR-050. Full. Intent accepted; [spec](changes/023-expressive-foundation/spec.md) accepted; [plan](changes/023-expressive-foundation/plan.md) agreed; building.
+- [023-expressive-foundation](changes/023-expressive-foundation/intent.md): the Material 3 Expressive foundation, step 2a of change 020 (speed tokens, haptics in components, M3E buttons and groups, the collapsing title, transitions, a recording host on sample data). TR-050. Full. Intent accepted; [spec](changes/023-expressive-foundation/spec.md) accepted; [plan](changes/023-expressive-foundation/plan.md) agreed; [built](changes/023-expressive-foundation/build.md), waiting on the owner.
 - [021-conversation-name-and-pills](changes/021-conversation-name-and-pills/build.md): the conversation top bar's name drawn in `onSurface`, and date pills that no longer overlap. TR-046. Light. Merged (PR 37).
 - [020-expressive-overhaul](changes/020-expressive-overhaul/spec.md): the UI brought up to Material 3 Expressive: DESIGN.md revision, design-system foundation, then each built screen area; gap table in [review.md](changes/020-expressive-overhaul/review.md). TR-045. Full. Step 1 merged: spec (PR 40), DESIGN.md v1.1 and PRD §10.2, §10.5 (PR 41). Next: step 2a (TR-050, change 023), then 2b (TR-051, 024), 3a (TR-052, 025), 3b (TR-053, 026), 3c (TR-054, 027).
 - [018-composer](changes/018-composer/intent.md): the composer and sending text, build-order item 10. TR-042. Full. Merged (PR 35).
@@ -163,5 +163,6 @@ themselves are in `drift/`, which git ignores._
 
 _One line per run, newest first: date, checklist, build, result in a sentence, triage IDs it opened._
 
+- 2026-12-22, change 023 ([log](runs/2026-12-22-023-expressive-foundation.md)), debug `feature/expressive-foundation`: the title measured (the smooth one ships), the real app walked, the haptics counted, 12 motions recorded. None opened.
 - 2026-12-22, [04 media](system-review/checklists/04-media-voice-and-expressions.md) ([log](runs/2026-12-22-019-media-receive.md)), debug `feature/media-receive`: MED-01, 04 and 05 passed, 05 after a fix on the branch; the rest not repeated. None opened.
 - 2026-12-21, [04 media](system-review/checklists/04-media-voice-and-expressions.md) ([log](runs/2026-12-21-019-media-receive.md)), debug `feature/media-receive`: MED-02 to 06 passed after fixes on the branch; MED-01 and 07 to 09 not checked. None opened.
