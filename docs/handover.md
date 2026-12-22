@@ -12,6 +12,8 @@ removed after it merges._
 - `docs/033-search-starred-intent` (TR-060, change 033): the intent is accepted (owner, 2026-12-22, PR 64);
   the spec follows on its own branch once it is accepted. Documents only: built after the UI overhaul, in the
   owner's own Claude Code session (owner, 2026-12-22).
+- `docs/032-chat-list-actions-intent` (TR-059, change 032): intent accepted (owner, 2026-12-22, PR 62); the spec is next. Documents
+  only: built after the UI overhaul (step 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/024-plan` (TR-051, change 024): the intent and spec are accepted (PR 49); the plan is agreed
   (owner, 2026-12-22, PR 55); building is next.
 - `docs/030-share-links-plan` (TR-057, change 030): the intent and spec are accepted (owner, 2026-12-22, PRs 52 and
