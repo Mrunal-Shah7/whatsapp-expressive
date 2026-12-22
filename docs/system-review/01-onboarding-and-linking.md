@@ -57,6 +57,8 @@ First run and the link to WhatsApp: the risk acknowledgment, notification and ba
   your phone, Asking for a code, No network, Can't connect (with the core's reason), Linked (check morph and a
   haptic, once: `LinkViewModel.linkedOnce`) [tested: `LinkStatusLineTest`, `StatusMorphTest`,
   `RoutesTest.linkingConfirmsOnce`].
+- **At raised contrast** (change 024) each card and the country list get a thin line, in the app's own vivid colours
+  [tested: `OnboardingScreenshotTest`].
 - **The tabs** are a `ZapButtonGroup`: a pressed one widens, a tap that changes the tab ticks [tested: `ButtonGroupTest`].
 - **Before linking, when the connection drops** while a QR or code shows, the core (fork, change 007) clears them and
   starts a new pairing session; Link shows "Connecting…", then a fresh QR; a code must be asked for again [code:

@@ -121,8 +121,9 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   linked (`shouldStartService`, change 007; change 004's link screen is gone). The debug APK (125 MB since change 008) carries the library
   for arm64-v8a and x86_64. [observed]
 - **Design system (`core:designsystem`, change 005):** `ZapTheme(prefs, source)` resolves light or dark from the
-  theme choice (System, Light, Dark; the app passes System until item 28), takes the wallpaper scheme or, if the system
-  call throws, the fallback scheme generated from seed `#00A884`, and applies AMOLED black when dark; previews and
+  theme choice (System, Light, Dark; the app passes System until item 28), builds its own vivid scheme from the phone's
+  accent colour at the phone's contrast setting (`VividScheme.kt`, change 024; seed `#00A884` where there is no accent,
+  no colour where the accent has none), and applies AMOLED black when dark; previews and
   tests pass DESIGN §3.3's preview scheme through the same path. It provides `ZapTheme.state` (dark, AMOLED, reduced
   motion), follows "Remove animations" while running (expressive or standard motion scheme), and sets the system-bar
   icons from its result with no contrast scrim. Roboto Flex is bundled; `ZapTypography` sets every M3 style in it with
@@ -231,6 +232,11 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   changes the tab, the option or, by the owner's typing, the mic↔send button; toggle on or off; a threshold once a
   gesture. A screen plays an outcome once. None plays on first show, rotation or restore. [tested: HapticsTest, NavBarTest,
   ButtonGroupTest, ComposerTest, ZapPullToRefreshTest, SeekBarTest, ButtonsTest, RoutesTest; observed: change 023's run]
+- Every text colour stands out by at least 4.5 to 1 and every icon by 3 to 1, for any accent, at every contrast setting;
+  disabled controls, the typing dots and a waveform's unplayed part are faint on purpose. Outgoing bubbles keep their
+  standard colours at raised contrast, and floating surfaces get a 1 dp line. [tested: ReadableColoursTest, OutlineTest]
+- Only `theme/VividScheme.kt` uses the colour library; its values are checked against Google's own tool. [tested:
+  VividSchemeTest]
 - Every animation uses one of three speeds (`ZapSpeed`), except the endless loops; under reduced motion each is instant and
   buttons keep their rest shape. [tested: SpeedsTest, ButtonsTest, ButtonGroupTest, ScreenTransitionsTest]
 - The sample host and the sample chats are in debug builds only, and only adb can open the host. [tested: SampleHostTest;

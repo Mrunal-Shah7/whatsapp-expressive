@@ -50,6 +50,11 @@ delete, info, copy); polls, interactive messages, view-once, location and contac
   state and inline playback, through `MediaController` and the `MediaUi` composition local; review 04 has the
   rules. The list keeps its place while the viewer is in front (`rememberSaveable`). [tested:
   `MediaScreenshotTest`, `ConversationScreenTest.keepsItsPlaceWhenComingBack`]
+- **Colours (change 024):** outgoing bubbles and all in them keep the standard scheme at every contrast setting, because
+  Material's raised one hides links and ticks. The time line is at 85 % of the text colour, at full strength in
+  outgoing bubbles at raised contrast. There, bars, bubbles, pills, the message box, the jump button and the menu get a
+  thin line. [tested: `OutlineTest`, `ReadableColoursTest`, `RaisedContrastScreenshots`] A colour change keeps the
+  text typed and the place in the chat. [tested: `ColourChangeTest`]
 - **Composer feel (change 023):** its icon buttons spring on press. The mic↔send tick follows the owner's own typing,
   never the app's changes, and is off while editing; send and save play only confirm. [tested: `ComposerTest`]
 - The composer (change 018) is `ComposerController` inside the view model: the field, its mode (normal, reply,

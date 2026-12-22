@@ -1,7 +1,5 @@
 package com.xenostar.zapfast.core.designsystem.theme
 
-import androidx.annotation.VisibleForTesting
-
 /** The theme choice of PRD F-SET-3. Until Settings › Appearance exists (item 28), the app passes the defaults. */
 enum class ThemeMode { System, Light, Dark }
 
@@ -17,8 +15,8 @@ sealed interface SchemeSource {
     data object Preview : SchemeSource
 
     /**
-     * The app's own scheme from a fixed [accent] (null: ZapFast's green) and [contrast] 0..1, in place of the phone's.
+     * For tests only: the app's own scheme from a fixed [accent] (null: ZapFast's green) and [contrast] 0..1, in place of
+     * the phone's.
      */
-    @VisibleForTesting
     data class Fixed(val accent: Int?, val contrast: Double) : SchemeSource
 }

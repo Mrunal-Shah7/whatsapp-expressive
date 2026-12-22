@@ -51,7 +51,8 @@ Photos, videos, documents and GIFs in and out: inline rendering, auto-download p
   rotate, and picture-in-picture in the top bar. A tap on the caption opens it whole and formatted. Only the page the
   pager rests on plays; the opened video starts by itself once; a call pauses it for good (`VideoPlayback.kt`), and so
   does leaving the screen, which closing the picture-in-picture window is. The buttons spring on press, the seek bar
-  ticks at each twentieth of the video and the sound button plays toggle on or off (change 023).
+  ticks at each twentieth of the video and the sound button plays toggle on or off (change 023). On black, and on the
+  dark patch over a picture, accents are the dark theme's in light mode too (change 024) [tested: `OnBlackTest`].
   [tested: `ViewerViewModelTest`, `ViewerScreenTest`, `PlayerPageTest`, `ViewerScreenshotTest`; observed: MED-05, MED-06]
 - **Files** stay in the core's cache folder (`MediaFolder.kt`); documents go to other apps through the app's
   `FileProvider` (`media_paths.xml`), read only (`FileHandover.kt`). [tested: `FileHandoverTest`]
