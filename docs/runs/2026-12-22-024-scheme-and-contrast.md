@@ -32,4 +32,5 @@ contrast. At standard, before and after average about 24 % both. At high contras
 
 **Put back:** contrast 0.0, dark, the theme setting unchanged to the letter; the app shows "Connected".
 
-**Follow-up:** the owner's word on the colours (AC-12).
+**Follow-up:** the owner accepted the colours the same day (AC-12). The new ticks and the caption sheet's line, both later
+than this run, are for the next one.

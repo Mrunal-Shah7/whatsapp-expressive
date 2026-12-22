@@ -7,7 +7,7 @@ Marks: see [README.md](README.md)._
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | Vivid colours; an outline on the cards at raised contrast | TR-051 | built, waiting on the owner |
+| [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | Vivid colours; an outline on the cards at raised contrast | TR-051 | merged (PR 61) |
 | [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | The Link tabs become a button group with a haptic; the linked and copied haptics play once, not again on rotation | TR-050 | merged (PR 47) |
 | [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 3c, change 027 (after step 2a): M3E buttons with press shapes, Link tabs as a button group, haptics on linking and sync, emphasized title | TR-045, TR-054 | step 1 merged (PR 41) |
 | Build order #6 | full | Onboarding and linking (pairing code, QR, link status, sync progress) | TR-030 | building ([007](../changes/007-onboarding/intent.md)) |

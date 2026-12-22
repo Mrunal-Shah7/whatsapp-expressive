@@ -1,6 +1,6 @@
 # Build note: vivid colours and the contrast outline (TR-051)
 
-Branch `feature/vivid-contrast`, from `main`. Built 2026-12-22.
+Branch `feature/vivid-contrast`, from `main`. Built 2026-12-22; merged as PR 61, `74a13af`.
 
 ## Problem
 
@@ -35,7 +35,8 @@ when it is raised.
 - **AC-11, the release APK:** 48,066,988 bytes before, 48,123,616 after: 56,628 more (unsigned).
 - **Hands-on** (OnePlus, the owner's account): [run record](../../runs/2026-12-22-024-scheme-and-contrast.md). Contrast, light
   and dark, and the accent changed with a chat open; text and place stayed.
-- **The owner's word (AC-12):** waiting.
+- **The owner's word (AC-12):** accepted 2026-12-22 ("Accept and merge"), from pictures, one of them of the phone: the
+  owner was away from it. The colours in daily use are still to be tried.
 
 ## Found while building
 
