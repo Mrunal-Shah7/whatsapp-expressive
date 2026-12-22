@@ -22,6 +22,7 @@ _2026-11-29; reading a conversation added 2026-12-13 (change 016), writing text 
 | [035-polls-and-rich-messages](../changes/035-polls-and-rich-messages/intent.md) (build order #20) | full | Polls, interactive messages, view-once, location, contact cards (F-POL-*, F-CNV-11/13/15/16, F-CMP-13) | TR-062 | spec merged (PR 82); plan part 1 agreed (PR 86) |
 | [031-message-notifications](../changes/031-message-notifications/spec.md) (build order #16) | full | A chat opens from a notification as from the chat list; replies from a notification go through the outbox; "Message not sent" when a send fails after leaving its chat | TR-058 | spec accepted (PR 67); plan part 1 agreed |
 | [036-contacts-and-new-chat](../changes/036-contacts-and-new-chat/spec.md) (build order #21) | full | The 1:1 header and mentions open contact info; a blocked person's "You blocked this contact." line gets an Unblock button; profile photos in the top bar and on group senders | TR-063 | spec accepted |
+| [039-updates-and-channels](../changes/039-updates-and-channels/spec.md) (build order #24) | full | The renderer gets a read-only mode for channel feeds: no swipe, selection, long press or composer; incoming bubbles at 90% width with no sender names, view counts in the meta line and count-only reaction pills (step 3a's renderer, item 11's pill) | TR-067 | spec in review |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
 
