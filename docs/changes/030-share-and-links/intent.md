@@ -1,6 +1,6 @@
 # Intent: sharing into ZapFast, WhatsApp links and launcher shortcuts
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-057](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-22 by Claude, with the owner
 **From:** [PRD §9.18](../../../PRD.md#918-android-system-integration-sys) F-SYS-2, F-SYS-3, F-SYS-4;
 [PRD §9.10](../../../PRD.md#910-groups-grp) F-GRP-5 (opening `chat.whatsapp.com` links); [TRD §7.7](../../../TRD.md#77-share-target-and-deep-links-f-sys-23);
@@ -127,9 +127,11 @@ For the owner, in one message. Each has a recommendation.
    invite link (say, a test group the owner makes)? Recommendation: "You", one contact chat you name, and a test
    group you make for the join.
    **Answer (owner, 2026-12-22):** the same contact chat named for item 13 (not written here, CLAUDE.md
-   "Test data"). "You" and a test group for the join: asked again with the intent.
+   "Test data"), plus "You" and a test group the owner makes for the join (owner, 2026-12-22, with the acceptance).
 
 ## Revisions
 
 - 2026-12-22: the owner's answers recorded under each question; the outcome now says Direct Share and the
   launcher use one list of chats.
+- 2026-12-22: accepted by the owner, with hands-on runs in "You", the named contact chat and a test group the owner
+  makes for the join.
