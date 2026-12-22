@@ -19,10 +19,15 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
+import kotlin.coroutines.EmptyCoroutineContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,11 +47,28 @@ class SampleHostTest {
         rule.waitForIdle()
     }
 
+    /**
+     * Pictures are decoded on the test's own thread. On Coil's threads, closing the viewer interrupts a decode. On CI
+     * the test process once aborted in Robolectric's native code ("Class not found: java/nio/DoubleBuffer"), which
+     * fits that; it was never reproduced here.
+     */
+    @OptIn(DelicateCoilApi::class)
+    @Before
+    fun decodeInline() = SingletonImageLoader.setUnsafe(
+        ImageLoader
+            .Builder(app)
+            .fetcherCoroutineContext(EmptyCoroutineContext)
+            .decoderCoroutineContext(EmptyCoroutineContext)
+            .build()
+    )
+
     /** Whatever a page did, no service was started. */
+    @OptIn(DelicateCoilApi::class)
     @After
     fun startsNothing() {
         assertNull(shadowOf(app).nextStartedService)
         scenario?.close()
+        SingletonImageLoader.reset()
     }
 
     /** Only a holder of DUMP, which Android gives its shell, may open it; it adds no launcher icon. */

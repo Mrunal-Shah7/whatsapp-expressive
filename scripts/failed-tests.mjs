@@ -16,4 +16,4 @@ for (const file of globSync('**/build/test-results/**/TEST-*.xml')) {
     console.log(`::error title=Failed test::${name('classname').split('.').pop()}.${name('name')}: ${message}`);
   }
 }
-console.log(failed === 0 ? 'No failed test in the results: the step failed for another reason.' : `${failed} failed`);
+console.log(failed === 0 ? '::error title=No failed test::The results name no failed test: the test process crashed, or the step failed for another reason. See the log.' : `${failed} failed`);

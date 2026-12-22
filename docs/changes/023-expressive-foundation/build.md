@@ -53,12 +53,11 @@ way to show motion on made-up data.
   line height converted on its own is too short. Rows are now worked out from the grown text (`titleRows`).
 - **The linked haptic could play in the background,** inside WhatsApp, when linking on the same phone. It now waits
   until ZapFast is on screen (`RoutesTest.linkingInTheBackgroundIsSilentUntilTheReturn`).
-- **CI's first run failed in `./gradlew test`,** which passes here, also from scratch in UTC on two cores. The cause is
-  not known: the log needs a sign-in. CI now names failed tests in its annotations (`scripts/failed-tests.mjs`).
-
-- The phone's video encoder refuses 1080 pixels wide, so recordings are 720 wide.
-- `screenrecord` leaves out the end of a still screen. Each recorded input therefore ends on one more change.
-
+- **CI's first run failed in `./gradlew test`:** no test failed, the `app` test process aborted inside Robolectric's
+  native code on a background thread ("Class not found: java/nio/DoubleBuffer"). Six runs here did not repeat it. The
+  likely source is `SampleHostTest` closing the viewer while Coil decodes a picture on its own thread, so that test now
+  decodes on its own thread. Not proven: if it comes back, look there first. CI now names failed tests in its
+  annotations, or says that none is named (`scripts/failed-tests.mjs`).
 - **For step 3c (TR-054):** on the QR tab at 200 % font the "Refreshes in" chip is squeezed to one letter a line. It
   was so before this change.
 
