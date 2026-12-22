@@ -15,7 +15,7 @@ sealed interface SchemeSource {
     data object Preview : SchemeSource
 
     /**
-     * For tests only: the app's own scheme from a fixed [accent] (null: ZapFast's green) and [contrast] 0..1, in place of
+     * For tests only: the app's own scheme from a fixed [accent] (null: ZapFast's green) and [contrast] 0..1, not
      * the phone's.
      */
     data class Fixed(val accent: Int?, val contrast: Double) : SchemeSource
