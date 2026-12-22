@@ -75,7 +75,6 @@ import com.xenostar.zapfast.core.designsystem.component.WindowVisibleEffect
 import com.xenostar.zapfast.core.designsystem.expressive.ZapSmallFab
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.motion.zapEffects
-import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.ViewerRequest
@@ -83,6 +82,8 @@ import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
@@ -95,6 +96,9 @@ private const val ANIMATED_SCREENS = 3
 
 /** Where the divider sits when the chat opens at it: a quarter of the list from its top. */
 private const val DIVIDER_FROM_BOTTOM = 0.75f
+
+/** How long an own message sent from further up may take to reach the list, and still not rise there. */
+private const val SENT_FROM_ABOVE_MS = 2_000L
 
 private val SenderAvatarSize = 32.dp
 
@@ -125,7 +129,8 @@ internal fun ConversationRoute(
     chatId: String,
     onTop: Boolean,
     onBack: () -> Unit,
-    onOpenViewer: (ViewerRequest) -> Unit = {}
+    onOpenViewer: (ViewerRequest) -> Unit = {},
+    rises: Rises = remember { Rises() }
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val composer by viewModel.composerUi.collectAsStateWithLifecycle()
@@ -133,7 +138,7 @@ internal fun ConversationRoute(
     val latestViewer by rememberUpdatedState(onOpenViewer)
     val context = LocalContext.current
     val resources = LocalResources.current
-    val reduceMotion = ZapTheme.state.reduceMotion
+    val reduceMotion by rememberUpdatedState(ZapTheme.state.reduceMotion)
     val listState = rememberLazyListState()
     val snackbars = remember { SnackbarHostState() }
     val focus = remember { FocusRequester() }
@@ -142,7 +147,16 @@ internal fun ConversationRoute(
     LaunchedEffect(viewModel) {
         launch { viewModel.snackbars.collect { snackbars.showSnackbar(resources.getString(it)) } }
         launch {
+            var forget: Job? = null
             viewModel.scrollToBottom.collect {
+                // At the newest message there is nothing to scroll, and a running scroll would hide the rise.
+                if (listState.atNewest()) return@collect
+                rises.sentFromAbove = true
+                forget?.cancel()
+                forget = launch {
+                    delay(SENT_FROM_ABOVE_MS)
+                    rises.sentFromAbove = false
+                }
                 if (reduceMotion) listState.scrollToItem(0) else listState.animateScrollToItem(0)
             }
         }
@@ -209,7 +223,8 @@ internal fun ConversationRoute(
         fieldModifier = Modifier.focusRequester(focus),
         media = media,
         onSettled = viewModel::onSettled,
-        onPausePlayback = viewModel::onPausePlayback
+        onPausePlayback = viewModel::onPausePlayback,
+        rises = rises
     )
 }
 
@@ -238,7 +253,8 @@ fun ConversationScreen(
     fieldModifier: Modifier = Modifier,
     media: MediaUi = MediaUi(),
     onSettled: (List<String>) -> Unit = {},
-    onPausePlayback: () -> Unit = {}
+    onPausePlayback: () -> Unit = {},
+    rises: Rises = remember { Rises() }
 ) {
     val context = LocalContext.current
     val latestPause by rememberUpdatedState(onPausePlayback)
@@ -264,7 +280,8 @@ fun ConversationScreen(
                         onTryAgain,
                         onScrolledAway,
                         onAtBottom,
-                        bubbleActions
+                        bubbleActions,
+                        rises
                     )
                     InlinePlayback(state.items, listState, players, onSettled, onPausePlayback)
                     JumpButton(state, listState, onJump, Modifier.align(Alignment.BottomEnd).padding(16.dp))
@@ -328,7 +345,8 @@ private fun MessageList(
     onTryAgain: () -> Unit,
     onScrolledAway: () -> Unit,
     onAtBottom: () -> Unit,
-    actions: BubbleActions
+    actions: BubbleActions,
+    rises: Rises
 ) {
     val items = state.items
     val latestItems by rememberUpdatedState(items)
@@ -382,7 +400,7 @@ private fun MessageList(
     LaunchedEffect(newestKey) {
         val before = previousNewest
         previousNewest = newestKey
-        if (before == null || before == newestKey) return@LaunchedEffect
+        if (before == null || before == newestKey || listState.atNewest()) return@LaunchedEffect
         val beforeIndex = items.indexOfFirst { it.key == before }.takeIf { it >= 0 } ?: 1
         if (newestIsOwn || listState.firstVisibleItemIndex <= beforeIndex) {
             if (reduce) listState.scrollToItem(0) else listState.animateScrollToItem(0)
@@ -390,6 +408,7 @@ private fun MessageList(
     }
 
     val words = bubbleWords()
+    RiseArrivals(rises, state, reduce, listState)
     LazyColumn(
         Modifier.fillMaxSize().testTag(LIST_TAG),
         state = listState,
@@ -397,15 +416,17 @@ private fun MessageList(
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
     ) {
         items(items, key = { it.key }, contentType = { it::class }) { item ->
+            val rise = rises.of(item.key)
+            // Whatever is on screen moves without a bounce; only the new messages may end with one (change 025).
             val animated =
                 if (reduce) {
                     Modifier.animateItem(fadeInSpec = zapEffects(), placementSpec = null, fadeOutSpec = zapEffects())
                 } else {
                     Modifier.animateItem(
-                        fadeInSpec = zapEffects(),
-                        placementSpec = zapSpatial(),
+                        fadeInSpec = if (rise == null) zapEffects() else null,
+                        placementSpec = zapEffects(),
                         fadeOutSpec = zapEffects()
-                    )
+                    ).rise(rise)
                 }
             ListItem(item, formats, zone, today, words, onTryAgain, animated, actions, state.session)
         }

@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 
@@ -33,19 +34,32 @@ fun WindowVisibleEffect(onChange: (Boolean) -> Unit) {
 
 /**
  * Reports whether the screen is resumed and the device unlocked (change 025): what the owner can see, also while a menu
- * over it has the focus. False when it leaves.
+ * over it has the focus. False when it leaves. It says so within the pause itself: after one there may be no frame, and
+ * what arrives meanwhile must not count as seen.
  */
 @Composable
 fun WindowOnScreenEffect(onChange: (Boolean) -> Unit) {
-    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val owner = LocalLifecycleOwner.current
     val focused = LocalWindowInfo.current.isWindowFocused
     val context = LocalContext.current
     val latest by rememberUpdatedState(onChange)
-    val resumed = lifecycle.isAtLeast(Lifecycle.State.RESUMED)
-    // The focus only says when to look at the lock again.
-    LaunchedEffect(resumed, focused) {
-        val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
-        latest(resumed && !keyguard.isKeyguardLocked)
+    val unlocked = {
+        !(context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isKeyguardLocked
     }
-    DisposableEffect(Unit) { onDispose { latest(false) } }
+    DisposableEffect(owner) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) latest(unlocked())
+                if (event == Lifecycle.Event.ON_PAUSE) latest(false)
+            }
+        owner.lifecycle.addObserver(observer)
+        onDispose {
+            owner.lifecycle.removeObserver(observer)
+            latest(false)
+        }
+    }
+    // The focus only says when to look at the lock again.
+    LaunchedEffect(focused) {
+        latest(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && unlocked())
+    }
 }
