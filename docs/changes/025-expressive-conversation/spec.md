@@ -179,13 +179,13 @@ and the bottom bar's fade.
 
 1. **The send button** shrinks slightly while held, and the jump button's corners go from 12 to 8. DESIGN §6 and §7 get a
    line for each. Agreed? Recommendation: yes.
-   **Answer:**
+   **Answer (owner, 2026-12-22):** Yes.
 2. **The bottom bar** fades when a chat opens or closes, instead of vanishing, and DESIGN §7 gets the lines for it and for the
    cards. Agreed? Recommendation: yes.
-   **Answer:**
+   **Answer (owner, 2026-12-22):** Yes.
 3. **The phone run** (AC-13) sends one or two test messages to the owner's own "You" chat, to see a real message rise.
    Agreed? Recommendation: yes.
-   **Answer:**
+   **Answer (owner, 2026-12-22):** Yes.
 
 ## Revisions
 
