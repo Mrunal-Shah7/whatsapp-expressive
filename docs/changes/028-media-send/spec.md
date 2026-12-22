@@ -59,9 +59,9 @@ and save or share any downloaded photo, video or document.
 
 - **Gallery** opens the system photo picker for photos and videos, several at a time, up to the item limit
   ("Limits"). No permission is asked; ZapFast sees only what is picked.
-- **Camera** opens the phone's own camera app to take one photo (owner, intent question 2; videos from the camera app
-  are spec question 6). No camera permission is asked. The photo opens in the send preview; it is not added to the
-  phone's gallery unless the owner saves it later.
+- **Camera** offers **Take photo** and **Record video**, and opens the phone's own camera app for one photo or one
+  video (owner, intent question 2 and spec question 6). No camera permission is asked. What was taken opens in the
+  send preview; it is not added to the phone's gallery unless the owner saves it later.
 - **Document** opens the system file picker for any type, several at a time, up to the item limit. A photo or video
   picked here is sent as a document with its original bytes.
 - **Backing out** of any picker returns to the chat with nothing changed.
@@ -170,8 +170,8 @@ and save or share any downloaded photo, video or document.
 
 - **Text sending, replies, edits, drafts and the outbox** (spec 018): media never waits in the outbox; text still does.
 - **How received media looks and downloads** (spec 019), apart from Save and Share.
-- **The core:** it already sends files and pasted pictures and reports upload progress; nothing in it changes, apart
-  from spec question 4.
+- **The core:** it already sends files and pasted pictures and reports upload progress; the one change in it is the
+  upload's outcome (spec question 4, "Concerns").
 - **Permissions:** no new one. The photo picker, the file picker, the phone's camera app, the share sheet and saving
   to shared storage need none on Android 12 and later (ZapFast's oldest).
 - **Location, Contact, Poll, Sticker, voice notes, GIFs and stickers from the keyboard:** items 14, 19 and 20.
@@ -202,6 +202,9 @@ and save or share any downloaded photo, video or document.
 - **Rotation, dark and light, right to left, TalkBack, reduced motion, large text:** the sheet, the preview and the
   editor work in each; every button has a spoken label ("Gallery", "Remove photo 2 of 3", "Rotate", "HD, on");
   under reduced motion the sheet and editor appear without movement and the wavy ring does not move.
+- **Location and camera details** (owner, spec question 7): every photo sent as media, HD or standard, goes without
+  its location, camera and other details; only its orientation is kept (applied to the picture). A video sent as
+  media goes without its location, as picked otherwise. A document is sent as picked.
 - **Logs** never hold file names, paths, captions, chat names or picture contents (F-SEC-8).
 
 ## Alternatives considered
@@ -225,8 +228,9 @@ and save or share any downloaded photo, video or document.
 - **Lost uploads:** an upload in progress when ZapFast is stopped is lost without a word; the owner sees it missing.
 - **Shrinking video** takes time and battery; a long 4K video can take minutes. The bubble says "Preparing…" and
   cancel works.
-- **Picture privacy:** picked photos may carry location in their details; sent photos carry what WhatsApp's own
-  apps strip (the core re-encodes non-JPEG pictures; JPEG details are kept). Spec question 7.
+- **Picture privacy:** picked photos and videos may carry the place they were taken. ZapFast removes it before
+  sending ("Rules and edge cases", spec question 7); a photo sent as a document keeps its original bytes, details
+  included, as a file does.
 
 ## Acceptance criteria
 
@@ -253,6 +257,7 @@ and save or share any downloaded photo, video or document.
 | AC-19 | After send, cancel, discard and unlink, and at the next start | No copy ZapFast made is left in its cache | Unit test of the clean-up |
 | AC-20 | TalkBack, reduced motion, right to left, large text, rotation | Spoken labels as "Rules and edge cases" lists; no movement under reduced motion; layouts hold | Screenshot tests (RTL, large text); hands-on with TalkBack |
 | AC-21 | Logs during a whole send | No file name, path, caption, chat name or picture | Unit test of `toString`s; logcat on the phone |
+| AC-22 | A photo with location and camera details, HD on and off; a video with a location | The photo received on the primary phone has no location or camera details and is upright; the video has no location | Unit tests on sample files; hands-on check on the primary phone |
 
 ## Concerns
 
@@ -260,37 +265,39 @@ and save or share any downloaded photo, video or document.
   videos too, so the screenshots will differ from the mock on purpose (DESIGN §13 asks them to match); DESIGN §11 gets
   a line saying so in this change.
 - **A failed upload's outcome:** the core ends every upload with the same "ended" event, and reports a failure only as
-  a general error, so the app cannot always tell a failed upload from a sent one. Showing "Retry" on the right bubble
-  reliably needs the core to say how each upload ended: a small fork change (spec question 4).
+  a general error, so the app cannot always tell a failed upload from a sent one. The owner chose a small fork change
+  (spec question 4): the core says whether each upload was sent, cancelled or failed. It is made in the fork's clone on
+  the owner's computer, by one fork pull request, and the core is moved once (CLAUDE.md "Bundle core changes"); the
+  plan names it.
 
 ## Questions for the owner
 
 1. **Standard sizes.** With HD off, photos over 1,600 px on the longer side are shrunk to 1,600 px, and videos over
    720p to 720p. Are those sizes right? Recommendation: yes; they are close to what WhatsApp's own apps send.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-22):** yes, 1,600 px and 720p.
 2. **The HD switch starts off and is remembered** for every chat until changed. Or should it reset to off each time?
    Recommendation: remembered.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-22):** remembered.
 3. **Limits.** At most 30 items at once and 100 MB per file (after shrinking), because the core holds a whole file in
    memory while it uploads. Recommendation: these limits for now; raising them needs the core to read files in parts.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-22):** yes, 30 items and 100 MB per file.
 4. **Fork change for failed uploads.** For "Retry" to show on exactly the upload that failed, the core's "upload
    ended" event should say whether it was sent, cancelled or failed: a small change in the fork, made from your
    computer by a fork pull request and moved into this repository once. Without it, a failed upload's bubble goes
    away and a general "Couldn't send the file" notice shows, with no Retry. Recommendation: make the fork change.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-22):** make the fork change.
 5. **Sending a photo as a document** only from the Document button, with no switch in the preview.
    Recommendation: yes; the Document button already sends any photo or video with its original bytes.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-22):** yes, only through the Document button.
 6. **The camera button takes photos only,** and videos come from Gallery. Or should it also offer recording a video in
    the phone's camera app? Recommendation: photos only for now.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-22):** photos and videos: the camera button offers both.
 7. **Location in photos.** Should ZapFast remove the location and camera details from photos before sending (as
    WhatsApp's own apps do), even with HD on? Recommendation: yes, always.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-22):** always remove them.
 8. **EGM review of this spec.** EGM is not installed in this cloud session. Run it from your own Claude Code session
    on this branch, or skip it? Recommendation: run it in your session before you accept the spec.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-22):** run it here: EGM installed for this cloud session only, the review run before the spec is accepted.
 
 ## Revisions
 
