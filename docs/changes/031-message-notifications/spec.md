@@ -1,6 +1,6 @@
 # Spec: message notifications
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-058](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-22
 **From:** [PRD §9.14](../../../PRD.md#914-notifications-and-background-not) F-NOT-3 to F-NOT-11; PRD §9.15 F-SEC-3,
 F-SEC-8 · [TRD §7.2](../../../TRD.md#72-connection-foreground-service-f-not-12-nfr-56),
@@ -402,3 +402,4 @@ Review answers (owner, 2026-12-22, yes to each recommendation):
   failed sends follow spec 018's "Not sent"; one shortcut publisher, no share targets added; the sheet keeps
   WhatsApp's calls on; Android's limits corrected; Chats and Groups channel names; deciders on each concern; AC-14,
   AC-16, AC-17, AC-19 and AC-23 added.
+- 2026-12-22: accepted by the owner (PR 67).

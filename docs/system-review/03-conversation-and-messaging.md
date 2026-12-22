@@ -19,7 +19,7 @@ _2026-11-29; reading a conversation added 2026-12-13 (change 016), writing text 
 | Build order #11 | full | Message actions: reactions, selection, forward, star, pin, delete, info (F-ACT-1–3, F-CNV-3/4/10) | — | not started |
 | [019-media-receive](../changes/019-media-receive/spec.md) (build order #12) | full | Photo, video, GIF and document bubbles replace item 9's labelled placeholders for those kinds | TR-043 | merged (PR 38) |
 | Build order #20 | full | Polls, interactive messages, view-once, location, contact cards (F-POL-*, F-CNV-11/13/15/16, F-CMP-13) | — | not started |
-| [031-message-notifications](../changes/031-message-notifications/spec.md) (build order #16) | full | A chat opens at a message from a notification; replies from a notification go through the outbox; "Message not sent" when a send fails after leaving its chat | TR-058 | spec draft (PR 67) |
+| [031-message-notifications](../changes/031-message-notifications/spec.md) (build order #16) | full | A chat opens from a notification as from the chat list; replies from a notification go through the outbox; "Message not sent" when a send fails after leaving its chat | TR-058 | spec accepted (PR 67) |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
 
