@@ -1,6 +1,6 @@
 # Plan: share target, WhatsApp links and launcher shortcuts
 
-**Status:** Draft
+**Status:** Agreed (owner, 2026-12-22)
 **Triage:** [TR-057](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/share-links-bridge`, then
 `feature/share-links-data`, from `main`; part 2 on `feature/share-links-screens` (see "Two parts")
 **EGM review:** plan 2026-12-22: 3 blocker, 23 major, 41 nit; 63 fixed, 1 contested, 2 escalated, 0 declined

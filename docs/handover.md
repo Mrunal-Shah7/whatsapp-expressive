@@ -12,7 +12,7 @@ removed after it merges._
 - `docs/024-plan` (TR-051, change 024): the intent and spec are accepted (PR 49); the plan is agreed
   (owner, 2026-12-22, PR 55); building is next.
 - `docs/030-share-links-plan` (TR-057, change 030): the intent and spec are accepted (owner, 2026-12-22, PRs 52 and
-  57); plan part 1 (the non-screen work) is drafted and EGM reviewed, all questions answered. Documents only: built after the overhaul
+  57); plan part 1 (the non-screen work) agreed (owner, 2026-12-22, PR 60). Documents only: built after the overhaul
   is done and item 13 merges, in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/029-voice-notes-plan` (TR-056, change 029): intent (PR 53) and spec (PR 56) accepted and merged; plan part 1
   agreed (owner, 2026-12-22, PR 59); part 2 (the screens) is written after steps 3a and 3b merge. Documents only: nothing is built in this environment;
