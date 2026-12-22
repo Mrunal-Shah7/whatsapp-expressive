@@ -66,8 +66,8 @@ when it is raised.
 - Android 12 to 16 and the Moto: tests only. TalkBack.
 - A phone without an accent, or set to greyscale: tests only.
 - The medium and high settings were set over USB, not in the phone's menus.
-- The new ticks on the phone: test images only.
-- The caption sheet's line on the phone: tests only, with made-up bars.
+- A caption that fills the screen, on the phone: a test only, with made-up bars. The ticks and a short caption were seen there
+  after the merge (run record).
 
 ## Way back
 
