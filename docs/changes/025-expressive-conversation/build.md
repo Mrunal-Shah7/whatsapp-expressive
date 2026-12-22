@@ -41,7 +41,7 @@ chat was on screen, which a rise, a pop and a buzz all need.
 - **Hands-on** (OnePlus, the owner's account, and made-up chats): [run
   record](../../runs/2026-12-22-025-expressive-conversation.md). AC-11: 22.0 % late frames
   against 20.7 % before, 1.3 points more, limit 2.
-- **AC-12, the owner's word:** waiting.
+- **AC-12, the owner's word:** the buzz felt and accepted, 2026-12-22 ("buzz works"); the motions: waiting.
 - **The way back:** nothing is stored. The two test messages stay in "You" for the owner to delete; the word typed
   there was deleted.
 
@@ -54,7 +54,8 @@ chat was on screen, which a rise, a pop and a buzz all need.
 - **From a few pixels above the newest,** a new message made the others jump. Fixed; found by the branch's review.
 - **The scroll script could have opened someone else's chat** (the review). It now goes by name and checks. It was
   stopped in its second round; the open chat was "You".
-- **Scrolling is probably a little less smooth:** 1.3 points more late frames, higher in nearly every pair of runs.
+- **Scrolling is rough in debug builds only.** There it is probably a little rougher than before: 1.3 points more late
+  frames. In the release build 0 % were late in the chat list and 2 % in a chat. The OnePlus had the debug build.
 - **For 0.4 s after a message comes or goes,** a change of size at the same time can still make messages overlap.
 - **In a debug build the first part of the move into a chat is lost** while the chat is composed, about a seventh of a
   second. In the release build, signed with the debug key for this check, the whole move shows.

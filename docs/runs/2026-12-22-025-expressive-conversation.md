@@ -26,6 +26,17 @@ pairs, so the loss is small but probably real. After the second one, a bubble th
 the extra work. A first comparison was stopped in its second round: the script tapped a fixed place (plan, "Decided
 while building").
 
+**The release build scrolls smoothly.** The owner found scrolling across the chats rough on the debug build. Measured
+the same evening, the code of `d32151f` as release build, signed with the debug key; the chat list by six rounds of the
+same swipes:
+
+| Where | Debug, before | Debug, after | Release, after |
+|---|---|---|---|
+| Chat list | 18.0 | 22.8 | 0.0 (99 of 100 frames within 8 ms) |
+| "You" | see above | 21.4, 19.9 | 2.2, 2.0 |
+
+So nearly all late frames above are the debug build's own cost. This change touches nothing in the chat list's rows.
+
 ## The real app (AC-13)
 
 | Step | Seen |
@@ -51,4 +62,4 @@ No crash.
 The pictures of the real chat were deleted after they were read.
 
 **Put back:** airplane mode off, Wi-Fi on, mobile data off, animation speed unset, touch feedback on at its strength;
-the phone locked. The final debug build stays installed.
+the phone locked. The final code's release build, signed with the debug key, stays installed.

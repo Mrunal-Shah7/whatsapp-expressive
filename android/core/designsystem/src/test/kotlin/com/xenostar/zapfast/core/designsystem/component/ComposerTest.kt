@@ -34,6 +34,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+private const val MOST_LOOKS = 20
+private const val LOOK_MS = 300L
+
 /** AC-14 and AC-20 (spec 005): the mic↔send button and the composer. */
 @RunWith(AndroidJUnit4::class)
 class ComposerTest {
@@ -250,16 +253,26 @@ class ComposerTest {
         }
     }
 
+    /** [drawn] once it no longer changes: on a slow machine a picture can be a few frames behind the clock. */
+    private fun settled(label: String): Int {
+        var last = -1
+        repeat(MOST_LOOKS) {
+            rule.mainClock.advanceTimeBy(LOOK_MS)
+            rule.waitForIdle()
+            val now = drawn(label)
+            if (now == last) return now
+            last = now
+        }
+        return last
+    }
+
     private fun shrinks(label: String): Boolean {
-        val rest = drawn(label)
+        val rest = settled(label)
         rule.onNodeWithContentDescription(label).performTouchInput { down(center) }
-        rule.waitForIdle()
-        val held = drawn(label)
+        val held = settled(label)
         rule.onNodeWithContentDescription(label).performTouchInput { cancel() }
-        rule.mainClock.advanceTimeBy(1_000)
-        rule.waitForIdle()
         // The spring may leave one edge pixel a shade off.
-        assertEquals("$label at rest again", rest.toFloat(), drawn(label).toFloat(), 1f)
+        assertEquals("$label at rest again", rest.toFloat(), settled(label).toFloat(), 1f)
         if (held < rest) assertEquals("$label shrinks to 92 %", 0.92f, held.toFloat() / rest, 0.02f)
         return held < rest
     }
