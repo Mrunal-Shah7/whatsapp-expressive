@@ -179,7 +179,7 @@ comparison counts, not PRD NFR-2's absolute 1 %, which item 30 measures.
 - **Touch feedback off** on the phone: no haptics.
 - **Android 12 and 13:** kinds Android 14 added fall back as today.
 - **200 % font:** the title stays on one line, shortened with "…" if it must be, and never clips. A pressed Link tab
-  never cuts its neighbour's label.
+  widens only as far as its neighbour's label allows, possibly not at all, so no label is cut.
 - **Disabled buttons** keep the rest shape and play nothing.
 - **A finger that slides off a button** returns it to the rest shape, and nothing happens.
 - **Fast taps** across the nav bar or Link tabs: one tick per change of selection.
@@ -190,10 +190,10 @@ comparison counts, not PRD NFR-2's absolute 1 %, which item 30 measures.
 
 ## Alternatives considered
 
-- **material3 1.6.0-alpha03,** the owner's first choice (change 020, question 4). Its published dependencies move nearly
-  all of Compose (`ui`, `foundation`, `animation`, `runtime`) to 1.14.0-alpha03, in the app the owner uses every day. Its
-  ready-made transitions take no speed, so they could not run at the slow speed. Everything here exists in 1.5.0. To
-  revisit when 1.6.0 is stable.
+- **material3 1.6.0-alpha03,** the owner's first choice (change 020, question 4). Its published dependencies move
+  nearly all of Compose (`ui`, `foundation`, `animation`, `runtime`) to 1.14.0-alpha03, in the app the owner uses every
+  day. Its ready-made transitions take no speed, so they could not run at the slow speed. Everything here exists in
+  1.5.0. To revisit when 1.6.0 is stable.
 - **Change every screen's buttons now:** the screens would be re-recorded here and again in 3a to 3c.
 - **A haptic on every button press:** ruled out in DESIGN §7.
 - **A separate demo app:** a second app ID, against PRD D-02.
@@ -223,7 +223,7 @@ comparison counts, not PRD NFR-2's absolute 1 %, which item 30 measures.
 | AC-7 | Send is tapped; the first letter is typed or the last deleted; an edit is saved | Only confirm; one tick; only confirm | `ComposerTest` |
 | AC-8 | A pull crosses the refresh point twice in one gesture; a seek drag crosses three twentieths | One threshold haptic; three segment ticks | `ZapPullToRefreshTest`, seek bar test |
 | AC-9 | Each button and icon button is pressed, at rest and disabled | Its corners are DESIGN §6's; disabled keeps the rest shape | Screenshot tests, dark and light |
-| AC-10 | A Link tab is pressed, at 100 % and 200 % font and right to left | It widens, its neighbour narrows, no label is cut | Screenshot tests |
+| AC-10 | A Link tab is pressed, at 100 % and 200 % font and right to left | At 100 % it widens and its neighbour narrows; at 200 % only as far as the neighbour's label allows; no label is ever cut | Screenshot tests |
 | AC-11 | The title is at 0, 25, 50, 75 and 100 % of its collapse | If the smooth title ships, width, weight and size lie between the two ends in step, with no jump; the switch changes at 100 %. At 200 % font neither clips | Unit test on the values; screenshot tests |
 | AC-12 | The title is measured on the OnePlus | The numbers are in the build note, and the smooth title or the switch ships by the rule above | Run record |
 | AC-13 | The viewer and player are used | Every action works as before, with press shapes and the seek ticks | Existing viewer tests; phone run |
@@ -264,6 +264,9 @@ comparison counts, not PRD NFR-2's absolute 1 %, which item 30 measures.
 6. **The library.** Planning found that the alpha moves nearly all of Compose to alphas and that its transitions take no
    speed. Stay on 1.5.0? Recommendation: yes.
    **Answer (owner, 2026-12-22):** "Stay on 1.5.0". The TRD's version lines (questions 1 and 4) therefore stay.
+7. **Link tabs at 200 % font.** The labels fill their tabs, so a tab cannot widen without cutting its neighbour's label.
+   Widen only as far as the label allows, possibly not at all? Recommendation: yes.
+   **Answer (owner, 2026-12-22):** Yes ("Apply all").
 
 ## Revisions
 
@@ -272,3 +275,4 @@ comparison counts, not PRD NFR-2's absolute 1 %, which item 30 measures.
   buttons; the sound button's haptics; the TRD's four lines; terms; AC-18.
 - 2026-12-22, after acceptance: the owner kept material3 1.5.0 (question 6): one pull request, hand-written
   transitions, the TRD's version lines unchanged; AC-1, Alternatives, Risks and Concerns follow.
+- 2026-12-22, from the plan's EGM review: the Link tabs at 200 % font (question 7; the 200 % rule and AC-10).
