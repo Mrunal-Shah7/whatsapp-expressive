@@ -65,7 +65,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 | 9 | Conversation reading: bubbles, formatting, quotes, history paging, date pills, system messages, receipts, presence | PRD F-CNV-1–9/12/14, §11.3; DESIGN Conv, ConvGroup | 03 | 7 | TR-039 | merged (PR 33) |
 | 10 | Composer and text sending: pill, mic↔send morph, reply, edit, drafts, composing presence, pending and failed, link preview | PRD F-CMP-1–4/6/9–11, F-CNV-5; DESIGN Conv, ComposerReply | 03 | 9 | TR-042 | merged (PR 35) |
 | 11 | Message actions: reactions, selection, copy, forward, star, pin, delete, message info | PRD F-ACT-1–3, F-CNV-3/4/10; DESIGN ConvSelect, Forward, MessageInfo | 03 | 10 | — | not started |
-| 12 | Media receive and viewer: inline images and video, documents, auto-download, viewer, video player, GIF-MP4, progress | PRD F-MED-1–7/11, §11.8; DESIGN Viewer, VideoPlayer | 04 | 9 | TR-043 | building |
+| 12 | Media receive and viewer: inline images and video, documents, auto-download, viewer, video player, GIF-MP4, progress | PRD F-MED-1–7/11, §11.8; DESIGN Viewer, VideoPlayer | 04 | 9 | TR-043 | merged (PR 38) |
 | 13 | Media send: attach sheet, photo picker, documents, camera, send preview, clipboard and keyboard images, save and share | PRD F-CMP-7/8/12, F-ACT-4; DESIGN AttachSheet, SendPreview | 04 | 10, 12 | — | not started |
 | 14 | Voice notes: hold to record, lock, preview, playback with waveform and speed, autoplay, proximity, mini player | PRD §9.7 F-VOI-*; DESIGN VoiceRec, Conv | 04 | 10, 12 | — | not started |
 | 15 | Share target, deep links (`wa.me`, `whatsapp://`, invite links), launcher shortcuts | PRD F-SYS-2–4; TRD §7.7 | 08 | 13 | — | not started |
@@ -96,7 +96,7 @@ created._
 - [018-composer](changes/018-composer/intent.md): the composer and sending text, build-order item 10. TR-042. Full. Merged (PR 35).
 - [015-chat-list](changes/015-chat-list/intent.md): the owner's chats, read-only, in the main shell, build-order item 7. TR-038. Full. Merged (PR 28; spec revision 3: online while on screen).
 - [016-conversation](changes/016-conversation/intent.md): reading a conversation, build-order item 9. TR-039. Full. Merged (PR 33).
-- [019-media-receive](changes/019-media-receive/intent.md): photos, videos, GIFs and documents in a conversation, the viewer and the player, build-order item 12. TR-043. Full. Built; pull request 38.
+- [019-media-receive](changes/019-media-receive/intent.md): photos, videos, GIFs and documents in a conversation, the viewer and the player, build-order item 12. TR-043. Full. Merged (PR 38).
 - [009-dev-resources](changes/009-dev-resources/build.md): leaner disk and memory use, device tests on the OnePlus. TR-032. Light. Merged (PR 14).
 - [017-ci-docs-skip](changes/017-ci-docs-skip/build.md): CI skips the core and the Android checks on a pull request that changes only documents. TR-041. Light. Merged (PR 30).
 - [014-ci-pr-core-cache](changes/014-ci-pr-core-cache/build.md): CI keeps the built core when another job of the workflow changes. TR-037. Light. Merged (PR 25).

@@ -9,7 +9,30 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `feature/media-receive` (TR-043, change 019): built, core at fork `f3e6f0b` (fork PR 7, the cancel fix); screenshots accepted and the phone re-check done (2026-12-22); left: CI and the merge (PR 38).
+_None._
+
+## 2026-12-22 - item 12 merged: media receive and viewer (TR-043, change 019, PR 38)
+
+- **Done** (merged as PR 38, `818548d`): photos, videos, GIFs and documents in a conversation, with automatic
+  downloads, progress, cancel and retry; the album viewer; the player with picture-in-picture. Fork PR 7 (`f3e6f0b`)
+  makes a cancel stop the transfer. See [build note 019](changes/019-media-receive/build.md). The review's 9
+  Important findings are fixed; the owner accepted the screenshots. The second phone run
+  ([log](runs/2026-12-22-019-media-receive.md)) found that the sound played on after the picture-in-picture window
+  was closed; fixed with a test.
+- **Left for the owner:** whether `~/src/zapfast-fork/target` in WSL may be deleted. A photo and a captioned video
+  meant for the phone run had not reached ZapFast's "You" chat by 09:46 while it showed "Connected": if WhatsApp
+  itself shows them there, open a triage line for the sync.
+- **Next:** step 2a's intent (TR-050, change 023), which brings this item's screens up with the rest. At the next phone
+  run, the build note's "Not checked": the caption sheet, documents, GIFs, mobile data, a call during a video, TalkBack.
+- **Still running:** nothing. Gradle stopped.
+- **Settings changed and not put back:** the owner's WireGuard VPN, switched off for the device tests of 2026-12-21,
+  is the owner's to switch on again.
+- **Slowed down by:**
+  - The first build note claimed more than was built: the caption sheet and about 25 planned tests were missing until
+    the verifier compared the branch with the spec and plan. The `build-note` skill already asks for that run.
+  - A cancelled download went on in the core, which only the phone showed; it needed a second fork pull request.
+  - A damaged file system on drive D:, which holds WSL's disk, stopped the Rust builds until the owner repaired it.
+  - Maven Central answered 429 to one CI release build; a later run passed.
 
 ## 2026-12-18 - change 020 step 1 merged: DESIGN.md v1.1 (TR-045, PR 40, PR 41)
 
@@ -93,19 +116,3 @@ removed after it merges._
   - A long press on a chat row opened the chat (`clickable` fires on release); found by the screen test.
   - Git Bash rewrote `/sdcard` paths for adb; needed `MSYS_NO_PATHCONV=1`.
   - The context ran out twice during the build.
-
-## 2026-12-13 - item 9's plan agreed (TR-039, change 016, PR 32)
-
-- **Done** (merged as PR 32, `2d1c588`): [plan 016](changes/016-conversation/plan.md) has been agreed by the owner. Its
-  EGM review raised 5 blockers, 36 majors and 37 nits from 3 reviewers, with many duplicates; all were fixed, and 2
-  were escalated and answered. There is no fork change: the markup rules are ported to Kotlin. Spec revisions 1 to 3:
-  the owner shows online whenever ZapFast is on screen (item 7's rule); expired messages stay shown; there is no
-  background history; and labels are in the core's English.
-- **Left for the owner:** nothing until the hands-on run, which needs the chats the owner names for it.
-- **Next:** build on `feature/conversation` (cut from `2d1c588`, local only; this entry is its first commit), in the
-  plan's order. The riskiest step is the markup port (step 5).
-- **Still running:** nothing. No local builds were run.
-- **Settings changed and not put back:** none.
-- **Slowed down by:**
-  - The usage limit cut the session once, mid-plan.
-  - Writing to the CRLF spec with a script failed once; the edits were redone with the edit tool.
