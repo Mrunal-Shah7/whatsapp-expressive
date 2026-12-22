@@ -1,6 +1,6 @@
 # Intent: the Updates tab and channel feeds
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-23)
 **Triage:** [TR-067](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-23 by Claude, with the owner
 **From:** [PRD §9.12](../../../PRD.md#912-updates-tab-upd) F-UPD-1, F-UPD-2, F-UPD-5 (and F-UPD-4, question 10);
 [PRD §11.5](../../../PRD.md#115-updates), [§8](../../../PRD.md#8-information-architecture-and-navigation),
@@ -135,40 +135,54 @@ For the owner, in one message. Each has a recommendation.
    mid-story or be nearly empty. Add a fork change that fetches a channel's posts from WhatsApp when the feed opens,
    and older ones when the owner scrolls up?
    Recommendation: yes, as this item's fork change; the spec checks how far back WhatsApp answers.
+   **Answer (owner, 2026-12-23):** yes.
 2. **Counts and the badge.** DESIGN shows follower counts, the verified badge, view counts on posts and reaction
    counts under them. The core keeps none of these. Keep them in the same fork change, and update reaction counts
    live while a feed is open? Recommendation: yes; counts shortened as WhatsApp does ("12.4K followers", "8.1K").
+   **Answer (owner, 2026-12-23):** yes.
 3. **Reacting and voting.** The PRD makes the feed read-only. WhatsApp lets followers react to a post and vote in a
    channel's poll, and the library could send both, but the core does not. Keep this item read-only: reaction pills
    and poll results shown, not tappable? Recommendation: yes, read-only; reacting and voting can be a later item.
+   **Answer (owner, 2026-12-23):** yes.
 4. **Mute.** A channel's mute is on or off, with no duration. The bell turns it on or off, on the phone and
    WhatsApp's server too, and the row shows the muted icon. Recommendation: yes, on and off only.
+   **Answer (owner, 2026-12-23):** yes.
 5. **Following and unfollowing.** The core can unfollow a channel, but not find or follow one. Offer Unfollow in a
    channel's menu, with a confirmation, and leave following to the phone (a channel link in a message opens the
    browser, as today)? Recommendation: yes.
+   **Answer (owner, 2026-12-23):** yes.
 6. **The share button.** Share the channel's link (`https://whatsapp.com/channel/…`) through Android's share sheet,
    from the channel's invite code (part of question 2's fork change)? Forwarding one post into a chat is item 11's
    forward, later. Recommendation: yes.
+   **Answer (owner, 2026-12-23):** yes.
 7. **The two menus.** DESIGN shows a menu on Updates and on the channel but lists no entries. Updates: "Mute all
    channels" and "Unmute all channels", as ZapFast desktop has. Channel: Share channel link and Unfollow (the bell
    already mutes). No channel info screen. Recommendation: yes.
+   **Answer (owner, 2026-12-23):** yes.
 8. **Search.** Search channel names only, not the text of posts? Recommendation: names only; the global search
    (item 18) leaves channel posts out too.
+   **Answer (owner, 2026-12-23):** yes.
 9. **Read state and the tab's dot.** Opening a channel marks it read here and on the phone; the Updates item in the
    nav bar shows a dot while an unmuted channel has unread posts, as WhatsApp does; channels never notify (item 16).
    Recommendation: yes.
+   **Answer (owner, 2026-12-23):** yes.
 10. **Empty state (F-UPD-4, P2, item 31).** When no channel is followed, show one line saying channels are followed
     from WhatsApp on the phone, so the tab is never blank? It is small enough to bring into this item.
     Recommendation: yes, move F-UPD-4 here.
+    **Answer (owner, 2026-12-23):** yes.
 11. **Posts of kinds not built yet.** A post's photo, video, document, link preview and text draw now (items 9, 10
     and 12). A voice note, sticker or poll shows the same labelled placeholder as in chats until items 14, 19 and
     20 are built, with no channel-only work; media download by the same automatic rule as chats.
     Recommendation: yes.
+    **Answer (owner, 2026-12-23):** yes.
 12. **Hands-on runs.** Recommendation: read any channel the owner follows (public posts, nothing sent); mute and
     unmute only a channel the owner names for the run, put back at the end; unfollow only a channel the owner
     follows for the run, followed again on the phone afterwards; no channel name or post in screenshots kept in the
     repository.
+    **Answer (owner, 2026-12-23):** yes.
 
 ## Revisions
 
-None.
+- 2026-12-23: the owner's answers recorded under each question (yes to every recommendation, the fork change
+  included); the owner answered in the chat for items 22 to 25 together.
+- 2026-12-23: accepted by the owner.
