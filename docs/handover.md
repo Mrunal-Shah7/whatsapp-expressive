@@ -13,7 +13,7 @@ removed after it merges._
   is next, on its own branch. Documents only: built after the overhaul and item 15, in the owner's own Claude Code
   session (owner, 2026-12-22).
 - `docs/033-search-starred-plan` (TR-060, change 033): the intent and spec are accepted (owner, 2026-12-22,
-  PRs 64 and 65); plan part 1 (the non-screen work) is drafted with three questions for the owner. Documents only: built after the UI overhaul, in the
+  PRs 64 and 65); plan part 1 (the non-screen work) has the owner's answers and the EGM review's fixes, and waits on the owner's agreement. Documents only: built after the UI overhaul, in the
   owner's own Claude Code session (owner, 2026-12-22).
 - `docs/032-chat-list-actions-intent` (TR-059, change 032): intent accepted (owner, 2026-12-22, PR 62); the spec is next. Documents
   only: built after the UI overhaul (step 3b), in the owner's own Claude Code session (owner, 2026-12-22).

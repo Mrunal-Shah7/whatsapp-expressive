@@ -87,6 +87,8 @@ message and can unstar it.
      contact card hit shows "Contact: " and the name; a location hit shows "Location: " and the place name; the
      match is bold in each.
 - **Message hits start at two characters** (spec question 3): a one-character query lists only Chats and Contacts.
+  With Photos, Links or Docs selected, a one-character query shows what an empty field shows, that kind across all
+  chats, until the second character (owner, 2026-12-22, plan review).
 - **Scopes:** Photos lists only photos, videos and GIFs (spec question 2); Links only text messages with a web link,
   by the same rule the chat's own Links tab uses (DESIGN MediaDocs); Docs only documents. With a scope selected and
   the field empty, the scope lists that kind across all chats, newest first. Under a scope, Chats and Contacts are
@@ -144,9 +146,10 @@ message and can unstar it.
 - Used by message hits, the Starred screens and in-chat search. The conversation opens with that message centred,
   loading archive pages back to it as needed, and its bubble briefly highlighted (`tertiaryContainer`, fading after
   about 1.5 s; with the phone's remove-animations setting on, it shows without fading and goes after 1.5 s).
-- The core loads at most 2000 messages per step from the target toward what is already loaded. For an older target
-  the app asks again from the newest message of each step until the two meet, with a **"Loading…"** row at the top
-  of the list meanwhile, so no gap is left.
+- The core loads at most 2000 messages from the target toward what is already loaded, in one step, with a
+  **"Loading…"** row at the top of the list meanwhile. When the target is more than 2000 messages back, the newest
+  messages are let go from the loaded window, as when scrolling far back, so no gap is left; the way back to the
+  newest messages shows (owner, 2026-12-22, plan review).
 - If the message is no longer in the archive (deleted, or the chat was cleared), the chat opens at the newest
   message with the snackbar **"This message isn't available anymore"**.
 - Back from the chat returns to where the owner came from (expanded search, the Starred screen).
@@ -279,8 +282,8 @@ history-unavailable event that ends a load that cannot be read.
   The time is measured (see Speed); a search index is a later fork change if it is needed.
 - **Caps:** the newest 50 global hits, the newest 80 in one chat, and the newest 200 stars. Older ones are not
   reachable from these screens; the owner narrows with more words or a day.
-- **Opening an old message** may load many thousands of messages in steps of 2000; it is slow for a target years
-  back in a busy chat.
+- **Opening an old message** loads up to 2000 messages in one step; it takes longer than a page of scrolling for a
+  target years back in a busy chat.
 - **Unstar reaches the real account** and syncs to the primary phone, a few seconds after the snackbar closes.
   Hands-on checks use only the owner's "You" chat and the contact chat named for items 13 to 15 (owner, intent
   question 8).
@@ -297,14 +300,14 @@ history-unavailable event that ends a load that cannot be read.
 | AC-1 | Chats opens, in light and dark | The search bar shows under the title as DESIGN §7 draws it, with the placeholder, and no avatar chip | Screenshot tests |
 | AC-2 | The owner taps the search bar, then back; and taps the Archived screen's search icon | Expanded search opens with the keyboard and the four chips, All selected; back returns to the chat list as it was; the icon opens the same search | UI test on the fake core |
 | AC-3 | Typing a query that matches chat names, contacts without chats and messages (sample data) | Chats, Contacts and Messages sections in that order, matches bold `primary`, hits newest first; snippets with "Jonas: " and "You: " prefixes, the "…" start after the first line, and poll, contact and location words; in light and dark it matches DESIGN ChatsSearch | View model test; screenshot tests |
-| AC-4 | A one-character query | Only Chats and Contacts are listed | View model test |
+| AC-4 | A one-character query, under All and under a scope | Only Chats and Contacts are listed; under a scope, that kind across all chats | View model test |
 | AC-5 | Case and accent differences in chat names; "Éclair", "ÉCLAIR" and "éclair" against a message "Éclair", and "ÉCLAIR" against a message "éclair" | "jose" finds "José"; "Éclair" and "ÉCLAIR" find "Éclair", "éclair" misses it, and "ÉCLAIR" finds "éclair" | Unit test (shared name match); fork tests |
 | AC-6 | Each scope, with a query and with an empty field | Only that kind is listed (Photos with videos and GIFs), from all chats, newest first; Chats and Contacts hidden; Photos as a grid | View model test on the fake core; fork tests |
 | AC-7 | More hits than the core returns, with a query and with an empty field under a scope | "More results: refine your search", or "Showing the newest 50 photos" | View model test |
 | AC-8 | No results, under All and under each scope; the core reports an error | The exact "No results…", "No photos…" words; "Couldn't search. Try again." | View model test |
 | AC-9 | A hit from an archived chat; a locked chat with a matching message; the contact of a locked chat; a channel or Status message that matches | The archived one is labelled "Archived"; the locked chat, its contact and the channel and Status messages are absent everywhere | View model test; fork tests |
 | AC-10 | Tap a message hit, then back | The chat opens at that message, highlighted, older pages loaded as needed; back returns to the same query, scope and scroll | UI test on the fake core |
-| AC-11 | Tap a hit whose message was deleted since; a target more than 2000 messages back | The chat opens at the newest message with "This message isn't available anymore"; the old target opens with no gap, after the "Loading…" row | View model test on the fake core |
+| AC-11 | Tap a hit whose message was deleted since; a target more than 2000 messages back | The chat opens at the newest message with "This message isn't available anymore"; the old target opens with no gap, after the "Loading…" row, in one step | View model test on the fake core |
 | AC-12 | Tap a contact row | A new chat with the contact opens; nothing is sent | UI test on the fake core |
 | AC-13 | In a conversation, overflow › Search, type a query with 5 hits | Highlights in the bubbles, the current one ringed; toolbar "5 of 5"; up and down move and scroll, loading older pages; disabled at the ends; in light and dark it matches DESIGN ChatSearch | View model test; UI test; screenshot tests |
 | AC-14 | In-chat search with more than 80 hits | "80 of 80+", counting down; up stops at the oldest returned; the snackbar once | View model test |
@@ -362,3 +365,6 @@ The EGM review raised three more, answered together with its fixes:
   button with an empty field).
 - 2026-12-22: the message case rule and AC-5 corrected while writing the plan ("ÉCLAIR" does find "éclair"; only a
   small non-English letter misses its capital), owner's answer 1 on the plan.
+- 2026-12-22: from the plan's EGM review, owner's yes to both: opening an old message loads in one step of up to
+  2000 messages, not a chain; one character under a scope shows what an empty field shows (AC-4, AC-11 and "Risks
+  and limits" updated).
