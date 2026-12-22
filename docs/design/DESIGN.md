@@ -160,8 +160,8 @@ Bundle `res/font/roboto_flex.ttf` (the variable font with all axes; OFL). Build 
 
 | Style | Used for |
 |---|---|
-| `titleMediumEmphasized` | Unread chat names in lists (`titleMedium` stays for read rows); primary CTAs |
-| `labelMediumEmphasized` | Unread times in lists |
+| `titleMediumEmphasized` | Weight 700, otherwise as `titleMedium` (16/22). Unread chat names in lists (`titleMedium` stays for read rows); primary CTAs |
+| `labelMediumEmphasized` | Weight 700, otherwise as `labelMedium` (12/16). Unread times in lists |
 | `headlineMediumEmphasized` | Sub-screen titles and hero names |
 | `headlineSmallEmphasized` | Selection counts (item 17) |
 
@@ -272,8 +272,8 @@ Narrow and wide icon-button widths are not used.
 | Speed | Spatial / effects spec | Used for |
 |---|---|---|
 | Fast | `fastSpatialSpec` / `fastEffectsSpec` | Small controls: button and icon-button press shapes, toggles, checkboxes, the mic↔send icon crossfade, the send button's press, reaction pop, the nav indicator |
-| Default | `defaultSpatialSpec` / `defaultEffectsSpec` | List placement, new message slide-in, the cards on the composer, bars collapsing, the mic↔send shape morph, filter morph, sheets |
-| Slow | `slowSpatialSpec` / `slowEffectsSpec` | Hero shapes and full-screen moments: onboarding heroes, the Syncing status morph, screen transitions |
+| Default | `defaultSpatialSpec` / `defaultEffectsSpec` | List placement, new message slide-in, the cards on the composer, bars collapsing, the mic↔send shape morph, filter morph, sheets, top-level tab switches |
+| Slow | `slowSpatialSpec` / `slowEffectsSpec` | Hero shapes and full-screen moments: onboarding heroes, the Syncing status morph, screen transitions other than tab switches |
 
 - **Required animations:**
 
@@ -284,6 +284,7 @@ Narrow and wide icon-button widths are not used.
 | Nav selection | Indicator width 64 → 72 with a bouncy spring; icon outlined → filled |
 | Filter selection | Selected button morphs to a full pill |
 | Row/hero press | Hero shape → circle morph; list items scale 0.98 |
+| Rows changing place | They glide to their new place without a bounce, the moving row over the others; one that was out of view, or is new, fades in |
 | New message | Bubble slides and fades in from the bottom; reaction pill pops (scale 0.6 → 1) each time its reactions change |
 | Messages already on screen | Whatever moves them (a new message, a card, the keyboard) ends without a bounce |
 | Reply, edit and preview cards | Grow out of the composer and fade in, and fold back the same way; the pill's top corners change with them; no bounce |
@@ -294,7 +295,7 @@ Narrow and wide icon-button widths are not used.
 | Breathe | Hero avatars in calls/onboarding scale 1.00 ↔ 1.06 over 2.2 s; in calls driven by remote audio RMS |
 | Wavy progress | `LinearWavyProgressIndicator` with the default amplitude and wavelength |
 | Button press | Button and icon-button press shapes (fast spring); neighbours in a button group make room while one is pressed |
-| Screen changes | Top-level tab switches fade through; pushing a sub-screen slides on the shared X axis, and predictive back follows the gesture; the nav bar fades out as a sub-screen opens and in once it is closed |
+| Screen changes | Top-level tab switches fade through at the default speed; pushing a sub-screen slides on the shared X axis, and predictive back follows the gesture; the nav bar fades out as a sub-screen opens and in once it is closed |
 
 - **Haptics** come in two kinds. A **component's state change** (a selection, a toggle, a threshold) is played by the component as its motion starts. An **outcome** (sent, linked, copied, failed) is played once per event by the screen. Neither plays on first composition, rotation or restore. One gesture plays one haptic: library components' own haptics are turned off, and inside a single-select group only `SEGMENT_TICK` plays. A press that only changes shape plays nothing.
 
