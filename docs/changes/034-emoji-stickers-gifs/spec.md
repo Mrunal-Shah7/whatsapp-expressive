@@ -91,7 +91,8 @@ in their circle, and motion photos play their clip in the viewer.
   on this phone. Emoji with two people take one tone for both.
 - **Search** matches emoji names and keywords from the core's emoji list (English), from the first letter, case-blind,
   in one grid without headings; "No emoji found" when nothing matches.
-- **Deleting:** a backspace button (spec question 8).
+- **Deleting:** a backspace button at the end of the category row deletes the character before the cursor; held, it
+  repeats (owner, spec question 8).
 
 ### The Stickers tab (F-STK-2, DESIGN StickerPanel)
 
@@ -106,8 +107,9 @@ in their circle, and motion photos play their clip in the viewer.
 - **A long press** opens a small sheet: "Add to favorites" or "Remove from favorites", and, in Recent only,
   "Remove from Recent" (it leaves Recent on the primary phone too).
 - **"+"** opens a menu: "Make a sticker" (the maker), "Import from a link" and "Import a file" (Packs).
-- **Search:** spec question 4. It finds stickers tagged with a typed emoji, or with an emoji whose name matches the
-  typed words.
+- **Search:** a search icon (`search`) at the start of the pack strip opens a field, "Search stickers" (owner, spec
+  question 4). It finds stickers tagged with a typed emoji, or with an emoji whose name matches the typed words, in one
+  grid; "No stickers found" when nothing matches.
 - **Animated stickers** in the grid move while on screen and stop off it; under reduced motion they stay still.
 
 ### The GIFs tab and the key (F-STK-5, DESIGN GifPanel; owner, intent question 1)
@@ -118,7 +120,8 @@ in their circle, and motion photos play their clip in the viewer.
 - **The key** is kept on this phone, encrypted with the Android Keystore, and is never shown again in full (the
   field shows its last four characters when changed), never logged, and never in a screenshot test. Item 28's
   Settings gets a row to change or remove it; until then it is changed when GIPHY refuses it.
-- **With a key:** a search field, "Search GIPHY"; under it, chips (spec question 5); then a two-column masonry of
+- **With a key:** a search field, "Search GIPHY"; under it, chips with the owner's last eight GIF searches, newest first, kept on this phone, none until the first
+  search, a tap searching again (owner, spec question 5); then a two-column masonry of
   tiles, each at its GIF's shape, radius 14, with a "GIF" badge, as the mock draws it. With an empty field the tab
   shows GIPHY's trending GIFs; typing searches after a short pause; more load as the owner scrolls near the end.
   A line **"Powered by GIPHY"** sits under the search field (GIPHY's terms ask for it; the mock has none).
@@ -144,7 +147,8 @@ in their circle, and motion photos play their clip in the viewer.
 - **A sticker** shows as the sticker itself with no bubble, at the size DESIGN StickerPanel's sent sticker has, at
   the side of whoever sent it; the time and ticks sit in a small pill on `surfaceContainer` at its lower end. A quote
   shows above it and reactions under it, as on other messages.
-- **Downloading:** a sticker downloads by itself (spec question 3); until then, a soft square in its place; a
+- **Downloading:** a sticker downloads by itself when it scrolls into view, whatever the auto-download settings say
+  (owner, spec question 3); until then, a soft square in its place; a
   download that fails shows "Sticker" with a download button, as spec 019's media do.
 - **Animated stickers** move while on screen and stop off it; under reduced motion they show their first frame.
   A WhatsApp animated sticker made with Lottie plays when Android's Lottie library can read it; one it cannot read
@@ -185,7 +189,8 @@ in their circle, and motion photos play their clip in the viewer.
   in that chat (with the open reply) and adds it to favorites. "Add to favorites" ends with "Added to favorites".
   A sticker that cannot be made ends with "Couldn't make this sticker." and the maker stays open.
 - **From the share sheet:** a second share entry, **"Make sticker"**, for a single picture shared from another app,
-  opens the maker on it; it is built after item 15's share entry. Where it ends: spec question 6.
+  opens the maker on it; it is built after item 15's share entry. It has no chat, so it ends with "Add to favorites"
+  only, and the owner sends the sticker later from the panel (owner, spec question 6).
 
 ### Keyboard GIFs and stickers (F-CMP-12; owner, intent question 10)
 
@@ -197,6 +202,8 @@ in their circle, and motion photos play their clip in the viewer.
 - **A sticker** from the keyboard is sent at once as a sticker, made into WhatsApp's sticker shape by the core when it
   is not already.
 - Any other picture still opens item 13's send preview.
+- **A GIF picked in Gallery** goes as a GIF too, through item 13's send preview, where the HD switch does not apply
+  (owner, spec question 1). Spec 028 gets a revision line pointing here.
 
 ### The quick bar's "+" (F-ACT-1; item 11's intent question 3)
 
@@ -218,7 +225,7 @@ in their circle, and motion photos play their clip in the viewer.
 - **In the conversation,** a motion photo shows a small "Motion" label at its top start; a tap opens the viewer as for
   any photo. A long press is item 11's selection.
 - **In the viewer,** pressing and holding the photo plays its clip (downloading it first, with a small ring) for as
-  long as the press lasts; letting go returns to the photo. Sound: spec question 7. A clip that cannot be downloaded
+  long as the press lasts, without sound (owner, spec question 7); letting go returns to the photo. A clip that cannot be downloaded
   shows "Couldn't load the motion." The viewer's hint under the photo reads "Hold to play".
 
 ### The core and the bridge
@@ -232,8 +239,8 @@ outcome event used below):
    sticker into favorites, adding or removing a favorite, deleting a pack) and adds the same to any that has none.
 3. **Sending a sticker, a GIF and a made sticker into a chat** takes item 13's send id and ends with item 13's one
    outcome event, so the conversation can show sending, sent and "Not sent" for it.
-4. **Item 13's file send can mark a short MP4 as a GIF** (it loops, without sound), for keyboard GIFs and, if spec
-   question 1 says so, GIFs picked in Gallery.
+4. **Item 13's file send can mark a short MP4 as a GIF** (it loops, without sound), for keyboard GIFs and GIFs picked
+   in Gallery (owner, spec question 1).
 
 Nothing else in the core changes. These already exist and cross the bridge with this item: the sticker lists and
 their emoji tags, sending a sticker, adding and removing favorites, removing from Recent, importing a signal.art link,
@@ -285,7 +292,7 @@ round video and motion photo details (today the bridge shows them as labels).
 - **A GIPHY key built into the app:** anyone could take it from the public APK. Rejected by the owner (intent
   question 1).
 - **Kotlin downloading GIF previews itself** (TRD §7.6): the core already downloads them through the proxy, so a
-  second downloader would only repeat it. Spec question 2.
+  second downloader would only repeat it. Rejected by the owner (spec question 2).
 - **Keyboard GIFs through item 13's preview:** an extra step the panel does not have. Rejected by the owner (intent
   question 10).
 - **Playing a motion photo's clip on a long press in the conversation** (F-MED-10's words): it clashes with item 11's
@@ -341,10 +348,11 @@ round video and motion photo details (today the bridge shows them as labels).
 ## Concerns
 
 - **The TRD differs here** (the owner makes TRD edits): §7.6 and the library line name Android's ready-made emoji
-  picker (owner's answer, intent question 3, replaces it); §7.6 has Kotlin stream GIF previews (spec question 2).
+  picker (owner's answer, intent question 3, replaces it); §7.6 has Kotlin stream GIF previews (owner's answer, spec question 2, uses the core's).
 - **The PRD and DESIGN differ here:** F-MED-10's long press in the conversation moves to the viewer (owner, intent
   question 7); DESIGN AttachSheet's Sticker button stays out (owner, item 13).
-- **Spec 028 changes** if spec question 1 says yes: its line "A GIF picked in Gallery goes as a document until item
+- **DESIGN's icon list** gains `backspace` for the Emoji tab's delete button (owner, spec question 8).
+- **Spec 028 changes** (owner, spec question 1): its line "A GIF picked in Gallery goes as a document until item
   19" gets a revision line pointing here.
 - **Everything this item draws lands on screens step 3a is reworking**, and next to pieces items 11, 13 and 15 add
   (the quick bar, "Not sent" and Retry, the share entry). Plan part 2, the screens, is written once step 3a merges;
@@ -355,22 +363,31 @@ round video and motion photo details (today the bridge shows them as labels).
 1. **GIFs picked in Gallery.** Item 13 sends a GIF picked in Gallery as a document "until item 19". With the fork
    change able to send a GIF as a GIF, should a Gallery GIF go as a GIF from then on, through item 13's preview?
    Recommendation: yes; spec 028 gets a revision line.
+   **Answer (owner, 2026-12-22):** yes.
 2. **GIF previews.** The TRD has the app download each GIF tile's moving preview itself. The core already does it,
    through the proxy. Use the core's, and change the TRD line? Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
 3. **Downloading stickers.** Stickers are small. Download every sticker by itself when it scrolls into view, whatever
    the auto-download settings say, as WhatsApp does? Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
 4. **Sticker search.** F-STK-1 asks for search on every tab, but the Stickers mock has no search field. Add a search
    icon at the start of the pack strip that opens a field? Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
 5. **The chips under GIF search.** The mock shows suggestion chips. GIPHY's suggestions would need another fork
    change. Show the owner's last eight GIF searches instead, kept on this phone, with none until the first search?
    Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
 6. **Where the share sheet's maker ends.** Opened from another app, the maker has no chat. End it with "Add to
    favorites" only, so the owner sends it later from the panel? Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
 7. **Motion photo sound.** Play the clip with its sound while held? Recommendation: no sound, so holding a photo never
    makes a noise in a quiet room.
+   **Answer (owner, 2026-12-22):** yes to the recommendation: no sound.
 8. **A backspace in the Emoji tab.** The mock has none, so deleting means switching back to the keyboard. Add a
    backspace button at the end of the category row? Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
 9. **EGM review of this spec** (CLAUDE.md, the cycle, step 4): install the EGM add-on for this thread session and run
    it here, run it in your own session, or skip it? Recommendation: install it here; it needs your yes to install.
+   **Answer (owner, 2026-12-22):** yes, install it for this thread session and run it here.
 
 ## Revisions
