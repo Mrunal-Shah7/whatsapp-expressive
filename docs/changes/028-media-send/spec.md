@@ -1,6 +1,6 @@
 # Spec: sending photos, videos and documents
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-055](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-22
 **From:** [PRD §9.4](../../../PRD.md#94-composer-and-sending-cmp) F-CMP-7, F-CMP-8, F-CMP-11, F-CMP-12; [PRD §9.5](../../../PRD.md#95-message-actions-act) F-ACT-4; F-SEC-8 · [DESIGN.md](../../design/DESIGN.md) §5.3 (shape buttons), §8 ("Media bubble", "Progress"), §11 "AttachSheet", "SendPreview", §12, §13 · [build order](../../README.md#build-order) item 13
 **Modules:** [04 Media, voice and expressions](../../system-review/04-media-voice-and-expressions.md), [03 Conversation and messaging](../../system-review/03-conversation-and-messaging.md), [10 Platform](../../system-review/10-platform.md)
@@ -142,7 +142,7 @@ picture or insert one from the keyboard, and save or share any downloaded photo,
 - **Not connected:** waiting items read **"Waiting for connection"** and go by themselves, in order, once connected,
   while ZapFast runs (owner, spec question 12).
 - **Text sent during an upload** goes at once and shows above the upload bubbles, which stay at the bottom until each
-  is sent; recipients get the text first (assumption, spec question 15).
+  is sent; recipients get the text first (owner, spec question 15).
 - **Sent:** when the core makes the item a message, the upload bubble becomes that own message, with its receipt
   ticks, as any sent photo, video or document (spec 019). The chat list shows it as the last message.
 - **Cancel** (the close icon) stops the upload and removes the bubble; nothing reaches the chat unless the core had
@@ -352,8 +352,8 @@ picture or insert one from the keyboard, and save or share any downloaded photo,
     **Answer (owner, 2026-12-22):** accept for now.
 14. **Crop:** free crop with Rotate and Reset only, or also preset shapes? Recommendation: free crop only for now.
     **Answer (owner, 2026-12-22):** free crop only.
-15. **Text sent during an upload** goes first and shows above the upload bubbles. Assumption, not yet asked; the
-    owner can change it when accepting the spec.
+15. **Text sent during an upload** goes first and shows above the upload bubbles. Recommendation: yes.
+    **Answer (owner, 2026-12-22):** yes, accepted with the spec.
 
 ## Revisions
 
@@ -364,3 +364,4 @@ picture or insert one from the keyboard, and save or share any downloaded photo,
   conversation; crop is free crop only; storage full, name cleaning on Save, app packages and the order of text and
   uploads added; acceptance criteria extended. Declined: 14, of which 8 (the fork contract's details, the queue's
   design, figures for quality, memory and cache bounds, new libraries, pull request order) move to the plan.
+- 2026-12-22: accepted by the owner, question 15 included.

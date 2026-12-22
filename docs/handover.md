@@ -9,8 +9,8 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `docs/028-media-send-spec` (TR-055, change 028): intent accepted and merged (PR 50); the spec has the owner's
-  answers and its EGM review (14 questions answered); it waits for acceptance. Needs a fork change (one fork PR, from
+- `docs/028-media-send-spec` (TR-055, change 028): intent accepted and merged (PR 50); spec accepted (PR 51); the plan
+  is next, on `docs/028-media-send-plan`. Needs a fork change (one fork PR, from
   the owner's computer). Built after steps 2b and 3a merge (owner, 2026-12-22).
 
 ## 2026-12-22 - overhaul step 2a merged: the M3 Expressive foundation (TR-050, change 023, PR 47)
