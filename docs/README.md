@@ -141,10 +141,6 @@ created._
 _Every open question, grouped by topic, each pointing at the document that holds the details. When answered:
 write the answer into that document and remove the line here._
 
-**Message notifications (TR-058, [spec 031](changes/031-message-notifications/spec.md#questions-for-the-owner)):**
-1. Silent while ZapFast is open on another screen? 2. Ask which app announces on the chat list, with the choice left in
-Android's switches? 3. Muted groups silent even for mentions? 4. EGM review: here, in your session, or skip?
-
 The 18 setup questions (TR-003 to TR-020) were answered on 2026-11-29 and written into the PRD, TRD and DESIGN.md.
 
 ## Later work (agreed, not scheduled)
