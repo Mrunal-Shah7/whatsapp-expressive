@@ -1,6 +1,6 @@
 # Spec: polls, locations, contact cards, interactive messages and view-once
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-062](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-22
 **From:** [build order](../../README.md#build-order) item 20; [PRD §9.9](../../../PRD.md#99-polls-pol) F-POL-1,
 F-POL-2; [PRD §9.3](../../../PRD.md#93-conversation-reading-cnv) F-CNV-11, F-CNV-13, F-CNV-15, F-CNV-16;
