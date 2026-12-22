@@ -10,11 +10,13 @@ import com.xenostar.zapfast.core.designsystem.component.META_ALPHA
 import com.xenostar.zapfast.core.designsystem.component.MediaScrim
 import com.xenostar.zapfast.core.designsystem.component.QUOTE_DARK_ALPHA
 import com.xenostar.zapfast.core.designsystem.component.QUOTE_LIGHT_ALPHA
+import com.xenostar.zapfast.core.designsystem.component.TICK_ALPHA
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val TEXT = 4.5f
 private const val ICON = 3f
+private const val TICKS_APART = 1.7f
 
 /** Ticks over a nearly white photo: the dark patch lets it through. The spec's 2.8, before rounding, is 2.77. */
 private const val TICK_ON_WHITE_PHOTO = 2.77f
@@ -130,6 +132,15 @@ class ReadableColoursTest {
                 Triple("quoted text", onSurfaceVariant, quote)
             )
         }
+    }
+
+    /** Read ticks beside the others in own bubbles: easy to tell apart, and all of them visible. */
+    @Test
+    fun readTicksDifferFromDelivered() {
+        fun ResolvedScheme.delivered() =
+            standard.onPrimaryContainer.copy(alpha = TICK_ALPHA).compositeOver(standard.primaryContainer)
+        check(ICON) { listOf(Triple("delivered", it.delivered(), it.standard.primaryContainer)) }
+        check(TICKS_APART) { listOf(Triple("read beside delivered", it.standard.onPrimaryContainer, it.delivered())) }
     }
 
     @Test

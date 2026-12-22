@@ -22,16 +22,16 @@ when it is raised.
 - **On black and over photos:** the dark theme's accents, in light too: the viewer, the player, the download ring, ticks.
 - **The outline** on the surfaces of the spec's list, in `core:designsystem`, the conversation, the viewer and onboarding.
 - **Link's step numbers** in `onSecondaryContainer` (see "Found while building").
-- **Docs:** system reviews 01 to 04 and 10, TRD §6.1 and §8.1, `SOURCES.md`, `CLAUDE.md`. DESIGN and the PRD: PR 54.
+- **Docs:** system reviews 01 to 04 and 10, TRD §6.1 and §8.1, `SOURCES.md`, `CLAUDE.md`. DESIGN and the PRD: PR 54; DESIGN §6's ticks here.
 
 ## How it was checked
 
-- **Commands:** `spotlessCheck detekt lint test verifyRoborazziDebug :app:assembleDebug`: `BUILD SUCCESSFUL`; 683 tests in
-  111 classes, 0 failures; 230 images. `:app:assembleRelease`: `BUILD SUCCESSFUL`.
+- **Commands:** `spotlessCheck detekt lint test verifyRoborazziDebug :app:assembleDebug`: `BUILD SUCCESSFUL`; 686 tests in
+  112 classes, 0 failures; 232 images. `:app:assembleRelease`: `BUILD SUCCESSFUL`.
 - **AC-5:** `ReadableColoursTest`: 72 hues and grey, light, dark and AMOLED, three contrasts; every pair meets its limit.
-- **AC-10, images changed: 47.** 42 with a time line, slightly stronger (`ConvMedia-light` its download ring too); `VideoPlayer-light` and `ViewerDownloading-light`,
-  accents on black; three `LinkCode` ones, the step numbers. 24 are new, in the real scheme: 22 at raised contrast,
-  2 of ticks on photos.
+- **AC-10, images changed: 47.** 42 with a time line, slightly stronger, and its ticks (`ConvMedia-light` its download ring too); `VideoPlayer-light` and `ViewerDownloading-light`,
+  accents on black; three `LinkCode` ones, the step numbers. 26 are new, in the real scheme: 22 at raised contrast,
+  4 of ticks at standard.
 - **AC-11, the release APK:** 48,066,988 bytes before, 48,123,616 after: 56,628 more (unsigned).
 - **Hands-on** (OnePlus, the owner's account): [run record](../../runs/2026-12-22-024-scheme-and-contrast.md). Contrast, light
   and dark, and the accent changed with a chat open; text and place stayed.
@@ -50,17 +50,22 @@ when it is raised.
   phone's bars, and the line is drawn by the content. The sheet now leaves the insets to its text and stops below the status
   bar. `CaptionSheetTest` shows a short and a long caption with bars; both fail on the old sheet.
 - **Read and delivered ticks in own bubbles are nearly one colour in dark** (the verifier): 1.01 to 1 in violet, 1.13 before
-  this change. The stronger time line caused it. Waiting on the owner.
+  this change. The stronger time line caused it. Now read is the full text colour and the others 65 % of it: 1.7 to 1 or
+  more for every accent (`ReadableColoursTest`, `TickColoursTest`). The owner agreed, 2026-12-22; spec, question 6.
 - **The player's play button in light is darker than before,** 2.3 to 1 on black against 16; its icon is readable. It follows
-  "the dark theme's accents". Waiting on the owner.
+  "the dark theme's accents". The owner agreed to keep it, and the step numbers, 2026-12-22.
 - **Tests that could not fail or showed too little** (both reviews): lowered contrast, the reaction pill, what moves, the
   typing bubble and the menu, an own bubble's mention, the unread pill, ticks on photos, the strengths' own copies.
+
+- **`PlayerPageTest.anUnplayableVideoOffersOpenWith` failed once** in a run of everything, and passed in every run since. This
+  change does not touch the player page; the cause is not known.
 
 ## Not checked
 
 - Android 12 to 16 and the Moto: tests only. TalkBack.
 - A phone without an accent, or set to greyscale: tests only.
 - The medium and high settings were set over USB, not in the phone's menus.
+- The new ticks on the phone: test images only.
 - The caption sheet's line on the phone: tests only, with made-up bars.
 
 ## Way back

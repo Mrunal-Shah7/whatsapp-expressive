@@ -15,6 +15,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.xenostar.zapfast.core.designsystem.component.MenuItem
 import com.xenostar.zapfast.core.designsystem.component.MessageMenu
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
+import com.xenostar.zapfast.core.designsystem.theme.SchemeSource
 import com.xenostar.zapfast.core.designsystem.theme.ThemeMode
 import com.xenostar.zapfast.core.designsystem.theme.ThemePrefs
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
@@ -85,6 +86,12 @@ class RaisedContrastScreenshots {
                 canSend = true
             )
         )
+    }
+
+    /** The same messages at standard contrast: read ticks beside delivered ones in the app's own colours. */
+    @Test
+    fun standard() = rule.captureScreen("ConvTicks", source = SchemeSource.Fixed(0xFF7A6BC1.toInt(), 0.0)) {
+        SampleConversationScreen(state)
     }
 
     /** The group: a mention, a reaction, the typing bubble. */

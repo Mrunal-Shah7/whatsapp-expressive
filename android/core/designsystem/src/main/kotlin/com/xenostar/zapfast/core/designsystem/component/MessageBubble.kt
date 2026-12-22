@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +40,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.Layout
@@ -81,6 +84,12 @@ private const val MAX_WIDTH_MEDIA = 0.85f
 /** The time line's share of the text colour (DESIGN §6): the least that keeps WCAG AA in own bubbles. */
 internal const val META_ALPHA = 0.85f
 
+/** The ticks of an own message that is not read yet: faint beside the read ones, at 3 to 1 or more (DESIGN §6). */
+internal const val TICK_ALPHA = 0.65f
+
+/** An own bubble's text colour, for its ticks; unspecified elsewhere. */
+private val LocalOwnText = compositionLocalOf { Color.Unspecified }
+
 /** The bubble follows the finger at this share of its travel (plan 005), up to [MaxTravel]. */
 private const val RESISTANCE = 0.6f
 private val MaxTravel = 96.dp
@@ -93,8 +102,9 @@ private val TickSize = 15.dp
 internal const val BUBBLE_TAG = "zap-bubble"
 
 /**
- * A message's delivery state as the meta line shows it (DESIGN §6: `done`, `done_all`, read in `primary`; change 016:
- * `schedule` while pending, `error` in `error` when it failed).
+ * A message's delivery state as the meta line shows it (DESIGN §6: `done`, `done_all`; change 016: `schedule` while
+ * pending, `error` in `error` when it failed). In an own bubble the read ones take the text's full colour and the
+ * others are faint (change 024: `primary` is too close to the text there); over a photo the read ones are `primary`.
  */
 enum class MessageTicks { None, Pending, Sent, Delivered, Read, Failed }
 
@@ -122,15 +132,16 @@ fun BubbleMeta(time: String, modifier: Modifier = Modifier, ticks: MessageTicks 
                 MessageTicks.Failed -> ZapIcons.Error
             }
         if (icon != null) {
+            val text = LocalOwnText.current
             Icon(
                 icon.painter(),
                 contentDescription = null,
                 modifier = Modifier.size(TickSize),
                 tint =
                     when (ticks) {
-                        MessageTicks.Read -> MaterialTheme.colorScheme.primary
+                        MessageTicks.Read -> text.takeOrElse { MaterialTheme.colorScheme.primary }
                         MessageTicks.Failed -> MaterialTheme.colorScheme.error
-                        else -> LocalContentColor.current
+                        else -> if (text.isSpecified) text.copy(alpha = TICK_ALPHA) else LocalContentColor.current
                     }
             )
         }
@@ -313,6 +324,7 @@ fun MessageBubble(
                     ) {
                         CompositionLocalProvider(
                             LocalContentColor provides onContainer,
+                            LocalOwnText provides if (outgoing) onContainer else Color.Unspecified,
                             LocalTextStyle provides ZapType.message
                         ) {
                             if (mediaContent == null) {
@@ -378,7 +390,13 @@ private fun MediaParts(
                     .background(MediaScrim)
                     .padding(horizontal = 8.dp, vertical = 2.dp)
             ) {
-                OnBlackColors { CompositionLocalProvider(LocalContentColor provides Color.White) { meta() } }
+                OnBlackColors {
+                    CompositionLocalProvider(
+                        LocalContentColor provides Color.White,
+                        LocalOwnText provides Color.Unspecified,
+                        content = meta
+                    )
+                }
             }
         }
     }
