@@ -1,6 +1,6 @@
 # Build note: the expressive conversation screen (TR-052)
 
-Branch `feature/expressive-conversation`, from `main`. Built 2026-12-22.
+Branch `feature/expressive-conversation`, from `main`. Built 2026-12-22; merged as PR 83, `e4d89d6`.
 
 ## Problem
 
@@ -41,7 +41,9 @@ chat was on screen, which a rise, a pop and a buzz all need.
 - **Hands-on** (OnePlus, the owner's account, and made-up chats): [run
   record](../../runs/2026-12-22-025-expressive-conversation.md). AC-11: 22.0 % late frames
   against 20.7 % before, 1.3 points more, limit 2.
-- **AC-12, the owner's word:** the buzz felt and accepted, 2026-12-22 ("buzz works"); the motions: waiting.
+- **AC-12, the owner's word, 2026-12-22:** the buzz accepted ("buzz works"). Of the motions, on the release build: "still feels
+  a bit laggy when compared directly with whatsapp. If that's something that can be fixed later on, we can close for now".
+  Closed on that, with the lag as TR-064.
 - **The way back:** nothing is stored. The two test messages stay in "You" for the owner to delete; the word typed
   there was deleted.
 
