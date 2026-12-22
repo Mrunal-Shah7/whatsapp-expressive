@@ -13,6 +13,7 @@ removed after it merges._
   Documents only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/040-voice-calls-intent` (TR-068, change 040): intent accepted (owner, 2026-12-22, PR 94; one fork change, the call audio seam); the spec is next. Documents
   only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
+- `docs/037-groups-intent` (TR-065, change 037): intent drafted with thirteen questions for the owner; the spec follows on its own branch once it is accepted. Documents only: built after the UI overhaul and item 21, in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/026-plan` (TR-053, change 026): step 3b's intent and spec are accepted (owner,
   2026-12-23, PR 88); the plan
   is agreed (PR 91); building on `feature/expressive-chat-list`.
