@@ -8,7 +8,7 @@ _2026-11-29. Made from the product documents; **nothing is built yet**, so no st
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
 | [030-share-and-links](../changes/030-share-and-links/spec.md) (build order #15) | full | Invite links show the group preview with Join group; joining opens the group | TR-057 | spec accepted |
-| Build order #21 | full | Contacts, new chat, new contact, contact info (F-CON-*, F-CHL-8 targets) | — | not started |
+| [036-contacts-and-new-chat](../changes/036-contacts-and-new-chat/intent.md) (build order #21) | full | Contacts, new chat, new contact, contact info, Media, links and docs (F-CON-*, F-CHL-8, F-MED-9) | TR-063 | intent drafted |
 | Build order #22 | full | Groups: create, info, admin, permissions, invite links, leave, mentions (F-GRP-*, F-CMP-5) | — | not started |
 | Build order #27 | full | Chat export as text or ZIP, save or share (F-EXP-*) | — | not started |
 
