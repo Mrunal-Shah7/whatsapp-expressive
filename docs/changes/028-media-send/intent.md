@@ -1,6 +1,6 @@
 # Intent: sending photos, videos and documents
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-055](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-22 by Claude, with the owner
 **From:** [PRD §9.4](../../../PRD.md#94-composer-and-sending-cmp) F-CMP-7, F-CMP-8, F-CMP-11 (upload progress),
 F-CMP-12; [PRD §9.5](../../../PRD.md#95-message-actions-act) F-ACT-4; DESIGN §8 (attach sheet), §11 "AttachSheet" and
@@ -45,7 +45,7 @@ From any chat the owner can:
 - open the attach sheet and pick photos and videos from the system photo picker, take a photo with the camera, or
   pick any file as a document;
 - see the chosen items in a send preview, crop and rotate a photo, write a caption for each, choose HD or standard
-  quality, send them as documents or (for one photo) as view-once, and send them, also as a reply to a message;
+  quality for photos and videos, send them as documents or (for one photo) as view-once, and send them, also as a reply to a message;
 - watch each item upload with progress on its bubble, cancel it, and retry one that failed, as text already does;
 - paste a picture from the clipboard or insert one from the keyboard, and it opens in the same preview;
 - save a received or sent photo, video or document to the phone, or share it to another app.
@@ -98,7 +98,8 @@ For the owner, in one message.
    to send full quality, or ask for a fork change? Recommendation: drop it for now and note it as later work.
    **Answer (owner, 2026-12-22):** build the HD switch in this item, because it matters. (Read since: the core sends
    a JPEG at its original size, so HD is the picked file and standard quality is a smaller copy the app makes; no
-   fork change.)
+   fork change.) Asked whether the switch covers videos too, which needs a video library in the app and more work:
+   **photos and videos** (owner, 2026-12-22).
 4. **Crop and rotate.** The SendPreview mock shows crop and rotate. Include them in this item, or leave editing for
    later? Recommendation: later, so this item stays on sending.
    **Answer (owner, 2026-12-22):** include crop and rotate in this item.
@@ -114,3 +115,4 @@ For the owner, in one message.
 
 - 2026-12-22: the owner's answers recorded under each question; HD and crop and rotate added to the outcome; the fork
   constraint now says why no fork change is expected.
+- 2026-12-22: accepted by the owner, with the HD switch on photos and videos.
