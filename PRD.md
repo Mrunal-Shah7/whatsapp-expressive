@@ -219,7 +219,7 @@ Navigation rules:
 
 - The bottom nav bar is visible only on the four top-level destinations. It hides on downward scroll and reappears on upward scroll.
 - Back is predictive everywhere. From a non-Chats tab, back returns to Chats; from Chats, back leaves the app.
-- Notifications, share targets and shortcuts deep-link straight into a Conversation, with Chats underneath it on the back stack.
+- Notifications, links and shortcuts deep-link straight into a Conversation, with Chats underneath it on the back stack. Sharing into ZapFast from another app sends from a sheet over that app and leaves the owner there (change 030).
 
 ## 9. Functional requirements
 
@@ -697,6 +697,7 @@ Pre-releases are tagged `v0.<milestone>.<n>`, for example `v0.3.2` during M3, an
 | 2026-11-29 | 1.0.3 | D-06: the repository is `Mrunal-Shah7/whatsapp-expressive` (owner, permanent); the core fork is `Mrunal-Shah7/zapfast` (D-06, glossary) |
 | 2026-12-01 | 1.0.4 | F-ACT-3's copied-text format and F-CON-1's name order written in as the core has them, replacing their `[VERIFY@M0]` notes (change 004, TR-025; owner's answer to spec 004 Question 2) |
 | 2026-12-07 | 1.0.5 | Releases (change 008, TR-031; owner approved the wording in PR 16, 2026-12-07): D-06 the repository is public; §13 `v0.x` pre-releases, the first full release is `v1.1.0`, M8 exit `v1.1.0`; §14 heading v1 (`1.1.0`); P0 definition and M8 name say v1.1.0 (owner, 2026-12-07) |
+| 2026-12-22 | 1.0.6 | §8 navigation: a share from another app sends from a sheet and stays in that app; links and shortcuts still open a Conversation (change 030, TR-057; owner accepted spec 030, 2026-12-22) |
 
 ## 18. Glossary
 

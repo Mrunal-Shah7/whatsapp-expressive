@@ -92,8 +92,8 @@ _One line per change folder, newest first: number, title, triage IDs, path, stat
 created._
 
 - [024-scheme-and-contrast](changes/024-scheme-and-contrast/intent.md): vibrant colours from the phone's accent and the contrast outline, step 2b of change 020. TR-051. Full. Intent accepted; [spec](changes/024-scheme-and-contrast/spec.md) accepted; [plan](changes/024-scheme-and-contrast/plan.md) agreed; building.
-- [030-share-and-links](changes/030-share-and-links/intent.md): sharing into ZapFast from other apps, `wa.me` and invite links, and launcher shortcuts, build-order item 15. TR-057. Full. Intent accepted.
-- [029-voice-notes](changes/029-voice-notes/intent.md): voice notes, recording and playback with the waveform, speed, autoplay, the earpiece and the mini player, and received audio files, build-order item 14. TR-056. Full. Intent accepted.
+- [030-share-and-links](changes/030-share-and-links/spec.md): sharing into ZapFast from other apps, `wa.me` and invite links, and launcher shortcuts, build-order item 15. TR-057. Full. Intent accepted; spec accepted (PR 57); the plan follows item 13's.
+- [029-voice-notes](changes/029-voice-notes/spec.md): voice notes, recording and playback with the waveform, speed, autoplay, the earpiece and the mini player, and received audio files, build-order item 14. TR-056. Full. Intent and spec accepted; plan next.
 - [028-media-send](changes/028-media-send/spec.md): sending photos, videos and documents, with the send preview, upload progress, pasted images, and save and share, build-order item 13. TR-055. Full. Intent and spec accepted; [plan](changes/028-media-send/plan.md) part 1 agreed, part 2 after step 3a; built after the UI overhaul.
 - [023-expressive-foundation](changes/023-expressive-foundation/intent.md): the Material 3 Expressive foundation, step 2a of change 020 (speed tokens, haptics in components, M3E buttons and groups, the collapsing title, transitions, a recording host on sample data). TR-050. Full. Intent accepted; [spec](changes/023-expressive-foundation/spec.md) accepted; [plan](changes/023-expressive-foundation/plan.md) agreed; merged (PR 47); [build.md](changes/023-expressive-foundation/build.md).
 - [021-conversation-name-and-pills](changes/021-conversation-name-and-pills/build.md): the conversation top bar's name drawn in `onSurface`, and date pills that no longer overlap. TR-046. Light. Merged (PR 37).
@@ -139,7 +139,6 @@ _Every open question, grouped by topic, each pointing at the document that holds
 write the answer into that document and remove the line here._
 
 The 18 setup questions (TR-003 to TR-020) were answered on 2026-11-29 and written into the PRD, TRD and DESIGN.md.
-
 
 ## Later work (agreed, not scheduled)
 
