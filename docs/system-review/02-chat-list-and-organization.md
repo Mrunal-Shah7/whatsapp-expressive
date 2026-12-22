@@ -14,7 +14,7 @@ drafts in the rows (change 018). Marks: see
 | [015-chat-list](../changes/015-chat-list/build.md) (build order #7) | full | Chat list read-only, top-level navigation, connection subtitle, pull to reconnect, online while on screen (F-CHL-1/2/9/14) | TR-038 | merged (PR 28) |
 | [018-composer](../changes/018-composer/spec.md) (build order #10) | full | A chat with a draft shows "Draft: …" in its row; a message sent from ZapFast updates its row | TR-042 | merged (PR 35) |
 | [030-share-and-links](../changes/030-share-and-links/spec.md) (build order #15) | full | The first four chats become launcher and sharing shortcuts; chat links and invite links open over the chat list | TR-057 | spec accepted |
-| Build order #17 | full | Chat-list actions, swipe, archive, favorites, filters, labels, drafts, mute (F-CHL-3/5–8/10/11, F-ORG-3–6) | — | not started |
+| [032-chat-list-actions](../changes/032-chat-list-actions/intent.md) (build order #17) | full | Chat-list actions, swipe, archive, favorites, filters, labels, drafts, mute (F-CHL-3/5–8/10/11, F-ORG-3–6) | TR-059 | intent accepted |
 | [016-conversation](../changes/016-conversation/spec.md) (build order #9) | full | A chat row opens its conversation; reading a chat clears its unread count | TR-039 | merged (PR 33) |
 | Build order #18 | full | Global and in-chat search, starred messages (F-CHL-4, F-ORG-1/2) | — | not started |
 
