@@ -57,7 +57,7 @@ sent", and on a phone that also has the official WhatsApp app, ZapFast asks once
   reactions, edits and deletions (they change a notification that is already there, below, but never post one);
   messages that arrive while ZapFast is not linked.
 - **Muted chats stay silent** while muted, mentions of the owner and replies to the owner's messages included
-  (spec question 3). When the mute ends, only messages after that are announced.
+  (owner, spec question 3). When the mute ends, only messages after that are announced.
 - **Archived chats stay silent** (owner, intent question 4). If the primary phone's "Keep chats archived" is off, the
   core takes a chat out of the archive when a message arrives (spec 032, intent question 4); that chat is then not
   archived and notifies like any other.
@@ -67,7 +67,7 @@ sent", and on a phone that also has the official WhatsApp app, ZapFast asks once
   whether it sounds, shows or breaks through (a conversation the owner marked priority may break through, as Android
   allows).
 - **While ZapFast is on screen but the chat is not** (the chat list, another chat), the notification is posted to the
-  shade and the dot without sound, vibration or a pop-up (spec question 1).
+  shade and the dot without sound, vibration or a pop-up (owner, spec question 1).
 - **Notifications off:** without `POST_NOTIFICATIONS` (API 33+) or with ZapFast's notifications turned off in
   Android, nothing is posted and nothing else changes; ZapFast does not ask again (onboarding asked, change 007; the
   warning in Settings is item 28's).
@@ -186,7 +186,7 @@ gives the content:
 ### Which app announces (F-NOT-11, owner, intent question 1)
 
 - **When the official app is installed** and ZapFast is linked, the first time the chat list opens after this change
-  (after linking, or after the update for an already linked ZapFast) a sheet asks once (spec question 2):
+  (after linking, or after the update for an already linked ZapFast) a sheet asks once (owner, spec question 2):
   - Title **"Which app should announce messages?"**; text **"WhatsApp is also on this phone. If both announce
     messages, you'll hear each one twice."**
   - **ZapFast** → **"Turn off WhatsApp's message notifications so only ZapFast announces them."** with **Open
@@ -247,11 +247,11 @@ gives the content:
 
 - **ZapFast keeping its own "announce messages" switch for F-NOT-11:** the owner would need a ZapFast screen to turn
   it back on, which does not exist before item 28, and it would sit beside Android's own switch for the same thing;
-  Android's channel and app switches do the job and can be changed both ways (spec question 2).
+  Android's channel and app switches do the job and can be changed both ways (owner, spec question 2).
 - **Following the desktop app's one-minute rule** (announce only messages less than a minute old): on a phone in Doze
   a message can arrive minutes late, and the owner would miss it without a sound.
 - **Notifying muted chats when the owner is mentioned:** WhatsApp offers this as a setting; with no settings screen
-  yet, mute stays mute (spec question 3).
+  yet, mute stays mute (owner, spec question 3).
 - **One notification per message instead of per chat:** the shade fills up; MessagingStyle per chat is what the PRD
   and DESIGN show.
 - **Fetching profile pictures for notifications now:** needs the core's avatar commands across the bridge and a
@@ -299,7 +299,7 @@ gives the content:
 
 - **F-NOT-11 asks in onboarding; this spec asks on the chat list,** once, after linking or after the update, because
   an already linked ZapFast never sees onboarding again and the question needs the chat list's link to be done. The
-  PRD's "onboarding asks once" would need the owner's edit if this is accepted (spec question 2).
+  PRD's "onboarding asks once" needs the owner's edit to read "asks once after linking" (owner, spec question 2).
 - **F-NOT-8 lists seven channels; this item creates two** and leaves Calls, Missed calls and Downloads/Uploads to the
   items that post on them, so Android's settings never list channels that do nothing.
 - **F-NOT-9's second half** (app lock hides content on the lock screen) is item 23's; until then Android's own
@@ -312,19 +312,19 @@ gives the content:
 1. **While ZapFast is open** on the chat list or another chat, post a new message's notification without sound or
    pop-up (it still shows in the shade and the dot), or sound as usual? Recommendation: without sound; the chat list
    already shows it.
-   **Answer (owner, …):**
+   **Answer (owner, 2026-12-22):** yes, without sound or pop-up.
 2. **The F-NOT-11 sheet:** ask on the chat list once (after linking or after the update) rather than inside
    onboarding, and leave the choice in Android's own switches (each button opens the other app's or ZapFast's
    notification settings) rather than a ZapFast setting? Recommendation: yes to both; the PRD line then reads "asks
    once after linking".
-   **Answer (owner, …):**
+   **Answer (owner, 2026-12-22):** yes to both: asked once on the chat list, and the choice stays in Android's switches.
 3. **Muted groups:** stay silent even when someone mentions the owner or replies to them? Recommendation: yes, mute
    means silent until item 28 offers a setting.
-   **Answer (owner, …):**
+   **Answer (owner, 2026-12-22):** yes, muted means silent.
 4. **EGM review of this spec:** install the EGM add-on in this thread session and run it here, run it in your own
    session, or skip it? Recommendation: install it here for this session.
-   **Answer (owner, …):**
+   **Answer (owner, 2026-12-22):** yes, install it in this thread session and run it here.
 
 ## Revisions
 
-None.
+- 2026-12-22: the owner answered questions 1 to 4 (yes to each).
