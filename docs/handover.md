@@ -34,8 +34,8 @@ removed after it merges._
   floating surfaces at raised contrast; a stronger time line, and read ticks that stand out in own bubbles ([build
   note](changes/024-scheme-and-contrast/build.md)). The owner accepted the colours from pictures. Documents: PR 49, 54, 55.
 - **Left for the owner:** trying the colours in daily use; the calm style is a small change if they are too strong.
-- **Next:** item 11, message actions, on the owner's word (2026-12-22); then steps 3a to 3c. The OnePlus has the build from
-  before the new ticks and the caption sheet's fix: look at both at the next phone run.
+- **Next:** step 3a (TR-052, change 025), on the owner's word. Item 11, message actions, is on hold (owner, 2026-12-22): its
+  draft intent waits in PR 69. The OnePlus has the merged build.
 - **Still running:** nothing. Gradle stopped.
 - **Settings changed and not put back:** none; contrast, dark mode and the accent were read back.
 - **Slowed down by:**

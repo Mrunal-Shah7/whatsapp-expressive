@@ -32,5 +32,17 @@ contrast. At standard, before and after average about 24 % both. At high contras
 
 **Put back:** contrast 0.0, dark, the theme setting unchanged to the letter; the app shows "Connected".
 
-**Follow-up:** the owner accepted the colours the same day (AC-12). The new ticks and the caption sheet's line, both later
-than this run, are for the next one.
+## After the merge
+
+The merged code (`74a13af`) on the same phone, the same evening:
+
+| Step | Seen |
+|---|---|
+| Sample conversation, dark and light | Read ticks in the bubble's full text colour, easy to see |
+| "You" | "Sent" ticks fainter than the time beside them |
+| Sample photo at contrast 1.0, a tap on its short caption | The sheet's line follows its edge, down to the bottom of the screen |
+
+Nothing was typed or sent. Contrast 0.0 and dark read back, "Connected", no crash. Not seen: a caption that fills the screen,
+and a delivered message beside a read one.
+
+**Follow-up:** the owner accepted the colours the same day, from pictures (AC-12).
