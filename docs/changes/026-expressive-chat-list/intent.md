@@ -1,6 +1,6 @@
 # Intent: the expressive chat list and tabs (overhaul step 3b)
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-23)
 **Triage:** [TR-053](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-23 by Claude, from the owner's
 decisions in change 020 **From:** [DESIGN.md](../../design/DESIGN.md) v1.1 §4 (emphasized styles), §6 (chat row, nav
 bar), §7 (motion), §11 "Chats", §15 (rows 9 and 30); [spec 020](../020-expressive-overhaul/spec.md), "The later
@@ -61,11 +61,14 @@ The owner would notice it at first sight: which chats wait for an answer is clea
 
 1. **Gliding rows.** When a message moves a chat up, should the rows glide to their new places? DESIGN §7 would get a
    line for it. Recommendation: yes.
+   **Answer (owner, 2026-12-23):** Yes.
 2. **The hidden top chat.** Fix it in this step? Recommendation: yes; gliding to the top only makes sense if the top is
    in view.
+   **Answer (owner, 2026-12-23):** Yes.
 3. **Seeing it.** May the motions be recorded on the OnePlus on made-up chats, as before, and the compiled release build
    then be installed for the owner to try before the merge? The phone is offline during the recordings only.
    Recommendation: yes.
+   **Answer (owner, 2026-12-23):** Yes.
 
 ## Revisions
 
