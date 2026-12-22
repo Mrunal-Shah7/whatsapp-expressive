@@ -1,6 +1,6 @@
 # Plan: the expressive conversation screen (overhaul step 3a)
 
-**Status:** Agreed (owner, 2026-12-22)
+**Status:** Building (agreed: owner, 2026-12-22)
 **Triage:** [TR-052](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/expressive-conversation` from
 `main`
 **EGM review:** plan 2026-12-22: 1 blocker, 11 major, 3 nit (15 consolidated from 61 raw); 15 fixed, 0 contested, 0
@@ -313,4 +313,11 @@ TalkBack and touch feedback are put back and read back.
 
 ## Decided while building
 
-None.
+- **`WindowOnScreenEffect` listens to the pause itself** instead of a recomposition. `ConversationRouteTest` showed
+  that a pause may be followed by no frame: the old session then stayed, and what arrived meanwhile rose on return.
+- **Three new files,** as detekt limits a file's length: `conv/TopBar.kt` and `ds/component/ActionButton.kt` hold what
+  was in `ConversationScreen.kt` and `Composer.kt`; `RecordingMotion.kt` is `MotionTesting.kt` renamed after what is
+  left in it.
+- **The send button's tap area does not shrink with it,** so a finger on its edge stays on the button.
+- **Two new images,** not one: the pressed jump button in dark and in light, as the other pressed buttons have.
+- **Steps 1 and 2 are one commit:** both change `Composer.kt`.

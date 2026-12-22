@@ -62,11 +62,16 @@ The script does not switch it back on; tell the owner when the run is over.
 
 **Motion on made-up data** (change 023): the debug app has a sample host that only adb can open. It shows real screens
 on the design's sample chats and never touches the account: `adb shell am start -n
-com.xenostar.zapfast/.sample.SampleHostActivity --es page chats` (or `conversation`, `link`, `viewer`, `player`,
-`motion`). `.\scripts\motion-phone.ps1 -Out <folder>` records every motion from it, at normal speed and with animations
+com.xenostar.zapfast/.sample.SampleHostActivity --es page chats` (or `conversation`, `group`, `link`, `viewer`,
+`player`, `motion`). With `--es do <event>` instead of `--es page`, something happens in the open chat: `message`, `three`,
+`own`, `react`, `preview`, `fail`, and in `group` also `typing` (change 025). `.\scripts\motion-phone.ps1 -Out <folder>` records every motion from it, at normal speed and with animations
 off, with the phone in airplane mode; it puts airplane mode, Wi-Fi, mobile data and the animation speed back. Watch
 each recording before sending it. Haptics can be counted without feeling them: `adb shell dumpsys vibrator_manager`
 lists what ZapFast played.
+
+**Scrolling, before and after** (change 025): `.\scripts\scroll-phone.ps1 -Before <apk> -After <apk> -Row <x,y>` installs
+two debug builds in turn, scrolls the owner's own chat ("You", its row looked up first) and compares the share of late
+frames. Single runs vary by several points, so compare its averages only. About 9 minutes; it types and sends nothing.
 
 ## Before each run
 

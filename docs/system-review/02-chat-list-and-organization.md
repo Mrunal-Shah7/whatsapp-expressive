@@ -45,9 +45,10 @@ The Chats tab: the flat list of chats with previews, badges and live presence, f
 - **The screen.** `ChatsViewModel` turns the list into rows (`ChatRows.kt`) and the connection into the subtitle;
   `ChatsScreen` draws the collapsing large title (`ZapLargeTitleBar`), pull to reconnect (`ZapPullToRefresh`) and the
   rows (`ChatRow`). The title's letters change smoothly as it collapses; the nav bar ticks when a tap changes the tab and
-  a pull plays one threshold haptic (change 023). At raised contrast the nav bar has a thin line (change 024). Rows do
-  nothing on tap or long-press yet. [tested] `ChatsViewModelTest`, `ChatsScreenTest`,
-  `ChatsScreenshotTest`
+  a pull plays one threshold haptic (change 023). At raised contrast the nav bar has a thin line (change 024). A tap on
+  a row opens the chat, which comes a short way from the side as the list leaves; the nav bar fades with it, takes no taps
+  meanwhile, and fades in once the owner is back (change 025). Long-press does nothing yet. [tested] `ChatsViewModelTest`, `ChatsScreenTest`,
+  `ChatsScreenshotTest`, `MainShellTest`
 - **Drafts (change 018).** `ChatsViewModel` reads the drafts and the blocklist from `ComposerRepository`; a chat
   whose owner can write and that has a stored draft shows "Draft: " in `error` and the draft's first line, unless
   someone is typing or recording. [tested] `ChatRowsTest.draftRow`, `.noDraftWhenNotWritable`,
