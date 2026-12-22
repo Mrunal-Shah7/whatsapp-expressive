@@ -19,7 +19,7 @@ _2026-11-29; reading a conversation added 2026-12-13 (change 016), writing text 
 | [033-search-and-starred](../changes/033-search-and-starred/spec.md) (build order #18) | full | In-chat search with up and down through hits and a day picker; the overflow menu (Search, Starred messages); opening a chat at a message, highlighted | TR-060 | plan part 1 agreed |
 | Build order #11 | full | Message actions: reactions, selection, forward, star, pin, delete, info (F-ACT-1–3, F-CNV-3/4/10) | — | not started |
 | [019-media-receive](../changes/019-media-receive/spec.md) (build order #12) | full | Photo, video, GIF and document bubbles replace item 9's labelled placeholders for those kinds | TR-043 | merged (PR 38) |
-| [035-polls-and-rich-messages](../changes/035-polls-and-rich-messages/intent.md) (build order #20) | full | Polls, interactive messages, view-once, location, contact cards (F-POL-*, F-CNV-11/13/15/16, F-CMP-13) | TR-062 | intent accepted |
+| [035-polls-and-rich-messages](../changes/035-polls-and-rich-messages/intent.md) (build order #20) | full | Polls, interactive messages, view-once, location, contact cards (F-POL-*, F-CNV-11/13/15/16, F-CMP-13) | TR-062 | spec drafted |
 | [031-message-notifications](../changes/031-message-notifications/spec.md) (build order #16) | full | A chat opens from a notification as from the chat list; replies from a notification go through the outbox; "Message not sent" when a send fails after leaving its chat | TR-058 | spec accepted (PR 67); plan part 1 agreed |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
