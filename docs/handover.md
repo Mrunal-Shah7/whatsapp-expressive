@@ -10,7 +10,7 @@ _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Ad
 removed after it merges._
 
 - `docs/023-foundation-intent` (TR-050, change 023, PR 43): the intent is accepted (owner, 2026-12-22); the spec
-  is being written.
+  is drafted and waits for its EGM review, two answers and the owner's word.
 
 ## 2026-12-22 - item 12 merged: media receive and viewer (TR-043, change 019, PR 38)
 
