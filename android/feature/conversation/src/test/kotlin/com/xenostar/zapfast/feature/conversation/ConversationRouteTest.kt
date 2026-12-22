@@ -3,15 +3,23 @@ package com.xenostar.zapfast.feature.conversation
 import android.content.Context
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
@@ -25,6 +33,8 @@ import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Receipt
+import com.xenostar.zapfast.core.model.Refusal
+import com.xenostar.zapfast.core.model.SendRefusal
 import com.xenostar.zapfast.core.samples.SampleChats
 import com.xenostar.zapfast.core.samples.SampleConversations
 import com.xenostar.zapfast.core.testing.FakeChatRepository
@@ -32,8 +42,12 @@ import com.xenostar.zapfast.core.testing.FakeComposerRepository
 import com.xenostar.zapfast.core.testing.FakeConversationRepository
 import com.xenostar.zapfast.core.testing.FakeLinkRepository
 import com.xenostar.zapfast.core.testing.FakeMediaRepository
+import com.xenostar.zapfast.core.testing.RecordingHaptics
 import java.time.Clock
 import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -65,12 +79,14 @@ class ConversationRouteTest {
             ApplicationProvider.getApplicationContext<Context>(),
             Dispatchers.Main.immediate,
             composer,
-            Clock.systemUTC(),
+            clock,
             FakeMediaRepository()
         ) { _, _, _ -> Handover.Opened }
     }
 
     private var rises = Rises()
+    private val haptics = RecordingHaptics()
+    private val clock = MovableClock()
 
     /** Another screen (the viewer) covers the chat, whose place in the shell's stack stays. */
     private var covered by mutableStateOf(false)
@@ -87,14 +103,16 @@ class ConversationRouteTest {
         reactions = emptyList()
     )
 
-    private fun show() {
-        window(List(30) { message(it) })
+    private fun show(messages: List<ChatMessage> = List(30) { message(it) }) {
+        window(messages)
         rule.setContent {
             ZapTheme(source = SchemeSource.Preview) {
-                key(turned) {
-                    if (!covered) {
-                        rises = Rises()
-                        ConversationRoute(viewModel, maya.id.value, onTop = true, onBack = {}, rises = rises)
+                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                    key(turned) {
+                        if (!covered) {
+                            rises = Rises()
+                            ConversationRoute(viewModel, maya.id.value, onTop = true, onBack = {}, rises = rises)
+                        }
                     }
                 }
             }
@@ -233,4 +251,58 @@ class ConversationRouteTest {
 
     @Test
     fun sentFromAboveArrivingAfterTheScroll() = sentFromAbove(90)
+
+    private fun rejects(): Int {
+        rose(4)
+        return haptics.played.count { it == HapticFeedbackType.Reject }
+    }
+
+    private fun fail(id: String) = window(
+        conversations.window(maya.id).value.messages.map { if (it.id == id) it.copy(receipt = Receipt.Failed) else it }
+    )
+
+    /** AC-7: only while the chat is on screen, also after a refusal WhatsApp sends later. */
+    @Test
+    fun aFailureOnScreenIsFelt() {
+        show()
+        arrive(message(30, mine = true))
+        assertEquals(0, rejects())
+        fail("n30")
+        assertEquals(1, rejects())
+        covered = true
+        rose(4)
+        arrive(message(31, mine = true))
+        fail("n31")
+        composer.refusals.tryEmit(SendRefusal(maya.id, "Hi", null, Refusal.Other))
+        assertEquals(1, rejects())
+        covered = false
+        assertEquals(1, rejects())
+    }
+
+    /** The menu is a window of its own and has the focus; the chat is still on screen (plan 025). */
+    @Test
+    fun editChosenTooLateIsFelt() {
+        clock.now = Instant.ofEpochMilli(sample.timeMs + 60_000L)
+        show(listOf(message(0), message(1, mine = true)))
+        rule.mainClock.autoAdvance = true
+        rule.onNode(
+            hasContentDescription("msg-1.", substring = true)
+        ).performSemanticsAction(SemanticsActions.OnLongClick)
+        rule.waitForIdle()
+        clock.now = clock.now.plus(Duration.ofMinutes(16))
+        rule.onNodeWithText("Edit").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(HapticFeedbackType.Reject), haptics.played.filter { it == HapticFeedbackType.Reject })
+    }
+
+    /** A clock the test moves. */
+    private class MovableClock : Clock() {
+        var now: Instant = Instant.now()
+
+        override fun getZone(): ZoneId = ZoneOffset.UTC
+
+        override fun withZone(zone: ZoneId?): Clock = this
+
+        override fun instant(): Instant = now
+    }
 }

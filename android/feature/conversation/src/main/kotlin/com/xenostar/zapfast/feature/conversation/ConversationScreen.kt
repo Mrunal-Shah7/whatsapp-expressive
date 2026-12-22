@@ -84,7 +84,9 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
@@ -224,7 +226,8 @@ internal fun ConversationRoute(
         media = media,
         onSettled = viewModel::onSettled,
         onPausePlayback = viewModel::onPausePlayback,
-        rises = rises
+        rises = rises,
+        failures = viewModel.failures
     )
 }
 
@@ -254,8 +257,12 @@ fun ConversationScreen(
     media: MediaUi = MediaUi(),
     onSettled: (List<String>) -> Unit = {},
     onPausePlayback: () -> Unit = {},
-    rises: Rises = remember { Rises() }
+    rises: Rises = remember { Rises() },
+    failures: Flow<Unit> = emptyFlow()
 ) {
+    val rejects = remember { RejectOnce() }
+    RejectEffect(failures, rejects)
+    val callbacks = remember(composerCallbacks) { composerCallbacks.telling(rejects) }
     val context = LocalContext.current
     val latestPause by rememberUpdatedState(onPausePlayback)
     val players = remember { InlinePlayers(context) { latestPause() } }
@@ -287,7 +294,7 @@ fun ConversationScreen(
                     JumpButton(state, listState, onJump, Modifier.align(Alignment.BottomEnd).padding(16.dp))
                     SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter))
                 }
-                ConversationComposer(composer, composerCallbacks, fieldModifier = fieldModifier)
+                ConversationComposer(composer, callbacks, fieldModifier = fieldModifier)
             }
         }
     }

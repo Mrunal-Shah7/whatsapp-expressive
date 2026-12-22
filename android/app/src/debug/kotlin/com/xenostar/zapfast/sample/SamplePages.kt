@@ -158,7 +158,10 @@ private fun ConversationPage(onExit: () -> Unit) {
         composerCallbacks =
             ComposerCallbacks(
                 onValueChange = { composer = composer.copy(value = it) },
-                onSend = { composer = ComposerUi(canSend = true) }
+                onSend = {
+                    composer = ComposerUi(canSend = true)
+                    true
+                }
             )
     )
 }

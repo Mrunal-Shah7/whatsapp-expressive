@@ -31,8 +31,8 @@ class ConversationComposerTest {
     private val calls = mutableListOf<String>()
     private val callbacks = ComposerCallbacks(
         onValueChange = { calls += "type:${it.text}" },
-        onSend = { calls += "send" },
-        onSave = { calls += "save" },
+        onSend = { calls.add("send") },
+        onSave = { calls.add("save") },
         onCancel = { calls += "cancel" },
         onClosePreview = { calls += "close" }
     )

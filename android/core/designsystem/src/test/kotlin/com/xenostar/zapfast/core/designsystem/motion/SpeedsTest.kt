@@ -79,7 +79,7 @@ class SpeedsTest {
 
     @Test
     fun theMicIconCrossfadesFastWhileItsShapeKeepsTheDefault() {
-        val asked = asked { MorphingActionButton(hasText = false, onSend = {}) }
+        val asked = asked { MorphingActionButton(hasText = false, onSend = { true }) }
         // "fast" is the press (change 025); only the shape asks for the default speed.
         assertEquals(setOf("fast effects", "fast", "default"), asked)
     }
@@ -105,7 +105,7 @@ class SpeedsTest {
             asked {
                 pressProgress(source)
                 ZapNavBar(listOf(ZapNavItem(ZapIcons.Chat, "Chats")), 0, {})
-                MorphingActionButton(hasText = false, onSend = {})
+                MorphingActionButton(hasText = false, onSend = { true })
                 ShapeAvatar("c", "Maya Rodriguez", 148.dp, hero = true)
                 ZapGrantBadge(false, HeroShape.Clover4, ZapIcons.Notifications)
             }

@@ -121,10 +121,13 @@ data class SendState(
         val ref = MessageRef(message.chat, message.id)
         val outbox = waiting
         val handed = handedAtMs(ref)
-        val beforeStart = message.timeMs < startedAtMs && handed == null
         val tooLong = connected && nowMs - (handed ?: message.timeMs) >= STUCK_MS
-        return outbox != null && ownPending(message) && ref !in outbox && (beforeStart || tooLong)
+        return outbox != null && ownPending(message) && ref !in outbox && (leftOver(message) || tooLong)
     }
+
+    /** Sent before this start, with no word since. */
+    fun leftOver(message: ChatMessage): Boolean =
+        message.timeMs < startedAtMs && handedAtMs(MessageRef(message.chat, message.id)) == null
 
     fun waits(message: ChatMessage): Boolean =
         ownPending(message) && waiting?.contains(MessageRef(message.chat, message.id)) == true

@@ -44,11 +44,17 @@ class ComposerTest {
     private val haptics = RecordingHaptics()
     private var sent = 0
 
+    /** What the caller says of a send. */
+    private var answer: Boolean? = true
+
     private fun show() = rule.setContent {
         ZapTheme(source = SchemeSource.Preview) {
             CompositionLocalProvider(LocalHapticFeedback provides haptics) {
                 ComposerPill(TextFieldValue(text), { text = it.text }, {}, {}, {}) {
-                    MorphingActionButton(hasText = text.isNotEmpty(), onSend = { sent++ })
+                    MorphingActionButton(hasText = text.isNotEmpty(), onSend = {
+                        sent++
+                        true
+                    })
                 }
             }
         }
@@ -126,7 +132,7 @@ class ComposerTest {
             ZapTheme(source = SchemeSource.Preview) {
                 CompositionLocalProvider(LocalHapticFeedback provides haptics) {
                     ComposerPill(TextFieldValue(text), { text = it.text }, {}, {}, {}, ticks = false) {
-                        MorphingActionButton(hasText = text.isNotEmpty(), onSend = {}, editing = true)
+                        MorphingActionButton(hasText = text.isNotEmpty(), onSend = { true }, editing = true)
                     }
                 }
             }
@@ -149,6 +155,7 @@ class ComposerTest {
                             onSend = {
                                 text = ""
                                 editing = false
+                                true
                             },
                             editing = editing
                         )
@@ -170,7 +177,7 @@ class ComposerTest {
             ZapTheme(source = SchemeSource.Preview) {
                 CompositionLocalProvider(LocalHapticFeedback provides haptics) {
                     ComposerPill(TextFieldValue(saved), { saved = it.text }, {}, {}, {}) {
-                        MorphingActionButton(hasText = saved.isNotEmpty(), onSend = {})
+                        MorphingActionButton(hasText = saved.isNotEmpty(), onSend = { true })
                     }
                 }
             }
@@ -186,7 +193,10 @@ class ComposerTest {
         var editText by mutableStateOf("")
         rule.setContent {
             ZapTheme(source = SchemeSource.Preview) {
-                MorphingActionButton(hasText = editText.isNotEmpty(), onSend = { saved++ }, editing = true)
+                MorphingActionButton(hasText = editText.isNotEmpty(), onSend = {
+                    saved++
+                    true
+                }, editing = true)
             }
         }
         val save = rule.onNodeWithContentDescription("Save edit")
@@ -205,7 +215,7 @@ class ComposerTest {
     fun anUnavailableMicReadsAsUnavailable() {
         rule.setContent {
             ZapTheme(source = SchemeSource.Preview) {
-                MorphingActionButton(hasText = false, onSend = {}, micAvailable = false)
+                MorphingActionButton(hasText = false, onSend = { true }, micAvailable = false)
             }
         }
         val mic = rule.onNodeWithContentDescription("Record voice message").fetchSemanticsNode().config
@@ -218,7 +228,10 @@ class ComposerTest {
     fun aDisabledSendTakesNoClick() {
         rule.setContent {
             ZapTheme(source = SchemeSource.Preview) {
-                MorphingActionButton(hasText = true, onSend = { sent++ }, enabled = false)
+                MorphingActionButton(hasText = true, onSend = {
+                    sent++
+                    true
+                }, enabled = false)
             }
         }
         rule.onNodeWithContentDescription("Send").performClick()
@@ -233,7 +246,7 @@ class ComposerTest {
 
     private fun showButton(hasText: Boolean, editing: Boolean = false, enabled: Boolean = true) = rule.setContent {
         ZapTheme(source = SchemeSource.Preview) {
-            MorphingActionButton(hasText, { sent++ }, enabled = enabled, editing = editing)
+            MorphingActionButton(hasText, { answer.also { sent++ } }, enabled = enabled, editing = editing)
         }
     }
 
@@ -298,5 +311,22 @@ class ComposerTest {
         }
         rule.waitForIdle()
         assertEquals(1, sent)
+    }
+
+    /** AC-7 (spec 025): one haptic per tap, by what became of it. */
+    @Test
+    fun aTapPlaysWhatBecameOfIt() {
+        rule.setContent {
+            ZapTheme(source = SchemeSource.Preview) {
+                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                    MorphingActionButton(hasText = true, onSend = { answer })
+                }
+            }
+        }
+        for (told in listOf(true, false, null)) {
+            answer = told
+            rule.onNodeWithContentDescription("Send").performClick()
+        }
+        assertEquals(listOf(HapticFeedbackType.Confirm, HapticFeedbackType.Reject), haptics.played)
     }
 }

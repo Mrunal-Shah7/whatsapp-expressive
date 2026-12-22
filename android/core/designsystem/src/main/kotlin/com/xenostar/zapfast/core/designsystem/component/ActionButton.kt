@@ -51,16 +51,17 @@ private val ActionSize = 56.dp
 
 /**
  * The mic↔send button (DESIGN §6, §7; items 10 and 14): a Cookie4Sided mic while [hasText] is false, morphing to the
- * send button's rounded square when it is true ([ComposerPill] ticks when typing turns it). Send plays Confirm and
- * calls [onSend]; the mic's own gestures come from the caller in [micModifier]. [editing] shows the save check in the
- * send shape (change 018), taken only with text. With [micAvailable] false the mic takes nothing and reads as
- * unavailable. With text and [enabled] false, send takes nothing and is drawn faded. Send and save shrink to 92 % while
- * a finger is on them (change 025).
+ * send button's rounded square when it is true ([ComposerPill] ticks when typing turns it). A tap on send calls
+ * [onSend], whose answer it plays: Confirm for true, Reject for false (refused at once), nothing for null (nothing to
+ * send; change 025); the mic's own gestures come from the caller in [micModifier]. [editing] shows the save check in
+ * the send shape (change 018), taken only with text. With [micAvailable] false the mic takes nothing and reads as
+ * unavailable. With text and [enabled] false, send takes nothing and is drawn faded. Send and save shrink to 92 %
+ * while a finger is on them (change 025).
  */
 @Composable
 fun MorphingActionButton(
     hasText: Boolean,
-    onSend: () -> Unit,
+    onSend: () -> Boolean?,
     modifier: Modifier = Modifier,
     micModifier: Modifier = Modifier,
     enabled: Boolean = true,
@@ -82,8 +83,11 @@ fun MorphingActionButton(
     val click =
         if (takesClick) {
             Modifier.clickable(source, indication = null, role = Role.Button) {
-                haptics(ZapHaptic.Confirm)
-                onSend()
+                when (onSend()) {
+                    true -> haptics(ZapHaptic.Confirm)
+                    false -> haptics(ZapHaptic.Reject)
+                    null -> Unit
+                }
             }
         } else {
             Modifier

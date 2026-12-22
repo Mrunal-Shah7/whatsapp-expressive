@@ -73,7 +73,7 @@ class ConversationChipsScreenshots {
     @Test
     fun composerDisabled() = rule.captureZap("Composer-disabled", both) {
         ComposerPill(TextFieldValue(""), {}, {}, {}, {}, enabled = false) {
-            MorphingActionButton(hasText = false, onSend = {}, enabled = false)
+            MorphingActionButton(hasText = false, onSend = { true }, enabled = false)
         }
     }
 }

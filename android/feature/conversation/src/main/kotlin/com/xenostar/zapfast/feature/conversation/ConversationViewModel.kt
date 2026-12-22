@@ -42,6 +42,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -49,8 +50,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -162,6 +165,11 @@ constructor(
     val scrollToBottom: SharedFlow<Unit> = composer.scrollToBottom
     val focus: SharedFlow<Unit> = composer.focus
 
+    private val notSent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** A failure to be felt, while the chat is on screen (spec 025, "A failure is felt"). */
+    val failures: Flow<Unit> = merge(composer.failures.filter { session.value != null }, notSent)
+
     /** The time the stuck rule reads; moved every 15 s while an own message is pending (spec 018). */
     private val now = MutableStateFlow(clock.millis())
 
@@ -217,6 +225,15 @@ constructor(
                 }
         }
         viewModelScope.launch { conversation.collect(::onWindow) }
+        viewModelScope.launch {
+            val failed = FailedSends()
+            session.collectLatest { on ->
+                if (on == null) return@collectLatest
+                combine(conversation, sends) { window, sends -> window to sends }.collect { (window, sends) ->
+                    if (window.loaded && failed.turned(window.messages, sends, on)) notSent.tryEmit(Unit)
+                }
+            }
+        }
         viewModelScope.launch {
             combine(visibleOnScreen, onTop) { visible, top -> visible && top }
                 .distinctUntilChanged()
@@ -401,13 +418,13 @@ constructor(
 
     fun onValueChange(value: TextFieldValue) = composer.onValueChange(value)
 
-    fun onSend() = composer.send()
+    fun onSend(): Boolean? = composer.send()
 
     fun onReply(message: ChatMessage) = composer.reply(message)
 
     fun onEdit(message: ChatMessage) = composer.edit(message)
 
-    fun onSave() = composer.save()
+    fun onSave(): Boolean? = composer.save()
 
     fun onCancel() = composer.cancel()
 
