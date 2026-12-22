@@ -139,7 +139,7 @@ write the answer into that document and remove the line here._
 
 The 18 setup questions (TR-003 to TR-020) were answered on 2026-11-29 and written into the PRD, TRD and DESIGN.md.
 
-- **Voice notes (change 029):** the EGM review of [its spec](changes/029-voice-notes/spec.md#questions-for-the-owner) (the seven questions are answered).
+- **Voice notes (change 029):** accepting [its spec](changes/029-voice-notes/spec.md) (all eleven questions, the EGM review's four included, are answered).
 
 ## Later work (agreed, not scheduled)
 
