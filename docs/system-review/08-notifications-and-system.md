@@ -10,7 +10,7 @@ rest (message notifications, share target, deep links, shortcuts) is still a pla
 | Build order #5 | full | Connection foreground service, boot and update start, network monitor, watchdog (F-NOT-1/2) | TR-028 | merged (PR 12) |
 | Build order #6 | full | Onboarding asks for `POST_NOTIFICATIONS` and the battery exemption; the service waits for the risk acknowledgment before its first start; the connection words shared with the screens ([change 007](../changes/007-onboarding/spec.md)) | TR-030 | building |
 | Build order #15 | full | Share target, deep links, launcher shortcuts (F-SYS-2–4) ([change 030](../changes/030-share-and-links/spec.md)) | TR-057 | spec accepted; plan part 1 agreed (PR 60) |
-| Build order #16 | full | Message notifications: MessagingStyle, reply, mark read, withdrawal, channels, badge, which app announces (F-NOT-3–11) ([change 031](../changes/031-message-notifications/spec.md)) | TR-058 | intent and spec accepted (PRs 63, 67) |
+| Build order #16 | full | Message notifications: MessagingStyle, reply, mark read, withdrawal, channels, badge, which app announces (F-NOT-3–11) ([change 031](../changes/031-message-notifications/spec.md)) | TR-058 | intent and spec accepted (PRs 63, 67); plan part 1 agreed |
 | Build order #31 | full | Quick Settings tile (F-SYS-6, P2) | — | not started |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
