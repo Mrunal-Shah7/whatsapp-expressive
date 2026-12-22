@@ -36,6 +36,7 @@ import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.motion.rememberZapBreathing
 import com.xenostar.zapfast.core.designsystem.shape.HeroShape
 import com.xenostar.zapfast.core.designsystem.shape.toShape
+import com.xenostar.zapfast.core.designsystem.theme.contrastBorder
 import com.xenostar.zapfast.core.designsystem.type.ZapType
 import com.xenostar.zapfast.feature.onboarding.PrimaryCta
 import com.xenostar.zapfast.feature.onboarding.R
@@ -129,7 +130,12 @@ private fun ShapeCluster() {
 @Composable
 private fun RiskCard(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
-    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = colors.surfaceContainerHigh) {
+    Surface(
+        modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = colors.surfaceContainerHigh,
+        border = contrastBorder()
+    ) {
         Row(Modifier.padding(start = 18.dp, end = 20.dp, top = 20.dp, bottom = 12.dp)) {
             Icon(ZapIcons.Info.painter(), null, Modifier.size(24.dp), tint = colors.tertiary)
             Column(Modifier.padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

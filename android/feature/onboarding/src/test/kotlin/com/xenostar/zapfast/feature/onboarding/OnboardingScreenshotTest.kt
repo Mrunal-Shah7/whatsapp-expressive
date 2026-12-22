@@ -4,10 +4,19 @@ import android.content.Context
 import android.os.Looper
 import android.provider.Settings
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.xenostar.zapfast.core.designsystem.theme.ThemeMode
+import com.xenostar.zapfast.core.designsystem.theme.ThemePrefs
+import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
+import com.xenostar.zapfast.core.testing.RaisedViolet
 import com.xenostar.zapfast.core.testing.Variant
 import com.xenostar.zapfast.core.testing.captureScreen
+import com.xenostar.zapfast.core.testing.zapRoborazziOptions
 import com.xenostar.zapfast.feature.onboarding.link.COUNTRIES
 import com.xenostar.zapfast.feature.onboarding.link.LinkActions
 import com.xenostar.zapfast.feature.onboarding.link.LinkScreen
@@ -76,6 +85,42 @@ class OnboardingScreenshotTest {
 
     @Test
     fun linkQr() = rule.captureScreen("LinkQR", all) { LinkScreen(link.copy(tab = LinkTab.Qr), LinkActions()) }
+
+    /** AC-6 (spec 024): each card's line at high contrast, in the app's own colours. */
+    @Test
+    fun welcomeRaised() =
+        rule.captureScreen("WelcomeRaised", source = RaisedViolet) { WelcomeScreen(checked = true, {}, {}) }
+
+    @Test
+    fun permissionsRaised() = rule.captureScreen("PermissionsRaised", source = RaisedViolet) {
+        PermissionsScreen(CardState.Allowed, CardState.Ask, {}, {}, {}, {}, {})
+    }
+
+    @Test
+    fun linkCodeRaised() =
+        rule.captureScreen("LinkCodeRaised", source = RaisedViolet) { LinkScreen(link, LinkActions()) }
+
+    @Test
+    fun linkWaitingRaised() = rule.captureScreen("LinkWaitingRaised", source = RaisedViolet) {
+        LinkScreen(link.copy(tab = LinkTab.Qr, qr = null), LinkActions())
+    }
+
+    /** The open country list is a window of its own, so it has its own image. */
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    fun countriesRaised() {
+        rule.setContent {
+            ZapTheme(ThemePrefs(ThemeMode.Dark), RaisedViolet) { LinkScreen(link.copy(code = null), LinkActions()) }
+        }
+        rule.onNodeWithText("+1").performClick()
+        rule.waitForIdle()
+        captureScreenRoboImage("src/test/snapshots/CountriesRaised-dark.png", zapRoborazziOptions)
+    }
+
+    @Test
+    fun syncingRaised() = rule.captureScreen("SyncingRaised", source = RaisedViolet) {
+        SyncingScreen(SyncUiState(number = "+1 4155550132", percent = 62), {})
+    }
 
     @Test
     fun syncing() = rule.captureScreen("Syncing", all) {

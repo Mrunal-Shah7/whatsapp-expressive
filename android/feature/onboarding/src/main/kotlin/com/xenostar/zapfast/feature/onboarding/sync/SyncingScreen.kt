@@ -34,6 +34,7 @@ import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.motion.rememberZapRotation
 import com.xenostar.zapfast.core.designsystem.shape.HeroShape
 import com.xenostar.zapfast.core.designsystem.shape.toShape
+import com.xenostar.zapfast.core.designsystem.theme.contrastBorder
 import com.xenostar.zapfast.core.designsystem.type.ZapType
 import com.xenostar.zapfast.core.designsystem.type.tabular
 import com.xenostar.zapfast.feature.onboarding.PrimaryCta
@@ -118,7 +119,12 @@ private fun LinkedHero() {
 @Composable
 internal fun SyncCard(percent: Int?, finished: Boolean, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = colors.surfaceContainerHigh) {
+    Surface(
+        modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        color = colors.surfaceContainerHigh,
+        border = contrastBorder()
+    ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

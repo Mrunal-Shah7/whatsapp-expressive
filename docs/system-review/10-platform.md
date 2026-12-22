@@ -11,7 +11,7 @@ still plans. Marks: see
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | The app builds its own vivid scheme from the accent colour at the contrast setting; the contrast outline | TR-051 | spec accepted |
+| [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | The app builds its own vivid scheme from the accent colour at the contrast setting; the contrast outline | TR-051 | merged (PR 61) |
 | [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | Speed tokens, haptics in components, button wrappers and group, collapsing title, transitions, the debug sample host | TR-050 | merged (PR 47) |
 | [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 1 (merged, PR 41): DESIGN.md v1.1 decides every M3 Expressive feature; step 2a (change 023) builds the foundation (speed tokens, haptics in components with the haptics rule and `HapticsTest` rewritten, M3E buttons and groups, the collapsing title, transitions, a recording host on sample data); step 2b (change 024) the vibrant scheme from the system accent and the contrast outline | TR-045, TR-050, TR-051 | step 1 merged (PR 41) |
 | [018-composer](../changes/018-composer/spec.md) (build order #10) | full | The bridge carries send, edit, draft, typing and link-preview commands; refusals, drafts, preview answers, writability and the blocklist | TR-042 | merged (PR 35) |
@@ -27,6 +27,7 @@ still plans. Marks: see
 | Build order #7 | full | The bridge carries the listed chats, changes, removals and typing, applying the desktop's list rules with the core's `Chat` helpers; a chat-list repository in `core:data`; the four-destination shell; pull-to-refresh and collapsing top bar wrappers in the design system; `SetOnline` while on screen; the core's log lines masked ([change 015](../changes/015-chat-list/build.md)) | TR-038 | merged (PR 28) |
 | Build order #8 | full | Release pipeline: a release tag builds, start-up checks and publishes a signed arm64 APK with `SHA256SUMS` as a GitHub (pre-)release for Obtainium; version from the tag; CI reports the release size ([change 008](../changes/008-release-pipeline/spec.md), TRD §11.2) | TR-031 | merged (PR 16) |
 | [030-share-and-links](../changes/030-share-and-links/spec.md) (build order #15) | full | The bridge carries chat-link parsing, the number check, opening a chat, and invite preview and join; the manifest takes shares and links; launcher and sharing shortcuts | TR-057 | spec accepted; plan part 1 agreed (PR 60) |
+| [033-search-and-starred](../changes/033-search-and-starred/spec.md) (build order #18) | full | The bridge carries global and in-chat search, the starred list, star and unstar, and loading history from a message; one fork change adds scopes, locked-chat exclusion and a cut flag to the global search | TR-060 | plan |
 | Build order #29 | full | Empty, error and offline states, accessibility audit, motion polish (PRD §10.8, §10.9) | — | not started |
 | Build order #30 | full | Hardening: Baseline Profile, Macrobenchmarks, 7-day soak, size check (NFR-1–8) | — | not started |
 | TR-022 | light | detekt 1.23.8 → 2.x before Gradle 10 | TR-022 | open |
@@ -123,8 +124,9 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   linked (`shouldStartService`, change 007; change 004's link screen is gone). The debug APK (125 MB since change 008) carries the library
   for arm64-v8a and x86_64. [observed]
 - **Design system (`core:designsystem`, change 005):** `ZapTheme(prefs, source)` resolves light or dark from the
-  theme choice (System, Light, Dark; the app passes System until item 28), takes the wallpaper scheme or, if the system
-  call throws, the fallback scheme generated from seed `#00A884`, and applies AMOLED black when dark; previews and
+  theme choice (System, Light, Dark; the app passes System until item 28), builds its own vivid scheme from the phone's
+  accent colour at the phone's contrast setting (`VividScheme.kt`, change 024; seed `#00A884` where there is no accent,
+  no colour where the accent has none), and applies AMOLED black when dark; previews and
   tests pass DESIGN §3.3's preview scheme through the same path. It provides `ZapTheme.state` (dark, AMOLED, reduced
   motion), follows "Remove animations" while running (expressive or standard motion scheme), and sets the system-bar
   icons from its result with no contrast scrim. Roboto Flex is bundled; `ZapTypography` sets every M3 style in it with
@@ -233,6 +235,11 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   changes the tab, the option or, by the owner's typing, the mic↔send button; toggle on or off; a threshold once a
   gesture. A screen plays an outcome once. None plays on first show, rotation or restore. [tested: HapticsTest, NavBarTest,
   ButtonGroupTest, ComposerTest, ZapPullToRefreshTest, SeekBarTest, ButtonsTest, RoutesTest; observed: change 023's run]
+- Every text colour stands out by at least 4.5 to 1 and every icon by 3 to 1, for any accent, at every contrast setting;
+  disabled controls, the typing dots and a waveform's unplayed part are faint on purpose. Outgoing bubbles keep their
+  standard colours at raised contrast, and floating surfaces get a 1 dp line. [tested: ReadableColoursTest, OutlineTest]
+- Only `theme/VividScheme.kt` uses the colour library; its values are checked against Google's own tool. [tested:
+  VividSchemeTest]
 - Every animation uses one of three speeds (`ZapSpeed`), except the endless loops; under reduced motion each is instant and
   buttons keep their rest shape. [tested: SpeedsTest, ButtonsTest, ButtonGroupTest, ScreenTransitionsTest]
 - The sample host and the sample chats are in debug builds only, and only adb can open the host. [tested: SampleHostTest;

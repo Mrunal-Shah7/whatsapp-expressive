@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.xenostar.zapfast.core.designsystem.component.ZapStatus
 import com.xenostar.zapfast.core.designsystem.component.ZapStatusIndicator
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
+import com.xenostar.zapfast.core.designsystem.theme.contrastBorder
 
 /** The Link screen's status card (spec 007, AC-13): the indicator and the live status line. */
 @Composable
@@ -22,7 +23,8 @@ internal fun LinkStatusCard(state: LinkUiState, modifier: Modifier = Modifier) {
     Surface(
         modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = contrastBorder()
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             ZapStatusIndicator(state.status.toZapStatus())

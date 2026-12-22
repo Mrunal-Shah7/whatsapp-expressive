@@ -335,6 +335,7 @@ Exact versions are pinned in `gradle/libs.versions.toml` at M0 and bumped by PR 
 | Build | AGP latest stable supporting compileSdk 37; Gradle wrapper matching | Latest stable |
 | JDK | 21 (Android Studio's bundled JBR) | Fixed |
 | Compose | BOM **2026.11.01**; Material 3 **1.5.0**; material3-adaptive (not used for layout; phones only) | Fixed at start |
+| Colour | `com.materialkolor:material-color-utilities` **6.1.0** (Google's Material Color Utilities, republished; change 024) | Pinned: a new version may change colours |
 | Navigation | `androidx.navigation3` **1.2.x** | Stable |
 | Lifecycle/ViewModel | androidx.lifecycle latest stable (`viewmodel-navigation3` integration) | Stable |
 | DI | Hilt (Dagger) + `hilt-lifecycle-viewmodel-compose` | Stable |
@@ -555,13 +556,11 @@ All M3E code lives in `core:designsystem`. Features never call experimental M3E 
 @Composable
 fun ZapTheme(prefs: ThemePrefs, content: @Composable () -> Unit) {
     val dark = when (prefs.mode) { System -> isSystemInDarkTheme(); Light -> false; Dark -> true }
-    val ctx = LocalContext.current
-    val base = runCatching {
-        if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-    }.getOrElse { if (dark) FallbackDark else FallbackLight }          // seed #00A884
-    val scheme = if (dark && prefs.amoled) base.toAmoled() else base
+    val accent = phoneAccent(LocalContext.current)     // system_accent1_500; null: seed #00A884
+    val contrast = rememberPhoneContrast()             // 0 to 1; 0 before API 34 and when lowered
+    val schemes = zapScheme(prefs, dark, accent, contrast)   // vivid; the same at contrast 0; the dark one
     MaterialExpressiveTheme(
-        colorScheme = scheme,
+        colorScheme = schemes.scheme,
         typography = ZapTypography,          // Roboto Flex + emphasized styles
         shapes = ZapShapes,
         motionScheme = if (LocalReduceMotion.current) MotionScheme.standard() else MotionScheme.expressive(),
@@ -569,6 +568,7 @@ fun ZapTheme(prefs: ThemePrefs, content: @Composable () -> Unit) {
 }
 ```
 
+- `zapScheme` (change 024) builds Material's 2021 Vibrant scheme itself, with AMOLED applied. `OwnBubbleColors` draws outgoing bubbles in the scheme at contrast 0, `OnBlackColors` what lies on black in the dark one; `contrastBorder()` gives floating surfaces their line at raised contrast (DESIGN.md §3.5).
 - `toAmoled()`: `background = surface = surfaceContainerLowest = Black`, with `surfaceContainerLow/…/Highest` darkened to the values in DESIGN.md §3 (DESIGN.md owns every colour value).
 - Edge-to-edge: `enableEdgeToEdge()` with system bar contrast enforcement off; every screen handles `WindowInsets` explicitly.
 - `LocalReduceMotion`: read from `Settings.Global.ANIMATOR_DURATION_SCALE == 0f`.

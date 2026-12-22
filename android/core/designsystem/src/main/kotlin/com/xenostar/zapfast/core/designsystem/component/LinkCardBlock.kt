@@ -24,8 +24,8 @@ private val MaxPictureHeight = 160.dp
 
 /**
  * A link's card inside a text bubble (change 018; DESIGN Conv): the page's picture across the width when there is one
- * (at most 160 dp tall, cropped), its title, description and domain, on the quote block's colours. A tap calls
- * [onClick].
+ * (at most 160 dp tall, cropped), its title, description and domain, on the quote block's colours, in the bubble's own
+ * scheme. A tap calls [onClick].
  */
 @Composable
 fun LinkCardBlock(

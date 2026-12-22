@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.icons.painter
+import com.xenostar.zapfast.core.designsystem.theme.contrastBorder
 
 /** One action of [MessageMenu]. */
 class MenuItem(val label: String, val icon: ZapIcon, val onClick: () -> Unit)
@@ -29,7 +30,8 @@ fun MessageMenu(expanded: Boolean, onDismiss: () -> Unit, items: List<MenuItem>,
         onDismissRequest = onDismiss,
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = contrastBorder()
     ) {
         items.forEach { item ->
             DropdownMenuItem(

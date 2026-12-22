@@ -83,7 +83,13 @@ Material moves the background of own bubbles towards its accents as contrast ris
 contrast setting.** At raised contrast they get the outline, and the time line is drawn at full strength.
 
 Everything in them then stands out by at least 5.0 to 1, worked out for 72 hues and for grey, in light and dark, inside
-quotes and link cards too. Read ticks differ from delivered ones by colour, as today. The price: text in own bubbles
+quotes and link cards too, apart from ticks that are faint on purpose:
+
+**Read ticks take the bubble's full text colour; the other ticks take 65 % of it,** at every contrast. They then differ by
+at least 1.7 to 1 for every accent, and the faint ones stand out by at least 3 to 1. In the accent colour, as before, read
+ticks would be all but the same as delivered ones in dark mode (1.0 to 1). Over a photo they keep the accent.
+
+The price: text in own bubbles
 does not get stronger at raised contrast, apart from the time line.
 
 ### The time line
@@ -163,7 +169,7 @@ accents in light mode too.
 | AC-7 | Contrast is standard or lowered, or the phone runs Android 12 or 13 | No outline; the standard scheme | Unit test; existing screenshots |
 | AC-8 | An own bubble has a quote, a link card, a mention, a forwarded line, "Not sent" and read ticks, at raised contrast | All keep their standard colours; the time line is at full strength; there is an outline | Test images as in AC-6 |
 | AC-9 | The player and a photo without a caption show in light mode | Accents are the dark theme's; black and white stay black and white, at raised contrast too | Screenshot tests; unit test |
-| AC-10 | The existing screenshots are compared | Only the time line and the accents of AC-9 differ; every changed image is shown to the owner | Screenshot tests |
+| AC-10 | The existing screenshots are compared | Only the time line with its ticks, the accents of AC-9 and Link's step numbers differ; every changed image is shown to the owner | Screenshot tests |
 | AC-11 | The release is built | The APK's size before and after is in the build note, and the library's licences are recorded | CI; build note |
 | AC-12 | The owner uses the build on the phone, at standard and raised contrast | The owner accepts the colours and the outline | The owner's word, in the build note |
 
@@ -194,8 +200,13 @@ This change corrects all of these documents, as the owner agreed (questions 2 an
    and over photos use the dark theme's colours; the stronger time line in received bubbles too; DESIGN §8 and PRD D-16
    corrected as well? **Answer (owner, 2026-12-22):** Yes to all four ("Apply all").
 
+6. **From the check of the build.** Read ticks in own bubbles in the full text colour and the others fainter; the play button
+   in light mode in the dark theme's accent, though fainter on black than before; Link's step numbers in their badge's text
+   colour, at standard contrast too? **Answer (owner, 2026-12-22):** Yes ("Yes, change them").
+
 ## Revisions
 
+- 2026-12-22, while building: question 6's three points ("Own bubbles", AC-10).
 - 2026-12-22: the EGM review's 16 fixes (owner-approved): one rule for own bubbles instead of a table and a pill;
   accents on black; the time line both ways; grey; what survives a colour change; the outline's exceptions; test images
   in the real scheme; AC-5; documents and terms.

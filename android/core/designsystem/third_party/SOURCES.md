@@ -10,6 +10,10 @@ Downloaded on 2026-12-14 by `tools/fetch-assets.mjs` (change 005, TR-027).
 `zap_ic_bluetooth_audio*` come from `bluetooth_searching`: the design's name has no Android files of its own; in the
 Material Symbols font both names are the glyph U+E60F.
 
+**Libraries** (not copied here, fetched by Gradle): `com.materialkolor:material-color-utilities` 6.1.0, the engine behind
+`theme/VividScheme.kt` (change 024). It is Google's Material Color Utilities (Apache License 2.0) in MaterialKolor's build
+(MIT License, Jordon de Hoog); both texts are in the library's `META-INF`.
+
 Edit made: `android:tint` removed from the icons (286 attributes), because it names an AppCompat attribute this
 project does not have. Nothing else was changed. SHA-256 of each file as downloaded:
 
