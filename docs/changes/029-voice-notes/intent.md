@@ -1,6 +1,6 @@
 # Intent: voice notes
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-056](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-22 by Claude, with the owner
 **From:** [PRD §9.7](../../../PRD.md#97-voice-messages-voi) F-VOI-1 to F-VOI-7; [TRD §7.5](../../../TRD.md) and
 TRD T-08, T-10; DESIGN §11 "VoiceRec" and "Conv" (the incoming voice note), the `VoiceNotePlayer` and
@@ -131,3 +131,4 @@ For the owner, in one message.
 
 - 2026-12-22: the owner's answers recorded under each question; the outcome says what "unplayed" means without a
   stored list (question 2).
+- 2026-12-22: accepted by the owner.
