@@ -68,7 +68,7 @@ group's preview with Join group. Long-pressing ZapFast's icon shows the same fou
   Direct Share shows first.
 - **Search** opens a field in the title row; it narrows the rows to names that contain what is typed, ignoring case
   and accents. Ticks are kept while searching. Back or the close icon ends the search.
-- **Ticking:** a tap anywhere on a row ticks or unticks it. At most **5 chats** at once (spec question 2); a sixth
+- **Ticking:** a tap anywhere on a row ticks or unticks it. At most **5 chats** at once (owner, spec question 2, 2026-12-22); a sixth
   tap leaves it unticked and a snackbar reads **"You can send to up to 5 chats"**.
 - **The message field:** optional, one to six lines, as the composer's field (the markup the conversation draws, at
   most 65,536 characters). Text that the sharing app sends with its files (a title, a caption) is put in it, ready to
@@ -80,7 +80,7 @@ group's preview with Join group. Long-pressing ZapFast's icon shows the same fou
 
 ### Sending a share
 
-- **Text** (owner, spec question 1): each ticked chat gets one text message: the owner's message, a blank line, then
+- **Text** (owner, spec question 1, 2026-12-22): each ticked chat gets one text message: the owner's message, a blank line, then
   the shared text; with no message, the shared text alone. Its link card goes with it, as when the composer sends a
   link (spec 018). It goes through the composer's outbox, so it is sent even while not connected, as typed text is.
 - **Photos and videos** go as media, at **standard quality** (owner, intent question 4), with their location and
@@ -258,8 +258,8 @@ group's preview with Join group. Long-pressing ZapFast's icon shows the same fou
   verified the domain, and the official WhatsApp app verifies `wa.me` and `chat.whatsapp.com`; ZapFast cannot verify
   domains that are not its own. So where the official app is installed, those links open it, and ZapFast gets them
   only after the owner turns off "Open supported links" for WhatsApp, or adds the links to ZapFast in Android's "Open
-  by default" settings. `whatsapp://send` links still offer a choice. The spec does not try to work around this
-  (spec question 3).
+  by default" settings. `whatsapp://send` links still offer a choice. The spec does not try to work around this; the
+  build adds a short how-to for that setting to the docs (owner, spec question 3, 2026-12-22).
 - **DESIGN InvitePreview** draws the group's picture and a row "Tom Becker and 2 others you know are members". The
   core's invite preview gives neither (name, description, member count and approval only), so the sheet shows the
   group icon in the hero and no such row; DESIGN §11 gets a line saying so in this change, and the screenshots differ
@@ -277,15 +277,19 @@ group's preview with Join group. Long-pressing ZapFast's icon shows the same fou
 1. **Shared text and your message.** When you share a link and add a message, send one message with your words, a
    blank line, then the link (with its preview card)? Or put the shared text into the message field for you to edit
    before sending? Recommendation: one message, your words first, as the mock's empty field suggests.
+   **Answer (owner, 2026-12-22):** one message, your words first, as recommended.
 2. **How many chats at once.** At most 5 chats in one share, as WhatsApp's own apps allow when forwarding? Or more?
    Recommendation: 5; more looks like bulk sending to WhatsApp.
+   **Answer (owner, 2026-12-22):** at most 5.
 3. **Links and the official app.** On the phone where the official WhatsApp app also runs, Android will open
    `wa.me` and invite links in it, unless you change Android's "Open by default" settings once. Is relying on that
    setting fine, with a short how-to in the docs and no in-app prompt? Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes, with a how-to in the docs.
 4. **EGM review of this spec.** EGM is not installed in this cloud session. Install it here for this session only and
    run it before you accept the spec (as for item 13), run it from your own Claude Code session on this branch, or
    skip it? Recommendation: install it here and run it.
+   **Answer (owner, 2026-12-22):** install it in this session only and run it.
 
 ## Revisions
 
-None.
+- 2026-12-22: the owner's answers to the four questions recorded ("Proceed with recommendations").
