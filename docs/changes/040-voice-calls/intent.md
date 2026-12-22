@@ -1,6 +1,6 @@
 # Intent: voice calls
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-068](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-22 by Claude, with the owner
 **From:** [PRD §9.13](../../../PRD.md#913-calls-cal) F-CAL-1 to F-CAL-5, F-CAL-7, F-CAL-8, F-CAL-10 to F-CAL-13;
 [PRD §9.14](../../../PRD.md#914-notifications-and-background-not) F-NOT-11 (the calls half);
@@ -162,41 +162,62 @@ For the owner, in one message. Each has a recommendation.
    with no fork change but no phone echo cancelling (the core's software one only). Recommendation: the TRD's way,
    as this item's one fork change; the spec checks the echo on both phones' speaker, earpiece and Bluetooth (TRD
    TR-6).
+   **Answer (owner, 2026-12-22):** yes.
+
 2. **Which app rings (F-NOT-11, calls).** When the official app is on this phone, ask once, as item 16 does for
    messages, in its own sheet: "Which app should ring for calls?", with **ZapFast** (turn off WhatsApp's call
    notifications, with a button to its settings) or **WhatsApp** (turn off ZapFast's Calls channel, with a button to
    ZapFast's settings), and the answer kept in Android's switches? When ZapFast's Calls channel is off it shows no
    ringing screen either, but still logs the call and, unless Missed calls is off too, notifies a missed one.
    Recommendation: yes, a separate sheet the first time the chat list opens after this item.
+   **Answer (owner, 2026-12-22):** yes.
+
 3. **Incoming video calls before item 26.** ZapFast cannot show or send video yet. Ring as "Incoming video call"
    and, when answered, carry on as a voice call with the camera off and a line that video comes with a later update?
    Or show the call only as "Answer on your phone"? Recommendation: answer as voice; the other person sees the
    camera off.
+   **Answer (owner, 2026-12-22):** yes.
+
 4. **Group calls before item 31.** The core can join group calls, but F-CAL-9 is item 31. For an incoming group
    call, show a quiet notification "Group call from …, answer on your phone" with no ringing screen, as the core
    does for its phone-only calls? Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
+
 5. **Decline with a message (F-CAL-11).** The core has no command for it. Decline, then send the text into that
    chat as an ordinary message. Show four preset chips plus "Write your own", as DESIGN's IncomingCall has?
    Recommendation: yes, with presets "Can't talk now. Call you later?", "I'll call you right back.", "I'm on my
    way." and "Can't talk now. What's up?" (the spec fixes the wording; the owner can change it in item 28).
+   **Answer (owner, 2026-12-22):** yes.
+
 6. **Deleting from the call log (F-CAL-1, long press).** The core has no command to delete a call entry; entries are
    the call messages in each chat. Remove an entry from ZapFast's Calls tab only (it stays in the chat and on the
    phone), with a long press to select and delete? Or leave deleting out for now? Recommendation: remove from
    ZapFast's list only, and say so in the confirmation ("Removes it from this list on ZapFast only").
+   **Answer (owner, 2026-12-22):** yes.
+
 7. **Video buttons until item 26.** F-CAL-2 places video calls too. Hide the video call buttons (conversation, Calls
    rows, contact info) and the video and flip-camera controls in the call until item 26, with no dead entries, as
    items 17 and 21 did? Recommendation: yes; a Calls row for a past video call calls back with voice.
+   **Answer (owner, 2026-12-22):** yes.
+
 8. **What "unseen" means for the badge (F-CAL-12).** Count missed calls that arrived after the Calls tab was last
    opened in ZapFast; seeing them on the primary phone does not clear the badge (the core cannot tell). Opening the
    Calls tab clears it, and so does tapping the missed-call notification. Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
+
 9. **Asking for permissions.** Ask for the microphone the first time a call is placed or answered (once for calls
    and voice notes), and, if full-screen notifications are off, show a card on the Calls tab that opens the
    setting, rather than adding steps to onboarding? Recommendation: yes; onboarding stays as item 6 built it.
+   **Answer (owner, 2026-12-22):** yes.
+
 10. **Hands-on runs.** Calls ring real people. Which calls may a run make? Recommendation: call and be called only
     by the test contact chat named for the run, with that person told before the run; check "answered elsewhere"
     and "declined elsewhere" with the owner's primary phone; decline with a message only on that same chat; no call
     to anyone else, and no group call.
+    **Answer (owner, 2026-12-22):** yes.
 
 ## Revisions
 
-None.
+- 2026-12-22: the owner's answers recorded under each question (yes to every recommendation, the fork change for
+  call audio included; "proceed with your suggestions on all").
+- 2026-12-22: accepted by the owner.

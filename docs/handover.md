@@ -9,7 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `docs/040-voice-calls-intent` (TR-068, change 040): intent drafted (PR 94) with ten questions for the owner; the spec is next. Documents
+- `docs/040-voice-calls-intent` (TR-068, change 040): intent accepted (owner, 2026-12-22, PR 94; one fork change, the call audio seam); the spec is next. Documents
   only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/026-chat-list-intent` (TR-053, change 026): step 3b's intent and spec are accepted (owner,
   2026-12-23, PR 88); the plan is next.
