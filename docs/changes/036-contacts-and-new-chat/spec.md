@@ -556,15 +556,19 @@ What a caller sees; the plan says how.
 4. **The blocked line already exists.** Question 1 said the conversation looks normal; in fact spec 018 already
    replaces the composer with "You blocked this contact." This item would only add an Unblock button to that line and
    change the refused-send words to "Unblock them to send." Keep it to that? Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
 5. **The save result.** Add a "saved or not saved" event to the same fork pull request as About, instead of reading
    the core's status text? Recommendation: yes; the fork pull request is made anyway, and the success text does not
    reach the app today.
+   **Answer (owner, 2026-12-22):** yes.
 6. **Sync to phone when editing.** Show the switch off when editing a contact, so a rename changes the phone's
    address book only when you turn it on? Recommendation: yes; on by default, a rename of a WhatsApp-only contact
    would add it to the phone.
+   **Answer (owner, 2026-12-22):** yes.
 7. **Your own contact info.** Leave it to item 28 (profile), so the "You" chat's header opens nothing for now?
    Showing your About needs a bridge change item 28 makes anyway. "Message yourself" in New chat stays.
    Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
 
 ## Revisions
 
@@ -575,3 +579,5 @@ What a caller sees; the plan says how.
   contact's names by the core's rule; contact info for a person with no chat; groups in common by number or privacy
   id; block-list readers named; media count rule; DESIGN deviations listed; core commands checked; 3 more
   acceptance criteria; questions 4 to 7 added.
+- 2026-12-22: the owner's answers to questions 4 to 7 recorded (yes to each; the owner answered a short summary
+  in the chat).
