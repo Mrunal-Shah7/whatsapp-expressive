@@ -429,7 +429,7 @@ Message actions come from a long-press. Long-press enters selection mode, and a 
 | F-SEC-4 | P0 | Privacy settings mirror the account: last seen, online, profile photo, about, groups, read receipts (core `AccountPrivacy`). |
 | F-SEC-5 | P0 | Blocked contacts: list, block, unblock (core block commands). |
 | F-SEC-6 | P0 | Disappearing messages: per-chat timer (Off, 24 h, 7 d, 90 d) and display of the timer state (core `SetDisappearingTimer`). |
-| F-SEC-7 | P0 | `FLAG_SECURE` on view-once viewing, the lock screen, the locked-chats folder and locked conversations. |
+| F-SEC-7 | P0 | `FLAG_SECURE` on the lock screen, the locked-chats folder and locked conversations. View-once media is not viewed on ZapFast (F-CNV-13, change 035). |
 | F-SEC-8 | P0 | Logs never contain message contents, phone numbers, keys or QR/pairing payloads at release log levels. |
 | F-SEC-9 | P1 | If the archive key is lost (for example after a ROM reflash), an "Archive key lost" screen explains it and offers to relink and start a fresh archive (core `StartOverArchive`). |
 
@@ -698,7 +698,7 @@ Pre-releases are tagged `v0.<milestone>.<n>`, for example `v0.3.2` during M3, an
 | 2026-12-01 | 1.0.4 | F-ACT-3's copied-text format and F-CON-1's name order written in as the core has them, replacing their `[VERIFY@M0]` notes (change 004, TR-025; owner's answer to spec 004 Question 2) |
 | 2026-12-07 | 1.0.5 | Releases (change 008, TR-031; owner approved the wording in PR 16, 2026-12-07): D-06 the repository is public; §13 `v0.x` pre-releases, the first full release is `v1.1.0`, M8 exit `v1.1.0`; §14 heading v1 (`1.1.0`); P0 definition and M8 name say v1.1.0 (owner, 2026-12-07) |
 | 2026-12-22 | 1.0.6 | §8 navigation: a share from another app sends from a sheet and stays in that app; links and shortcuts still open a Conversation (change 030, TR-057; owner accepted spec 030, 2026-12-22) |
-| 2026-12-22 | 1.0.7 | Locations without map tiles (change 035, TR-062; owner's answers to intent 035 questions 1 and 4 and spec 035 question 3): principle 2 drops OpenStreetMap tiles; F-CNV-13 says view-once reaches only the primary phone; F-CNV-15 and F-CMP-13 use the sender's map picture or ZapFast's drawn map card, and F-CMP-13 sends nothing without precise location |
+| 2026-12-22 | 1.0.7 | Locations without map tiles (change 035, TR-062; owner's answers to intent 035 questions 1 and 4 and spec 035 question 3): principle 2 drops OpenStreetMap tiles; F-CNV-13 says view-once reaches only the primary phone; F-CNV-15 and F-CMP-13 use the sender's map picture or ZapFast's drawn map card, and F-CMP-13 sends nothing without precise location; F-SEC-7 drops view-once viewing (spec 035 EGM review) |
 
 ## 18. Glossary
 
