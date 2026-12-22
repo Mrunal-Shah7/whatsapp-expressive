@@ -1,6 +1,6 @@
 # Plan: vivid colours and the contrast outline (overhaul step 2b)
 
-**Status:** Draft
+**Status:** Agreed (owner, 2026-12-22)
 **Triage:** [TR-051](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/vivid-contrast` from `main`
 **EGM review:** plan 2026-12-22: 1 blocker, 13 major, 2 nit (16 consolidated from 60 raw); 15 fixed, 1 contested
 (DESIGN and the PRD were already corrected in PR 54), 2 escalated and answered by the owner (their fixes counted), 0
