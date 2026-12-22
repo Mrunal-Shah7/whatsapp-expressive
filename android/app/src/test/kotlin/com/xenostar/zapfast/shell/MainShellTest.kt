@@ -1,20 +1,38 @@
 package com.xenostar.zapfast.shell
 
+import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedDispatcher
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
@@ -22,23 +40,31 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.xenostar.zapfast.core.designsystem.component.ShapeAvatar
 import com.xenostar.zapfast.core.designsystem.component.rememberZapLargeTitleBarState
+import com.xenostar.zapfast.core.designsystem.component.sharedAvatar
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ViewerRequest
 import com.xenostar.zapfast.core.samples.SampleChats
+import com.xenostar.zapfast.core.testing.setAnimatorScale
 import com.xenostar.zapfast.feature.chats.ChatsScreen
 import com.xenostar.zapfast.feature.chats.ChatsUiState
 import com.xenostar.zapfast.feature.chats.toRow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -46,6 +72,8 @@ import org.junit.runner.RunWith
 
 private const val NAV_BAR_TAG = "zap-nav-bar"
 private const val SCROLLED_TO = 20
+private const val AVATAR = "bar-avatar"
+private const val FIELD = "field"
 private const val START = 0.3f
 private const val END = 0.9f
 
@@ -71,11 +99,28 @@ class MainShellTest {
             viewModel,
             chats = { scroll, bottom, open -> Chats(scroll, bottom, open) },
             conversation = { chatId, onTop, onBack, _ ->
-                Text("Conversation $chatId on top $onTop", Modifier.clickable(onClick = onBack))
+                if (chat) {
+                    Chat(chatId)
+                } else {
+                    Text("Conversation $chatId on top $onTop", Modifier.clickable(onClick = onBack))
+                }
             },
             viewer = { request, onBack -> Text("Viewer ${request.messageId}", Modifier.clickable(onClick = onBack)) },
             pictureInPictureClosed = { emptyFlow() }
         )
+    }
+
+    /** The conversation is [Chat], with a field and an avatar, instead of a line of text. */
+    private var chat = false
+    private var tapsOnTheChat = 0
+
+    @Composable
+    private fun Chat(chatId: String) {
+        var typed by remember { mutableStateOf("") }
+        Column(Modifier.fillMaxSize().clickable { tapsOnTheChat++ }) {
+            ShapeAvatar(chatId, "Maya Rodriguez", 40.dp, Modifier.sharedAvatar("avatar-$chatId").testTag(AVATAR))
+            BasicTextField(typed, { typed = it }, Modifier.testTag(FIELD).fillMaxWidth())
+        }
     }
 
     @Composable
@@ -250,5 +295,162 @@ class MainShellTest {
         assertEquals(ConversationKey(chat.value), viewModel.top)
         viewModel.closeViewer()
         assertEquals(ConversationKey(chat.value), viewModel.top)
+    }
+
+    // --- Change 025: opening a chat and going back ---
+
+    @After
+    fun restore() = setAnimatorScale(1f)
+
+    /** The shell with [Chat]; the clock then moves by hand. */
+    private fun showChat(direction: LayoutDirection = LayoutDirection.Ltr): MainShellViewModel {
+        chat = true
+        val viewModel = MainShellViewModel()
+        rule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides direction) { Shell(viewModel) }
+        }
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        return viewModel
+    }
+
+    private fun open() {
+        rule.onAllNodesWithText("Maya Rodriguez", useUnmergedTree = true).onFirst().performClick()
+        Snapshot.sendApplyNotifications()
+    }
+
+    private fun <T> frames(n: Int, look: () -> T): List<T> {
+        Snapshot.sendApplyNotifications()
+        return List(n) {
+            rule.mainClock.advanceTimeByFrame()
+            look()
+        }
+    }
+
+    private fun settle() = frames(200) { }
+
+    private fun fieldX() = rule.onAllNodesWithTag(FIELD).fetchSemanticsNodes().firstOrNull()?.positionInRoot?.x
+
+    private fun bars() = rule.onAllNodesWithTag(NAV_BAR_TAG).fetchSemanticsNodes().size
+
+    private fun back(action: (OnBackPressedDispatcher) -> Unit) {
+        rule.runOnUiThread { action(rule.activity.onBackPressedDispatcher) }
+        Snapshot.sendApplyNotifications()
+        frames(3) { }
+    }
+
+    private fun event(progress: Float) = BackEventCompat(0f, 0f, progress, BackEventCompat.EDGE_LEFT)
+
+    /** AC-6: a short way from the side, not the whole width; back the same way. */
+    @Test
+    fun aChatComesFromTheSideAndLeavesThatWay() {
+        val viewModel = showChat()
+        open()
+        val coming = frames(60) { fieldX() }.filterNotNull()
+        assertTrue("$coming", coming.max() in 10f..61f && coming.last() == 0f)
+        rule.runOnUiThread { viewModel.back() }
+        val leaving = frames(60) { fieldX() }.filterNotNull()
+        assertTrue("$leaving", leaving.max() > 5f && leaving.min() >= -1f)
+    }
+
+    @Test
+    fun rightToLeftItIsMirrored() {
+        showChat(LayoutDirection.Rtl)
+        open()
+        val coming = frames(60) { fieldX() }.filterNotNull()
+        assertTrue("$coming", coming.min() in -61f..-10f && coming.last() == 0f)
+    }
+
+    @Test
+    fun withReducedMotionTheChatIsSimplyThere() {
+        showChat()
+        setAnimatorScale(0f)
+        frames(3) { }
+        open()
+        val coming = frames(20) { fieldX() to bars() }
+        assertTrue("$coming", coming.mapNotNull { it.first }.all { it == 0f })
+        assertEquals(0, coming.last().second)
+    }
+
+    /** AC-6: both show while the finger moves; let go early, the chat is as it was, its text included. */
+    @Test
+    fun theBackGestureLetGoKeepsTheChat() {
+        val viewModel = showChat()
+        open()
+        settle()
+        rule.onNodeWithTag(FIELD).performTextInput("Half a thought")
+        back { it.dispatchOnBackStarted(event(0f)) }
+        back { it.dispatchOnBackProgressed(event(0.6f)) }
+        assertTrue("the chat moves with the finger: ${fieldX()}", fieldX()!! > 1f)
+        rule.onAllNodesWithText("Maya Rodriguez", useUnmergedTree = true).onFirst().assertExists()
+        assertEquals("the bar waits", 0, bars())
+        back { it.dispatchOnBackCancelled() }
+        settle()
+        assertEquals(ConversationKey("maya-0"), viewModel.top)
+        assertEquals(0f, fieldX())
+        rule.onNodeWithTag(FIELD).assertTextEquals("Half a thought")
+        assertEquals(0, bars())
+    }
+
+    @Test
+    fun theBackGestureCompletedGoesBack() {
+        val viewModel = showChat()
+        open()
+        settle()
+        back { it.dispatchOnBackStarted(event(0f)) }
+        back { it.dispatchOnBackProgressed(event(0.6f)) }
+        back { it.onBackPressed() }
+        settle()
+        assertEquals(listOf(ChatsKey), viewModel.stack.toList())
+        assertNull(fieldX())
+        rule.onNodeWithTag(NAV_BAR_TAG).assertIsDisplayed()
+    }
+
+    /** AC-6: the avatar is on its way from its row to the top bar, and is there at the end. */
+    @Test
+    fun theAvatarFliesToTheTopBar() {
+        showChat()
+        open()
+        val way = frames(80) {
+            rule.onAllNodesWithTag(
+                AVATAR,
+                useUnmergedTree = true
+            ).fetchSemanticsNodes().firstOrNull()?.positionInRoot?.y
+        }.filterNotNull()
+        assertTrue("$way", way.first() > 100f && way.last() == 0f)
+        assertTrue("$way", way.count { it > 1f && it < way.max() } > 3)
+    }
+
+    /** AC-6: the bar fades, and a tap on it reaches neither the bar nor the chat. */
+    @Test
+    fun theFadingBarTakesNoTaps() {
+        val viewModel = showChat()
+        val bar = rule.onNodeWithTag(NAV_BAR_TAG).fetchSemanticsNode().boundsInRoot
+        open()
+        frames(4) { }
+        assertEquals("not read out any more", 0, bars())
+        rule.onRoot().performTouchInput { click(Offset(bar.center.x + bar.width / 8, bar.center.y)) }
+        settle()
+        assertEquals(ConversationKey("maya-0"), viewModel.top)
+        assertEquals(0, tapsOnTheChat)
+        rule.onRoot().performTouchInput { click(bar.center) }
+        settle()
+        assertEquals("once it is gone the chat takes them", 1, tapsOnTheChat)
+    }
+
+    /** A bar that was scrolled away does not cover the chat. */
+    @Test
+    fun aScrolledAwayBarLeavesTheChatItsTaps() {
+        showChat()
+        val bar = rule.onNodeWithTag(NAV_BAR_TAG).fetchSemanticsNode().boundsInRoot
+        rule.onRoot().performTouchInput { swipeUp() }
+        settle()
+        rule.runOnIdle { runBlocking { listState!!.scrollToItem(0) } }
+        settle()
+        open()
+        frames(4) { }
+        rule.onRoot().performTouchInput { click(bar.center) }
+        settle()
+        assertEquals(1, tapsOnTheChat)
     }
 }
