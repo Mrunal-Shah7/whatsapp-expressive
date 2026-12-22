@@ -108,7 +108,7 @@ For the owner, in one message.
    debug-only entry the owner opens from the launcher fine, or should it open only from adb, so it never shows in
    the owner's app drawer?
    **Answer (owner, 2026-12-22):** "Use the phone if needed and if it helps." Recordings may be made on the phone. The
-   answer does not choose the entry; the spec assumes the recommendation put to the owner, adb only.
+   answer does not choose the entry; the owner then chose adb only (spec, question 3).
 
 ## Revisions
 
