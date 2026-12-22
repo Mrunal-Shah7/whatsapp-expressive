@@ -1,21 +1,9 @@
 # Spec: emoji, stickers and GIFs
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-061](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-22
-**From:** [build order](../../README.md#build-order) item 19 ·
-[PRD §9.8](../../../PRD.md#98-emoji-stickers-and-gifs-stk) F-STK-1 to F-STK-6 ·
-[PRD §9.6](../../../PRD.md#96-media-photos-videos-documents-med) F-MED-8, F-MED-10 ·
-[PRD §9.4](../../../PRD.md#94-composer-and-sending-cmp) the part of F-CMP-12 left to this item ·
-[PRD §9.5](../../../PRD.md#95-message-actions-act) the "+" of F-ACT-1 ·
-[PRD §9.15](../../../PRD.md#915-privacy-and-security-sec) F-SEC-8 ·
-[TRD §7.6](../../../TRD.md#76-stickers-gifs-emoji), TRD T-09, TRD TR-7 · [DESIGN.md](../../design/DESIGN.md) §8
-(quick reaction bar, expression panel), §11 "EmojiPanel", "StickerPanel", "GifPanel", §12, §13,
-`screens/EmojiPanel-*.png`, `screens/StickerPanel-*.png`, `screens/GifPanel-*.png`
-**Modules:** [04 Media, voice and expressions](../../system-review/04-media-voice-and-expressions.md),
-[03 Conversation and messaging](../../system-review/03-conversation-and-messaging.md),
-[08 Notifications and system](../../system-review/08-notifications-and-system.md),
-[09 Settings, privacy and security](../../system-review/09-settings-privacy-and-security.md),
-[10 Platform](../../system-review/10-platform.md)
+**From:** [build order](../../README.md#build-order) item 19 · [PRD §9.8](../../../PRD.md#98-emoji-stickers-and-gifs-stk) F-STK-1 to F-STK-6 · [PRD §9.6](../../../PRD.md#96-media-photos-videos-documents-med) F-MED-8, F-MED-10 · [PRD §9.4](../../../PRD.md#94-composer-and-sending-cmp) the part of F-CMP-12 left to this item · [PRD §9.5](../../../PRD.md#95-message-actions-act) the "+" of F-ACT-1 · [PRD §9.15](../../../PRD.md#915-privacy-and-security-sec) F-SEC-8 · [TRD §7.6](../../../TRD.md#76-stickers-gifs-emoji), TRD T-09, TRD TR-7 · [DESIGN.md](../../design/DESIGN.md) §8 (quick reaction bar, expression panel), §11 "EmojiPanel", "StickerPanel", "GifPanel", §12, §13, `screens/EmojiPanel-*.png`, `screens/StickerPanel-*.png`, `screens/GifPanel-*.png`
+**Modules:** [04 Media, voice and expressions](../../system-review/04-media-voice-and-expressions.md), [03 Conversation and messaging](../../system-review/03-conversation-and-messaging.md), [08 Notifications and system](../../system-review/08-notifications-and-system.md), [09 Settings, privacy and security](../../system-review/09-settings-privacy-and-security.md), [10 Platform](../../system-review/10-platform.md)
 **EGM review:** spec 2026-12-22: 1 blocker, 17 major, 27 nit; 38 fixed, 4 contested, 0 escalated, 3 declined
 
 <!-- Status becomes: Accepted (owner, YYYY-MM-DD) | Superseded by change NNN.
