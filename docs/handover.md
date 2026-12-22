@@ -12,6 +12,8 @@ removed after it merges._
 - `docs/030-share-links-intent` (TR-057, change 030): the intent is accepted (owner, 2026-12-22); the spec follows on
   its own branch.
   Documents only for now; built after item 13 and the overhaul steps it builds on (owner, 2026-12-22).
+- `docs/029-voice-notes-intent` (TR-056, change 029): the intent is accepted (owner, 2026-12-22); the spec follows on its own
+  branch. Documents only; built after steps 2b and 3a merge and after item 13 (owner, 2026-12-22).
 - `docs/028-media-send-intent` (TR-055, change 028): the intent is accepted (owner, 2026-12-22); the spec follows on
   its own branch. Built after steps 2b and 3a merge (owner, 2026-12-22).
 
