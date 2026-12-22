@@ -137,9 +137,6 @@ write the answer into that document and remove the line here._
 
 The 18 setup questions (TR-003 to TR-020) were answered on 2026-11-29 and written into the PRD, TRD and DESIGN.md.
 
-- **Colour, step 2b** ([spec 024](changes/024-scheme-and-contrast/spec.md), "Questions for the owner"): the colour library; DESIGN
-  and TRD edits; the strength of the time in own bubbles; read ticks at raised contrast.
-
 ## Later work (agreed, not scheduled)
 
 _Each gets a triage line when it is picked up._

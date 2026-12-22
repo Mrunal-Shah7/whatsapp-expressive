@@ -157,12 +157,16 @@ At 75 % the time falls to 4.0 to 1 in light, below WCAG AA, today as well as in 
 ## Questions for the owner
 
 1. **The library.** Add `material-color-utilities` 6.1.0 as described under "Risks and limits"? Recommendation: yes.
+   **Answer (owner, 2026-12-22):** Yes.
 2. **The documents.** May DESIGN §3.2 name the 2021 form and the greyscale rule, §6 and §3.5 follow this spec, and TRD
    §6.1 and §8.1 name the library and the new way? Recommendation: yes.
+   **Answer (owner, 2026-12-22):** Yes.
 3. **The time in the owner's own bubbles.** 85 % instead of 75 %, so it meets WCAG AA? It gets slightly stronger on
    every phone. Recommendation: yes.
+   **Answer (owner, 2026-12-22):** Yes.
 4. **Read ticks at raised contrast.** On a small pill in swapped colours, so they still differ from delivered ones?
    Recommendation: yes. It never shows at the standard setting.
+   **Answer (owner, 2026-12-22):** Yes.
 
 ## Revisions
 
