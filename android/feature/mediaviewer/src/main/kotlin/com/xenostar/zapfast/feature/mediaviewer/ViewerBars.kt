@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -45,6 +46,7 @@ import coil3.compose.AsyncImage
 import com.xenostar.zapfast.core.designsystem.component.markupText
 import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
+import com.xenostar.zapfast.core.designsystem.theme.contrastSheetEdge
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.markup.parseMarkup
 import java.io.File
@@ -99,12 +101,20 @@ internal fun CaptionSheet(caption: String, onDismiss: () -> Unit) {
     val accent = MaterialTheme.colorScheme.primary
     val quoteBar = MaterialTheme.colorScheme.onSurfaceVariant
     val text = remember(caption, accent, quoteBar) { markupText(parseMarkup(caption), accent, quoteBar) }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        dragHandle = {
+            Box(Modifier.fillMaxWidth().contrastSheetEdge(top = true), contentAlignment = Alignment.Center) {
+                BottomSheetDefaults.DragHandle()
+            }
+        }
+    ) {
         Text(
             text,
             style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
             modifier = Modifier
                 .fillMaxWidth()
+                .contrastSheetEdge(top = false)
                 .verticalScroll(rememberScrollState())
                 .padding(start = 24.dp, end = 24.dp, bottom = 24.dp)
         )

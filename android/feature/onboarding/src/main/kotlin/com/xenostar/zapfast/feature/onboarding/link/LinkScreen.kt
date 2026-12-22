@@ -50,6 +50,7 @@ import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.shape.HeroShape
 import com.xenostar.zapfast.core.designsystem.shape.toShape
+import com.xenostar.zapfast.core.designsystem.theme.contrastBorder
 import com.xenostar.zapfast.core.designsystem.type.ZapType
 import com.xenostar.zapfast.core.designsystem.type.tabular
 import com.xenostar.zapfast.feature.onboarding.PrimaryCta
@@ -173,7 +174,7 @@ private fun CountryField(state: LinkUiState, onCountry: (Country) -> Unit) {
                 }
             }
         }
-        DropdownMenu(open, onDismissRequest = { open = false }) {
+        DropdownMenu(open, onDismissRequest = { open = false }, border = contrastBorder()) {
             for (country in COUNTRIES) {
                 val name = stringResource(country.name)
                 DropdownMenuItem(
@@ -202,7 +203,12 @@ private fun GetCodeButton(state: LinkUiState, onGetCode: () -> Unit) {
 @Composable
 private fun CodeCard(state: LinkUiState, actions: LinkActions) {
     val colors = MaterialTheme.colorScheme
-    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = colors.primaryContainer) {
+    Surface(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        color = colors.primaryContainer,
+        border = contrastBorder()
+    ) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 18.dp)) {
             Text(
                 stringResource(R.string.link_code_heading),
@@ -264,7 +270,11 @@ private fun Steps() {
                     ).background(MaterialTheme.colorScheme.secondaryContainer, HeroShape.Cookie6.toShape()),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("${index + 1}", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "${index + 1}",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
                 }
                 Text(stringResource(step), Modifier.padding(start = 20.dp), style = MaterialTheme.typography.bodyLarge)
             }
@@ -282,7 +292,8 @@ private fun QrTab(state: LinkUiState, actions: LinkActions) {
             Surface(
                 Modifier.size(300.dp),
                 shape = RoundedCornerShape(36.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = contrastBorder()
             ) {
                 Column(
                     Modifier.padding(24.dp),

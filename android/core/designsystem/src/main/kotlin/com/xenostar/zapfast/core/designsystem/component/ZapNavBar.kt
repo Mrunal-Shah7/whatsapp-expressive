@@ -48,6 +48,7 @@ import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.motion.ZapSpeed
 import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
 import com.xenostar.zapfast.core.designsystem.shape.ZapFull
+import com.xenostar.zapfast.core.designsystem.theme.contrastBorder
 
 /** One destination of the floating nav bar: an icon, a label, and an optional badge text (the caller's). */
 data class ZapNavItem(val icon: ZapIcon, val label: String, val badge: String? = null)
@@ -122,7 +123,8 @@ fun ZapNavBar(
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainer,
         tonalElevation = BarElevation,
-        shadowElevation = BarElevation
+        shadowElevation = BarElevation,
+        border = contrastBorder()
     ) {
         // ZapFast's own items in equal shares: Material's ShortNavigationBar lays out only its own items, whose
         // indicator size is fixed (spec 005, Concerns).

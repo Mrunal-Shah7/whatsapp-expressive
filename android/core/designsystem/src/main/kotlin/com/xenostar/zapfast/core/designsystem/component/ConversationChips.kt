@@ -37,6 +37,7 @@ import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.shape.BubblePosition
 import com.xenostar.zapfast.core.designsystem.shape.bubbleShape
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
+import com.xenostar.zapfast.core.designsystem.theme.contrastOutline
 
 private val ChipRadius = 12.dp
 private const val SYSTEM_MAX_WIDTH = 0.85f
@@ -50,6 +51,7 @@ fun DatePill(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
         modifier
+            .contrastOutline(RoundedCornerShape(ChipRadius))
             .clip(RoundedCornerShape(ChipRadius))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .padding(horizontal = 12.dp, vertical = 4.dp),
@@ -66,6 +68,7 @@ fun SystemChip(text: String, modifier: Modifier = Modifier, icon: ZapIcon? = nul
     Row(
         modifier
             .widthIn(max = maxWidth)
+            .contrastOutline(RoundedCornerShape(ChipRadius))
             .clip(RoundedCornerShape(ChipRadius))
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .padding(horizontal = 14.dp, vertical = 6.dp),
@@ -97,6 +100,7 @@ fun UnreadDivider(text: String, modifier: Modifier = Modifier) {
         Text(
             text,
             Modifier
+                .contrastOutline(RoundedCornerShape(ChipRadius))
                 .clip(RoundedCornerShape(ChipRadius))
                 .background(MaterialTheme.colorScheme.secondaryContainer)
                 .padding(horizontal = 12.dp, vertical = 4.dp),
@@ -128,6 +132,7 @@ fun TypingBubble(modifier: Modifier = Modifier, avatar: (@Composable () -> Unit)
         avatar?.invoke()
         Row(
             Modifier
+                .contrastOutline(bubbleShape(BubblePosition.Single, outgoing = false))
                 .clip(bubbleShape(BubblePosition.Single, outgoing = false))
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .padding(horizontal = 14.dp, vertical = 12.dp),

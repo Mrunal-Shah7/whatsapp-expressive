@@ -35,8 +35,9 @@ val zapRoborazziOptions = RoborazziOptions()
 /**
  * Records (or, under `verifyRoborazziDebug`, compares) `src/test/snapshots/<name>-<variant>.png` for each variant, with
  * [content] drawn [widthDp] wide (and [heightDp] tall, or as tall as it needs) inside `ZapTheme` with DESIGN §3.3's
- * preview scheme. [before] runs before each capture, to put the content in a state (a press, a drag). All variants
- * share one composition, so a [before] that leaves a pointer down can record only one variant per call.
+ * preview scheme, or with the colours of [source]. [before] runs before each capture, to put the content in a state (a
+ * press, a drag). All variants share one composition, so a [before] that leaves a pointer down can record only one
+ * variant per call.
  */
 // One parameter per thing a capture can vary; grouping them in a class would only move the list.
 @Suppress("LongParameterList")
@@ -45,6 +46,7 @@ fun ComposeContentTestRule.captureZap(
     variants: Set<Variant>,
     widthDp: Int = 390,
     heightDp: Int? = null,
+    source: SchemeSource = SchemeSource.Preview,
     before: ComposeContentTestRule.() -> Unit = {},
     content: @Composable () -> Unit
 ) {
@@ -64,7 +66,7 @@ fun ComposeContentTestRule.captureZap(
                     mode = if (variant == Variant.Light) ThemeMode.Light else ThemeMode.Dark,
                     amoled = variant == Variant.Amoled
                 )
-            ZapTheme(prefs, SchemeSource.Preview) {
+            ZapTheme(prefs, source) {
                 // A Surface, so text and icons get the scheme's content colour as on a real screen.
                 Surface(
                     Modifier
@@ -90,5 +92,10 @@ fun ComposeContentTestRule.captureZap(
 fun ComposeContentTestRule.captureScreen(
     name: String,
     variants: Set<Variant> = setOf(Variant.Dark, Variant.Light),
+    source: SchemeSource = SchemeSource.Preview,
+    before: ComposeContentTestRule.() -> Unit = {},
     content: @Composable () -> Unit
-) = captureZap(name, variants, widthDp = 390, heightDp = 844, content = content)
+) = captureZap(name, variants, widthDp = 390, heightDp = 844, source = source, before = before, content = content)
+
+/** The app's own colours at high contrast (change 024), from the violet of the owner's phone, whatever the machine. */
+val RaisedViolet: SchemeSource = SchemeSource.Fixed(0xFF7A6BC1.toInt(), 1.0)
