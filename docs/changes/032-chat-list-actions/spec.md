@@ -261,8 +261,8 @@ The plan may build these one after another; each works without the next.
 
 ### Drafts
 
-- A direct chat with a draft is listed even if no message was ever sent or received, as in ZapFast desktop. The bridge
-  takes this from the rule it already applies; the "Draft:" preview is change 018's.
+- A direct chat with a draft is listed even if no message was ever sent or received, as in ZapFast desktop. The app
+  applies this, because it knows drafts saved since the core's last full list (plan 032); the "Draft:" preview is change 018's.
 
 ### Accessibility
 
@@ -411,3 +411,5 @@ The plan may build these one after another; each works without the next.
   DESIGN §15 decisions; three parts; more acceptance criteria. Spec question 2's reason corrected: the phone does not
   overwrite a pin or mute kept here, because the newest change wins; the change is just never sent.
 - 2026-12-22: accepted by the owner.
+- 2026-12-22 (plan EGM review): "Drafts" says the app, not the bridge, applies the draft rule; what the owner sees
+  does not change (owner, 2026-12-22).

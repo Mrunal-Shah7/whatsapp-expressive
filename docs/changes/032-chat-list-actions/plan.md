@@ -3,7 +3,9 @@
 **Status:** Draft
 **Triage:** [TR-059](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/chat-actions-data` from
 `main`; part 2 on `feature/chat-actions-screens` (see "Two parts")
-**EGM review:** not run
+**EGM review:** plan 2026-12-22: 1 blocker, 13 major, 22 nit (from 3 reviewers); 34 fixed with the owner's yes, 2
+escalated and decided by the owner (a 60-second wait ends with "Could not confirm"; a delete that races a new message
+keeps the chat), 0 contested, 0 declined
 
 <!-- Status becomes: Agreed (engineer, YYYY-MM-DD) | Building | Built | Merged (PR n) | Dropped: reason.
      EGM review becomes the result line written by the egm-gate skill, or: skipped (role, YYYY-MM-DD): reason.
@@ -16,252 +18,405 @@
 
 Like items 13 and 15 ([PR 58](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/58),
 [PR 60](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/60)), this plan holds only what the UI overhaul does
-not touch. The screens wait for step 3b, which rebuilds the chat list (CLAUDE.md, the cycle, rule 10).
+not touch. The screens wait for step 3b of the overhaul, which rebuilds the chat list (docs/README.md, build order).
 
 - **Part 1, this plan:** the bridge's new fields, commands and events; the model types; the repository that sends
-  the actions and reports their outcomes; the rules (toolbar, pin limit, filters, labels, delete) as plain
-  functions; the conversation's lookup of an archived chat. Nothing on screen changes, and no action is sent by
-  anything the owner can reach.
-- **Part 2, added after step 3b merges:** the screens and view models. "Part 2" lists what it will hold; it goes back
-  to the owner for agreement before it is built.
+  the actions and reports their outcomes; the rules (toolbar, pin limit, filters, labels) as plain functions; the
+  conversation's lookup of an archived chat. Nothing on screen changes, and nothing the owner can reach sends an
+  action.
+- **Part 2, outline below, detailed after step 3b merges:** the screens and view models. It goes back to the owner
+  for agreement before it is built.
 - **When building starts:** after the UI overhaul is done, in the owner's own Claude Code session; nothing is built in
   this environment (owner, 2026-12-22).
 
 ### Bridge contract (`rust/zapfast-ffi/src/`)
 
-No fork change (owner, 2026-12-22). The core already has every command and event this item needs (the fork's
-`android-core` at f3e6f0b: `src/backend.rs` 285-291 `MarkRead`, `MarkUnread`; 527-546 `SetMuted`, the label
-commands; 979-1032 `SetArchived`, `DeleteChat`, `ClearChat`, `SetPinned`, `SetFavorite`; 1312 `Labels`; 1569
-`PinLimit`; 1690 `ArchiveFailed`; the model's `Chat` in `src/model.rs` 264-323 and `Label` 121-127).
+No fork change (owner, 2026-12-22). The fork's `android-core` at f3e6f0b has every command and event this item needs.
+In `src/backend.rs`:
+
+| Core variant (line) | Shape |
+|---|---|
+| `MarkRead` (286), `MarkUnread` (291) | `MarkRead { chat, receipts }`, `MarkUnread(ChatId)` |
+| `SetMuted` (527) | `SetMuted(ChatId, Option<i64>)`: seconds since the epoch, `Some(0)` with no end, `None` unmutes |
+| `CreateLabel` (531), `UpdateLabel`, `DeleteLabel`, `SetChatLabels` (544) | `CreateLabel { name, color_hex }`, `UpdateLabel { id, name, color_hex }`, `DeleteLabel(String)`, `SetChatLabels { chat, labels: Vec<String> }`; a shorter list unassigns the rest |
+| `SetArchived` (979), `DeleteChat` (993), `ClearChat` (1002), `SetPinned` (1009), `SetFavorite` (1032) | each `(ChatId, bool)` or `(ChatId)` |
+| `Labels` (1312), `PinLimit` (1569), `ArchiveFailed` (1690) | `Labels(Vec<Label>)`, `PinLimit(usize)`, `ArchiveFailed { archived, failure: ArchiveFailure }` with `Offline`, `Read`, `Sync`, `Write` (1787) |
+
+`DeleteLabel` removes the label from every chat in the same transaction (`src/archive/labels.rs`, `delete_label`), so
+the app sends no `SetChatLabels` for it. The model's `Chat` is in `src/model.rs` 264-323 and `Label` in 121-127.
 
 - **`api.rs`, `FfiChat` gains:**
   - `archived: bool`, `favorite: bool`, `favorite_position: u32`, `labels: Vec<String>` (label ids);
-  - `stranger: bool`: a direct chat never messaged and not pinned, favorite, unread or labelled (the desktop's
-    `unlisted_stranger` without its draft clause, which the app applies; see "The listed rule").
+  - `stranger: bool`: a direct chat never messaged and not pinned, favorite, unread or labelled. This is the
+    desktop's `unlisted_stranger` (`src/app.rs` 3412) without its locked clause (locked chats never cross) and its
+    draft clause (the app applies it; see "The listed rule").
+  - Its hand-written `Debug` adds `.field("archived", &self.archived)`, `.field("favorite", &self.favorite)`,
+    `.field("labels", &self.labels.len())` and `.field("stranger", &self.stranger)`; never the label ids or the
+    position.
 - **`api.rs`, new types:**
-  - `FfiLabel { id: String, name: String, color_hex: String }` (`#rrggbb`, lower case, as the core keeps it);
-  - `enum FfiChatAction { Archive, Unarchive, Clear, Delete }`;
-  - `enum FfiChatFailure { Offline, Unreadable, NotConfirmed, Refused, NotSavedHere }`.
-- **`api.rs`, commands** (each `Debug` arm prints the variant name only; never a chat, a label id or a name):
+  - `FfiLabel { id: String, name: String, color_hex: String }` (`uniffi::Record`, `#rrggbb` lower case as the core
+    keeps it), added to `redacted_debug!` so it prints "FfiLabel" only;
+  - `FfiChatAction { Archive, Unarchive, Clear, Delete }` and `FfiChatFailure { Offline, Unreadable, NotConfirmed,
+    Refused, NotSavedHere }`, each `#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]` as `FfiChatActivity`.
+  - The names across layers: the core's `Offline` and the bridge's `Offline` are the model's `NotConnected`, which is
+    the spec's "not connected".
+- **`api.rs`, commands** (each arm of the command `Debug` prints the variant name only; never a chat, a label id or a
+  name):
   - `MarkUnread { chat: String }`;
   - `SetPinned { chat: String, pinned: bool }`;
-  - `SetMuted { chat: String, until_s: Option<i64> }`: `None` unmutes, `Some(0)` mutes with no end, otherwise the
-    end in epoch seconds (the core's unit);
+  - `SetMuted { chat: String, until_s: Option<i64> }`, with the core's meaning above;
   - `SetArchived { chat: String, archived: bool }`;
   - `SetFavorite { chat: String, favorite: bool }`;
   - `CreateLabel { name: String, color_hex: String }`, `UpdateLabel { id: String, name: String, color_hex: String }`,
     `DeleteLabel { id: String }`, `SetChatLabels { chat: String, labels: Vec<String> }`;
   - `ClearChat { chat: String }`, `DeleteChat { chat: String }`.
-- **`api.rs`, events:**
-  - `Labels { labels: Vec<FfiLabel> }`, every label in creation order (the core sends it after the chat list and
-    after each label change);
-  - `PinLimit { limit: u32 }`;
-  - `LockedPins { count: u32 }`: how many locked chats are pinned (see "The pin count");
-  - `ChatActionFailed { action: FfiChatAction, failure: FfiChatFailure }`.
-- **`map.rs`, commands:** each new command maps to the core's of the same name; `MarkRead` keeps `receipts: true`
-  (spec "Mark read and unread"). `exposed` adds `MarkUnread`, `SetPinned`, `SetMuted`, `SetArchived`, `SetFavorite`,
-  `CreateLabel`, `UpdateLabel`, `DeleteLabel`, `SetChatLabels`, `ClearChat`, `DeleteChat`, and its doc comment names
-  change 032. `SetKeepChatsArchived` and `SetLocked` stay unexposed.
+- **`api.rs`, events**, each with an arm in `FfiEvent`'s hand-written `Debug`:
+  - `Labels { labels: Vec<FfiLabel> }`, every label in creation order (the core sends it with each full chat list and
+    after each label change). Debug: the number of labels.
+  - `PinLimit { limit: u32 }`. Debug: the limit.
+  - `LockedPins { count: u32 }`: how many locked chats are pinned (see "The pin count"). Debug: the count.
+  - `ChatActionFailed { action: FfiChatAction, failure: FfiChatFailure }`. Debug: both.
+- **`map.rs`, commands:** each new command maps to the core variant of the same name in the table. `MarkRead` keeps
+  `receipts: true` (spec "Mark read and unread"). `exposed` adds `MarkUnread`, `SetPinned`, `SetMuted`, `SetArchived`,
+  `SetFavorite`, `CreateLabel`, `UpdateLabel`, `DeleteLabel`, `SetChatLabels`, `ClearChat`, `DeleteChat`, and its doc
+  list names change 032. `SetKeepChatsArchived` and `SetLocked` stay unexposed.
 - **`map.rs`, events:**
   - `Event::Labels` → `Labels`; `Event::PinLimit` → `PinLimit` (`usize` saturating to `u32`);
-  - `Event::ArchiveFailed { archived, failure }` → `ChatActionFailed`, action `Archive` or `Unarchive`; failure
-    `Offline` → `Offline`, `Read` → `Unreadable`, `Sync` → `NotConfirmed`, `Write` → `NotSavedHere`;
-  - `Event::Error(text)` whose text is one of the six delete and clear texts → `ChatActionFailed`, any other text →
-    `Error` as today. The six, from the fork's `src/backend/worker.rs` 9028-9125:
-    "Connect to WhatsApp to delete this chat" (Delete, Offline), "The phone did not delete this chat. Try again when
-    connected" (Delete, Refused), "Connect to WhatsApp to clear this chat" (Clear, Offline), "Could not read this
-    chat's messages. Try again" (Clear, Unreadable), "The phone cleared this chat, but ZapFast could not clear it
-    here" (Clear, NotSavedHere), "The phone did not clear this chat. Try again when connected" (Clear, Refused). They
-    are constants in `chats.rs` (`CHAT_ACTION_TEXTS`).
+  - `Event::ArchiveFailed { archived, failure }` → `ChatActionFailed`, action `Archive` when `archived` is true, else
+    `Unarchive`; failure `Offline` → `Offline`, `Read` → `Unreadable`, `Sync` → `NotConfirmed`, `Write` →
+    `NotSavedHere`;
+  - `Event::Error(text)` whose text is in `CHAT_ACTION_TEXTS` → `ChatActionFailed`; any other text → `Error` as today.
+- **`chats.rs`, `CHAT_ACTION_TEXTS: [(&str, FfiChatAction, FfiChatFailure); 6]`**, from the fork's
+  `src/backend/worker.rs` 9028-9125:
+
+| Text | Action | Failure |
+|---|---|---|
+| "Connect to WhatsApp to delete this chat" | Delete | Offline |
+| "The phone did not delete this chat. Try again when connected" | Delete | Refused |
+| "Connect to WhatsApp to clear this chat" | Clear | Offline |
+| "Could not read this chat's messages. Try again" | Clear | Unreadable |
+| "The phone cleared this chat, but ZapFast could not clear it here" | Clear | NotSavedHere |
+| "The phone did not clear this chat. Try again when connected" | Clear | Refused |
+
+  The two "Connect to WhatsApp" texts also come when the core cannot read the chat id (worker.rs 9026, 9071). The
+  app's ids come from the core, so that case is not expected; it maps to `Offline` like the rest.
 - **`chats.rs`, the crossing rule:** `listed` becomes `crosses(chat: &Chat) -> bool`: false for locked chats,
   channels and the status pseudo-chat, true otherwise. Archived chats and strangers now cross, marked. `chat()` fills
-  the new fields; `stranger` is `kind == Direct && never_messaged() && !(pinned || favorite || looks_unread() ||
-  !labels.is_empty())`.
-- **`chats.rs`, the pin count:** `struct Listing { locked_pinned: HashSet<String> }`, owned by the event thread's
-  closure in `core.rs` (`let mut listing = chats::Listing::default();`), and `map::events(event, &mut listing)` in
-  place of `map::events(event)`. On `Chats`, `ChatUpdated` and `ChatRemoved` it updates the set (a locked chat that
-  is pinned and not archived is in it) and, when its size changed, adds `LockedPins { count }` after the event. On
-  `Chats` it always adds it, so the app has a value from the first list. A locked chat itself still never crosses.
-- **`ChatUpdated` for a chat that does not cross** still becomes `ChatRemoved`, as today.
+  the new fields. `stranger` is `kind == Direct && never_messaged() && !(pinned || favorite || looks_unread() ||
+  !labels.is_empty())`. A `ChatUpdated` for a chat that does not cross still becomes `ChatRemoved`, as today.
+- **`chats.rs`, the pin count:** `pub struct Listing { locked_pinned: HashSet<String> }` with `fn track(&mut self,
+  event: &Event) -> Option<u32>`.
+  - A full list, `Event::Chats(chats)` or `Event::BlocklistMapped { chats, .. }`, rebuilds the set from it: a chat
+    that is locked, pinned and not archived is in it.
+  - `ChatUpdated(chat)` inserts or removes that chat by the same test. `ChatRemoved { chat }` removes the id.
+  - It returns `Some(count)` after a full list every time, and after an update or removal when the count changed;
+    else `None`.
+  - `map::events(event, &mut listing)` calls `track` first, then maps the event as today, and appends `LockedPins {
+    count }` when `track` gave one. `map::event` stays stateless with one argument, so the tests that call it are
+    unchanged.
+  - `core.rs`: the event thread's closure owns `let mut listing = chats::Listing::default();`. A new core starts a new
+    `Listing`.
+  - A locked chat itself never crosses.
 
 ### The listed rule
 
-The spec's list (spec 015's "listed" rule plus the draft clause, spec "Drafts") is decided in the app, because the
-core sends drafts only once at start and the composer owns them after that (`ComposerRepository.drafts`):
+The spec's list ("Drafts": a never-messaged person stays off the list unless kept, and a draft keeps them) is
+applied in the app, not in the bridge. The core sends drafts with each full chat list (worker.rs 2476-2497), but
+saving a draft (`SaveDraft`, worker.rs 7735) sends nothing back. So the bridge cannot see a draft saved since the last
+full list; `ComposerRepository.drafts` can. The spec gets one revision line saying so (owner, 2026-12-22); what the
+owner sees does not change.
 
 ```
-listed(chat, drafts) = !chat.archived && (!chat.stranger || drafts.containsKey(chat.id))
+listed(chat, draftChats) = !chat.archived && (!chat.stranger || chat.id in draftChats)
 ```
 
-`CoreBridge.chats` now holds every chat that crosses. Its doc comment says so.
+`draftChats` is `composer.drafts.map { it.keys }.distinctUntilChanged()`, so the list is not re-sorted on every
+draft save. `CoreBridge.chats` now holds every chat that crosses, and its doc comment says so.
 
 ### Files that change
 
+`main/` is `src/main/kotlin/com/xenostar/zapfast/<module path>/`; `test/` is `src/test/kotlin/...` in the same
+module.
+
 | File | Change |
 |---|---|
-| `rust/zapfast-ffi/src/api.rs` | edited: the fields, types, commands and events above |
-| `rust/zapfast-ffi/src/map.rs` | edited: the mappings and `exposed`; `events` takes `&mut chats::Listing` |
-| `rust/zapfast-ffi/src/chats.rs` | edited: `crosses`, the new fields, `stranger`, `Listing`, `CHAT_ACTION_TEXTS` |
+| `rust/zapfast-ffi/src/api.rs` | edited: the fields, types, commands, events and `Debug` arms above; the doc comments on `FfiEvent::Chats` ("archived … never cross") and `FfiEvent::ChatRemoved` ("no longer listed (archived, locked)") rewritten for the crossing rule |
+| `rust/zapfast-ffi/src/map.rs` | edited: the mappings and `exposed`; `events` takes `&mut chats::Listing`; the `shown()` doc points to `chats::crosses` |
+| `rust/zapfast-ffi/src/chats.rs` | edited: `crosses`, the new fields, `stranger`, `Listing`, `CHAT_ACTION_TEXTS`; the module doc and the old `listed` doc ("drafts are item 17") rewritten |
 | `rust/zapfast-ffi/src/core.rs` | edited: the event closure owns a `Listing` |
-| `rust/zapfast-ffi/src/tests.rs` | edited: the tests under "Proof" |
-| `android/core/model/.../model/ChatSummary.kt` | edited: `archived: Boolean = false`, `favorite: Boolean = false`, `favoritePosition: Int = 0`, `labels: List<String> = emptyList()`, `stranger: Boolean = false`; `toString` adds `archived`, `favorite`, the number of labels and `stranger`, never the ids |
-| `android/core/model/.../model/Label.kt` | new: `data class Label(val id: String, val name: String, val colorHex: String)`, `toString` "Label(<redacted>)"; `LABEL_LIMIT = 20`, `LABEL_NAME_LIMIT = 32` with a comment naming the core's `archive/labels.rs` |
-| `android/core/model/.../model/ChatActions.kt` | new: `enum class ChatAction { Archive, Unarchive, Clear, Delete, Pin, Unpin, Mute, Unmute }`; `enum class ChatFailure { NotConnected, Unreadable, NotConfirmed, Refused, NotSavedHere }`; `sealed interface MuteFor { EightHours, OneWeek, Always }` as objects; `sealed interface ActionResult { Sent, NotConnected(action, count), PinLimit(limit), JoinedGroup }`; `sealed interface ChatActionOutcome { Moved(archived: Boolean, chats: Set<ChatId>), Failed(action: ChatAction, failure: ChatFailure, count: Int) }`, each `toString` without ids |
-| `android/core/bridge/.../bridge/CoreBridge.kt` | edited: `chats` doc; new `labels: StateFlow<List<Label>?>` (null until the core sends them, and again once it stops or the link is lost), `pinLimit: StateFlow<Int?>` (null until reported), `lockedPins: StateFlow<Int>` (0 until reported), `chatActionFailures: SharedFlow<ChatActionFailed>` (not replayed) |
-| `android/core/bridge/.../bridge/RealCoreBridge.kt` | edited: folds `Labels`, `PinLimit`, `LockedPins`; emits `ChatActionFailed`; `FfiChat.toModel` fills the new fields; the four reset as `chats` does |
-| `android/core/bridge/.../bridge/ChatActionMappers.kt` | new: `FfiLabel.toModel()`, `FfiChatAction`/`FfiChatFailure` to `ChatAction`/`ChatFailure` (`Offline` → `NotConnected`), and `data class ChatActionFailed(action, failure)` |
-| `android/core/testing/.../testing/FakeCoreBridge.kt` | edited: the four new flows as `MutableStateFlow`/`MutableSharedFlow` |
-| `android/core/data/.../data/ChatRepository.kt` | edited: `chats` applies the listed rule above (it now combines `bridge.chats` with `ComposerRepository.drafts`); new `archived: StateFlow<List<ChatSummary>?>` (archived chats, by last activity, newest first, ties by id) and `fun chat(id: ChatId): Flow<ChatSummary?>` over every chat that crosses |
-| `android/core/data/.../data/ChatActionRepository.kt` | new: see "The action repository" |
-| `android/core/data/.../data/ChatRules.kt` | new: see "The rules" |
-| `android/core/data/.../data/ChatFilters.kt` | new: see "The rules" |
-| `android/core/data/.../data/DataModule.kt` | edited: `@Binds` `ChatActionRepository` to `DefaultChatActionRepository` |
-| `android/core/testing/.../testing/FakeChatRepository.kt` | edited: `archived` and `chat(id)` |
-| `android/core/testing/.../testing/FakeChatActionRepository.kt` | new: records each call; scripted results and outcomes |
-| `android/feature/conversation/.../ConversationViewModel.kt` | edited: `unread` and `summary` read `chatsRepository.chat(chat)`, so an archived chat opened from Archived has its name, members and read-only state |
-| `android/core/data/src/test/.../data/` | new tests under "Proof" |
-| `docs/system-review/02-chat-list-and-organization.md`, `10-platform.md` | edited when built: the bridge's new contract and the repository |
+| `rust/zapfast-ffi/src/tests.rs` | edited: see "Tests that change" |
+| `android/core/model/main/.../core/model/ChatSummary.kt` | edited: `archived: Boolean = false`, `favorite: Boolean = false`, `favoritePosition: Int = 0`, `labels: List<String> = emptyList()`, `stranger: Boolean = false`; `toString` adds `archived`, `favorite`, the number of labels and `stranger`, never the ids |
+| `android/core/model/main/.../core/model/Label.kt` | new: `data class Label(val id: String, val name: String, val colorHex: String)`, `toString` "Label(<redacted>)"; `LABEL_LIMIT = 20`, `LABEL_NAME_LIMIT = 32`, with a comment naming the core's `LABEL_LIMIT` and `NAME_LIMIT` in `src/archive/labels.rs` |
+| `android/core/model/main/.../core/model/ChatActions.kt` | new: the types under "The model types" |
+| `android/core/model/main/.../core/model/MuteRule.kt` | new: `fun isMuted(mutedUntilMs: Long?, nowMs: Long): Boolean = mutedUntilMs == 0L \|\| (mutedUntilMs != null && mutedUntilMs > nowMs)`, moved from the inline rule in `:feature:chats` `ChatRows.kt` |
+| `android/feature/chats/main/.../feature/chats/ChatRows.kt` | edited: calls `isMuted` in place of its inline rule; same result |
+| `android/core/bridge/main/.../core/bridge/CoreBridge.kt` | edited: `chats` doc; new `labels: StateFlow<List<Label>?>`, `pinLimit: StateFlow<Int?>`, `lockedPins: StateFlow<Int>`, `chatActionFailures: SharedFlow<ChatActionFailed>` (see "Bridge flows") |
+| `android/core/bridge/main/.../core/bridge/RealCoreBridge.kt` | edited: folds `Labels`, `PinLimit`, `LockedPins`; emits `ChatActionFailed`; `FfiChat.toModel` (line 367) fills the new fields |
+| `android/core/bridge/main/.../core/bridge/ChatActionMappers.kt` | new: `FfiLabel.toModel()`, and `FfiChatAction` and `FfiChatFailure` to `ChatAction` and `ChatFailure` |
+| `android/core/testing/main/.../core/testing/FakeCoreBridge.kt` | edited: the four new flows as `MutableStateFlow` and `MutableSharedFlow` |
+| `android/core/data/main/.../core/data/ChatRepository.kt` | edited: see "The chat repository" |
+| `android/core/data/main/.../core/data/ChatActionRepository.kt` | new: see "The action repository"; also the qualifier `@Qualifier @Retention(BINARY) annotation class ChatActionDispatcher` |
+| `android/core/data/main/.../core/data/ChatRules.kt` | new: see "The rules" |
+| `android/core/data/main/.../core/data/ChatFilters.kt` | new: see "The rules" |
+| `android/core/data/main/.../core/data/DataModule.kt` | edited: `@Binds` `ChatActionRepository` to `DefaultChatActionRepository`; `@Provides @Singleton @ChatActionDispatcher fun chatActionDispatcher(): CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)`, as `typingDispatcher` |
+| `android/core/testing/main/.../core/testing/FakeChatRepository.kt` | edited: takes `archived: List<ChatSummary>? = null` beside `chats`; `archived` and `chat(id)` (see "The chat repository") |
+| `android/core/testing/main/.../core/testing/FakeChatActionRepository.kt` | new: records each call in order; `results` and `labelResults` maps set what each call returns (default `Sent`); `outcomes` is a `MutableSharedFlow` the test emits to; `labels` and `pinLimit` are `MutableStateFlow`s |
+| `android/feature/conversation/main/.../feature/conversation/ConversationViewModel.kt` | edited: line 117 `unread` reads `chatsRepository.chat(chat).value?.unread ?: 0`; line 148 `summary` is `chatsRepository.chat(chat)`. An archived chat opened from Archived then has its name, members and read-only state |
+| `android/core/model/test/.../core/model/ChatSummaryTest.kt` | edited: the logging cases under "Proof" (AC-22) |
+| `android/core/model/test/.../core/model/MuteRuleTest.kt` | new |
+| `android/core/bridge/test/.../core/bridge/RealCoreBridgeTest.kt` | edited: the four new flows |
+| `android/core/data/test/.../core/data/ChatRepositoryTest.kt` | edited: every `DefaultChatRepository(...)` call gains `composer = FakeComposerRepository()`; the new cases |
+| `android/core/data/test/.../core/data/ChatActionRepositoryTest.kt` | new |
+| `android/core/data/test/.../core/data/ChatRulesTest.kt` | new |
+| `android/core/data/test/.../core/data/ChatFiltersTest.kt` | new |
+| `android/feature/conversation/test/.../feature/conversation/ConversationViewModelTest.kt` | edited: the archived-chat case; other cases unchanged, as `FakeChatRepository(chats)` still works |
+| `docs/system-review/02-chat-list-and-organization.md`, `10-platform.md` | edited when built: the bridge's new contract and the repositories |
+| `docs/changes/032-chat-list-actions/spec.md` | edited now: the revision line on the draft clause |
 
-`.../` is `src/main/kotlin/com/xenostar/zapfast/core/<module>/` (or `feature/conversation/`), as the module's other
-files. Migrations: none; the core's local database already holds every field.
+Migrations: none; the core's local database already holds every field.
 
-### The action repository
+### Tests that change (`rust/zapfast-ffi/src/tests.rs`)
 
-`interface ChatActionRepository`, `@Singleton class DefaultChatActionRepository @Inject constructor(bridge: CoreBridge,
-@ApplicationScope scope: CoroutineScope, clock: java.time.Clock)`:
+- `listed_keeps_ordinary_chats_and_groups` (431) → `crosses_keeps_ordinary_chats_and_groups`, same cases.
+- `listed_leaves_out_archived_locked_channels_and_status` (437) → `crosses_leaves_out_locked_channels_and_status`; the
+  archived case moves to `crosses_keeps_archived_and_strangers_marked`.
+- `listed_leaves_out_a_person_never_written_to_unless_kept` (453) → `stranger_rule_matches_the_desktop`: each case
+  now crosses with `stranger` true or false as the old test kept or dropped it.
+- `chat_events_map_and_drop_what_is_not_listed` (580): an archived `ChatUpdated` now gives `ChatUpdated` with
+  `archived: true`; a locked one still gives `ChatRemoved`.
+- `blocklist_mapped_gives_chats_and_blocked` (1739): calls `map::events(event, &mut Listing::default())` and expects
+  `Chats`, `Blocked`, then `LockedPins { count: 0 }`.
+- `errors_map_and_other_events_are_not_heard` (307): adds that the six texts give `ChatActionFailed`.
 
-- **`connected`:** `bridge.state.value` is `CoreState.Running(LinkStatus.Connected)`. A running history sync is
-  Connected too (spec "Connected"; the sync is `bridge.sync`, not a link state).
+### The model types (`ChatActions.kt`, `:core:model`)
+
+```kotlin
+enum class ChatAction { Archive, Unarchive, Clear, Delete, Pin, Unpin, Mute, Unmute }
+enum class ChatFailure { NotConnected, Unreadable, NotConfirmed, Refused, NotSavedHere }
+enum class MuteFor { EightHours, OneWeek, Always }
+data class ChatActionFailed(val action: ChatAction, val failure: ChatFailure)
+sealed interface ActionResult {
+    data object Sent : ActionResult
+    data class NotConnected(val action: ChatAction, val count: Int) : ActionResult // count: the selection's size
+    data class PinLimit(val limit: Int) : ActionResult
+    data object JoinedGroup : ActionResult
+}
+enum class LabelResult { Sent, Empty, TooLong, Duplicate, AtLimit, Unknown }
+sealed interface ChatActionOutcome {
+    data class Moved(val archived: Boolean, val chats: Set<ChatId>) : ChatActionOutcome // toString: the count only
+    data class Failed(val action: ChatAction, val failure: ChatFailure, val count: Int) : ChatActionOutcome
+}
+enum class Tick { On, Off, Some }
+enum class PinChoice { Pin, Unpin }
+enum class MuteChoice { Mute, Unmute }
+enum class ReadChoice { MarkRead, MarkUnread }
+enum class FavoriteChoice { Add, Remove }
+data class SelectionActions(
+    val pin: PinChoice?, // null on the Archived screen
+    val mute: MuteChoice,
+    val archive: ChatAction, // Archive or Unarchive
+    val read: ReadChoice,
+    val favorite: FavoriteChoice,
+    val clear: Boolean, // exactly one chat
+    val confirmCount: Int?, // the selection's size when above 20, for archive, unarchive and delete
+)
+```
+
+### Bridge flows (`CoreBridge`, `RealCoreBridge`)
+
+- `labels: StateFlow<List<Label>?>`: null until the core sends them; `pinLimit: StateFlow<Int?>`: null until
+  reported; `lockedPins: StateFlow<Int>`: 0 until reported. All three reset on `stop()` and when the link becomes
+  Unlinked or LoggedOut, the two places `chats` resets today (RealCoreBridge.kt 172 and 274).
+- `chatActionFailures: SharedFlow<ChatActionFailed>`: not replayed, `extraBufferCapacity = COMPOSER_BUFFER`, emitted
+  with `runBlocking { emit }` on the event thread as `editFailures` is. Nothing to reset.
+
+### The chat repository (`ChatRepository.kt`)
+
+- `DefaultChatRepository` gains `private val composer: ComposerRepository` in its constructor. `ComposerRepository`
+  depends only on `CoreBridge`, so there is no cycle.
+- `chats` = `orderChats` over `combine(bridge.chats, draftChats)` with the listed rule above.
+- New `archived: StateFlow<List<ChatSummary>?>`: archived chats, by last activity newest first, ties by id; null while
+  `bridge.chats` is null.
+- New `fun chat(id: ChatId): StateFlow<ChatSummary?>` over every chat that crosses (`bridge.chats.map { it?.get(id)
+  }.stateIn(scope, Eagerly, bridge.chats.value?.get(id))`), so its `.value` is ready at once.
+- `FakeChatRepository.chat(id)` looks the id up in `chats` and then `archived`.
+
+### The action repository (`ChatActionRepository.kt`)
+
+`interface ChatActionRepository`, `@Singleton class DefaultChatActionRepository @Inject constructor(bridge:
+CoreBridge, @ApplicationScope scope: CoroutineScope, @ChatActionDispatcher dispatcher: CoroutineDispatcher, clock:
+java.time.Clock)`:
+
+- **`connected`:** a property, true when `bridge.state.value` is `CoreState.Running(LinkStatus.Connected)`. The
+  spec's "Connected or Syncing" is this: a running history sync (`bridge.sync`) keeps the link state Connected.
 - **`val labels: StateFlow<List<Label>>`** (`bridge.labels`, empty while null); **`val pinLimit: StateFlow<Int>`**
-  (`bridge.pinLimit ?: 3`); **`val outcomes: SharedFlow<ChatActionOutcome>`** (not replayed, buffer 16).
+  (`bridge.pinLimit ?: 3`); **`val outcomes: SharedFlow<ChatActionOutcome>`** (not replayed, `extraBufferCapacity =
+  16`, `BufferOverflow.DROP_OLDEST`, emitted with `tryEmit`).
 - **`fun pin(chats: List<ChatSummary>, pinned: Boolean): ActionResult`:** not connected → `NotConnected(Pin or Unpin,
-  n)`, nothing sent. Pinning: `pinCheck` (below) fails → `PinLimit(limit)`, nothing sent; else one `SetPinned` per
-  chat not already pinned. Unpinning: one per pinned chat. `Sent`.
-- **`fun mute(chats: List<ChatId>, muteFor: MuteFor?): ActionResult`:** not connected → `NotConnected`. `null`
-  unmutes; `EightHours` and `OneWeek` send `until_s = clock.instant().epochSecond + 28_800` or `+ 604_800`; `Always`
-  sends `0`. One `SetMuted` per chat. `Sent`.
+  chats.size)`, nothing sent. Pinning: `pinCheck(bridge.chats.value?.values.orEmpty(), bridge.lockedPins.value, chats,
+  pinLimit.value)` false → `PinLimit(limit)`, nothing sent; else one `SetPinned` per chat not already pinned.
+  Unpinning: one per pinned chat. `Sent`.
+- **`fun mute(chats: List<ChatId>, muteFor: MuteFor?): ActionResult`:** not connected → `NotConnected(Mute or
+  Unmute, chats.size)`. `null` unmutes (`until_s = None`); `EightHours` and `OneWeek` send `until_s =
+  clock.instant().epochSecond + 28_800` or `+ 604_800`; `Always` sends `Some(0)`. One `SetMuted` per chat. `Sent`.
 - **`fun archive(chats: List<ChatId>, archived: Boolean): ActionResult`:** not connected → `NotConnected(Archive or
-  Unarchive, n)`. Else one `SetArchived` per chat, and a batch opens (below). `Sent`.
-- **`fun markRead(chats)`, `fun markUnread(chats)`:** `MarkRead` for each unread chat, `MarkUnread` for each chat that
-  is not, at any connection state (the core queues them). **`fun favorite(chats, favorite: Boolean)`:** `SetFavorite`
-  for each chat whose `favorite` differs, at any connection state.
-- **`fun setLabels(changes: Map<ChatId, List<String>>)`:** one `SetChatLabels` per changed chat.
-- **`fun createLabel(name: String, colorHex: String): LabelResult`**, **`updateLabel(id, name, colorHex)`**,
-  **`deleteLabel(id)`:** `labelCheck` (below) first; `LabelResult` is `Sent`, `Empty`, `TooLong`, `Duplicate` or
-  `AtLimit`; on `Sent` the command goes. **`suspend fun awaitLabel(name: String): Label?`** waits up to 5 seconds for
-  a label with that name (ignoring case, `lowercase(Locale.ROOT)`) in `labels`, for the sheet's "comes back ticked".
-- **`fun delete(chats: List<ChatSummary>): ActionResult`:** not connected → `NotConnected(Delete, n)`; any `Group`
-  that is not `left` → `JoinedGroup`, nothing sent; else one `DeleteChat` each and a batch. **`fun clear(chat:
-  ChatId): ActionResult`:** not connected → `NotConnected(Clear, 1)`; else `ClearChat` and a batch of one.
-- **Batches:** one per call, `Batch(action, ids: Set<ChatId>, done: MutableSet<ChatId>, failures: Int, first:
-  ChatFailure?)`, kept in order on one dispatcher (`Dispatchers.Default.limitedParallelism(1)`).
-  - A chat is done when `bridge.chats` shows it `archived == true` (Archive) or `false` (Unarchive), when it leaves
-    `bridge.chats` (Delete), or when `bridge.conversation` carries `ConversationEvent.Cleared` for it (Clear).
+  Unarchive, chats.size)`. Else a batch opens (below) and one `SetArchived` goes per chat the batch takes. `Sent`.
+- **`fun markRead(chats: List<ChatSummary>)`, `fun markUnread(chats: List<ChatSummary>)`:** `MarkRead` for each chat
+  that `looksUnread`, `MarkUnread` for each that does not, at any connection state (the core queues them). Return
+  `Unit`.
+- **`fun favorite(chats: List<ChatSummary>, favorite: Boolean)`:** `SetFavorite` for each chat whose `favorite`
+  differs, at any connection state. `Unit`.
+- **`fun setLabels(changes: Map<ChatId, List<String>>)`:** one `SetChatLabels` per entry, at any connection state
+  (labels are local). `Unit`.
+- **`fun createLabel(name: String, colorHex: String): LabelResult`**, **`fun updateLabel(id: String, name: String,
+  colorHex: String): LabelResult`:** `labelCheck(name, labels.value, editing = null or id)` first; the command goes only
+  on `Sent`. While `bridge.labels` is still null they return `Unknown` and send nothing, so the screen can say to try
+  again. **`fun deleteLabel(id: String)`:** sends `DeleteLabel`, `Unit`. **`suspend fun awaitLabel(name: String):
+  Label?`** waits up to 5 seconds on `dispatcher` for a label whose name matches (the `labelCheck` comparison) and
+  returns null after that.
+- **`fun delete(chats: List<ChatSummary>): ActionResult`:** not connected → `NotConnected(Delete, chats.size)`; any
+  `Group` that is not `left` → `JoinedGroup`, nothing sent; else a batch and one `DeleteChat` each. **`fun clear(chat:
+  ChatId): ActionResult`:** not connected → `NotConnected(Clear, 1)`; else a batch of one and `ClearChat`.
+- **Batches**, all state touched only on `dispatcher`:
+  - The calling function builds the batch and hands it over with `scope.launch(dispatcher) { open(batch) }`. `open`
+    then sends the commands, so a failure for the batch cannot arrive before it is registered. A collector on
+    `dispatcher` reads `bridge.chats`, `bridge.conversation` and `bridge.chatActionFailures`.
+  - On open, a chat already in an open batch of the same action is left out and gets no command (spec "Two taps of
+    the same button … send nothing new"). A chat already in the target state (archived for Archive, unarchived for
+    Unarchive) counts as done at once.
+  - A chat is done when `bridge.chats` shows it `archived == true` (Archive) or `false` (Unarchive); when it leaves
+    `bridge.chats`, or `ConversationEvent.Cleared` comes for it (Delete: a message that arrived after the delete keeps
+    the chat with only the newer messages, as on the phone; owner, 2026-12-22); or when `ConversationEvent.Cleared`
+    comes for it (Clear).
   - A `ChatActionFailed` of that action counts one failure against the oldest open batch of the same action (the
     core names no chat; spec "Phone-first actions").
-  - A batch ends when `done + failures == ids.size`, or 60 seconds after it opened. On its end it emits
-    `Moved(archived, done)` when the action is Archive or Unarchive and `done` is not empty, then `Failed(action,
-    first, ids.size)` when a failure came. Delete and Clear emit only `Failed`.
-  - A `ChatActionFailed` with no open batch of its action (for example the phone answered after 60 seconds) emits
-    `Failed(action, failure, 1)`.
-- **Logging:** each call logs `"chat action $action: ${result::class.simpleName}, ${n} chats"`; outcomes log their
-  `toString`. No id, name, label id or label name.
+  - A batch ends when `done + failures == chats`, or 60 seconds after it opened (`delay` on `dispatcher`, so tests run
+    it on virtual time).
+  - On its end it emits `Moved(archived, done)` when the action is Archive or Unarchive and `done` is not empty. Then
+    it emits `Failed(action, failure, unanswered)` when a failure came or chats are left unanswered at 60 seconds:
+    `failure` is the first failure, or `NotConfirmed` when none came (owner, 2026-12-22: "Could not confirm … Try
+    again"); `unanswered` is the chats neither done nor failed plus the failures. Delete and Clear emit only `Failed`.
+  - A `ChatActionFailed` with no open batch of its action (the phone answered after 60 seconds) emits `Failed(action,
+    failure, 1)`.
+  - When `bridge.chats` becomes null (stop, unlink), every open batch ends with no outcome; a chat leaving that way is
+    not a deletion.
+- **Logging:** `android.util.Log`, tag `"ChatActions"`, level info: each call logs `"$action:
+  ${result::class.simpleName}, ${n} chats"`, and each outcome logs its `toString`. No id, name, label id or label
+  name.
 
-### The rules (`ChatRules.kt`, `ChatFilters.kt`; plain functions, no Android types)
+### The rules (`ChatRules.kt`, `ChatFilters.kt`; plain functions in `:core:data`, no Android types)
 
 - **`looksUnread(chat) = chat.unread > 0 || chat.markedUnread`.**
-- **`selectionActions(selected: List<ChatSummary>, archivedScreen: Boolean): SelectionActions`:** `pin` is null on the
-  Archived screen, else `Unpin` when every chat has `pinnedAtMs != null`, else `Pin`; `mute` is `Unmute` when every
-  chat's `mutedUntilMs` is set and not past (`isMuted(chat, nowMs)` as spec 015's rule), else `Mute`; `archive` is
-  `Unarchive` on the Archived screen, else `Archive`; `read` is `MarkRead` when any chat looks unread, else
-  `MarkUnread`; `favorite` is `Remove` when every chat is a favorite, else `Add`; `clear` is true when exactly one chat
-  is selected. `confirmCount` is the number when a phone-first action covers more than 20 chats, else null.
+- **`selectionActions(selected: List<ChatSummary>, archivedScreen: Boolean, nowMs: Long): SelectionActions`:**
+  - `pin` is null on the Archived screen, else `Unpin` when every chat has `pinnedAtMs != null`, else `Pin`;
+  - `mute` is `Unmute` when every chat `isMuted(mutedUntilMs, nowMs)` (so 0, muted with no end, counts), else `Mute`;
+  - `archive` is `Unarchive` on the Archived screen, else `Archive`;
+  - `read` is `MarkRead` when any chat looks unread, else `MarkUnread`;
+  - `favorite` is `Remove` when every chat is a favorite, else `Add`;
+  - `clear` is true when exactly one chat is selected;
+  - `confirmCount` is `selected.size` when it is above 20, else null; the screen asks with it before archive,
+    unarchive and delete (spec AC-17).
 - **`pinCheck(crossed: Collection<ChatSummary>, lockedPins: Int, selected: List<ChatSummary>, limit: Int): Boolean`:**
   `pinned = crossed.count { it.pinnedAtMs != null && !it.archived } + lockedPins`; `adding = selected.count {
-  it.pinnedAtMs == null }`; allowed when `pinned + adding <= limit` (spec "Pin limit": all or none).
-- **`labelCheck(name: String, labels: List<Label>, editing: String?): LabelResult`:** trims the name; `Empty` when
-  blank; `TooLong` above `LABEL_NAME_LIMIT` code points; `Duplicate` when another label's name matches ignoring case
-  (`lowercase(Locale.ROOT)`, so accented letters compare too; spec "Labels screen"); `AtLimit` when creating at
-  `LABEL_LIMIT`; else `Sent`.
-- **`labelTicks(selected: List<ChatSummary>, labels: List<Label>): Map<String, Tick>`** (`Tick` is `On`, `Off`,
-  `Some`) and **`applyTicks(selected, ticks): Map<ChatId, List<String>>`**: `On` adds, `Off` removes, `Some` leaves each
-  chat's own; only chats whose list changed are in the result; label order follows `labels`.
-- **`sealed interface ChatFilter { All, Unread, Favorites, Groups, Label(id: String) }`** and **`filterChats(listed:
-  List<ChatSummary>, filter: ChatFilter, keep: Set<ChatId>): List<ChatSummary>`:** `listed` is `ChatRepository.chats`
-  (already ordered, no archived chats); `All` returns it; `Unread` keeps chats that look unread or are in `keep` (the
-  view model's sticky set, spec "Filters"); `Favorites` keeps favorites, pinned first by pin time, then by
-  `favoritePosition` ascending, ties by id; `Groups` keeps `kind == Group`; `Label(id)` keeps chats with the label,
-  in the list's order. **`unreadCount(listed) = listed.count(::looksUnread)`.**
-- **`labelCount(crossed, id)`:** chats with the label, archived ones counted (spec "Labels screen").
+  it.pinnedAtMs == null }`; true when `pinned + adding <= limit` (spec "Pin limit": all or none).
+- **`labelCheck(name: String, labels: List<Label>, editing: String?): LabelResult`:**
+  - trims the name; `Empty` when blank; `TooLong` above `LABEL_NAME_LIMIT` code points;
+  - `Duplicate` when a label other than `editing` has the same name after `lowercase(Locale.ROOT)` on both: "Work"
+    matches "work" and "É" matches "é", but "e" does not match "é" (spec: "ignoring case; accents kept as typed"). The
+    core's own check (SQLite `lower()`) folds only A to Z, so the app's is the stricter one;
+  - `AtLimit` when creating with `LABEL_LIMIT` labels already; else `Sent`.
+- **`labelTicks(selected: List<ChatSummary>, labels: List<Label>): Map<String, Tick>`** and **`applyTicks(selected:
+  List<ChatSummary>, ticks: Map<String, Tick>, labels: List<Label>): Map<ChatId, List<String>>`**: `On` adds, `Off`
+  removes, `Some` leaves each chat's own; only chats whose list changed are in the result; label order follows
+  `labels`.
+- **`sealed interface ChatFilter { All, Unread, Favorites, Groups, Label(id: String) }`** (objects and one data class)
+  and **`filterChats(listed: List<ChatSummary>, filter: ChatFilter, keep: Set<ChatId>): List<ChatSummary>`:**
+  - `listed` is `ChatRepository.chats` (already ordered, no archived chats); `All` returns it;
+  - `Unread` keeps chats that look unread or are in `keep` (the view model's sticky set, spec "Filters");
+  - `Favorites` keeps favorites: pinned ones first, the most recently pinned first, ties by id (as the desktop,
+    `src/app.rs` 3469-3472); then the rest by `favoritePosition` ascending, ties by id;
+  - `Groups` keeps `kind == Group`; `Label(id)` keeps chats with the label, in the list's order.
+- **`unreadCount(listed) = listed.count(::looksUnread)`**; **`labelCount(crossed, id)`**: chats with the label,
+  archived ones counted (spec "Labels screen").
 
 ### Order of work
 
-1. **Bridge fields and the crossing rule:** `FfiChat`'s new fields, `crosses`, `stranger`, `Listing` and
-   `LockedPins`, with their Rust tests. On the Android side `toModel` fills the fields and `ChatRepository.chats`
-   applies the listed rule, so the list is the same as before (step's check: `ChatRepositoryTest` unchanged cases pass
-   and the new ones under "Proof").
-2. **`ChatRepository.archived` and `chat(id)`, and `ConversationViewModel` on `chat(id)`.**
-3. **Commands and events:** the new `FfiCommand`s, `exposed`, `Labels`, `PinLimit`, `ChatActionFailed` and the error
-   classification, with their Rust tests; `CoreBridge`'s four flows; `FakeCoreBridge`.
-4. **The model types and the rules**, with their unit tests.
-5. **`ChatActionRepository`** with the batches, its fake and its tests.
-6. **System reviews 02 and 10** describe the new contract; the plan's "Decided while building" holds any departure.
+1. **Model types:** `ChatActions.kt`, `Label.kt`, `MuteRule.kt` and the `ChatSummary` fields, with `ChatSummaryTest`
+   and `MuteRuleTest`; `ChatRows.kt` on `isMuted`.
+2. **Bridge fields and the crossing rule:** `FfiChat`'s new fields and `Debug`, `crosses`, `stranger`, `Listing` and
+   `LockedPins`, with the Rust tests under "Tests that change". On the Android side `toModel` fills the fields and
+   `ChatRepository.chats` applies the listed rule, so the list is the same as before (check: the existing
+   `ChatRepositoryTest` cases pass with `FakeComposerRepository`, and the new ones under "Proof").
+3. **`ChatRepository.archived` and `chat(id)`, `FakeChatRepository`, and `ConversationViewModel` on `chat(id)`.**
+4. **Commands and events:** the new `FfiCommand`s, `exposed`, `Labels`, `PinLimit`, `ChatActionFailed`,
+   `CHAT_ACTION_TEXTS`, their `Debug` arms and Rust tests; `CoreBridge`'s four flows; `FakeCoreBridge`;
+   `RealCoreBridgeTest`.
+5. **The rules**, with `ChatRulesTest` and `ChatFiltersTest`.
+6. **`ChatActionRepository`**, its dispatcher, its fake and its tests.
+7. **System reviews 02 and 10** describe the new contract; "Decided while building" holds any departure.
 
 Each step leaves `cargo test`, detekt and the unit tests passing. Nothing calls `ChatActionRepository` until part 2.
 
 ### Risks
 
 - **Archived chats and strangers now cross the bridge:** a reader of `CoreBridge.chats` that expects only listed chats
-  would show them. Today's readers are `ChatRepository` (filters them, step 1) and `ComposerRepository` (keys only,
-  for removed chats: an archived chat no longer counts as removed, so its draft stays, which is right). Noticed by
-  `ChatRepositoryTest`'s "same list as before" case and item 15's `TopChatsTest` once built. Riskiest step: 1.
-- **Many strangers:** an account with many saved contacts never written to sends each as a stranger row in `Chats`.
-  The rows are small and sent once per full list; `ChatRepository` drops them in one pass. Noticed by the bridge test
-  with 2,000 strangers (time under 50 ms on the JVM test's run).
-- **The fork's texts change:** a renamed delete or clear text would fall through to `Error` and show nothing. Noticed
-  by `chat_action_texts_match_the_core`, which reads the fork's `worker.rs` with `include_str!` and fails when one of
+  would show them. Today's readers are `ChatRepository` (filters them, step 2) and `ComposerRepository` (keys only, for
+  removed chats). For the composer, an archived chat no longer counts as removed, so its draft stays, as spec "Drafts"
+  asks. Noticed by `ChatRepositoryTest` "same list as before". Item 15's `TopChatsTest` will also notice once item 15
+  is built. Riskiest step: 2.
+- **Many strangers:** an account with many saved contacts it never wrote to sends each as a stranger in `Chats`, about
+  200 bytes a chat across the bridge, once per full list. Noticed by the Rust test `many_strangers_cross_marked` (2,000
+  strangers all cross with `stranger` true) and the Kotlin case `ChatRepositoryTest` "2,000 strangers leave the list
+  in one pass" (no time assertion).
+- **The fork's texts change:** a renamed delete or clear text would fall through to `Error`, and the batch would end
+  at 60 seconds with "Could not confirm". Noticed by `chat_action_texts_match_the_core`, which reads the fork's
+  worker.rs with `include_str!("../../../core/zapfast/src/backend/worker.rs")` from `tests.rs` and fails when one of
   the six is missing.
 - **A failure counted against the wrong batch:** two batches of the same action at once share failures in order. The
   owner sees a message either way; only the count in "these chats" can be off. Accepted (spec "A failed action names
   no chat").
-- **The pin count's locked chats:** `LockedPins` is kept by the bridge's `Listing`; a lost event would leave it stale
-  until the next full list. Noticed by `locked_pins_follow_updates`.
+- **The pin count's locked chats:** `LockedPins` is kept by the bridge's `Listing` from the events it maps; a locked
+  chat changed while the core was stopped is caught by the next full list, which rebuilds the set. Shown by
+  `locked_pins_follow_updates`: a full list, then an update that pins a locked chat, then its removal.
 
 ### Proof
 
+Rows marked "(data)" have a screen half that part 2 shows; this part shows the rest.
+
 | Criterion | Shown by |
 |---|---|
-| AC-2 | `ChatFiltersTest`: `filterChats` under All, Unread and a label gives the rows Select all selects (the view model part in part 2) |
-| AC-3 | `ChatRulesTest.selectionActions`: every case in the AC, the Archived screen's Unarchive and no Pin |
-| AC-4 | `ChatRulesTest.pinCheck` (3 and 20, below and over, an archived pinned chat not counted, `lockedPins` counted); `ChatActionRepositoryTest`: limit 3 until `pinLimit` is reported, `PinLimit(limit)` and nothing sent |
-| AC-5 | `ChatActionRepositoryTest`: a fixed `Clock` gives `until_s` now + 28,800 and + 604,800, `0` for Always, `None` to unmute |
+| AC-2 (data) | `ChatFiltersTest`: `filterChats` under All, Unread and a label returns the rows that Select all will select; the view-model test is part 2's |
+| AC-3 (data) | `ChatRulesTest.selectionActions`: every case in the AC, the Archived screen's Unarchive and no Pin, muted with no end |
+| AC-4 (data) | `ChatRulesTest.pinCheck` (3 and 20, below and over, an archived pinned chat not counted, `lockedPins` counted); `ChatActionRepositoryTest`: limit 3 until `pinLimit` is reported, `PinLimit(limit)` and nothing sent |
+| AC-5 (data) | `ChatActionRepositoryTest`: a fixed `Clock` gives `until_s` now + 28,800 and + 604,800, `Some(0)` for Always, `None` to unmute |
 | AC-6 (data) | `ChatActionRepositoryTest`: rows move only when `bridge.chats` shows them archived; `Moved(true, {3 ids})`; Undo's `archive(…, false)` sends `SetArchived(false)` |
-| AC-7 (data) | `ChatActionRepositoryTest`: each phone-first action, pin, unpin, mute and unmute under Connecting, Disconnected and Failed send nothing and give `NotConnected(action, n)`; under Connected with a sync running they send |
-| AC-8 (data) | `ChatActionRepositoryTest`: each `ChatFailure` for each action, on one chat and a batch of three: one `Failed`, first failure, count 3; a late failure gives `Failed(…, 1)`; the 60-second end with virtual time |
-| AC-9 | `ChatActionRepositoryTest`: `MarkRead`, `MarkUnread`, `SetFavorite` sent while not connected; `map.rs` test `mark_read_sends_receipts` |
+| AC-7 (data) | `ChatActionRepositoryTest`: each phone-first action, pin, unpin, mute and unmute under `LinkStatus.Connecting`, `Disconnected` (spec "Waiting for network") and `Failed` (spec "Can't connect") send nothing and give `NotConnected(action, n)`; under `Connected` with a sync running they send |
+| AC-8 (data) | `ChatActionRepositoryTest`: each `ChatFailure` for each action, on one chat and a batch of three: one `Failed`, first failure, count 3; a late failure gives `Failed(…, 1)`; on virtual time, a batch with no answer ends at 60 seconds with `Failed(action, NotConfirmed, 3)`; a second archive of a chat in an open batch sends nothing |
+| AC-9 | `ChatActionRepositoryTest`: `MarkRead`, `MarkUnread`, `SetFavorite` sent while not connected; Rust `the_conversation_commands_are_exposed_and_map` extended for `MarkUnread` (`MarkRead` keeps `receipts: true`) |
 | AC-11 (data) | `ChatFiltersTest`: each filter's rows and order, archived chats in none, the sticky `keep` set, `unreadCount` |
-| AC-14 (data) | `ChatRulesTest.labelTicks` and `applyTicks`; `ChatActionRepositoryTest.awaitLabel` finds a new label by name in another case |
-| AC-15 (data) | `ChatRulesTest.labelCheck`: empty, 33 code points, a duplicate in another case and with accents, the 21st; `labelCount` counts archived chats |
-| AC-16 (data) | `ChatActionRepositoryTest`: a joined group gives `JoinedGroup` and nothing sent; a left group and a direct chat send `DeleteChat`; a chat leaving `bridge.chats` ends its batch; `ConversationEvent.Cleared` ends a clear's |
+| AC-14 (data) | `ChatRulesTest.labelTicks` and `applyTicks`; `ChatActionRepositoryTest.awaitLabel` finds a new label by name in another case, and gives null after 5 seconds on virtual time |
+| AC-15 (data) | `ChatRulesTest.labelCheck`: empty, 33 code points, "Work" against "work" and "É" against "é" (both `Duplicate`), "e" against "é" (`Sent`), the 21st; `Unknown` while labels are null; `labelCount` counts archived chats |
+| AC-16 (data) | `ChatActionRepositoryTest`: a joined group gives `JoinedGroup` and nothing sent; a left group and a direct chat send `DeleteChat`; a chat leaving `bridge.chats` ends its batch; a delete answered by `ConversationEvent.Cleared` (a newer message kept the chat) ends it with no `Failed`; `Cleared` ends a clear's |
 | AC-17 (data) | `ChatRulesTest`: `confirmCount` 21 for 21 chats, null for 20 |
-| AC-18 | `ChatRepositoryTest`: a stranger with a draft in `ComposerRepository.drafts` is listed, without one it is not; a stranger that gains a draft appears |
-| AC-19 | Rust: `crosses_keeps_archived_and_strangers_marked`, `crosses_leaves_out_locked_channels_and_status`, `chat_carries_favorite_and_labels`, `new_commands_reach_the_core` (each `FfiCommand` to its `Command`, `exposed` true), `labels_pin_limit_and_failures_reach_the_app`, `chat_action_texts_match_the_core`, `locked_pins_follow_updates`, `stranger_rule_matches_the_desktop`; Kotlin: `ChatRepositoryTest` "same list as before" (spec 015's AC-7 sample: the list and its order unchanged) and `archived` order; `RealCoreBridgeTest` folds the four new flows and resets them on stop |
-| AC-22 (data) | `ChatModelLoggingTest` in `:core:model` (every new `toString`); Rust `debug_hides_chat_action_fields` |
+| AC-18 (data) | `ChatRepositoryTest`: a stranger with a draft in `FakeComposerRepository.drafts` is listed, without one it is not, and one that gains a draft appears; the "Draft:" preview is part 2's |
+| AC-19 (data) | Rust: the tests under "Tests that change", `crosses_keeps_archived_and_strangers_marked`, `chat_carries_favorite_and_labels`, `new_commands_reach_the_core` (each `FfiCommand` to its core variant, `exposed` true), `labels_pin_limit_and_failures_reach_the_app`, `chat_action_texts_match_the_core`, `locked_pins_follow_updates`, `many_strangers_cross_marked`; Kotlin: `ChatRepositoryTest` "same list as before" (spec 015's AC-7 sample: the list and its order unchanged) and the `archived` order; `RealCoreBridgeTest` folds the four new flows and resets them on stop and unlink; `ConversationViewModelTest` an archived chat's name. Item 15's top chats are part 2's check once item 15 is built |
+| AC-22 (data) | `ChatSummaryTest` (every new `toString` hides ids, names and label ids); Rust `debug_hides_chat_action_fields` (`FfiChat`'s labels as a count, `FfiLabel` as its name only, each new command and event arm) |
 
-AC-1, AC-10, AC-12, AC-13, AC-20, AC-21 and AC-23, and the screen halves of the rows marked "(data)", are part 2's.
+AC-1, AC-10, AC-12, AC-13, AC-20, AC-21 and AC-23 are part 2's.
 
-Commands: the core build and `cargo test -p zapfast-ffi`, `cargo clippy`, `cargo fmt --check` (the bridge changes);
-then module first (`:core:model`, `:core:bridge`, `:core:testing`, `:core:data`, `:feature:conversation`: compile,
-detekt, unit tests), then `spotlessCheck detekt lint test`. No phone test in part 1.
+**Commands** (CLAUDE.md's table): the core build, `.\scripts\wsl-build-core.ps1`; the bridge, `cargo fmt --all
+--check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`; then module first (`:core:model`,
+`:core:bridge`, `:core:testing`, `:core:data`, `:feature:chats`, `:feature:conversation`: compile, detekt, unit tests),
+then `spotlessCheck detekt lint test verifyRoborazziDebug`. No phone test in part 1.
 
-Hands-on: part 1 changes nothing on screen; the conversation still opens every listed chat. The actions are walked in
-part 2 in "You" and the owner's contact test chat (its name stays out of the repo), put back afterwards, with clear
+**Hands-on:** part 1 changes nothing on screen; the conversation still opens every listed chat. The actions are walked
+in part 2 in "You" and the owner's contact test chat (its name stays out of the repo), put back afterwards, with clear
 and delete only on a test group the owner makes (intent question 7).
 
-### Part 2 (written after step 3b merges)
+### Part 2 (outline; detailed after step 3b merges)
 
-- **`ChatsViewModel` and its state:** selection, the toolbar, the overflow, the filter row with the sticky Unread
-  set, the Archived row, the snackbars and Undo, the dialogs' state; `ArchivedViewModel`; `LabelsViewModel`.
+- **`ChatsViewModel` and its state:** selection, the toolbar, the overflow, the filter row with the sticky Unread set,
+  the Archived row, the snackbars and Undo, the dialogs' state; `ArchivedViewModel`; `LabelsViewModel`.
 - **The screens:** selection mode and the toolbar, the mute, delete, clear and large-selection dialogs, the labels
   sheet, the Labels screen and editor, the filter row and empty states, the Archived row and screen, the swipes,
   TalkBack custom actions, the three icons vendored from Material Symbols Rounded.
@@ -272,14 +427,14 @@ and delete only on a test group the owner makes (intent question 7).
 ### Rejected alternatives
 
 - **A fork change so failures name the chat:** the owner chose none (2026-12-22); the batches count instead.
-- **Applying the draft clause in the bridge:** the core sends drafts once at start, so the bridge would not see drafts
-  saved later; the composer already knows them.
+- **Applying the draft clause in the bridge:** the bridge sees drafts only with each full chat list, not ones saved
+  since; the composer knows them all.
 - **Sending locked chats marked locked, to count their pins:** item 23's locked folder keeps them off the app until
   it asks; a count is all the pin limit needs.
 - **Matching the delete and clear texts in Kotlin:** the bridge sits next to the fork's source, so its test can check
   the texts against it; Kotlin tests cannot.
 - **Keeping archived chats out of `CoreBridge.chats` and adding a second map:** two maps of the same chats would have
-  to agree on every update; one map and one rule in the repository is simpler.
+  to agree on every update.
 - **Optimistic rows for archive and delete:** the core names no failed chat, so a row could not be put back (spec
   "Phone-first actions").
 
@@ -292,8 +447,9 @@ and delete only on a test group the owner makes (intent question 7).
 
 ## Questions for the owner
 
-1. **EGM review of this plan:** run it in this cloud session, as for the spec? Recommendation: run it before the plan
-   is agreed.
+1. **EGM review of this plan:** run it? Answer (owner, 2026-12-22): run it. Its two escalated points, also answered
+   (owner, 2026-12-22): a batch with no answer after 60 seconds shows "Could not confirm … Try again"; a delete that a
+   new message races keeps the chat with only the newer messages and counts as done.
 
 ## Decided while building
 
