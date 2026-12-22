@@ -13,6 +13,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 /** What the host was asked to show; [start] makes each request a fresh page. */
 private data class Request(val page: String, val start: Int)
@@ -23,10 +24,13 @@ private data class Request(val page: String, val start: Int)
  * connection, archive or chats. It has no Hilt injection and starts nothing.
  *
  * `adb shell am start -n com.xenostar.zapfast/.sample.SampleHostActivity --es page chats`
+ *
+ * With `--es do message` instead of a page, something happens on the open one (change 025; [SampleConversation]).
  */
 class SampleHostActivity : ComponentActivity() {
     private var request by mutableStateOf(Request(PAGE_CHATS, start = 0))
     private val files by lazy { SampleFiles(this) }
+    private val events = MutableSharedFlow<String>(extraBufferCapacity = 8)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,7 +39,7 @@ class SampleHostActivity : ComponentActivity() {
         read(intent)
         setContent {
             ZapTheme {
-                key(request) { SamplePage(request.page, files, onExit = ::finish) }
+                key(request) { SamplePage(request.page, files, events, onExit = ::finish) }
             }
         }
     }
@@ -46,6 +50,11 @@ class SampleHostActivity : ComponentActivity() {
     }
 
     private fun read(intent: Intent) {
+        val event = intent.getStringExtra("do")
+        if (event != null) {
+            events.tryEmit(event)
+            return
+        }
         request =
             Request(
                 intent.getStringExtra("page") ?: PAGE_CHATS,
