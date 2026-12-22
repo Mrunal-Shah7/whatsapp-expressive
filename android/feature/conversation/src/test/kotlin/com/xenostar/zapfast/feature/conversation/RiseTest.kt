@@ -71,8 +71,8 @@ class RiseTest {
     )
 
     /** The chat with [count] messages, settled; the clock then moves by hand. */
-    private fun show(count: Int = 30, group: Boolean = false) {
-        messages = List(count) { message(it) }
+    private fun show(count: Int = 30, group: Boolean = false, last: ChatMessage? = null) {
+        messages = List(count) { message(it) }.let { if (last == null) it else it.dropLast(1) + last }
         rule.setContent {
             ZapTheme(source = SchemeSource.Preview) {
                 val conversation = SampleConversations.mayaConversation.copy(messages = messages)
@@ -180,6 +180,25 @@ class RiseTest {
         assertEquals(px, list.firstVisibleItemScrollOffset)
     }
 
+    @Test
+    fun aPhotoRises() {
+        show()
+        val photo = SampleConversations.mayaMessages.first { it.id == "m4" }
+        val content = (photo.content as MessageContent.Media).copy(caption = "msg-30.")
+        arrive(message(30).copy(content = content))
+        assertRises(listOf(30), listOf(29, 28))
+    }
+
+    /** Trying again makes a new message; the failed one stays where it is. */
+    @Test
+    fun aRetryRises() {
+        show()
+        arrive(message(30, mine = true).copy(receipt = Receipt.Failed))
+        frames { }
+        arrive(message(31, mine = true))
+        assertRises(listOf(31), listOf(30, 29))
+    }
+
     /** So near the newest that the list follows: everything glides, also what the list had moved away from the box. */
     @Test
     fun oneRisesHalfABubbleFromTheNewest() {
@@ -272,9 +291,7 @@ class RiseTest {
     fun aChatsFirstMessageRises() {
         show(count = 0)
         arrive(message(0))
-        assertTrue(rose())
-        frames { }
-        assertTrue(rises.running.isEmpty())
+        assertRises(listOf(0), emptyList())
     }
 
     /** A new day's pill comes up with its message; a call line on its own. */
@@ -494,6 +511,23 @@ class RiseTest {
         assertTrue("not in one jump: $tops", steps.max() < steps.sum() / 2)
     }
 
+    /** The last one gives its room back the same way. */
+    @Test
+    fun theLastReactionLetsTheMessagesAboveDownSmoothly() {
+        val reaction = Reaction("REACTOR_A", fromMe = false, emoji = "A")
+        show(last = message(29).copy(reactions = listOf(reaction)))
+        val tops = mutableListOf(place(28)!!.first)
+        val gap = place(29)!!.first - place(28)!!.second
+        messages = messages.dropLast(1) + message(29)
+        frames(60) {
+            tops += place(28)!!.first
+            assertEquals(gap, place(29)!!.first - place(28)!!.second, 1f)
+        }
+        val steps = tops.zipWithNext { a, b -> b - a }
+        assertTrue("moves down, never back: $tops", steps.sum() > 10f && steps.min() >= -0.5f)
+        assertTrue("not in one jump: $tops", steps.max() < steps.sum() / 2)
+    }
+
     /** At the chat's start the list has to follow a box that goes down as the keyboard closes. */
     @Test
     fun atTheTopTheMessagesKeepTheirDistanceWhenTheKeyboardCloses() {
@@ -501,6 +535,9 @@ class RiseTest {
         show()
         rule.runOnIdle { runBlocking { list.scrollToItem(list.layoutInfo.totalItemsCount - 1) } }
         frames(5) { }
+        // Also half a second after a message came: by then the glides of an arrival are over.
+        arrive(message(30))
+        frames(35) { }
         assertGapsStay(List(16) { it }) { height = 700.dp }
         assertTrue("more is in view", place(8) != null)
     }

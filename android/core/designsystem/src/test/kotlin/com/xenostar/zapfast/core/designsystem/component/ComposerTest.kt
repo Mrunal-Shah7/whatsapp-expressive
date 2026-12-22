@@ -260,6 +260,7 @@ class ComposerTest {
         rule.waitForIdle()
         // The spring may leave one edge pixel a shade off.
         assertEquals("$label at rest again", rest.toFloat(), drawn(label).toFloat(), 1f)
+        if (held < rest) assertEquals("$label shrinks to 92 %", 0.92f, held.toFloat() / rest, 0.02f)
         return held < rest
     }
 

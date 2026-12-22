@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -29,6 +30,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -466,5 +468,20 @@ class MainShellTest {
         rule.onRoot().performTouchInput { click(bar.center) }
         settle()
         assertEquals(1, tapsOnTheChat)
+    }
+
+    /** AC-6: the bar fades back in once the owner is on the list, not at once. */
+    @Test
+    fun theBarFadesInOnTheWayBack() {
+        val viewModel = showChat()
+        val bar = rule.onNodeWithTag(NAV_BAR_TAG).fetchSemanticsNode().boundsInRoot
+        fun colour() = rule.onRoot().captureToImage().toPixelMap()[bar.center.x.toInt(), bar.top.toInt() + 30]
+        val there = colour()
+        open()
+        settle()
+        rule.runOnUiThread { viewModel.back() }
+        val seen = frames(40) { colour() }
+        assertEquals(there, seen.last())
+        assertTrue("fades: ${seen.distinct().size} shades", seen.distinct().size > 4)
     }
 }

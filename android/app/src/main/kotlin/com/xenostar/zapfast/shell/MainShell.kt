@@ -253,8 +253,10 @@ private fun FadingNavBar(
     }
 }
 
-private suspend fun PointerInputScope.dropTaps() = awaitPointerEventScope {
-    while (true) awaitPointerEvent().changes.forEach { it.consume() }
+private suspend fun PointerInputScope.dropTaps() {
+    awaitPointerEventScope {
+        while (true) awaitPointerEvent().changes.forEach { it.consume() }
+    }
 }
 
 /** Hands the picture-in-picture window to the activity (change 019). */

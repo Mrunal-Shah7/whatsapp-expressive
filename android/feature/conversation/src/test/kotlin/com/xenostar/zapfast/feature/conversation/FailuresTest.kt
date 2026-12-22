@@ -75,6 +75,14 @@ class FailuresTest {
         assertFalse(turned(message.copy(receipt = Receipt.Failed)))
     }
 
+    /** A photo that waits long still shows its clock, not "Not sent". */
+    @Test
+    fun aStuckPhotoIsNot() {
+        val photo = own("a", Receipt.Pending).copy(content = SampleConversations.mayaMessages[3].content)
+        assertFalse(turned(photo))
+        assertFalse(turned(photo, sends = sends(nowMs = photo.timeMs + STUCK_MS)))
+    }
+
     @Test
     fun someoneElsesMessageIsNot() {
         assertFalse(turned())

@@ -21,6 +21,8 @@ import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Presence
 import com.xenostar.zapfast.core.model.Quote
+import com.xenostar.zapfast.core.model.Refusal
+import com.xenostar.zapfast.core.model.SendRefusal
 import com.xenostar.zapfast.core.model.ViewerRequest
 import com.xenostar.zapfast.core.samples.SampleChats
 import com.xenostar.zapfast.core.samples.SampleConversations
@@ -534,5 +536,25 @@ class ConversationViewModelTest {
         assertTrue(second.number > first.number)
         vm.onScreen(false)
         assertNull(session())
+    }
+
+    /** Spec 025: a refusal is felt only while the chat is on screen. */
+    @Test
+    fun aRefusalIsAFailureOnlyOnScreen() = test { vm ->
+        var failures = 0
+        backgroundScope.launch { vm.failures.collect { failures++ } }
+        val refusal = SendRefusal(maya.id, "Hi", null, Refusal.Other)
+        runCurrent()
+        composer.refusals.emit(refusal)
+        runCurrent()
+        assertEquals("in the background", 0, failures)
+        vm.onScreen(true)
+        composer.refusals.emit(refusal)
+        runCurrent()
+        assertEquals("on screen", 1, failures)
+        vm.onTop(false)
+        composer.refusals.emit(refusal)
+        runCurrent()
+        assertEquals("under the viewer", 1, failures)
     }
 }

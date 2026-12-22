@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -46,6 +47,7 @@ import com.xenostar.zapfast.core.testing.FakeConversationRepository
 import com.xenostar.zapfast.core.testing.FakeLinkRepository
 import com.xenostar.zapfast.core.testing.FakeMediaRepository
 import com.xenostar.zapfast.core.testing.RecordingHaptics
+import com.xenostar.zapfast.core.testing.setAnimatorScale
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -315,6 +317,44 @@ class ConversationRouteTest {
         assertEquals(1, rejects())
         covered = false
         assertEquals(1, rejects())
+    }
+
+    /** The button's own "rejected" counts: a refusal that follows at once is not felt again. */
+    @Test
+    fun aRefusalAtTheTapIsFeltOnce() {
+        show()
+        rule.mainClock.autoAdvance = true
+        viewModel.onValueChange(TextFieldValue("Hi"))
+        composer.running = false
+        rule.onNodeWithContentDescription("Send").performClick()
+        composer.refusals.tryEmit(SendRefusal(maya.id, "Hi", null, Refusal.Other))
+        rule.waitForIdle()
+        assertEquals(listOf(HapticFeedbackType.Reject), haptics.played)
+    }
+
+    @Test
+    fun turningThePhoneAfterAFailureIsSilent() {
+        show()
+        arrive(message(30, mine = true))
+        rose(4)
+        fail("n30")
+        assertEquals(1, rejects())
+        turned++
+        assertEquals(1, rejects())
+    }
+
+    @Test
+    fun withReducedMotionAFailureIsStillFelt() {
+        setAnimatorScale(0f)
+        try {
+            show()
+            arrive(message(30, mine = true))
+            rose(4)
+            fail("n30")
+            assertEquals(1, rejects())
+        } finally {
+            setAnimatorScale(1f)
+        }
     }
 
     /** The menu is a window of its own and has the focus; the chat is still on screen (plan 025). */

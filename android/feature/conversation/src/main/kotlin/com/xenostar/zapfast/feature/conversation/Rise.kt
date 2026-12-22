@@ -26,8 +26,8 @@ import kotlinx.coroutines.launch
 /** The key of [ConvItem.Typing]. */
 private const val TYPING_KEY = "typing"
 
-/** Longer than any glide takes: the default speed's effects spring is at rest within half a second. */
-private const val GLIDE_MS = 1_000L
+/** Longer than any glide takes: the default speed's effects spring is at rest in about a fifth of a second. */
+private const val GLIDE_MS = 400L
 
 /** The most a new message may pass its place: less than the smallest gap between two bubbles (3 dp). */
 private val MostPast = 2.dp

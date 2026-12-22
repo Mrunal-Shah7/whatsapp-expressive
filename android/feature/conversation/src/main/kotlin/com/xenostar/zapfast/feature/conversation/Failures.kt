@@ -8,6 +8,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import com.xenostar.zapfast.core.designsystem.haptics.ZapHaptic
 import com.xenostar.zapfast.core.designsystem.haptics.rememberZapHaptics
 import com.xenostar.zapfast.core.model.ChatMessage
+import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Receipt
 import kotlinx.coroutines.flow.Flow
 
@@ -42,8 +43,9 @@ internal class FailedSends {
         return fresh.any { !sends.leftOver(it) && (it.id in shown || it.timeMs >= session.sinceMs) }
     }
 
+    /** As the list shows it: failed, of any kind, or a text that is stuck (Items.kt, `shownFailed`). */
     private fun failed(message: ChatMessage, sends: SendState) =
-        message.receipt == Receipt.Failed || sends.stuck(message)
+        message.receipt == Receipt.Failed || (message.content is MessageContent.Text && sends.stuck(message))
 }
 
 /** Lets one "rejected" buzz through at a time: failures shown together are felt once. [now] is in milliseconds. */
