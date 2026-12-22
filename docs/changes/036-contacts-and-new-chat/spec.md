@@ -1,6 +1,7 @@
 # Spec: contacts, new chat and contact info
 
 **Status:** Accepted (owner, 2026-12-22)
+**EGM review:** spec 2026-12-22: 0 blocker, 53 major, 63 nit; 92 fixed, 2 contested, 12 escalated, 10 declined
 **Triage:** [TR-063](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-22
 **From:** [PRD §9.19](../../../PRD.md#919-contacts-con) F-CON-1 to F-CON-4;
 [PRD §9.2](../../../PRD.md#92-chat-list-chl) F-CHL-8;
@@ -14,7 +15,6 @@
 [03 Conversation and messaging](../../system-review/03-conversation-and-messaging.md),
 [04 Media, voice and expressions](../../system-review/04-media-voice-and-expressions.md),
 [10 Platform](../../system-review/10-platform.md)
-**EGM review:** spec 2026-12-22: 0 blocker, 53 major, 63 nit; 92 fixed, 2 contested, 12 escalated, 10 declined
 
 <!-- Status becomes: Accepted (owner, YYYY-MM-DD) | Superseded by change NNN.
      EGM review becomes the result line written by the egm-gate skill, or: skipped (role, YYYY-MM-DD): reason.
