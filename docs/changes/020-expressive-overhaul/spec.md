@@ -167,7 +167,7 @@ explanation and is not copied.
   > chats), at normal speed and with animations off. Haptics and the vibrant scheme and contrast outline are
   > checked by the owner on the phone, because screenshot tests use the fixed preview scheme (§3.3).
 - **§14 Notes.** Records the library: material3 **1.6.0 alpha**, one pinned version, on top of the stable BOM
-  (owner, 2026-12-15); experimental APIs only through `core:designsystem` wrappers. A later correction to a name in
+  (owner, 2026-12-15; replaced by 1.5.0 on 2026-12-22, change 023); experimental APIs only through `core:designsystem` wrappers. A later correction to a name in
   DESIGN.md goes in its own `DESIGN: …` pull request, never inside a code pull request.
 - **§15 M3E feature decisions (new).** The gap table below, columns #, Feature, Decision and Where, as written.
 
@@ -286,10 +286,8 @@ with the rest (owner, 2026-12-18, replacing "item 12's screen steps resume when 
 
 ## Risks and limits
 
-- **An alpha library** (material3 1.6.0-alpha) can change APIs between alphas or crash, and pulls alpha
-  `foundation` and `ui` with it. Limited by: one pinned version, only `core:designsystem` touching experimental
-  APIs, the monthly version check, the full screenshot suite on every bump, and step 2a checking the resolved
-  versions.
+- **No alpha library.** The owner first chose material3 1.6.0-alpha, then kept 1.5.0 (2026-12-22, change 023, question
+  6): the alpha moves nearly all of Compose to alphas, and its transitions take no speed.
 - **API names.** Checked on 2026-12-17 against the material3 1.5.0 library and the API reference: the components
   named in §8 exist; the motion speeds, button heights and icon-button sizes exist; `LoadingIndicator`,
   `MaterialShapes` and `AppBarWithSearch` are still experimental. Not confirmed: `SplitButton` and whether
@@ -340,3 +338,5 @@ with the rest (owner, 2026-12-18, replacing "item 12's screen steps resume when 
   `titleMediumEmphasized`; the title outcome with a fallback; API names checked; recordings as a rule; later
   components as candidates; the gap table into DESIGN §15; step 2 split into 2a and 2b.
 - 2026-12-18: the owner put item 12 before step 2a ("Item 12 first"); "Later changes" and AC-5 changed to match.
+- 2026-12-22: the owner kept material3 1.5.0 (change 023, question 6); §14's line and "Risks and limits" say so. Step
+  2a has no library pin.
