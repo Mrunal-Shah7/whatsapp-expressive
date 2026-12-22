@@ -1,6 +1,8 @@
 # Run: vivid colours and the contrast outline, change 024, 2026-12-22
 
 - **Build:** debug, branch `feature/vivid-contrast`: `2fd04b4`, then `3abd094` with the scrolling fix below.
+  The contrast, light and player steps ran on `2fd04b4`; the accent, the sample host in dark and light, and "Connected" on
+  `3abd094`, whose contrast steps were not repeated.
 - **Device or browser:** OnePlus (CPH2613), Android 17, by USB.
 - **Backend:** WhatsApp's servers, the owner's account linked as a companion. None for the sample host.
 - **Accounts:** the owner's own; one chat, "You". A word was typed there and deleted; nothing was sent.

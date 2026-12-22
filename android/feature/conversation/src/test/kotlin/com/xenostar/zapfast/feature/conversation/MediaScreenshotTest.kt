@@ -11,12 +11,14 @@ import android.provider.Settings
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.xenostar.zapfast.core.designsystem.theme.SchemeSource
 import com.xenostar.zapfast.core.model.Attachment
 import com.xenostar.zapfast.core.model.DownloadFailure
 import com.xenostar.zapfast.core.model.DownloadState
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Preview
+import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.samples.SampleConversations
 import com.xenostar.zapfast.core.testing.Variant
 import com.xenostar.zapfast.core.testing.captureScreen
@@ -136,6 +138,22 @@ class MediaScreenshotTest {
                 )
             )
         )
+    }
+
+    /** AC-9 (spec 024): on photos without a caption the ticks are the dark theme's, in light too. */
+    @Test
+    fun ticksOnPhotos() = rule.captureScreen(
+        "ConvPhotoTicks",
+        setOf(Variant.Dark, Variant.Light),
+        source = SchemeSource.Fixed(0xFF7A6BC1.toInt(), 0.0)
+    ) {
+        val sky = preview(0xFF6D5A7A.toInt(), 0xFFE7B08A.toInt())
+        val photo = Attachment("image/jpeg", 2_100_000L, 1600, 1200, null, null, null, null, sky)
+        val messages = listOf(Receipt.Read, Receipt.Delivered).mapIndexed { i, receipt ->
+            media("t$i", fromMe = true, i, MediaKind.Photo, photo).copy(receipt = receipt)
+        }
+        val conversation = SampleConversations.mayaConversation.copy(messages = messages)
+        SampleConversationScreen(mayaState.copy(items = sampleItems(conversation, group = false)))
     }
 
     private companion object {

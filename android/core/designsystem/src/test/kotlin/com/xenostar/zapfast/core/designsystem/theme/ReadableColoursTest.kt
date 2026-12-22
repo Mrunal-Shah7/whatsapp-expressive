@@ -6,6 +6,10 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import com.materialkolor.hct.Hct
+import com.xenostar.zapfast.core.designsystem.component.META_ALPHA
+import com.xenostar.zapfast.core.designsystem.component.MediaScrim
+import com.xenostar.zapfast.core.designsystem.component.QUOTE_DARK_ALPHA
+import com.xenostar.zapfast.core.designsystem.component.QUOTE_LIGHT_ALPHA
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -14,11 +18,9 @@ private const val ICON = 3f
 
 /** Ticks over a nearly white photo: the dark patch lets it through. The spec's 2.8, before rounding, is 2.77. */
 private const val TICK_ON_WHITE_PHOTO = 2.77f
-private const val TIME_LINE = 0.85f
-private const val QUOTE_DARK = 0.14f
-private const val QUOTE_LIGHT = 0.55f
+
+/** The Link screen's own; the other strengths are the shipped ones. */
 private const val COPY_PATCH = 0.14f
-private const val MEDIA_PATCH = 0.55f
 
 /** AC-5 (spec 024): plan 024's "Colour pairs", for accents all round the colour wheel and grey. */
 class ReadableColoursTest {
@@ -82,7 +84,7 @@ class ReadableColoursTest {
                     Triple("tertiary", tertiary, back),
                     Triple("error", error, back)
                 )
-            } + Triple("received time line", onSurface.copy(alpha = TIME_LINE), surfaceContainerHigh)
+            } + Triple("received time line", onSurface.copy(alpha = META_ALPHA), surfaceContainerHigh)
         }
     }
 
@@ -109,11 +111,17 @@ class ReadableColoursTest {
         with(schemes.standard) {
             val bubble = primaryContainer
             val overlay =
-                if (schemes.dark) Color.Black.copy(alpha = QUOTE_DARK) else Color.White.copy(alpha = QUOTE_LIGHT)
+                if (schemes.dark) {
+                    Color.Black.copy(
+                        alpha = QUOTE_DARK_ALPHA
+                    )
+                } else {
+                    Color.White.copy(alpha = QUOTE_LIGHT_ALPHA)
+                }
             val quote = overlay.compositeOver(bubble)
             listOf(
                 Triple("text", onPrimaryContainer, bubble),
-                Triple("time line", onPrimaryContainer.copy(alpha = TIME_LINE), bubble),
+                Triple("time line", onPrimaryContainer.copy(alpha = META_ALPHA), bubble),
                 Triple("link", primary, bubble),
                 Triple("not sent", error, bubble),
                 Triple("forwarded", onSurfaceVariant, bubble),
@@ -129,15 +137,14 @@ class ReadableColoursTest {
         check(TEXT) { listOf(Triple("accent on black", it.onBlack.primary, Color.Black)) }
         check(ICON) { schemes ->
             with(schemes.onBlack) {
-                val patch = Color.Black.copy(alpha = MEDIA_PATCH)
                 listOf(
                     Triple("play", onPrimaryContainer, primaryContainer),
-                    Triple("tick on a black photo", primary, patch.compositeOver(Color.Black))
+                    Triple("tick on a black photo", primary, MediaScrim.compositeOver(Color.Black))
                 )
             }
         }
         check(TICK_ON_WHITE_PHOTO) { schemes ->
-            val patch = Color.Black.copy(alpha = MEDIA_PATCH).compositeOver(Color.White)
+            val patch = MediaScrim.compositeOver(Color.White)
             listOf(Triple("tick on a white photo", schemes.onBlack.primary, patch))
         }
     }

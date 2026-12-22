@@ -79,7 +79,7 @@ private const val MAX_WIDTH = 0.78f
 private const val MAX_WIDTH_MEDIA = 0.85f
 
 /** The time line's share of the text colour (DESIGN §6): the least that keeps WCAG AA in own bubbles. */
-private const val META_ALPHA = 0.85f
+internal const val META_ALPHA = 0.85f
 
 /** The bubble follows the finger at this share of its travel (plan 005), up to [MaxTravel]. */
 private const val RESISTANCE = 0.6f

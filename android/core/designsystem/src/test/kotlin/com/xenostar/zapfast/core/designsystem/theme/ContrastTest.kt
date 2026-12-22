@@ -26,6 +26,7 @@ class ContrastTest {
     private val sdk = Build.VERSION.SDK_INT
     private var raised = false
     private var beside: Any? = null
+    private var contrast = -1.0
 
     @After
     fun restore() = ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", sdk)
@@ -40,6 +41,7 @@ class ContrastTest {
             ZapTheme {
                 raised = ZapTheme.state.raisedContrast
                 beside = remember { Any() }
+                contrast = rememberPhoneContrast()
             }
         }
         rule.waitForIdle()
@@ -64,6 +66,7 @@ class ContrastTest {
         setContrast(-0.5f)
         show()
         assertFalse(raised)
+        assertEquals(0.0, contrast, 0.0)
     }
 
     /** Android 13 has no such setting; asking for it would crash. */
@@ -71,7 +74,6 @@ class ContrastTest {
     fun beforeAndroid14ItIsStandard() {
         setContrast(1f)
         ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", Build.VERSION_CODES.TIRAMISU)
-        var contrast = -1.0
         rule.setContent { contrast = rememberPhoneContrast() }
         rule.waitForIdle()
         assertEquals(0.0, contrast, 0.0)

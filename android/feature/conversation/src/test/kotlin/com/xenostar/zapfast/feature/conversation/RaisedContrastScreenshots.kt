@@ -51,12 +51,21 @@ class RaisedContrastScreenshots {
     @After
     fun restore() = setAnimatorScale(1f)
 
-    /** Own messages delivered, read, forwarded and not sent, with a quote, a link and its card. */
+    private val mention = SampleConversations.groupConversation.messages.first { it.mentions.isNotEmpty() }
+
+    /** Own messages delivered, read, forwarded and not sent, with a quote, a mention, a link and its card. */
     private val messages =
         SampleConversations.mayaMessagesWithCard.let { sample ->
             val own = sample.first { it.fromMe }
             sample.take(2).map { it.copy(id = "own-" + it.id, fromMe = true, receipt = Receipt.Read) } +
-                own.copy(id = "delivered", receipt = Receipt.Delivered, forwarded = true, reactions = emptyList()) +
+                own.copy(
+                    id = "delivered",
+                    receipt = Receipt.Delivered,
+                    forwarded = true,
+                    reactions = emptyList(),
+                    content = mention.content,
+                    mentions = mention.mentions
+                ) +
                 own.copy(id = "failed", receipt = Receipt.Failed, quote = null, reactions = emptyList()) +
                 sample.first()
         }
@@ -90,8 +99,8 @@ class RaisedContrastScreenshots {
             sampleItems(
                 SampleConversations.mayaConversation.copy(messages = long),
                 group = false,
-                dividerId = "long-10",
-                unread = LONG - 10
+                dividerId = "long-$DIVIDER",
+                unread = LONG - DIVIDER
             )
         rule.captureScreen(
             "ConvJumpRaised",
@@ -117,5 +126,6 @@ class RaisedContrastScreenshots {
 
     private companion object {
         const val LONG = 30
+        const val DIVIDER = 3
     }
 }

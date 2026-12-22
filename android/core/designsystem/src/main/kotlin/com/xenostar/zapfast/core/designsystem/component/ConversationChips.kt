@@ -180,8 +180,8 @@ fun HistoryRow(
 }
 
 private val QuoteRadius = 12.dp
-private const val QUOTE_DARK_ALPHA = 0.14f
-private const val QUOTE_LIGHT_ALPHA = 0.55f
+internal const val QUOTE_DARK_ALPHA = 0.14f
+internal const val QUOTE_LIGHT_ALPHA = 0.55f
 private const val QUOTE_LINES = 2
 
 /** The quote block's overlay, which the link card shares (change 018). */
