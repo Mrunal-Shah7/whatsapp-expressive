@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
@@ -34,6 +35,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 private const val FRAME_NANOS = 16_000_000L
+
+/** A row's height in pixels. */
+private const val ROW = 144
 
 /** AC-3 to AC-5, AC-12 and AC-13 (spec 026): how rows get to their place, frame by frame, and where the list stands. */
 @RunWith(AndroidJUnit4::class)
@@ -269,6 +273,27 @@ class RowMovesTest {
         assertAtTop()
     }
 
+    /** A chat that leaves is gone at once: it does not fade out behind the row that took its place. */
+    @Test
+    fun whileSyncingAChatThatLeavesIsGoneAtOnce() {
+        subtitle = ChatsSubtitle.Syncing(20)
+        // Longer than the others, so its words would show beside theirs.
+        rows = rows.map { if (it.id.value == "c2") it.copy(name = "Chat 2. The long name of a group") else it }
+        show()
+        rows = rows.filter { it.id.value != "c2" }
+        val from = top(2)!!.toInt()
+        val seen = frames(20) { strip(from, from + ROW) }
+        val changed = seen.map { differs(it, seen.last()) }
+        assertTrue("changed pixels, frame by frame: $changed", changed.drop(1).all { it == 0 })
+    }
+
+    /** The colours of the screen from [top] down to [bottom], every few pixels. */
+    private fun strip(top: Int, bottom: Int) = rule.onRoot().captureToImage().toPixelMap().let { map ->
+        (top until bottom step 3).flatMap { y -> (0 until map.width step 4).map { x -> map[x, y] } }
+    }
+
+    private fun differs(a: List<Color>, b: List<Color>) = a.zip(b).count { (one, other) -> one != other }
+
     @Test
     fun aChangedPreviewOrBadgeMovesNothing() {
         show()
@@ -330,12 +355,9 @@ class RowMovesTest {
         val edge = topOfTheList()
         scrollTo(12, 100)
         val last = top(14)!!.toInt() - 1
-        fun firstRows() = rule.onRoot().captureToImage().toPixelMap().let { map ->
-            (edge..last step 3).flatMap { y -> (0 until map.width step 4).map { x -> map[x, y] } }
-        }
-        val before = firstRows()
+        val before = strip(edge, last)
         message(15)
-        val changed = frames(30) { firstRows().zip(before).count { (a, b) -> a != b } }
+        val changed = frames(30) { differs(strip(edge, last), before) }
         assertTrue("changed pixels, frame by frame: $changed", changed.all { it == 0 })
     }
 

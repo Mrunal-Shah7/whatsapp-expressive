@@ -70,6 +70,8 @@ internal class SampleChatList {
 
             "chat-read" -> chats.firstOrNull { it.id.value in inView && it.unread > 0 }?.let(::read)
 
+            "chat-gone" -> inView.getOrNull(1)?.let { gone -> chats = chats.filter { it.id.value != gone } }
+
             "chat-ten" ->
                 chats.drop(TEN_FROM).take(TEN).forEach {
                     message(it.id.value)

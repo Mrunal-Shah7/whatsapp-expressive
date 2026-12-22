@@ -92,8 +92,8 @@ The Chats tab: the flat list of chats with previews, badges and live presence, f
 | # | Problem | Status |
 |---|---|---|
 | 1 | One-to-one "typing…" may need a presence subscription the core makes only when a chat is opened | open: item 9 opens chats |
-| 3 | A message that comes while the owner scrolls at the very top can put its chat just above the edge; one pull shows it | known (spec 026) |
 | 2 | The title sat about 28 dp higher in Robolectric images than in the mock (no status bar inset in tests) | known; the phone shows it in place |
+| 3 | A message that comes while the owner scrolls at the very top can put its chat just above the edge; one pull shows it | known (spec 026) |
 
 ## Questions
 

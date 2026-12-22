@@ -216,6 +216,8 @@ $motions = @(
             "$(Get-Event 'chat-far'); sleep 1.5; $(Get-Event 'chat-far'); sleep 1.5" } }
     @{ Name = 'chat-read'; Page = 'chats'; Seconds = 7; Input = {
             "$(Get-Event 'chat-read'); sleep 1.5; $(Get-Event 'chat-read'); sleep 1.5" } }
+    @{ Name = 'chat-gone'; Page = 'chats'; Seconds = 7; Input = {
+            "$(Get-Event 'chat-gone'); sleep 1.5; $(Get-Event 'chat-gone'); sleep 1.5" } }
     @{ Name = 'chat-ten'; Page = 'chats'; Seconds = 8; Input = {
             "$(Get-Event 'chat-ten'); sleep 3; $(Get-Event 'chat-near'); sleep 1" } }
     @{ Name = 'chat-near-scrolled'; Page = 'chats'; Seconds = 9; Input = {

@@ -284,5 +284,12 @@ arrow and gesture, change tabs. Way back: nothing is stored or sent.
   When the first row is partly hidden, that is on top of the first rows, where its words flashed over theirs
   (`RowMovesTest.theRowThatLeavesDoesNotShowOverTheFirstOne`, seen to fail without the fix). It is drawn only while the
   list counts it as in view.
+- **A chat that leaves the list has no fade-out** (`snap()`). `animateItem` draws the leaving row behind the one that
+  takes its place, and would do so also for a change that is drawn at once (the branch's review). The tests' renderer
+  does not draw such a row, so this is checked in the `chat-gone` recording, an event added for it.
+- **The fade-in is the mark's alone** (`fadeInSpec` is always null), and the keys in view are read when the order
+  changes and kept on leaving, not followed by a `snapshotFlow`. Same behaviour, less running.
+- **`scroll-phone.ps1` guards itself** (the review): the new modes start only with the four tabs in view, `list` only on
+  a list too long to reach its top, and every round stops if another window has come to the front.
 - **"typing…" is gone from the sample host's chat list,** and its rounds lie a week apart, so the times go down the list
   in order.

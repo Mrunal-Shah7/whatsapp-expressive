@@ -2,6 +2,7 @@ package com.xenostar.zapfast.feature.chats
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -225,7 +226,8 @@ internal fun rememberDrawnRows(rows: List<ChatRowUi>, moves: RowMoves, list: Laz
 
 /**
  * How the row [key] gets to its place. The list only knows a row's old place if the row had an animation before the
- * change, so the fade-out is always there (plan 026, "Tried").
+ * change, so there is always one: a fade-out that takes no time, as a chat that leaves is simply gone (plan 026,
+ * "Tried").
  */
 @Composable
 internal fun LazyItemScope.rowMove(key: String, drawn: DrawnRows, background: Color): Modifier {
@@ -234,7 +236,7 @@ internal fun LazyItemScope.rowMove(key: String, drawn: DrawnRows, background: Co
         Modifier.animateItem(
             fadeInSpec = null,
             placementSpec = if (glides) zapEffects() else null,
-            fadeOutSpec = zapEffects()
+            fadeOutSpec = snap()
         )
     val mark = drawn.marks[key]
     if (mark == null) {

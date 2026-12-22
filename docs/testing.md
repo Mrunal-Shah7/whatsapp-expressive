@@ -65,7 +65,7 @@ on the design's sample chats and never touches the account: `adb shell am start 
 com.xenostar.zapfast/.sample.SampleHostActivity --es page chats` (or `conversation`, `group`, `link`, `viewer`,
 `player`, `motion`). With `--es do <event>` instead of `--es page`, something happens in the open chat: `message`, `three`,
 `own`, `react`, `preview`, `fail`, and in `group` also `typing` (change 025); on the chat list `chat-near`,
-`chat-first`, `chat-far` (a chat gets a message), `chat-read` and `chat-ten` (change 026). `.\scripts\motion-phone.ps1 -Out <folder>` records every motion from it, at normal speed and with animations
+`chat-first`, `chat-far` (a chat gets a message), `chat-read`, `chat-gone` and `chat-ten` (change 026). `.\scripts\motion-phone.ps1 -Out <folder>` records every motion from it, at normal speed and with animations
 off, with the phone in airplane mode; it puts airplane mode, Wi-Fi, mobile data and the animation speed back. Watch
 each recording before sending it. Haptics can be counted without feeling them: `adb shell dumpsys vibrator_manager`
 lists what ZapFast played.

@@ -567,6 +567,41 @@ class MainShellTest {
         assertNull(tabLine(calls))
     }
 
+    /** How large the Chats screen is drawn; 1 is full. */
+    private fun chatsSize(full: Float): Float? = rule
+        .onAllNodesWithText("Weekend hiking crew", useUnmergedTree = true)
+        .fetchSemanticsNodes()
+        .firstOrNull()
+        ?.let { it.boundsInRoot.width / full }
+
+    /** AC-7: going back to Chats does the same, by the bar, by Back and under the back gesture. */
+    @Test
+    fun chatsGrowsInOnTheWayBack() {
+        val viewModel = showTabs()
+        val full = rule
+            .onAllNodesWithText("Weekend hiking crew", useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .first()
+            .boundsInRoot
+            .width
+        for (goBack in listOf({ tap("Chats") }, { rule.runOnUiThread { viewModel.back() } })) {
+            tap("Calls")
+            settle()
+            goBack()
+            val sizes = frames(60) { chatsSize(full) }.filterNotNull()
+            assertEquals("$sizes", 0.92f, sizes.first(), 0.03f)
+            assertEquals("$sizes", 1f, sizes.last(), 0.001f)
+        }
+        tap("Calls")
+        settle()
+        back { it.dispatchOnBackStarted(event(0f)) }
+        back { it.dispatchOnBackProgressed(event(0.3f)) }
+        val under = chatsSize(full)!!
+        assertTrue("$under", under in 0.915f..0.999f)
+        back { it.dispatchOnBackCancelled() }
+        settle()
+    }
+
     @Test
     fun withReducedMotionATabIsSimplyThere() {
         showTabs()

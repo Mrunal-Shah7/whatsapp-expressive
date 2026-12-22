@@ -164,6 +164,14 @@ class SampleHostTest {
     }
 
     @Test
+    fun aChatLeaves() {
+        open("chats")
+        val before = rows()
+        event("chat-gone")
+        assertEquals(listOf(before[0]) + before.subList(2, 6), rows().take(5))
+    }
+
+    @Test
     fun tenChatsGetAMessageEach() {
         open("chats")
         val before = rows().map(::nameOf)

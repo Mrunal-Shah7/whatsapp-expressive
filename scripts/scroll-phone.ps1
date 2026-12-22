@@ -47,7 +47,9 @@ if ($Serial) { $env:ANDROID_SERIAL = $Serial }
 $swipes = @"
 down() { input swipe 540 800 540 1800 250; sleep 0.3; }
 up() { input swipe 540 1800 540 800 250; sleep 0.3; }
-round() { down; down; up; up; }
+# Swipes and taps only ever go to ZapFast: if another window comes to the front, it stops.
+here() { dumpsys window | grep -q 'mCurrentFocus=.*com.xenostar.zapfast/' || { echo LEFT; exit 1; }; }
+round() { here; down; down; up; up; }
 START
 for i in WARM; do round; done
 p=`$(pidof com.xenostar.zapfast); dumpsys gfxinfo `$p reset > /dev/null
@@ -59,8 +61,8 @@ input keyevent KEYCODE_HOME
 # The chat list starts at its top, where a swipe down would pull to reconnect: one swipe up first, and up comes first.
 $swipes = switch ($What) {
     'chat' { $swipes.Replace('START', '').Replace('WARM', '1 2 3 4') }
-    'list' { $swipes.Replace('{ down; down; up; up; }', '{ up; up; down; down; }').Replace('START', 'up; up').Replace('WARM', '1 2 3 4') }
-    'tabs' { $swipes.Replace('{ down; down; up; up; }', '{ TAPS }').Replace('START', '').Replace('WARM', '1 2') }
+    'list' { $swipes.Replace('here; down; down; up; up;', 'here; up; up; down; down;').Replace('START', 'up; up').Replace('WARM', '1 2 3 4') }
+    'tabs' { $swipes.Replace('here; down; down; up; up;', 'TAPS').Replace('START', '').Replace('WARM', '1 2') }
 }
 
 # What the app shows now. It holds real names: nothing of it is printed.
@@ -87,13 +89,23 @@ function Get-TabTaps([xml]$screen) {
     $taps = foreach ($name in 'Updates', 'Calls', 'Settings', 'Chats') {
         $spots = foreach ($node in $screen.SelectNodes('//node')) {
             if ($node.text -ceq $name -and $node.bounds -match '\[(\d+),(\d+)\]\[(\d+),(\d+)\]' -and [int]$Matches[2] -gt 1800) {
-                "input tap $([int](([int]$Matches[1] + [int]$Matches[3]) / 2)) $([int](([int]$Matches[2] + [int]$Matches[4]) / 2)); sleep 0.7;"
+                "here; input tap $([int](([int]$Matches[1] + [int]$Matches[3]) / 2)) $([int](([int]$Matches[2] + [int]$Matches[4]) / 2)); sleep 0.7;"
             }
         }
         if (@($spots).Count -ne 1) { throw "The tab '$name' is not in the bar once." }
         $spots
     }
     $taps -join ' '
+}
+
+# The chat list must be longer than the script scrolls. On a short one a swipe down would reach the top and pull to
+# reconnect.
+function Test-LongList {
+    $shown = foreach ($more in 3, 1) {
+        foreach ($i in 1..$more) { & $adb shell 'input swipe 540 1800 540 800 250; sleep 0.8' | Out-Null }
+        @((Get-Screen).SelectNodes('//node') | ForEach-Object { $_.text + $_.bounds }) -join '|'
+    }
+    $shown[0] -cne $shown[1]
 }
 
 # Opens the chat by its name, wherever its row is by now, and goes on only if that is the one that opened.
@@ -124,9 +136,19 @@ function Measure-Build([string]$apk) {
     }
     $steps = $swipes
     if ($What -eq 'chat') { Open-Chat } else { $list = Open-App }
-    if ($What -eq 'tabs') { $steps = $swipes.Replace('TAPS', (Get-TabTaps $list)) }
+    if ($What -ne 'chat') {
+        # Also for the list: the tabs show that this is the chat list, and not a lock screen or a dialog.
+        $taps = Get-TabTaps $list
+        $steps = $swipes.Replace('TAPS', $taps)
+    }
+    if ($What -eq 'list' -and -not $script:long) {
+        if (-not (Test-LongList)) { throw 'The chat list is too short to be scrolled without reaching its top.' }
+        $script:long = $true
+        Open-App | Out-Null
+    }
     $answer = (& $adb shell $steps | Out-String)
     $ErrorActionPreference = 'Stop'
+    if ($answer -match 'LEFT') { throw 'Another window came to the front: stopped.' }
     if ($answer -notmatch 'Total frames rendered: (\d+)') { throw "No frames were counted: $answer" }
     $frames = [int]$Matches[1]
     if ($frames -lt $leastFrames -or $answer -notmatch 'Janky frames: \d+ \(([\d.]+)%\)') { throw "Too few frames ($frames): is the $What on the screen?" }
