@@ -14,8 +14,9 @@ removed after it merges._
 - `docs/035-rich-messages-intent` (TR-062, change 035): intent accepted (owner, 2026-12-22, PR 77) with the owner's nine
   answers; the spec follows on its own branch. Documents only: built after the UI overhaul (step 3a), in the owner's own Claude Code
   session (owner, 2026-12-22).
-- `docs/034-expressions-intent` (TR-061, change 034): intent accepted (owner, 2026-12-22, PR 78); the spec
-  is next. Documents only: built after overhaul step 3a, in the owner's own Claude Code session (owner, 2026-12-22).
+- `docs/034-expressions-spec` (TR-061, change 034): intent accepted (owner, 2026-12-22, PR 78); the spec is
+  accepted (PR 81); plan part 1 follows on its own branch. Documents only: built after overhaul step 3a, in the
+  owner's own Claude Code session (owner, 2026-12-22).
 - `docs/031-notifications-plan` (TR-058, change 031): intent and spec accepted (owner, 2026-12-22, PRs 63 and 67);
   plan part 1 agreed (owner, 2026-12-22, PR 76); part 2 after the overhaul. Documents only: built after the overhaul and item 15, in the owner's own Claude Code session
   (owner, 2026-12-22).
