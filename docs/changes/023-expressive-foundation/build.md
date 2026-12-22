@@ -1,6 +1,6 @@
 # Build note: the Material 3 Expressive foundation (TR-050)
 
-Branch `feature/expressive-foundation`, from `main`. Built 2026-12-22.
+Branch `feature/expressive-foundation`, from `main`. Built 2026-12-22. Merged as PR 47 (merge `01b59cf`).
 
 ## Problem
 
@@ -45,7 +45,9 @@ way to show motion on made-up data.
   saved edit, a restored nav bar and pull to refresh, and light pressed images. The reviewer found the two product
   faults below and five nits. All fixed and tested, except that `phone-tests.ps1` still prints what it asked for, not
   what it read back.
-- **The owner's word (AC-16, AC-17):** waiting.
+- **The owner's word (AC-16, AC-17):** "Accept all" (2026-12-22): the recordings, the changed Link images and the
+  haptics, all kept.
+- **CI:** 6 of 6 jobs passed on `3b3072d`, the release step for the sample host included (AC-15).
 
 ## Found while building
 
@@ -56,8 +58,9 @@ way to show motion on made-up data.
 - **CI's first run failed in `./gradlew test`:** no test failed, the `app` test process aborted inside Robolectric's
   native code on a background thread ("Class not found: java/nio/DoubleBuffer"). Six runs here did not repeat it. The
   likely source is `SampleHostTest` closing the viewer while Coil decodes a picture on its own thread, so that test now
-  decodes on its own thread. Not proven: if it comes back, look there first. CI now names failed tests in its
-  annotations, or says that none is named (`scripts/failed-tests.mjs`).
+  decodes on its own thread. CI aborted twice before that and passed once after, which supports it but does not prove
+  it: if it comes back, look there first. CI now names failed tests in its annotations, or says that none is named
+  (`scripts/failed-tests.mjs`).
 - **For step 3c (TR-054):** on the QR tab at 200 % font the "Refreshes in" chip is squeezed to one letter a line. It
   was so before this change.
 

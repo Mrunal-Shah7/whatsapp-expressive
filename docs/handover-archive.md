@@ -2,6 +2,25 @@
 
 _Entries moved from [handover.md](handover.md) once it holds more than five, newest first, unchanged._
 
+## 2026-12-13 - item 9 merged: reading a conversation (TR-039, change 016, PR 33)
+
+- **Done** (merged as PR 33, `c8e124a`): the conversation screen opens from a chat row and reads the chat: bubbles,
+  WhatsApp formatting, quotes, paging back through history and fetching older history from the phone, date pills,
+  system rows, receipts, presence and typing, read marks while on screen. The composer shows but is disabled (item
+  10). See [build note 016](changes/016-conversation/build.md). The owner accepted the Conv and ConvGroup images.
+  Hands-on on the OnePlus, read-only in chats the owner named: nothing was sent. Item 7's rows in system reviews 01,
+  02 and 10 now say merged too.
+- **Left for the owner:** nothing.
+- **Next:** item 10 (composer and text sending) or item 12 (media receive), both unblocked; documents first.
+  TR-040 (group and security-code rows) still needs a fork change.
+- **Still running:** nothing. Gradle stopped, WSL terminated; the `feature/conversation` worktree removed.
+- **Settings changed and not put back:** none.
+- **Slowed down by:**
+  - The first full Gradle run had 4 failing tests and many detekt findings; fixed module by module.
+  - A long press on a chat row opened the chat (`clickable` fires on release); found by the screen test.
+  - Git Bash rewrote `/sdcard` paths for adb; needed `MSYS_NO_PATHCONV=1`.
+  - The context ran out twice during the build.
+
 ## 2026-12-13 - item 9's plan agreed (TR-039, change 016, PR 32)
 
 - **Done** (merged as PR 32, `2d1c588`): [plan 016](changes/016-conversation/plan.md) has been agreed by the owner. Its

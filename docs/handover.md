@@ -9,8 +9,25 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `feature/expressive-foundation` (TR-050, change 023): built and checked on the phone; waits for CI, the owner's word on
-  the recordings, the changed images and the haptics, and the merge.
+None.
+
+## 2026-12-22 - overhaul step 2a merged: the M3 Expressive foundation (TR-050, change 023, PR 47)
+
+- **Done** (merged as PR 47, `01b59cf`): three motion speeds, buttons that spring on press, the Link tabs as a group,
+  haptics played by the components, a smooth collapsing title, two screen transitions for later steps, and a debug-only
+  sample host on made-up chats ([build note](changes/023-expressive-foundation/build.md)). The owner kept material3
+  1.5.0 and accepted the recordings, the changed images and every haptic. Documents: PR 43, 45 and 46.
+- **Left for the owner:** nothing.
+- **Next:** step 2b (TR-051, change 024): the vibrant colours from the system accent, and the contrast outline. It
+  needs its intent. The OnePlus still has the build from before the last two fixes (the collapsed bar at 200 % font,
+  the linked haptic only on screen): look at both at the next phone run.
+- **Still running:** nothing. Gradle stopped.
+- **Settings changed and not put back:** none; the phone's were read back.
+- **Slowed down by:**
+  - CI's `app` test process aborted twice on Linux and never here; its log needs a GitHub sign-in. CI now names failed
+    tests in its annotations.
+  - Two new screenshots showed the wrong moment and still passed; the verifier found them by comparing files.
+  - The usage limit stopped the session once.
 
 ## 2026-12-22 - item 12 merged: media receive and viewer (TR-043, change 019, PR 38)
 
@@ -21,8 +38,8 @@ removed after it merges._
   ([log](runs/2026-12-22-019-media-receive.md)) found that the sound played on after the picture-in-picture window
   was closed; fixed with a test.
 - **Left for the owner:** (`~/src/zapfast-fork/target` in WSL stays: the owner chose to keep it.) A photo and a
-  captioned video meant for the phone run had not reached ZapFast's "You" chat by 09:46 while it showed "Connected": if WhatsApp
-  itself shows them there, open a triage line for the sync.
+  captioned video meant for the phone run had not reached ZapFast's "You" chat by 09:46 while it showed "Connected": if
+  WhatsApp itself shows them there, open a triage line for the sync.
 - **Next:** step 2a's intent (TR-050, change 023), which brings this item's screens up with the rest. At the next phone
   run, the build note's "Not checked": the caption sheet, documents, GIFs, mobile data, a call during a video, TalkBack.
 - **Still running:** nothing. Gradle stopped.
@@ -98,22 +115,3 @@ removed after it merges._
   - Offline could not be tried on the phone: airplane mode drops wireless adb, and the per-app network block did
     nothing on this phone.
   - The context ran out during the build, and the usage limit stopped the session once.
-
-## 2026-12-13 - item 9 merged: reading a conversation (TR-039, change 016, PR 33)
-
-- **Done** (merged as PR 33, `c8e124a`): the conversation screen opens from a chat row and reads the chat: bubbles,
-  WhatsApp formatting, quotes, paging back through history and fetching older history from the phone, date pills,
-  system rows, receipts, presence and typing, read marks while on screen. The composer shows but is disabled (item
-  10). See [build note 016](changes/016-conversation/build.md). The owner accepted the Conv and ConvGroup images.
-  Hands-on on the OnePlus, read-only in chats the owner named: nothing was sent. Item 7's rows in system reviews 01,
-  02 and 10 now say merged too.
-- **Left for the owner:** nothing.
-- **Next:** item 10 (composer and text sending) or item 12 (media receive), both unblocked; documents first.
-  TR-040 (group and security-code rows) still needs a fork change.
-- **Still running:** nothing. Gradle stopped, WSL terminated; the `feature/conversation` worktree removed.
-- **Settings changed and not put back:** none.
-- **Slowed down by:**
-  - The first full Gradle run had 4 failing tests and many detekt findings; fixed module by module.
-  - A long press on a chat row opened the chat (`clickable` fires on release); found by the screen test.
-  - Git Bash rewrote `/sdcard` paths for adb; needed `MSYS_NO_PATHCONV=1`.
-  - The context ran out twice during the build.
