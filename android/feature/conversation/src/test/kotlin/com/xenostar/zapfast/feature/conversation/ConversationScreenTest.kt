@@ -25,7 +25,7 @@ import com.xenostar.zapfast.core.data.PhoneHistory
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Writable
-import com.xenostar.zapfast.core.testing.SampleConversations
+import com.xenostar.zapfast.core.samples.SampleConversations
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

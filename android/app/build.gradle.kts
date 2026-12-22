@@ -76,6 +76,9 @@ dependencies {
     // Coil's loader, set up by the application (change 019).
     implementation(libs.coil.compose)
 
+    // The sample host's made-up chats (change 023); debug builds only.
+    debugImplementation(project(":core:samples"))
+
     testImplementation(libs.junit4)
     testImplementation(libs.kotlinx.coroutines.test)
     // core:testing exports Compose test libraries whose versions come from the Compose BOM (change 005).

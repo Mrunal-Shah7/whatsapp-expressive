@@ -3,6 +3,7 @@ package com.xenostar.zapfast.feature.mediaviewer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -31,14 +33,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.xenostar.zapfast.core.designsystem.component.markupText
+import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
+import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.markup.parseMarkup
 import java.io.File
@@ -48,6 +54,7 @@ private const val EMPTY_ALPHA = 0.12f
 private const val STRIP_LEAD = 2
 private val StripSize = 44.dp
 private val StripCurrent = 56.dp
+private val StripGap = 6.dp
 
 /** Under the picture: the caption (not a video's, which the player shows) and, for an album, the strip. */
 @Composable
@@ -104,15 +111,34 @@ internal fun CaptionSheet(caption: String, onDismiss: () -> Unit) {
     }
 }
 
+/**
+ * How far to scroll for item [target] to come first. Every item is [StripSize] wide but the shown one, which counts for
+ * more when the way back crosses it.
+ */
+private fun LazyListState.distanceTo(target: Int, current: Int, density: Density): Float =
+    stripDistance(target, current, firstVisibleItemIndex, firstVisibleItemScrollOffset, density)
+
+internal fun stripDistance(target: Int, current: Int, first: Int, offset: Int, density: Density): Float =
+    with(density) {
+        val larger = if (current in target until first) (StripCurrent - StripSize).toPx() else 0f
+        (target - first) * (StripSize + StripGap).toPx() - larger - offset
+    }
+
 /** Small pictures of the album, the shown one larger with a white ring (DESIGN §11 "Viewer"); a tap goes to one. */
 @Composable
 internal fun Strip(items: List<ViewerItem>, current: Int, onPick: (Int) -> Unit) {
     val list = rememberLazyListState()
-    LaunchedEffect(current) { list.animateScrollToItem((current - STRIP_LEAD).coerceAtLeast(0)) }
+    val reduce = ZapTheme.state.reduceMotion
+    val spec = zapSpatial<Float>()
+    val density = LocalDensity.current
+    LaunchedEffect(current) {
+        val target = (current - STRIP_LEAD).coerceAtLeast(0)
+        if (reduce) list.scrollToItem(target) else list.animateScrollBy(list.distanceTo(target, current, density), spec)
+    }
     val shape = MaterialTheme.shapes.medium
     LazyRow(
         state = list,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(StripGap),
         verticalAlignment = Alignment.CenterVertically,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         modifier = Modifier.fillMaxWidth().height(StripCurrent + 24.dp)

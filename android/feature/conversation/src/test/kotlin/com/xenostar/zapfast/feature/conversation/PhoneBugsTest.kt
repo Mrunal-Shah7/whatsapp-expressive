@@ -13,8 +13,8 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.MessageContent
-import com.xenostar.zapfast.core.testing.SampleChats
-import com.xenostar.zapfast.core.testing.SampleConversations
+import com.xenostar.zapfast.core.samples.SampleChats
+import com.xenostar.zapfast.core.samples.SampleConversations
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule

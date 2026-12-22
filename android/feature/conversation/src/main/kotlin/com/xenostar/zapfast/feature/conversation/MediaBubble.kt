@@ -3,21 +3,16 @@ package com.xenostar.zapfast.feature.conversation
 import android.text.format.Formatter
 import androidx.annotation.OptIn
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -40,8 +35,8 @@ import com.xenostar.zapfast.core.designsystem.component.MediaScrim
 import com.xenostar.zapfast.core.designsystem.component.MediaStateBadge
 import com.xenostar.zapfast.core.designsystem.component.contentIcon
 import com.xenostar.zapfast.core.designsystem.component.sharedMedia
+import com.xenostar.zapfast.core.designsystem.expressive.ZapIconButton
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
-import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.model.DownloadFailure
 import com.xenostar.zapfast.core.model.DownloadState
 import com.xenostar.zapfast.core.model.MediaKind
@@ -167,12 +162,14 @@ private fun FirstFrame(id: String, path: String, width: Dp, players: InlinePlaye
 
 @Composable
 private fun FullScreenButton(player: Player, onFullScreen: (Long) -> Unit, modifier: Modifier) {
-    IconButton(
-        onClick = { onFullScreen(player.currentPosition) },
-        modifier = modifier.padding(4.dp).clip(CircleShape).background(MediaScrim)
-    ) {
-        Icon(ZapIcons.OpenInFull.painter(), stringResource(R.string.media_full_screen), tint = Color.White)
-    }
+    ZapIconButton(
+        ZapIcons.OpenInFull,
+        stringResource(R.string.media_full_screen),
+        { onFullScreen(player.currentPosition) },
+        modifier.padding(4.dp),
+        tint = Color.White,
+        container = MediaScrim
+    )
 }
 
 /** A document's row inside its bubble (spec 019, "Documents"). */

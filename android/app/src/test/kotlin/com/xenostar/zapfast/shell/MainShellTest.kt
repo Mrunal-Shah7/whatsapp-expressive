@@ -31,7 +31,7 @@ import com.xenostar.zapfast.core.designsystem.component.rememberZapLargeTitleBar
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ViewerRequest
-import com.xenostar.zapfast.core.testing.SampleChats
+import com.xenostar.zapfast.core.samples.SampleChats
 import com.xenostar.zapfast.feature.chats.ChatsScreen
 import com.xenostar.zapfast.feature.chats.ChatsUiState
 import com.xenostar.zapfast.feature.chats.toRow

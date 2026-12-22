@@ -16,7 +16,7 @@ import com.xenostar.zapfast.core.model.DownloadFailure
 import com.xenostar.zapfast.core.model.DownloadState
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
-import com.xenostar.zapfast.core.testing.SampleConversations
+import com.xenostar.zapfast.core.samples.SampleConversations
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

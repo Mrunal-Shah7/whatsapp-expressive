@@ -73,7 +73,9 @@ fun ConversationComposer(
         replyCard = modeCard(state.mode, callbacks.onCancel),
         previewCard = state.preview?.let { preview -> { PreviewCard(preview, callbacks.onClosePreview) } },
         extras = false,
-        fieldModifier = fieldModifier
+        fieldModifier = fieldModifier,
+        // While editing the button stays Save, blank or not, so nothing turns and nothing ticks.
+        ticks = !editing
     ) {
         MorphingActionButton(
             hasText = state.hasText,

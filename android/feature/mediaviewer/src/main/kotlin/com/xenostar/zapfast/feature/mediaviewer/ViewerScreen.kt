@@ -2,11 +2,8 @@ package com.xenostar.zapfast.feature.mediaviewer
 
 import android.text.format.DateFormat
 import android.text.format.Formatter
-import androidx.activity.compose.LocalActivity
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
@@ -14,28 +11,20 @@ import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -47,10 +36,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -62,15 +49,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
@@ -85,8 +67,11 @@ import com.xenostar.zapfast.core.designsystem.component.MediaBadge
 import com.xenostar.zapfast.core.designsystem.component.MediaStateBadge
 import com.xenostar.zapfast.core.designsystem.component.WindowVisibleEffect
 import com.xenostar.zapfast.core.designsystem.component.sharedMedia
+import com.xenostar.zapfast.core.designsystem.expressive.ZapButton
+import com.xenostar.zapfast.core.designsystem.expressive.ZapButtonStyle
+import com.xenostar.zapfast.core.designsystem.expressive.ZapIconButton
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
-import com.xenostar.zapfast.core.designsystem.icons.painter
+import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.DownloadFailure
 import com.xenostar.zapfast.core.model.DownloadState
@@ -113,7 +98,9 @@ class ViewerHooks(
     val onPip: (PipParams?) -> Unit = {},
     val onEnterPip: () -> Unit = {},
     /** The picture-in-picture window's play/pause action. */
-    val playPause: Flow<Unit> = emptyFlow()
+    val playPause: Flow<Unit> = emptyFlow(),
+    /** Whether the viewer shows and hides the system bars; the sample host keeps them hidden (change 023). */
+    val ownsSystemBars: Boolean = true
 )
 
 /** The full-screen viewer for [request] (spec 019, "Viewer"), with its view model. */
@@ -172,6 +159,7 @@ fun ViewerScreen(
     val closeAt = with(LocalDensity.current) { CloseDistance.toPx() }
     val scope = rememberCoroutineScope()
     val reduce = ZapTheme.state.reduceMotion
+    val paging = zapSpatial<Float>()
     val latestPage by rememberUpdatedState(onPage)
     val latestClose by rememberUpdatedState(onBack)
     FollowItem(pager, state) { id ->
@@ -180,7 +168,7 @@ fun ViewerScreen(
     }
     LaunchedEffect(pager.currentPage) { zoomed = false }
     PipOnlyForVideos(items.firstOrNull { it.id == restingOn }, hooks.onPip)
-    SystemBars(visible = bars && !hooks.pipActive)
+    if (hooks.ownsSystemBars) SystemBars(visible = bars && !hooks.pipActive)
     Box(
         modifier
             .fillMaxSize()
@@ -236,7 +224,9 @@ fun ViewerScreen(
                 Modifier.align(Alignment.BottomCenter).onSizeChanged { barsHeight = it.height },
                 onCaption = { sheet = item.id }
             ) { index ->
-                scope.launch { if (reduce) pager.scrollToPage(index) else pager.animateScrollToPage(index) }
+                scope.launch {
+                    if (reduce) pager.scrollToPage(index) else pager.animateScrollToPage(index, animationSpec = paging)
+                }
             }
         }
     }
@@ -303,18 +293,14 @@ private fun TopScrim(item: ViewerItem, onBack: () -> Unit, modifier: Modifier, o
             .padding(horizontal = 4.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onBack) {
-            Icon(ZapIcons.ArrowBack.painter(), stringResource(R.string.viewer_back), tint = Color.White)
-        }
+        ZapIconButton(ZapIcons.ArrowBack, stringResource(R.string.viewer_back), onBack, tint = Color.White)
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
             Text(item.sender, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1)
             Text(date, color = Color.White.copy(alpha = DIM_ALPHA), style = MaterialTheme.typography.bodySmall)
         }
         if (item.kind == MediaKind.Video && item.path != null) {
-            IconButton(onClick = onPip) {
-                Icon(ZapIcons.PictureInPictureAlt.painter(), stringResource(R.string.player_pip), tint = Color.White)
-            }
+            ZapIconButton(ZapIcons.PictureInPictureAlt, stringResource(R.string.player_pip), onPip, tint = Color.White)
         }
     }
 }
@@ -375,7 +361,7 @@ private fun PhotoPage(item: ViewerItem, onZoom: (Boolean) -> Unit, onTap: () -> 
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(stringResource(R.string.viewer_cant_show), color = Color.White)
-            TextButton(onClick = onOpenWith) { Text(stringResource(R.string.viewer_open_with)) }
+            ZapButton(onOpenWith, style = ZapButtonStyle.Text) { Text(stringResource(R.string.viewer_open_with)) }
         }
         return
     }

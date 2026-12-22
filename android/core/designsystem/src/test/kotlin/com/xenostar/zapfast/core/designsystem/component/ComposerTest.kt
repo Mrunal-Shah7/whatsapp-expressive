@@ -3,16 +3,20 @@ package com.xenostar.zapfast.core.designsystem.component
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.designsystem.haptics.RecordingHaptics
@@ -78,7 +82,8 @@ class ComposerTest {
         send.performClick()
         rule.waitForIdle()
         assertEquals(1, sent)
-        assertEquals(listOf(HapticFeedbackType.SegmentTick, HapticFeedbackType.Confirm), haptics.played)
+        // The text came from outside, so only the send plays (spec 023, "One gesture, one haptic").
+        assertEquals(listOf(HapticFeedbackType.Confirm), haptics.played)
         text = ""
         rule.waitForIdle()
         assertEquals(
@@ -88,18 +93,84 @@ class ComposerTest {
         )
     }
 
-    /** AC-2 (change 018): the morph ticks each way, and not when first drawn. */
+    /**
+     * AC-7 (spec 023): the owner's own typing and deleting tick as the button turns; a text set by the app does not.
+     */
     @Test
-    fun morphTicksBothWays() {
-        text = "Hi"
+    fun onlyTypingTicks() {
+        text = "Draft"
         show()
         rule.waitForIdle()
-        assertEquals(emptyList<HapticFeedbackType>(), haptics.played)
         text = ""
         rule.waitForIdle()
-        text = "Again"
-        rule.waitForIdle()
-        assertEquals(listOf(HapticFeedbackType.SegmentTick, HapticFeedbackType.SegmentTick), haptics.played)
+        assertEquals(emptyList<HapticFeedbackType>(), haptics.played)
+        val field = rule.onNodeWithTag(COMPOSER_FIELD_TAG)
+        field.performTextInput("H")
+        field.performTextInput("i")
+        assertEquals(listOf(HapticFeedbackType.SegmentTick), haptics.played)
+        field.performTextClearance()
+        assertEquals(List(2) { HapticFeedbackType.SegmentTick }, haptics.played)
+    }
+
+    /** AC-7 (spec 023): while editing the button does not turn, so clearing the field is silent. */
+    @Test
+    fun editingIsSilent() {
+        text = "Old"
+        rule.setContent {
+            ZapTheme(source = SchemeSource.Preview) {
+                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                    ComposerPill(TextFieldValue(text), { text = it.text }, {}, {}, {}, ticks = false) {
+                        MorphingActionButton(hasText = text.isNotEmpty(), onSend = {}, editing = true)
+                    }
+                }
+            }
+        }
+        rule.onNodeWithTag(COMPOSER_FIELD_TAG).performTextClearance()
+        assertEquals(emptyList<HapticFeedbackType>(), haptics.played)
+    }
+
+    /** AC-7 (spec 023): saving an edit plays only Confirm, though the app then empties the field and shows the mic. */
+    @Test
+    fun aSavedEditOnlyConfirms() {
+        text = "Fixed"
+        var editing by mutableStateOf(true)
+        rule.setContent {
+            ZapTheme(source = SchemeSource.Preview) {
+                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                    ComposerPill(TextFieldValue(text), { text = it.text }, {}, {}, {}, ticks = !editing) {
+                        MorphingActionButton(
+                            hasText = text.isNotEmpty(),
+                            onSend = {
+                                text = ""
+                                editing = false
+                            },
+                            editing = editing
+                        )
+                    }
+                }
+            }
+        }
+        rule.onNodeWithContentDescription("Save edit").performClick()
+        rule.onNodeWithContentDescription("Record voice message").assertExists()
+        assertEquals(listOf(HapticFeedbackType.Confirm), haptics.played)
+    }
+
+    /** AC-5 (spec 023): a restored composer is silent. */
+    @Test
+    fun aRestoredComposerIsSilent() {
+        val restorer = StateRestorationTester(rule)
+        restorer.setContent {
+            var saved by rememberSaveable { mutableStateOf("Hi") }
+            ZapTheme(source = SchemeSource.Preview) {
+                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                    ComposerPill(TextFieldValue(saved), { saved = it.text }, {}, {}, {}) {
+                        MorphingActionButton(hasText = saved.isNotEmpty(), onSend = {})
+                    }
+                }
+            }
+        }
+        restorer.emulateSavedInstanceStateRestore()
+        assertEquals(emptyList<HapticFeedbackType>(), haptics.played)
     }
 
     /** Change 018: editing shows the save check, taken only with text. */

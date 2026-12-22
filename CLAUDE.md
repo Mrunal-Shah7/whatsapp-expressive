@@ -13,7 +13,7 @@ stopped. How work moves and every document's format: [SDLC-GUIDE.md](SDLC-GUIDE.
 ## Commands
 
 Gradle runs from `android/`; the core build and the docs check from the repository root; Rust checks inside WSL2
-from `rust/`. Each exits non-zero on failure. Output as seen on 2026-12-22 (TR-043).
+from `rust/`. Each exits non-zero on failure. Output as seen on 2026-12-22 (TR-050).
 
 | Check | Command | Healthy output |
 |---|---|---|
@@ -21,10 +21,11 @@ from `rust/`. Each exits non-zero on failure. Output as seen on 2026-12-22 (TR-0
 | Build (build the core first; `checkCoreBuilt` fails and names the command otherwise) | `.\gradlew :app:assembleDebug` | `BUILD SUCCESSFUL`; `app/build/outputs/apk/debug/app-debug.apk` |
 | Lint and format | `.\gradlew spotlessCheck detekt lint` | `BUILD SUCCESSFUL`; lint warns only `GradleDependency` and `NewerVersionAvailable` (newer library versions, moved by the monthly check); `detekt` also runs `expressiveOptInCheck` (only `core:designsystem` uses the experimental Expressive APIs) |
 | Fix formatting | `.\gradlew spotlessApply` | `BUILD SUCCESSFUL` |
-| Unit tests | `.\gradlew test` (not `testDebugUnitTest`, which skips `core:model`) | `BUILD SUCCESSFUL`; 575 tests in 94 classes, 0 failures (the app's, `core:bridge`'s `RealCoreBridgeTest`, `core:data`'s, the service's `ConnectionControllerTest`, `ConnectionTitleTest`, `NetworkReconnectsTest` and `WatchdogTest`, `core:designsystem`'s theme, type, shape, haptics, icon and component tests, `feature:onboarding`'s rules, view models and routes, `feature:chats`' rows, times, view model and screen, `feature:conversation`'s items, composer, media, inline players, view model and screen, and `feature:mediaviewer`'s viewer, view model and date words; the Compose ones run on Robolectric) |
+| Unit tests | `.\gradlew test` (not `testDebugUnitTest`, which skips `core:model`) | `BUILD SUCCESSFUL`; 647 tests in 103 classes, 0 failures (the app's, `core:bridge`'s `RealCoreBridgeTest`, `core:data`'s, the service's `ConnectionControllerTest`, `ConnectionTitleTest`, `NetworkReconnectsTest` and `WatchdogTest`, `core:designsystem`'s theme, type, shape, motion, haptics, icon and component tests, `feature:onboarding`'s rules, view models and routes, `feature:chats`' rows, times, view model and screen, `feature:conversation`'s items, composer, media, inline players, view model and screen, and `feature:mediaviewer`'s viewer, view model and date words; the Compose ones run on Robolectric) |
 | Rust checks (WSL, `rust/`; they build the core too) | `cargo fmt --all --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`; the core's own tests in `core/zapfast`: `cargo test --locked --no-default-features --features core` | no output; no warnings (cargo's "patch was not used" notes are expected); `54 passed` |
-| Screenshot tests | `.\gradlew verifyRoborazziDebug` (record with `recordRoborazziDebug`; images in each module's `src/test/snapshots/`) | `BUILD SUCCESSFUL`; 182 images compared (`core:designsystem` 103, `feature:onboarding` 20, `feature:chats` 20, `feature:conversation` 25, `feature:mediaviewer` 6, `app` 8). A changed image fails and names its file |
+| Screenshot tests | `.\gradlew verifyRoborazziDebug` (record with `recordRoborazziDebug`; images in each module's `src/test/snapshots/`) | `BUILD SUCCESSFUL`; 206 images compared (`core:designsystem` 127, `feature:onboarding` 20, `feature:chats` 20, `feature:conversation` 25, `feature:mediaviewer` 6, `app` 8). A changed image fails and names its file |
 | Instrumented tests (on the OnePlus, attached by **USB cable**; the script switches it to airplane mode with Wi-Fi and data off, waits until it is offline, runs the tests, puts the network back and stops Gradle) | `.\scripts\phone-tests.ps1` | `PASSED: 10 tests, 0 failures.` then `Network put back (…)` (first clean run 2026-12-21, change 019; switch off any always-on VPN first, `docs/testing.md`). It reads the result files itself (a crashed run can still report `BUILD SUCCESSFUL`): `KeystoreSecretStoreTest` 3, `LostKeyTest` 1, `SmokeTest` 1, `StopTest` 1, `ConnectionNotificationsTest` 3, `NetworkMonitorTest` 1. CI runs the same tests on its own emulator |
+| Motion recordings (the OnePlus, by **USB cable**, from the debug app's sample host on made-up chats; the script takes the phone offline and puts its settings back; tell the owner first) | `.\scripts\motion-phone.ps1 -Out <folder outside the repository>` | `Recorded nav.mp4` and so on, then `Put back: …`. Watch each one before sending it |
 | Release build (unsigned; signing and the start-up check run in CI, change 008) | `.\gradlew :app:assembleRelease` | `BUILD SUCCESSFUL`; `app/build/outputs/apk/release/app-release-unsigned.apk`, arm64-v8a only, about 45 MB |
 | Release scripts' tests | `node --test "scripts/*.test.mjs"` | `ℹ pass 11`, `ℹ fail 0` |
 | Docs check | `node scripts/check-docs.mjs` | `docs: no findings` |
@@ -128,7 +129,7 @@ The development machine has 16 GB of memory and 8 cores; builds that overlap fre
   2026-12-07): it takes the phone offline first and puts the network back after. Never run
   `connectedDebugAndroidTest` on the phone by hand, and never while the phone is online. Tell the owner before a
   run: the phone has no calls or data for about 3 minutes.
-- **Test data:** fixtures in `android/core/testing` (planned) reuse the design mocks' sample names (DESIGN §12).
+- **Test data:** fixtures in `android/core/samples` reuse the design mocks' sample names (DESIGN §12).
   Real chats, numbers and message text never go into fixtures, docs, logs, screenshots or commits.
 - **Logs** never contain message contents, phone numbers, JIDs, keys or QR/pairing payloads (PRD F-SEC-8).
 - Releases need the owner's go-ahead each time. Prepare the release and stop there.

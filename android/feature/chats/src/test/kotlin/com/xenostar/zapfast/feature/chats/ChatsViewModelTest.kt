@@ -4,10 +4,10 @@ import com.xenostar.zapfast.core.model.ChatActivity
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.SyncState
+import com.xenostar.zapfast.core.samples.SampleChats
 import com.xenostar.zapfast.core.testing.FakeChatRepository
 import com.xenostar.zapfast.core.testing.FakeLinkRepository
 import com.xenostar.zapfast.core.testing.MainDispatcherRule
-import com.xenostar.zapfast.core.testing.SampleChats
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId

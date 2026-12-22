@@ -140,7 +140,8 @@ whatsapp-expressive/
 │   │   ├── media/               # Media3 player pool, Coil setup, voice recorder
 │   │   ├── notifications/       # channels, MessagingStyle builder, shortcuts
 │   │   ├── security/            # Keystore wrapper, app lock, biometric
-│   │   └── testing/             # FakeCoreBridge, fixtures, test rules
+│   │   ├── samples/             # the design's sample chats, for tests and the debug sample host
+│   │   └── testing/             # FakeCoreBridge, test rules
 │   ├── feature/
 │   │   ├── onboarding/
 │   │   ├── chats/
@@ -626,7 +627,7 @@ fun ZapTheme(prefs: ThemePrefs, content: @Composable () -> Unit) {
 
 - Use `MaterialTheme.motionScheme.defaultSpatialSpec()`/`fastSpatialSpec()`/`defaultEffectsSpec()` everywhere. No hard-coded `tween` except for reduced-motion fallbacks.
 - Shared elements: `SharedTransitionLayout` at the `NavDisplay` level, with `Modifier.sharedElement(rememberSharedContentState("avatar-$chatId"))` and `"media-$messageId"`.
-- `ZapHaptics` wrapper over `View.performHapticFeedback` with the constants in PRD §10.5. No-op when the system haptics setting is off.
+- `ZapHaptics` wrapper over `View.performHapticFeedback` with the constants and rules in DESIGN.md §7. No-op when the system haptics setting is off.
 
 ### 8.8 Screenshot baselines
 

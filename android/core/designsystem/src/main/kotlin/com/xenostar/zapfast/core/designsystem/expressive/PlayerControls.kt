@@ -39,13 +39,19 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
+import com.xenostar.zapfast.core.designsystem.haptics.ZapHaptic
+import com.xenostar.zapfast.core.designsystem.haptics.rememberZapHaptics
 import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private val PlaySize = 88.dp
 private val PlayingRadius = 28.dp
 private val ThumbSize = 16.dp
+
+/** Dragging ticks at each twentieth of the video (spec 023, question 2). */
+private const val SEEK_STEPS = 20
 
 /**
  * The player's play and pause button (DESIGN §11 "Video player"): 88 dp in `primaryContainer`, a rounded square while
@@ -74,7 +80,8 @@ fun ZapPlayPauseButton(playing: Boolean, label: String, onClick: () -> Unit, mod
 
 /**
  * The player's seek bar: the wavy linear indicator with a thumb. Tapping or dragging calls [onSeek] with the position;
- * [onSeekFinished] when the finger lifts. A slider to accessibility services, with [positionText] as its state.
+ * [onSeekFinished] when the finger lifts. A drag plays Segment tick at each twentieth. A slider to accessibility
+ * services, with [positionText] as its state.
  */
 @Composable
 fun ZapWavySeekBar(
@@ -86,11 +93,14 @@ fun ZapWavySeekBar(
     modifier: Modifier = Modifier
 ) {
     val fraction = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+    val haptics by rememberUpdatedState(rememberZapHaptics())
     val latestSeek by rememberUpdatedState(onSeek)
     val latestFinished by rememberUpdatedState(onSeekFinished)
     val latestDuration by rememberUpdatedState(durationMs)
     var width by remember { mutableIntStateOf(0) }
     val thumbPx = with(LocalDensity.current) { ThumbSize.toPx() }
+    var lastStep by remember { mutableIntStateOf(0) }
+    fun stepAt(x: Float, size: Int) = (x / size * SEEK_STEPS).toInt().coerceIn(0, SEEK_STEPS - 1)
     fun seekTo(x: Float, size: Int) = latestSeek(((x / size).coerceIn(0f, 1f) * latestDuration).toLong())
     Box(
         modifier
@@ -103,7 +113,13 @@ fun ZapWavySeekBar(
                     latestFinished()
                 }
             }.pointerInput(Unit) {
-                detectHorizontalDragGestures(onDragEnd = { latestFinished() }) { change, _ ->
+                detectHorizontalDragGestures(
+                    onDragStart = { lastStep = stepAt(it.x, size.width) },
+                    onDragEnd = { latestFinished() }
+                ) { change, _ ->
+                    val step = stepAt(change.position.x, size.width)
+                    repeat(abs(step - lastStep)) { haptics(ZapHaptic.SegmentTick) }
+                    lastStep = step
                     seekTo(change.position.x, size.width)
                 }
             }.semantics {

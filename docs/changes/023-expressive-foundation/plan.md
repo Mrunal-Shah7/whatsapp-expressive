@@ -1,6 +1,6 @@
 # Plan: the Material 3 Expressive foundation (overhaul step 2a)
 
-**Status:** Agreed (owner, 2026-12-22)
+**Status:** Built (agreed: owner, 2026-12-22)
 **Triage:** [TR-050](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/expressive-foundation` from
 `main`
 **EGM review:** plan 2026-12-22: 1 blocker, 17 major, 11 nit (29 consolidated from 51 raw); 29 fixed, 0 contested, 1
@@ -395,4 +395,14 @@ Commands: `CLAUDE.md`, "Commands". **Hands-on, on the OnePlus:**
 
 ## Decided while building
 
-None.
+- **`ds/motion/ZapScreenTransitions.kt`,** not `ScreenTransitions.kt`: the formatter wants a file with one class named
+  after it.
+- **`Chats-dark-font200` did not change:** Android's font scaling grows large text less, so the title already fitted.
+  `LinkCode-dark-font200` and `LinkQR-dark-font200` did: both Link tabs now have the taller one's height, as this plan's
+  layout says. The new row heights matter for the collapsed bar with a subtitle, which has a new image.
+- **The sample Link page** keeps the app's own default country, +91.
+- **The phone script** records 720 pixels wide, because the phone's encoder refuses 1080, and ends each input on one
+  more change, because `screenrecord` leaves out the end of a still screen. After the title test only the recordings
+  are left in it, so `-Do` is gone.
+- **The core** was not rebuilt: this worktree's build was older than the submodule, so the matching one was copied from
+  item 12's worktree.

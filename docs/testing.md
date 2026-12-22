@@ -6,12 +6,12 @@ _How a change is checked in the running product, by Claude or a person. Checklis
 
 ## What it is
 
-The app runs on the **OnePlus Nord CE 4**, the main test and acceptance device, over wireless adb for hands-on
-checks and by USB cable for the instrumented tests (`scripts/phone-tests.ps1`). There is no local emulator: it was
-removed to save memory and disk (TR-032, owner, 2026-12-07); CI still runs the instrumented tests on its own x86_64
-emulator (TRD §11.1). The **Moto Edge 40
-Neo** gets periodic full passes, and one before each release (PRD §12, §14.1; owner, 2026-11-29). Automated tests use `FakeCoreBridge`, which never talks to WhatsApp. Hands-on checks of real
-messaging run on the owner's main account (owner's choice, 2026-11-29) within the safety rules in `../CLAUDE.md`.
+The app runs on the **OnePlus Nord CE 4**, the main test and acceptance device, over wireless adb for hands-on checks
+and by USB cable for the instrumented tests (`scripts/phone-tests.ps1`). There is no local emulator: it was removed to
+save memory and disk (TR-032, owner, 2026-12-07); CI still runs the instrumented tests on its own x86_64 emulator (TRD
+§11.1). The **Moto Edge 40 Neo** gets periodic full passes, and one before each release (PRD §12, §14.1; owner,
+2026-11-29). Automated tests use `FakeCoreBridge`, which never talks to WhatsApp. Hands-on checks of real messaging run
+on the owner's main account (owner's choice, 2026-11-29) within the safety rules in `../CLAUDE.md`.
 
 What Claude can do once there is a build: drive the OnePlus through two MCPier servers, `adb-mcp` (the UI tree, taps
 by text, logs, app state; owner, 2026-12-12) and `scrcpy-mcp` (screen mirroring and gestures; called `android` until
@@ -59,6 +59,14 @@ own packages; the debug app, its archive and its key are not touched. The phone 
 minutes, so tell the owner first. Ask the owner to switch off any VPN (WireGuard) for the run: an always-on VPN
 stays "connected" in airplane mode, so the tests' offline check sees a network and fails four of them (change 019).
 The script does not switch it back on; tell the owner when the run is over.
+
+**Motion on made-up data** (change 023): the debug app has a sample host that only adb can open. It shows real screens
+on the design's sample chats and never touches the account: `adb shell am start -n
+com.xenostar.zapfast/.sample.SampleHostActivity --es page chats` (or `conversation`, `link`, `viewer`, `player`,
+`motion`). `.\scripts\motion-phone.ps1 -Out <folder>` records every motion from it, at normal speed and with animations
+off, with the phone in airplane mode; it puts airplane mode, Wi-Fi, mobile data and the animation speed back. Watch
+each recording before sending it. Haptics can be counted without feeling them: `adb shell dumpsys vibrator_manager`
+lists what ZapFast played.
 
 ## Before each run
 

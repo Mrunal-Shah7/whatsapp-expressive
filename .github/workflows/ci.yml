@@ -165,7 +165,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew spotlessCheck detekt lint
       # `test` runs core:model's JVM tests too; `testDebugUnitTest` exists only in the Android modules.
-      - run: ./gradlew test
+      - id: tests
+        run: ./gradlew test
+      # A failed test is named in the run's annotations, which can be read without the log (change 023).
+      - if: failure() && steps.tests.outcome == 'failure'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - if: failure() && steps.tests.outcome == 'failure'
+        run: node ../scripts/failed-tests.mjs
       # Screenshot tests against the committed images (change 005); on a difference, the diff images are kept.
       - run: ./gradlew verifyRoborazziDebug
       - if: failure()
@@ -294,6 +302,19 @@ jobs:
             "$RUNNER_TEMP/certs.txt"
           (cd "$OUT" && sha256sum "$APK" > SHA256SUMS)
           cp android/app/build/outputs/mapping/release/mapping.txt "$OUT/zapfast-0.0.0-dev-mapping.txt"
+      # The sample host is for debug builds only (change 023). R8's map lists every class kept, by its real name. The
+      # release build shortens resource paths, so the clip is looked for in the resource table, not the file list.
+      - name: No sample host or sample data in the release
+        run: |
+          aapt2="$ANDROID_HOME/build-tools/36.0.0/aapt2"
+          mapping=android/app/build/outputs/mapping/release/mapping.txt
+          test -s "$mapping"
+          if grep -E 'com\.xenostar\.zapfast\.(sample|core\.samples)\.' "$mapping"; then exit 1; fi
+          "$aapt2" dump resources "$OUT/$APK" > "$RUNNER_TEMP/resources.txt"
+          "$aapt2" dump xmltree --file AndroidManifest.xml "$OUT/$APK" > "$RUNNER_TEMP/manifest.txt"
+          test -s "$RUNNER_TEMP/resources.txt" && test -s "$RUNNER_TEMP/manifest.txt"
+          if grep sample_clip "$RUNNER_TEMP/resources.txt"; then exit 1; fi
+          if grep SampleHostActivity "$RUNNER_TEMP/manifest.txt"; then exit 1; fi
       - name: Size and the notes a release would have
         run: |
           node scripts/release.mjs size --bytes "$(stat -c %s "$OUT/$APK")" | tee -a "$GITHUB_STEP_SUMMARY"

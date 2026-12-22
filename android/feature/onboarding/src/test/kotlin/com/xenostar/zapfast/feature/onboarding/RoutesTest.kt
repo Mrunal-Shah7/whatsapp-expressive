@@ -4,22 +4,34 @@ import android.Manifest
 import android.app.Application
 import android.content.ClipDescription
 import android.content.ClipboardManager
+import android.os.Looper
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.designsystem.theme.SchemeSource
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
+import com.xenostar.zapfast.core.model.CoreState
+import com.xenostar.zapfast.core.model.LinkStatus
+import com.xenostar.zapfast.core.model.PairingCode
+import com.xenostar.zapfast.core.model.PairingQr
 import com.xenostar.zapfast.core.testing.FakeLinkRepository
 import com.xenostar.zapfast.feature.onboarding.link.EnteredCountry
 import com.xenostar.zapfast.feature.onboarding.link.LinkRoute
@@ -34,6 +46,15 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+
+/** Records the haptics the routes ask for. */
+private class RecordingHaptics : HapticFeedback {
+    val played = mutableListOf<HapticFeedbackType>()
+
+    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+        played += hapticFeedbackType
+    }
+}
 
 /** The routes' Android parts (spec 007): AC-4, AC-9, AC-11, AC-16. Fake numbers and codes only. */
 @RunWith(AndroidJUnit4::class)
@@ -79,6 +100,84 @@ class RoutesTest {
         rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         rule.waitForIdle()
         assertEquals(1, rule.onAllNodesWithText("Allowed").fetchSemanticsNodes().size)
+    }
+
+    /** AC-6 (spec 023): Confirm plays once when linking succeeds, not again when the screen is recreated. */
+    @Test
+    fun linkingConfirmsOnce() {
+        val haptics = RecordingHaptics()
+        val repository = FakeLinkRepository()
+        val viewModel = LinkViewModel(repository, EnteredCountry())
+        var shown by mutableStateOf(true)
+        rule.setContent {
+            ZapTheme(source = SchemeSource.Preview) {
+                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                    if (shown) LinkRoute(navigate = {}, onBack = {}, viewModel = viewModel)
+                }
+            }
+        }
+        repository.state.value = CoreState.Running(LinkStatus.Unlinked())
+        rule.waitForIdle()
+        assertEquals(emptyList<HapticFeedbackType>(), haptics.played)
+        repository.state.value = CoreState.Running(LinkStatus.Connected)
+        rule.waitForIdle()
+        assertEquals(listOf(HapticFeedbackType.Confirm), haptics.played)
+        shown = false
+        rule.waitForIdle()
+        shown = true
+        rule.waitForIdle()
+        assertEquals(listOf(HapticFeedbackType.Confirm), haptics.played)
+    }
+
+    /** Linking that succeeds while the owner is in WhatsApp does not vibrate there. */
+    @Test
+    fun linkingInTheBackgroundIsSilentUntilTheReturn() {
+        val haptics = RecordingHaptics()
+        val repository = FakeLinkRepository()
+        val viewModel = LinkViewModel(repository, EnteredCountry())
+        rule.setContent {
+            ZapTheme(source = SchemeSource.Preview) {
+                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                    LinkRoute(navigate = {}, onBack = {}, viewModel = viewModel)
+                }
+            }
+        }
+        repository.state.value = CoreState.Running(LinkStatus.Unlinked())
+        rule.waitForIdle()
+        rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        repository.state.value = CoreState.Running(LinkStatus.Connected)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(emptyList<HapticFeedbackType>(), haptics.played)
+        rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        rule.waitForIdle()
+        assertEquals(listOf(HapticFeedbackType.Confirm), haptics.played)
+    }
+
+    /** AC-6 (spec 023): copying the code confirms once, and a recreated screen is silent. */
+    @Test
+    fun copyingConfirmsOnce() {
+        val haptics = RecordingHaptics()
+        val repository = FakeLinkRepository()
+        val viewModel = LinkViewModel(repository, EnteredCountry())
+        var shown by mutableStateOf(true)
+        rule.setContent {
+            ZapTheme(source = SchemeSource.Preview) {
+                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                    if (shown) LinkRoute(navigate = {}, onBack = {}, viewModel = viewModel)
+                }
+            }
+        }
+        repository.state.value = CoreState.Running(LinkStatus.Unlinked(qr = PairingQr("qr", null)))
+        viewModel.onNumber("5550001111")
+        viewModel.onGetCode()
+        repository.state.value = CoreState.Running(LinkStatus.Unlinked(code = PairingCode("K7QX29MD", null)))
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Copy code").performScrollTo().performClick()
+        shown = false
+        rule.waitForIdle()
+        shown = true
+        rule.waitForIdle()
+        assertEquals(listOf(HapticFeedbackType.Confirm), haptics.played)
     }
 
     /** AC-16: nothing typed is saved with the screen, so a restored Link starts with an empty number and no code. */

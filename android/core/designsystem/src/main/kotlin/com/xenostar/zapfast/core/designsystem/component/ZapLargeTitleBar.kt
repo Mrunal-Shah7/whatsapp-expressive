@@ -19,6 +19,7 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -31,13 +32,17 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.lerp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
+import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.designsystem.type.ZapType
+import com.xenostar.zapfast.core.designsystem.type.collapsingTitle
 
 private val TitleStart = 20.dp
 private val ExpandedTop = 8.dp
@@ -75,6 +80,28 @@ class ZapLargeTitleBarState internal constructor(internal val behavior: TopAppBa
     }
 }
 
+/** The bar's row heights: the design's, or a line of their text where large text needs more. */
+private class TitleRows(
+    val expandedTitle: Dp,
+    val collapsedTitle: Dp,
+    val expandedSubtitle: Dp,
+    val collapsedSubtitle: Dp
+)
+
+@Composable
+private fun titleRows(type: Typography): TitleRows = with(LocalDensity.current) {
+    // Android grows large text by less than small text, and a line keeps its ratio to its text. So the line is worked
+    // out from the grown text: the line height on its own would come out too short.
+    fun row(design: Dp, style: TextStyle) =
+        maxOf(design, style.fontSize.toDp() * (style.lineHeight.value / style.fontSize.value))
+    TitleRows(
+        row(ExpandedTitleRow, ZapType.screenTitle),
+        row(CollapsedTitleRow, type.titleLarge),
+        row(ExpandedSubtitleRow, type.bodyLarge),
+        row(CollapsedSubtitleRow, type.bodySmall)
+    )
+}
+
 /** Holds the last subtitle shown, outside the snapshot system: it is only read while drawing the fade-out. */
 private class SubtitleHolder {
     var content: (@Composable (Dp) -> Unit)? = null
@@ -90,7 +117,8 @@ fun rememberZapLargeTitleBarState(): ZapLargeTitleBarState {
  * A top-level screen's title bar (DESIGN §8): expanded, the title in `ZapType.screenTitle` with an optional subtitle
  * row under it; collapsed, a 64 dp bar with the title in `titleLarge` and the subtitle under it in `bodySmall`. Sizes
  * and positions move with the collapse; the subtitle fades in and out with its space. [subtitle] gets the icon size
- * to draw its leading icon or indicator at.
+ * to draw its leading icon or indicator at. The title's letters change smoothly with its size; under reduced motion
+ * they switch once it is collapsed.
  */
 @Composable
 fun ZapLargeTitleBar(
@@ -105,9 +133,14 @@ fun ZapLargeTitleBar(
     if (subtitle != null) lastSubtitle.content = subtitle
     val present by animateFloatAsState(if (subtitle != null) 1f else 0f, zapSpatial(), label = "subtitle")
     val shownSubtitle = if (present > 0f) subtitle ?: lastSubtitle.content else null
-    val collapsedTop = (CollapsedHeight - CollapsedTitleRow - CollapsedSubtitleRow * present) / 2
-    val expandedHeight = ExpandedTop + ExpandedTitleRow + ExpandedSubtitleRow * present + ExpandedBottom
-    val limit = with(LocalDensity.current) { (CollapsedHeight - expandedHeight).toPx() }
+    val type = MaterialTheme.typography
+    val rows = titleRows(type)
+    val collapsedHeight = maxOf(CollapsedHeight, rows.collapsedTitle + rows.collapsedSubtitle * present)
+    // Never below 0: with large text the rows fill the bar, and rounding can leave a hair less than nothing.
+    val spare = collapsedHeight - rows.collapsedTitle - rows.collapsedSubtitle * present
+    val collapsedTop = spare.coerceAtLeast(0.dp) / 2
+    val expandedHeight = ExpandedTop + rows.expandedTitle + rows.expandedSubtitle * present + ExpandedBottom
+    val limit = with(LocalDensity.current) { (collapsedHeight - expandedHeight).toPx() }
     SideEffect {
         val barState = state.behavior.state
         if (barState.heightOffsetLimit != limit) {
@@ -116,23 +149,24 @@ fun ZapLargeTitleBar(
         }
     }
     val fraction = state.collapsedFraction
+    val smooth = !ZapTheme.state.reduceMotion
     val colors = MaterialTheme.colorScheme
     Column(
         modifier
             .fillMaxWidth()
             .background(colors.background)
             .windowInsetsPadding(WindowInsets.statusBars)
-            .height(lerp(expandedHeight, CollapsedHeight, fraction))
+            .height(lerp(expandedHeight, collapsedHeight, fraction))
             .clipToBounds()
             .padding(start = TitleStart, end = TitleStart, top = lerp(ExpandedTop, collapsedTop, fraction))
     ) {
         Box(
-            Modifier.height(lerp(ExpandedTitleRow, CollapsedTitleRow, fraction)),
+            Modifier.height(lerp(rows.expandedTitle, rows.collapsedTitle, fraction)),
             contentAlignment = Alignment.CenterStart
         ) {
             Text(
                 title,
-                style = lerp(ZapType.screenTitle, MaterialTheme.typography.titleLarge, fraction),
+                style = collapsingTitle(ZapType.screenTitle, type.titleLarge, fraction, smooth),
                 color = colors.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -141,13 +175,13 @@ fun ZapLargeTitleBar(
         if (shownSubtitle != null) {
             Box(
                 Modifier
-                    .height(lerp(ExpandedSubtitleRow, CollapsedSubtitleRow, fraction) * present)
+                    .height(lerp(rows.expandedSubtitle, rows.collapsedSubtitle, fraction) * present)
                     .graphicsLayer { alpha = present },
                 contentAlignment = Alignment.CenterStart
             ) {
                 CompositionLocalProvider(LocalContentColor provides colors.onSurfaceVariant) {
                     ProvideTextStyle(
-                        lerp(MaterialTheme.typography.bodyLarge, MaterialTheme.typography.bodySmall, fraction)
+                        lerp(type.bodyLarge, type.bodySmall, fraction)
                     ) {
                         shownSubtitle(lerp(ExpandedIcon, CollapsedIcon, fraction))
                     }

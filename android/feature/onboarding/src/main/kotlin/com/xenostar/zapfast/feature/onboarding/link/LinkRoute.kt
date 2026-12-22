@@ -10,7 +10,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.flowWithLifecycle
 import com.xenostar.zapfast.core.designsystem.haptics.ZapHaptic
 import com.xenostar.zapfast.core.designsystem.haptics.rememberZapHaptics
 import com.xenostar.zapfast.feature.onboarding.Navigate
@@ -30,8 +32,12 @@ fun LinkRoute(navigate: (Navigate) -> Unit, onBack: () -> Unit, viewModel: LinkV
     val copied = stringResource(R.string.link_code_copied)
 
     QrBrightness(active = state.tab == LinkTab.Qr)
-    val linked = state.status == LinkStatusLine.Linked
-    LaunchedEffect(linked) { if (linked) haptics(ZapHaptic.Confirm) }
+    val currentHaptics by rememberUpdatedState(haptics)
+    // Only while ZapFast is on screen: linking can succeed while the owner is still in WhatsApp on this phone.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(viewModel, lifecycle) {
+        viewModel.linkedOnce.flowWithLifecycle(lifecycle).collect { currentHaptics(ZapHaptic.Confirm) }
+    }
 
     LinkScreen(
         state,

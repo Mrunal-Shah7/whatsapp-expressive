@@ -17,7 +17,7 @@ import com.xenostar.zapfast.core.model.DownloadState
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Preview
-import com.xenostar.zapfast.core.testing.SampleConversations
+import com.xenostar.zapfast.core.samples.SampleConversations
 import com.xenostar.zapfast.core.testing.Variant
 import com.xenostar.zapfast.core.testing.captureScreen
 import java.io.ByteArrayOutputStream

@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.Morph
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
+import com.xenostar.zapfast.core.designsystem.motion.ZapSpeed
 import com.xenostar.zapfast.core.designsystem.motion.rememberZapBreathing
 import com.xenostar.zapfast.core.designsystem.motion.rememberZapRotation
 import com.xenostar.zapfast.core.designsystem.shape.CirclePolygon
@@ -69,7 +70,7 @@ fun ShapeAvatar(
 ) {
     val (container, onContainer) = toneFor(chatId)
     var pressed by remember { mutableStateOf(false) }
-    val progress by rememberMorphProgress(pressed)
+    val progress by rememberMorphProgress(pressed, ZapSpeed.Slow)
     // Only a hero morphs: a list avatar skips building the morph, which is costly for each row scrolled into view.
     val morph = remember(chatId, hero) { if (hero) Morph(heroShapeFor(chatId).polygon(), CirclePolygon) else null }
     val shape: Shape = if (morph != null) MorphShape(morph, progress) else CircleShape

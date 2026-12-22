@@ -8,6 +8,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -34,6 +37,15 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/** Records the haptics the player asks for. */
+private class RecordingHaptics : HapticFeedback {
+    val played = mutableListOf<HapticFeedbackType>()
+
+    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+        played += hapticFeedbackType
+    }
+}
+
 /**
  * AC-7, AC-10 and AC-11 (spec 019, "The player"): the buttons on a real player with no file behind it, which keeps the
  * position, speed, volume and play state it is given.
@@ -45,6 +57,7 @@ class PlayerPageTest {
     val rule = createAndroidComposeRule<ComponentActivity>()
 
     private lateinit var playback: VideoPlayback
+    private val haptics = RecordingHaptics()
     private val pips = mutableListOf<PipParams?>()
     private val playPause = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private var openedWith = 0
@@ -53,7 +66,7 @@ class PlayerPageTest {
 
     private fun show(opened: Boolean = true, startMs: Long = START) {
         rule.setContent {
-            CompositionLocalProvider(LocalOnPlayback provides { playback = it }) {
+            CompositionLocalProvider(LocalOnPlayback provides { playback = it }, LocalHapticFeedback provides haptics) {
                 ZapTheme {
                     PlayerPage(
                         path = "/missing/v.mp4",
@@ -127,6 +140,9 @@ class PlayerPageTest {
         assertEquals(0f, playback.player.volume)
         tap("Unmute")
         assertEquals(1f, playback.player.volume)
+        // Spec 023: sound off, then on; play, pause and skips stay silent.
+        tap("Forward 10 seconds")
+        assertEquals(listOf(HapticFeedbackType.ToggleOff, HapticFeedbackType.ToggleOn), haptics.played)
     }
 
     @Test

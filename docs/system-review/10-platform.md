@@ -11,7 +11,7 @@ still plans. Marks: see
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | Speed tokens, haptics in components, button wrappers and group, collapsing title, transitions, the debug sample host | TR-050 | spec accepted |
+| [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | Speed tokens, haptics in components, button wrappers and group, collapsing title, transitions, the debug sample host | TR-050 | built, waiting on the owner |
 | [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 1 (merged, PR 41): DESIGN.md v1.1 decides every M3 Expressive feature; step 2a (change 023) builds the foundation (speed tokens, haptics in components with the haptics rule and `HapticsTest` rewritten, M3E buttons and groups, the collapsing title, transitions, a recording host on sample data); step 2b (change 024) the vibrant scheme from the system accent and the contrast outline | TR-045, TR-050, TR-051 | step 1 merged (PR 41) |
 | [018-composer](../changes/018-composer/spec.md) (build order #10) | full | The bridge carries send, edit, draft, typing and link-preview commands; refusals, drafts, preview answers, writability and the blocklist | TR-042 | merged (PR 35) |
 | Build order #1 | light | Scaffold: repository layout, Gradle modules, Rust workspace, lint and test commands, CI skeleton | TR-002 | merged (PR 2) |
@@ -46,7 +46,7 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 
 - **Layout:** the TRD §3 tree exists: `rust/` (workspace: `zapfast-ffi` and `uniffi-bindgen`), `scripts/`,
   `android/` (Gradle 9.9.3; `build-logic` with five convention plugins; `app`; `core:model`, which holds
-  `Product.APPLICATION_ID`, `CoreState` and `LinkStatus`; `core:bridge`; `core:data`; `core:designsystem`; `core:testing`; `service`; `feature:onboarding`; and empty
+  `Product.APPLICATION_ID`, `CoreState` and `LinkStatus`; `core:bridge`; `core:data`; `core:designsystem`; `core:samples`; `core:testing`; `service`; `feature:onboarding`; and empty
   modules: 3 more `core:*`, 9 `feature:*`, `benchmark`), `.github/workflows/ci.yml`, and `core/zapfast`, a submodule of
   the fork. [observed]
 - **Core fork:** `Mrunal-Shah7/zapfast`, branch `android-core` = upstream `main` (`3f16d3f`, 2026-11-30) plus 11
@@ -130,6 +130,15 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   waveform, reaction pill, doodle background, shape avatar, connection banner, ongoing card, empty state) draw from
   their inputs only. 141 Material Symbols Rounded icons are vendored (`wifi_off` and `error` added by change 007) (`third_party/SOURCES.md`); the font, icon and
   colour files come from `tools/*.mjs`. [code; tested; observed on the OnePlus for the theme]
+- **Motion and buttons (change 023):** `zapSpatial` and `zapEffects` take a speed. `ZapButton`, `ZapIconButton` and
+  `ZapTonalIconButton` spring their corners on press; `ZapButtonGroup` lets a pressed option widen as far as its
+  neighbour's label allows. The large title's letters change in 64 steps with its size; under reduced motion they switch at
+  the end. `rememberZapScreenTransitions` gives fade-through and the shared X axis to `NavDisplay`; no screen uses them yet.
+  [tested; observed on the OnePlus]
+- **The sample host (change 023):** `SampleHostActivity` in `app`'s debug sources shows Chats, a conversation, Link, the
+  viewer, the player and a motion page on `core:samples`, in the process `:sample`. It has no Hilt injection and starts
+  neither the service nor the core. `scripts/motion-phone.ps1` records it with the phone offline. [tested: SampleHostTest;
+  observed on the OnePlus]
 - **Screenshot tests:** every module with the Compose convention gets Roborazzi on Robolectric (native graphics,
   SDK 35, a plain `Application`, 390 x 844 dp at density 2) and `core:testing`'s `captureZap`/`captureScreen`; images
   live in `src/test/snapshots/` and are an input of the test task. Images recorded on Windows verify on Linux in CI
@@ -217,8 +226,14 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 - No screenshot or Robolectric test starts the core: `robolectric.properties` in `core:testing` names a plain
   `Application`. [code]
 - A changed screenshot fails `verifyRoborazziDebug` and names the file. [observed: a swapped image, change 005]
-- One haptic per gesture, from the five of PRD §10.5; none from the library besides. [tested: BubbleTest, ComposerTest,
-  HapticsTest]
+- One haptic per gesture (DESIGN §7). A component plays its own state change as its motion starts: a tick when a tap
+  changes the tab, the option or, by the owner's typing, the mic↔send button; toggle on or off; a threshold once a
+  gesture. A screen plays an outcome once. None plays on first show, rotation or restore. [tested: HapticsTest, NavBarTest,
+  ButtonGroupTest, ComposerTest, ZapPullToRefreshTest, SeekBarTest, ButtonsTest, RoutesTest; observed: change 023's run]
+- Every animation uses one of three speeds (`ZapSpeed`), except the endless loops; under reduced motion each is instant and
+  buttons keep their rest shape. [tested: SpeedsTest, ButtonsTest, ButtonGroupTest, ScreenTransitionsTest]
+- The sample host and the sample chats are in debug builds only, and only adb can open the host. [tested: SampleHostTest;
+  code: `release-build` in `ci.yml`]
 - Gestures call the callbacks of the latest composition, and a cancelled swipe does not reply. [tested:
   BubbleTest.aSwipeUsesTheLatestCallbacks]
 

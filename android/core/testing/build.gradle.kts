@@ -12,6 +12,7 @@ android {
 dependencies {
     implementation(project(":core:model"))
     api(project(":core:designsystem"))
+    api(project(":core:samples"))
     api(libs.roborazzi.asProvider())
     api(libs.roborazzi.compose)
     api(libs.robolectric)

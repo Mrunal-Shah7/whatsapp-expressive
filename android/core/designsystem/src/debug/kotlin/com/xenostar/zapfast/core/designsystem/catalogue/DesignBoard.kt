@@ -16,11 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -42,6 +39,9 @@ import androidx.compose.ui.unit.sp
 import com.xenostar.zapfast.core.designsystem.component.BubbleMeta
 import com.xenostar.zapfast.core.designsystem.component.MessageBubble
 import com.xenostar.zapfast.core.designsystem.component.MessageTicks
+import com.xenostar.zapfast.core.designsystem.expressive.ZapButton
+import com.xenostar.zapfast.core.designsystem.expressive.ZapButtonSize
+import com.xenostar.zapfast.core.designsystem.expressive.ZapButtonStyle
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.shape.BubblePosition
@@ -185,8 +185,10 @@ private fun ShapesColumn(modifier: Modifier) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Button({}, Modifier.height(56.dp)) { Text("Get started", style = MaterialTheme.typography.titleMedium) }
-            FilledTonalButton({}, Modifier.height(56.dp)) {
+            ZapButton({}, size = ZapButtonSize.Medium) {
+                Text("Get started", style = MaterialTheme.typography.titleMedium)
+            }
+            ZapButton({}, size = ZapButtonSize.Medium, style = ZapButtonStyle.Tonal) {
                 Text("Relink", style = MaterialTheme.typography.titleMedium)
             }
             OutlinedButton({}, Modifier.height(56.dp)) { Text("Cancel", style = MaterialTheme.typography.titleMedium) }

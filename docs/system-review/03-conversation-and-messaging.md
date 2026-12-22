@@ -1,14 +1,14 @@
 # 03. Conversation and messaging
 
-_2026-11-29; reading a conversation added 2026-12-13 (change 016), writing text 2026-12-14 (change 018), received media 2026-12-22
-(change 019). Message actions, media sending and polls are not built yet.
-Marks: see [README.md](README.md)._
+_2026-11-29; reading a conversation added 2026-12-13 (change 016), writing text 2026-12-14 (change 018), received media
+2026-12-22 (change 019). Message actions, media sending and polls are not built yet. Marks: see
+[README.md](README.md)._
 
 ## Planned changes
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | Composer buttons get press shapes; sending plays one haptic | TR-050 | spec accepted |
+| [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | Composer buttons get press shapes; sending plays one haptic | TR-050 | built, waiting on the owner |
 | [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 3a, change 025 (after step 2a): messages slide in, M3E top bar, button press shapes, reaction pop, haptics tied to motion | TR-045, TR-052 | step 1 merged (PR 41) |
 | [016-conversation](../changes/016-conversation/spec.md) (build order #9) | full | Conversation reading: bubbles, formatting, history paging, date pills, system rows, receipts, presence (F-CNV-1–9/12/14); quotes and reactions display only; other kinds as labelled placeholders; composer drawn disabled | TR-039 | merged (PR 33) |
 | [018-composer](../changes/018-composer/spec.md) (build order #10) | full | Composer and text sending: send, retry, reply, edit, drafts, typing presence, link previews typed and received (F-CMP-1–4/6/9–11, F-CNV-5); a line in place of the composer where the owner cannot send | TR-042 | merged (PR 35) |
@@ -21,12 +21,17 @@ The order and what each item covers: [docs/README.md, "Build order"](../README.m
 
 ## What it is for
 
-Reading and writing in a chat: bubbles with formatting, quotes, reactions, link previews and receipts; infinite history; the floating composer with reply, edit, mentions and drafts; message actions (react, forward, star, pin, delete, info, copy); polls, interactive messages, view-once, location and contact cards ([PRD §9.3](../../PRD.md#93-conversation-reading-cnv), [§9.4](../../PRD.md#94-composer-and-sending-cmp), [§9.5](../../PRD.md#95-message-actions-act), [§9.9](../../PRD.md#99-polls-pol)).
+Reading and writing in a chat: bubbles with formatting, quotes, reactions, link previews and receipts; infinite
+history; the floating composer with reply, edit, mentions and drafts; message actions (react, forward, star, pin,
+delete, info, copy); polls, interactive messages, view-once, location and contact cards ([PRD
+§9.3](../../PRD.md#93-conversation-reading-cnv), [§9.4](../../PRD.md#94-composer-and-sending-cmp),
+[§9.5](../../PRD.md#95-message-actions-act), [§9.9](../../PRD.md#99-polls-pol)).
 
 ## Who uses it, and where
 
 - **People:** the owner, the only user ([PRD §4.1](../../PRD.md#41-user)).
-- **Screens:** Conv, ConvGroup, ConvSelect, ComposerReply, CreatePoll, MessageInfo, ChatSearch, Forward, SendLocation (reference PNGs: `docs/design/screens/<Name>-{dark,light}.png`; specs: [DESIGN.md §11](../design/DESIGN.md)).
+- **Screens:** Conv, ConvGroup, ConvSelect, ComposerReply, CreatePoll, MessageInfo, ChatSearch, Forward, SendLocation
+  (reference PNGs: `docs/design/screens/<Name>-{dark,light}.png`; specs: [DESIGN.md §11](../design/DESIGN.md)).
 - **Where it sits:** [PRD §11.3](../../PRD.md#113-conversation).
 
 ## How it works
@@ -36,14 +41,16 @@ Reading and writing in a chat: bubbles with formatting, quotes, reactions, link 
 - `ConversationViewModel` opens the chat through `ConversationRepository` (the bridge's `OpenChat`, the core's
   `LoadChat`), keeps its window in memory only (`ConversationStore`, at most 2,000 messages), and closes it when
   the screen goes. [tested: `ConversationRepositoryTest`, `ConversationStoreTest`]
-- Text is drawn by a Kotlin port of the core's markup rules (`core/model/…/markup/Markup.kt`, shared with the viewer, core
-  28b0c8e), checked by the core's own cases. [tested: `MarkupTest`]
+- Text is drawn by a Kotlin port of the core's markup rules (`core/model/…/markup/Markup.kt`, shared with the viewer,
+  core 28b0c8e), checked by the core's own cases. [tested: `MarkupTest`]
 - Kinds not built yet are a bubble with the kind's icon and the core's English label; timers and calls are
   system chips. [tested: `ItemsTest`, `ConversationScreenshotTest`]
 - Photos, videos, GIFs and documents (change 019) are media bubbles: the picture or document row, its download
   state and inline playback, through `MediaController` and the `MediaUi` composition local; review 04 has the
   rules. The list keeps its place while the viewer is in front (`rememberSaveable`). [tested:
   `MediaScreenshotTest`, `ConversationScreenTest.keepsItsPlaceWhenComingBack`]
+- **Composer feel (change 023):** its icon buttons spring on press. The mic↔send tick follows the owner's own typing,
+  never the app's changes, and is off while editing; send and save play only confirm. [tested: `ComposerTest`]
 - The composer (change 018) is `ComposerController` inside the view model: the field, its mode (normal, reply,
   edit), the link preview, who can write and whether send takes a tap. It talks to `ComposerRepository`
   (`core:data`), which sends `SendText`, `EditText`, `SaveDraft`, `Composing` and `FetchLinkPreview` through the

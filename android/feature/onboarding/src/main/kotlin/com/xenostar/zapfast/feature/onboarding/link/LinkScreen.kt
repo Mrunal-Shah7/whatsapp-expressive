@@ -43,7 +43,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.xenostar.zapfast.core.designsystem.component.ZapStatusIndicator
-import com.xenostar.zapfast.core.designsystem.expressive.ZapConnectedToggle
+import com.xenostar.zapfast.core.designsystem.expressive.ZapButtonGroup
 import com.xenostar.zapfast.core.designsystem.expressive.ZapLoadingIndicator
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
@@ -101,7 +101,7 @@ fun LinkScreen(
 
 @Composable
 private fun Tabs(tab: LinkTab, onTab: (LinkTab) -> Unit) {
-    ZapConnectedToggle(count = 2, selected = tab.ordinal, onSelect = { onTab(LinkTab.entries[it]) }) { index ->
+    ZapButtonGroup(count = 2, selected = tab.ordinal, onSelect = { onTab(LinkTab.entries[it]) }) { index ->
         val (icon, label) =
             if (index == 0) ZapIcons.Pin to R.string.link_tab_code else ZapIcons.QrCode2 to R.string.link_tab_qr
         Icon(icon.painter(), null, Modifier.size(24.dp))
