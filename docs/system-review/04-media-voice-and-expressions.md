@@ -15,7 +15,7 @@ Marks: see [README.md](README.md)._
 | [029-voice-notes](../changes/029-voice-notes/spec.md) (build order #14) | full | Voice notes: hold to record, lock, pause, preview, playback with waveform and speed per chat, following on with played receipts, the earpiece at the ear, the player card, received audio files (F-VOI-1 to F-VOI-7) | TR-056 | plan part 1 agreed |
 | [030-share-and-links](../changes/030-share-and-links/spec.md) (build order #15) | full | Shared photos, videos and files are sent through item 13's uploads; one chat opens item 13's send preview | TR-057 | spec accepted |
 | [033-search-and-starred](../changes/033-search-and-starred/spec.md) (build order #18) | full | Photo, video and document hits and starred cards drawn with item 12's thumbnails and file cards | TR-060 | plan part 1 agreed |
-| Build order #19 | full | Emoji, stickers and GIFs, sticker packs and maker (F-STK-*), round video, motion photos (F-MED-8/10) | — | not started |
+| [034-emoji-stickers-gifs](../changes/034-emoji-stickers-gifs/intent.md) (build order #19) | full | Emoji, stickers and GIFs, sticker packs and maker (F-STK-*), round video, motion photos (F-MED-8/10) | TR-061 | intent drafted |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
 
