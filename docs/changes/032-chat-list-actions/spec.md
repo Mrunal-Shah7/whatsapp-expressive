@@ -1,6 +1,6 @@
 # Spec: chat-list actions and organization
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-059](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-22
 **From:** [PRD §9.2](../../../PRD.md#92-chat-list-chl) F-CHL-3, F-CHL-5 to F-CHL-8, F-CHL-10, F-CHL-11;
 [PRD §9.11](../../../PRD.md#911-organization-search-starred-pinned-labels-archive-org) F-ORG-3 to F-ORG-6;
@@ -410,3 +410,4 @@ The plan may build these one after another; each works without the next.
   the All list unchanged; ZapFast checks the pin limit; a 64 dp swipe threshold; a confirm above 20 chats; the
   DESIGN §15 decisions; three parts; more acceptance criteria. Spec question 2's reason corrected: the phone does not
   overwrite a pin or mute kept here, because the newest change wins; the change is just never sent.
+- 2026-12-22: accepted by the owner.
