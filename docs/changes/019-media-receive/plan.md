@@ -528,3 +528,5 @@ captions throughout.
     arrow the spec gives it. A document's details wrap instead of being cut at large font sizes.
   - A call (a transient loss of the sound) pauses the player and the inline video for good; Media3 alone resumes.
   - A stopped core ends its running downloads here; automatic ones may start once more when it is back.
+  - The player pauses when the activity stops: closing the picture-in-picture window draws nothing, so the viewer
+    could not close and release it until ZapFast was opened again (second phone run).

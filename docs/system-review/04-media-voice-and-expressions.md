@@ -47,7 +47,8 @@ Photos, videos, documents and GIFs in and out: inline rendering, auto-download p
   and date (`DateWords.kt`), the caption and the strip (`ViewerBars.kt`); pinch and double-tap zoom. On a video,
   `PlayerPage` (Media3): the caption, the wavy seek bar between the times, speed, back and forward 10 s, mute,
   rotate, and picture-in-picture in the top bar. A tap on the caption opens it whole and formatted. Only the page the
-  pager rests on plays; the opened video starts by itself once; a call pauses it for good (`VideoPlayback.kt`).
+  pager rests on plays; the opened video starts by itself once; a call pauses it for good (`VideoPlayback.kt`), and so
+  does leaving the screen, which closing the picture-in-picture window is.
   [tested: `ViewerViewModelTest`, `ViewerScreenTest`, `PlayerPageTest`, `ViewerScreenshotTest`; observed: MED-05, MED-06]
 - **Files** stay in the core's cache folder (`MediaFolder.kt`); documents go to other apps through the app's
   `FileProvider` (`media_paths.xml`), read only (`FileHandover.kt`). [tested: `FileHandoverTest`]

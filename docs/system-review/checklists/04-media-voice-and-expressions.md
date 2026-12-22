@@ -17,7 +17,7 @@ forward or delete.
 | MED-02 | P | Tap the download arrow on a large video, then tap the ring | It starts with the ring and its percentage; the tap stops it, the network falls quiet and the bubble shows the arrow and the size again | Rules: cancel |
 | MED-03 | P | Tap the arrow again and wait | The video downloads to the end and shows its first frame and a play button | How it works |
 | MED-04 | P | Tap the downloaded video | It plays in the bubble with sound; a tap pauses; the full-screen button opens the player at the same moment | How it works: inline video |
-| MED-05 | P | In the player, press Home | Picture-in-picture keeps playing; tapping the window and back returns to the player | How it works: player |
+| MED-05 | P | In the player, press Home | Picture-in-picture keeps playing; tapping the window and back returns to the player; closing the window stops the sound at once, and ZapFast opens on the conversation | How it works: player |
 | MED-06 | P | Tap a downloaded photo in an album; swipe sideways; tap the strip; double-tap; swipe down | The viewer opens; items change oldest to newest; the strip follows; zoom 2.5 times; the conversation is where it was | How it works: viewer |
 | MED-07 | P | Switch to mobile data and open a chat with a video not downloaded | Photos download by themselves, the video waits for a tap | Rules: automatic downloads |
 | MED-08 | P | Tap a downloaded PDF | It opens in the phone's PDF app, read only | Rules: documents |

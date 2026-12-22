@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.lifecycle.Lifecycle
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -88,6 +89,16 @@ class PlayerPageTest {
         show(opened = false)
         assertFalse(playback.player.playWhenReady)
         assertEquals(0L, playback.player.currentPosition)
+    }
+
+    /** Phone check of change 019: the sound played on after the picture-in-picture window was closed. */
+    @Test
+    fun leavingTheScreenStopsTheVideo() {
+        show()
+        rule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        assertTrue("picture-in-picture only pauses the activity", playback.player.playWhenReady)
+        rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        assertFalse(playback.player.playWhenReady)
     }
 
     @Test

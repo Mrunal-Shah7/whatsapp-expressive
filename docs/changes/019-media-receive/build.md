@@ -40,7 +40,7 @@ Missing: the bridge carried no attachments, downloads or album, and there was no
 ## How it was checked
 
 - **Commands** (2026-12-22, after the last code change, except the phone tests):
-  - `.\gradlew spotlessCheck detekt lint test verifyRoborazziDebug`: `BUILD SUCCESSFUL in 3m 27s`; 574 tests in 94
+  - `.\gradlew spotlessCheck detekt lint test verifyRoborazziDebug`: `BUILD SUCCESSFUL in 1m 9s`; 575 tests in 94
     classes, 0 failures; 182 images compared (`feature:mediaviewer` 6 new: `Viewer`, `VideoPlayer`,
     `ViewerDownloading`, dark and light; `feature:conversation` `ConvMedia` dark, light, 2.0× font and right to left).
   - Rust in `rust/`: `cargo fmt --check` and `cargo clippy --all-targets -D warnings` clean; `cargo test`: 54 passed.
@@ -52,7 +52,8 @@ Missing: the bridge carried no attachments, downloads or album, and there was no
   - New tests that failed before their fix: `MediaRepositoryTest.shownBeforeConnectingStartsOnceConnected`,
     `ConversationScreenTest.keepsItsPlaceWhenComingBack`, `ViewerScreenTest.playerControlsSitAboveTheStrip`,
     `MediaRepositoryTest.networkChangeKeepsAnAllowedDownloadScrolledAway`, `.retryOnReconnectFollowsTheNetworkRule`,
-    `.aTapWhileDisconnectedIsNotRetriedByItself`, `.aStoppedCoreLeavesNothingRunning`.
+    `.aTapWhileDisconnectedIsNotRetriedByItself`, `.aStoppedCoreLeavesNothingRunning`,
+    `PlayerPageTest.leavingTheScreenStopsTheVideo`.
     The review's player, viewer and bubble tests were written with their fixes and not run without them.
     The late progress report in `MediaRepositoryTest.cancelSendsAndWaitsForTheCore` was only run with its fix in place.
 - **Hands-on** (debug build, the OnePlus on Android 17, WhatsApp's servers, the owner's account, two chats the
@@ -63,6 +64,10 @@ Missing: the bridge carried no attachments, downloads or album, and there was no
   - **The way back:** a 74 MB, 6:02 video cancelled 3 s into its download: the ring went back to "74 MB" and the
     phone took in 771 bytes in the next 5 s (3.9 MB/s before the core fix); downloaded again to the end. Back and
     swipe down from the viewer returned to the conversation at its place.
+  - **After the review's fixes** (2026-12-22, [run log](../../runs/2026-12-22-019-media-receive.md)): four older photos
+    downloaded by themselves on Wi-Fi as they came on screen; the player's new layout; the controls hid and came back
+    on a tap; the picture followed the seek bar; closing the picture-in-picture window stopped the sound (after the
+    fix below) and ZapFast opened again on the conversation.
   - **Awkward data:** a 74 MB video (over the 64 MiB automatic limit, so it waited for a tap); an album of 21.
   - **Logs:** the app's own lines held no message text, names, numbers or paths; no crash.
 - **Run log:** [runs/2026-12-21-019-media-receive.md](../../runs/2026-12-21-019-media-receive.md).
@@ -112,6 +117,9 @@ The owner accepted the viewer, player and media screenshots with these differenc
   link was up; the conversation losing its place behind the viewer; the viewer's pointer callbacks not read
   through `rememberUpdatedState`; the strip covering the player's controls; a cancel not stopping the transfer
   (fork PR 7); the player missing its caption and having picture-in-picture among its buttons.
+- **The second phone run** (2026-12-22): after the picture-in-picture window was closed the video's sound played on with
+  nothing on screen, until ZapFast was opened again, because the viewer closes only once the screen is drawn. The
+  player now pauses when the activity stops (`PlayerPage.kt`).
 - `phone-tests.ps1` fails its offline check while an always-on VPN is up; `docs/testing.md` now says to switch it
   off.
 - Seen and not changed: a garbled character in a comment of `ChatsScreenshotTest.kt` on `main`; Compose's
@@ -121,15 +129,10 @@ The owner accepted the viewer, player and media screenshots with these differenc
 
 - On the phone: automatic downloads on mobile data, roaming or Data Saver; documents opening in another app (no
   document in the named chats); GIFs (none there); "No longer available" and its resend; a full storage; an
-  undecodable video's "Open with"; audio focus and headphones; a photo that downloads by itself while on screen
-  after the fix (none was left undownloaded); TalkBack; reduced motion; right to left; rotation and the rotate
+  undecodable video's "Open with"; audio focus and headphones; TalkBack; reduced motion; right to left; rotation and the rotate
   button.
-- The player's new layout (caption, picture-in-picture in the top bar) on the phone: it was changed after the
-  hands-on run and seen only in the screenshots, which have no video file.
-
 - The review's fixes on the phone: a core stopped during a download, the retry after the network changed, a cache
-  cleared by Android, a call during a video, the seek bar under a finger, the caption sheet, closing the
-  picture-in-picture window.
+  cleared by Android, a call during a video, the caption and its sheet (nothing in the named chat has a caption).
 - Known and left: "Clear chat" on another device also stops downloads of messages newer than the cleared part; the
   bubble is then back to "not downloaded" and a tap downloads it.
 

@@ -39,6 +39,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.PlayerSurface
 import com.xenostar.zapfast.core.data.PipParams
@@ -115,6 +117,9 @@ internal fun PlayerPage(
             activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
     }
+    // Off screen, the picture-in-picture window closed included: nothing is composed there, so the viewer cannot close
+    // and release the player until ZapFast is opened again. Picture-in-picture itself only pauses the activity.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { playback.player.pause() }
     LaunchedEffect(playback) {
         while (true) {
             playback.tick()

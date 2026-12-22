@@ -161,4 +161,5 @@ themselves are in `drift/`, which git ignores._
 
 _One line per run, newest first: date, checklist, build, result in a sentence, triage IDs it opened._
 
+- 2026-12-22, [04 media](system-review/checklists/04-media-voice-and-expressions.md) ([log](runs/2026-12-22-019-media-receive.md)), debug `feature/media-receive`: MED-01, 04 and 05 passed, 05 after a fix on the branch; the rest not repeated. None opened.
 - 2026-12-21, [04 media](system-review/checklists/04-media-voice-and-expressions.md) ([log](runs/2026-12-21-019-media-receive.md)), debug `feature/media-receive`: MED-02 to 06 passed after fixes on the branch; MED-01 and 07 to 09 not checked. None opened.
