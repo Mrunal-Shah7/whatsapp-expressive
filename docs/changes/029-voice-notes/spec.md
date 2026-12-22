@@ -34,8 +34,8 @@ retry or delete.
 - **From [spec 016](../016-conversation/spec.md) and [spec 019](../019-media-receive/spec.md#words-used-here):**
   the **meta line** (the time and receipt ticks at a bubble's bottom), **the chat is visible** (the conversation is
   on screen, also under the viewer), **connected** (to WhatsApp, through ZapFast's connection).
-- **An upload bubble:** an own message shown before the core has sent it, as spec 028 (item 13, still a draft on its
-  own branch) defines for media.
+- **An upload bubble:** an own message shown before the core has sent it, as
+  [spec 028](../028-media-send/spec.md) (item 13) defines for media.
 - **A voice note:** an audio message recorded with a mic, which WhatsApp marks as push-to-talk and sends with a
   waveform. **An audio file:** any other audio message (a song or a recording sent as a file).
 - **Unplayed:** an incoming voice note the core does not hold as played: not played in ZapFast, and not reported as
@@ -47,7 +47,7 @@ retry or delete.
 - **The player card:** the floating card above the nav bar that plays on after leaving the chat (DESIGN
   "Floating ongoing card", the app's `FloatingOngoingCard`; F-VOI-6).
 - **Item N** is a line of the [build order](../../README.md#build-order): items 6 (linking), 9 (conversation
-  reading) and 12 (media receive) are merged; item 13 (media send) has its spec in draft; items 16 (message
+  reading) and 12 (media receive) are merged; item 13 (media send) has its spec accepted; items 16 (message
   notifications), 19 (stickers and GIFs), 20 (polls, view-once and more) and 23 (privacy and security) are not
   started. **Step N** is a step of [change 020](../020-expressive-overhaul/spec.md), the expressive overhaul: step 3a
   reworks the conversation and composer, step 3b the chat list and nav bar; neither is merged.
@@ -337,7 +337,8 @@ retry or delete.
 - **A failed voice send** reaches the app only as a general error (the core's `Sent` with an empty id), and a send
   refused while not connected as a refusal the bridge does not pass on yet. The plan first checks whether sending one
   at a time and the bridge's refusals already show which voice note failed; only if not, it makes the fork change,
-  joined to item 13's while that one is still open (spec 028, question 4).
+  joined to item 13's while that one is still open ([spec 028](../028-media-send/spec.md#questions-for-the-owner),
+  question 4).
 - **No DESIGN mock for holding the mic before locking, the audio file bubble, the upload states of a voice note, the
   player card inside a conversation or the notification.** This spec describes them from DESIGN's parts (§8) and the
   Conv and VoiceRec mocks; their screenshots are shown to the owner as the DESIGN §13 check.
