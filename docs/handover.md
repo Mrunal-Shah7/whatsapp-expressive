@@ -9,6 +9,8 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
+- `docs/032-chat-list-actions-intent` (TR-059, change 032): intent accepted (owner, 2026-12-22, PR 62); the spec is next. Documents
+  only: built after the UI overhaul (step 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/024-plan` (TR-051, change 024): the intent and spec are accepted (PR 49); the plan is agreed
   (owner, 2026-12-22, PR 55); building is next.
 - `docs/030-share-links-plan` (TR-057, change 030): the intent and spec are accepted (owner, 2026-12-22, PRs 52 and
