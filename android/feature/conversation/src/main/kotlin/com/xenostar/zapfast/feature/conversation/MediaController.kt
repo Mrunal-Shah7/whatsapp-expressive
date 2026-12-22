@@ -72,6 +72,14 @@ internal class MediaController(
     init {
         media.chatOpened(chat)
         scope.launch {
+            // A file fetched again is a new one: it gets another try at being drawn.
+            media.states.collect { states ->
+                undecodable.value -= states.filter { (key, state) ->
+                    key.chat == chat && state is DownloadState.Running
+                }.map { it.key.id }.toSet()
+            }
+        }
+        scope.launch {
             // A key newly failed for want of storage gives one notice.
             media.states.runningFold(emptyMap<MediaKey, DownloadState>() to emptyMap<MediaKey, DownloadState>()) {
                     (_, previous),

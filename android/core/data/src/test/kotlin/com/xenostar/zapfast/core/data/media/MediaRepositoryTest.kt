@@ -190,6 +190,78 @@ class MediaRepositoryTest {
         assertEquals(listOf(FfiCommand.CancelDownload("a", "1")), cancels())
     }
 
+    /** Review of change 019: the kind was looked up among the bubbles on screen, so scrolling lost it. */
+    @Test
+    fun networkChangeKeepsAnAllowedDownloadScrolledAway() = runTest {
+        connect(true)
+        visible.show(chat)
+        val repository = repository()
+        repository.shown(chat, listOf(media("1"), media("2", MediaKind.Video)))
+        runCurrent()
+        repository.shown(chat, emptyList())
+        runCurrent()
+        snapshot.value = snapshot.value.copy(metered = true)
+        runCurrent()
+        assertEquals(setOf(key("1")), repository.states.value.keys)
+        assertEquals(listOf(FfiCommand.CancelDownload("a", "2")), cancels())
+    }
+
+    /** Review of change 019: a video that failed as Wi-Fi dropped was tried again on mobile data. */
+    @Test
+    fun retryOnReconnectFollowsTheNetworkRule() = runTest {
+        connect(true)
+        visible.show(chat)
+        val repository = repository()
+        repository.shown(chat, listOf(media("1", MediaKind.Video), media("2")))
+        runCurrent()
+        snapshot.value = snapshot.value.copy(usable = false)
+        connect(false)
+        bridge.media.tryEmit(MediaEvent.Failed(key("1"), DownloadFailure.Other))
+        bridge.media.tryEmit(MediaEvent.Failed(key("2"), DownloadFailure.Other))
+        runCurrent()
+        snapshot.value = snapshot.value.copy(usable = true, metered = true)
+        runCurrent()
+        connect(true)
+        runCurrent()
+        assertEquals(listOf("1", "2", "2"), downloads().map { it.message })
+    }
+
+    /** A tap without a connection is the owner's to repeat: it never comes back as an automatic download. */
+    @Test
+    fun aTapWhileDisconnectedIsNotRetriedByItself() = runTest {
+        connect(false)
+        visible.show(chat)
+        val repository = repository()
+        repository.shown(chat, listOf(media("1", size = AutoDownload.LIMIT + 1)))
+        repository.download(key("1"), manual = true)
+        runCurrent()
+        connect(true)
+        runCurrent()
+        assertEquals(0, downloads().size)
+    }
+
+    /** Review of change 019: a stopped core reports nothing for its downloads, and the ring turned for good. */
+    @Test
+    fun aStoppedCoreLeavesNothingRunning() = runTest {
+        connect(true)
+        visible.show(chat)
+        val repository = repository()
+        repository.shown(chat, listOf(media("1")))
+        repository.download(key("2"), manual = true)
+        runCurrent()
+        bridge.state.value = CoreState.Stopped
+        runCurrent()
+        assertTrue(repository.states.value.isEmpty())
+        connect(true)
+        runCurrent()
+        assertEquals("the automatic one is tried once more", listOf("1", "2", "1"), downloads().map { it.message })
+        bridge.state.value = CoreState.Stopped
+        runCurrent()
+        connect(true)
+        runCurrent()
+        assertEquals("only once", 3, downloads().size)
+    }
+
     @Test
     fun noneCancelsNothing() = runTest {
         connect(true)

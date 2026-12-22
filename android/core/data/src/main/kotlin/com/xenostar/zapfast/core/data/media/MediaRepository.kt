@@ -116,6 +116,9 @@ constructor(
     override val gone: SharedFlow<MediaGone> = mutableGone.asSharedFlow()
 
     private val manualKeys = mutableSetOf<MediaKey>()
+
+    /** What each automatic download is, for the rules once its bubble has left the screen. */
+    private val automatic = mutableMapOf<MediaKey, MessageContent.Media>()
     private val triedOnce = mutableMapOf<ChatId, MutableSet<String>>()
     private val retried = mutableSetOf<MediaKey>()
     private val lastShown = mutableMapOf<ChatId, List<ChatMessage>>()
@@ -137,6 +140,10 @@ constructor(
                 .drop(1)
                 .filter { it }
                 .collect { onReconnected() }
+        }
+        scope.launch(dispatcher) {
+            bridge.state.map { it is CoreState.Running }.distinctUntilChanged().filter { !it }
+                .collect { onCoreStopped() }
         }
         scope.launch(dispatcher) { foreground.started.filter { it }.collect { pausedForStorage = false } }
         // Bubbles on screen before the chat showed or the link came up are looked at again then: opening a chat
@@ -185,7 +192,7 @@ constructor(
 
                 mayStartAutomatically(key, content) -> {
                     triedOnce.getOrPut(chat) { mutableSetOf() } += key.id
-                    start(key, manual = false)
+                    startAutomatically(key, content)
                 }
             }
         }
@@ -208,20 +215,26 @@ constructor(
     private fun mayStartAutomatically(key: MediaKey, content: MessageContent.Media): Boolean =
         key !in mutableStates.value &&
             key.id !in triedOnce[key.chat].orEmpty() &&
-            AutoDownload.allows(content.kind, content.attachment.sizeBytes, networkKind) &&
+            allowed(content) &&
             connected &&
             visibleChat.chat.value == key.chat &&
             !pausedForStorage
 
     private fun start(key: MediaKey, manual: Boolean) {
         if (mutableStates.value[key] is DownloadState.Running) return
+        // Also without a connection: a tap that failed for want of one is never retried as an automatic download.
+        if (manual) manualKeys += key else manualKeys -= key
         if (!connected) {
             put(key, DownloadState.Failed(DownloadFailure.NotConnected))
             return
         }
-        if (manual) manualKeys += key else manualKeys -= key
         put(key, DownloadState.Running(null))
         bridge.send(FfiCommand.Download(key.chat.value, key.id, manual))
+    }
+
+    private fun startAutomatically(key: MediaKey, content: MessageContent.Media) {
+        automatic[key] = content
+        start(key, manual = false)
     }
 
     private fun onMedia(event: MediaEvent) {
@@ -277,26 +290,38 @@ constructor(
         if (kind == NetworkKind.None || kind == NetworkKind.Unmetered) return
         for ((key, state) in mutableStates.value) {
             if (state !is DownloadState.Running || key in manualKeys) continue
-            val kindOf = lastShown[key.chat].orEmpty().firstOrNull { it.id == key.id }?.content as? MessageContent.Media
-            if (kindOf == null || !AutoDownload.allows(kindOf.kind, kindOf.attachment.sizeBytes, kind)) stop(key)
+            if (automatic[key]?.let { allowed(it) } != true) stop(key)
         }
     }
 
     private fun onReconnected() {
         val chat = visibleChat.chat.value ?: return
-        val again = lastShown[chat].orEmpty()
-            .map { MediaKey(chat, it.id) }
-            .filter { key ->
-                val failure = (mutableStates.value[key] as? DownloadState.Failed)?.failure
-                (failure == DownloadFailure.Other || failure == DownloadFailure.NotConnected) &&
-                    key !in manualKeys &&
-                    key !in retried
-            }
-        for (key in again) {
-            retried += key
-            start(key, manual = false)
+        if (pausedForStorage) return
+        for (message in lastShown[chat].orEmpty()) {
+            val content = message.content as? MessageContent.Media ?: continue
+            val key = MediaKey(chat, message.id)
+            if (failedForNow(key) && allowed(content) && retried.add(key)) startAutomatically(key, content)
         }
     }
+
+    /** An automatic download that failed for a reason a new connection may have settled. */
+    private fun failedForNow(key: MediaKey): Boolean {
+        val failure = (mutableStates.value[key] as? DownloadState.Failed)?.failure
+        return key !in manualKeys && (failure == DownloadFailure.Other || failure == DownloadFailure.NotConnected)
+    }
+
+    /** A stopped core says nothing of the downloads it drops: they end here; automatic ones may run once more. */
+    private fun onCoreStopped() {
+        val running = mutableStates.value.filterValues { it is DownloadState.Running }.keys
+        for (key in running) {
+            if (key !in manualKeys && retried.add(key)) triedOnce[key.chat]?.remove(key.id)
+            remove(key)
+            manualKeys -= key
+        }
+    }
+
+    private fun allowed(content: MessageContent.Media): Boolean =
+        AutoDownload.allows(content.kind, content.attachment.sizeBytes, networkKind)
 
     /** Stops a download the rules no longer allow, or whose message left: the core cancels it, the state goes now. */
     private fun stop(key: MediaKey) {
@@ -311,6 +336,7 @@ constructor(
 
     private fun remove(key: MediaKey) {
         mutableStates.value = mutableStates.value - key
+        automatic -= key
     }
 
     private companion object {

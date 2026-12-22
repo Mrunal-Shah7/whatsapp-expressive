@@ -61,7 +61,12 @@ fun lengthText(seconds: Int): String {
 
 /** The badge over a photo, video or GIF, or beside a document (spec 019, "Bubbles"). */
 @Composable
-internal fun badgeFor(content: MessageContent.Media, download: DownloadState?, playing: Boolean): MediaBadge {
+internal fun badgeFor(
+    content: MessageContent.Media,
+    download: DownloadState?,
+    playing: Boolean,
+    undecodable: Boolean = false
+): MediaBadge {
     val context = LocalContext.current
     val downloaded = content.attachment.path != null
     return when {
@@ -77,6 +82,8 @@ internal fun badgeFor(content: MessageContent.Media, download: DownloadState?, p
                 content.attachment.sizeBytes.takeIf { it > 0 && content.kind != MediaKind.Document }
                     ?.let { Formatter.formatShortFileSize(context, it) }
             )
+
+        undecodable -> MediaBadge.Unavailable(stringResource(R.string.media_cant_show))
 
         content.kind == MediaKind.Video && !playing -> MediaBadge.Play
 
@@ -112,8 +119,9 @@ private fun MediaPicture(
     val size = mediaSize(attachment.width, attachment.height, width)
     val playing = media.ui.playing == id
     val player = media.players?.assigned?.get(id)
-    val path = attachment.path.takeIf { id !in media.ui.undecodable }
-    val badge = badgeFor(content, media.ui.downloads[id], playing)
+    val undecodable = id in media.ui.undecodable
+    val path = attachment.path.takeIf { !undecodable }
+    val badge = badgeFor(content, media.ui.downloads[id], playing, undecodable)
     val icon = contentIcon(content.kind.toContentKind()).takeIf { badge == MediaBadge.None }
     Box(Modifier.size(size).sharedMedia("media-$id")) {
         BlurredPreview(attachment.preview?.bytes, icon, Modifier.fillMaxSize())

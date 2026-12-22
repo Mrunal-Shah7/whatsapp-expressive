@@ -1,4 +1,4 @@
-package com.xenostar.zapfast.feature.conversation.markup
+package com.xenostar.zapfast.core.designsystem.component
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
@@ -12,6 +12,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
+import com.xenostar.zapfast.core.model.markup.Span
 
 /** The schemes a tap may open (spec 016): the browser, the dialer and the mail app; nothing else. */
 private val OPENED = listOf("http://", "https://", "tel:", "mailto:")

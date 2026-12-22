@@ -11,9 +11,9 @@ import com.xenostar.zapfast.core.model.Quote
 import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.Writable
+import com.xenostar.zapfast.core.model.markup.parseMarkup
 import com.xenostar.zapfast.core.testing.SampleChats
 import com.xenostar.zapfast.core.testing.SampleConversations
-import com.xenostar.zapfast.feature.conversation.markup.parseMarkup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

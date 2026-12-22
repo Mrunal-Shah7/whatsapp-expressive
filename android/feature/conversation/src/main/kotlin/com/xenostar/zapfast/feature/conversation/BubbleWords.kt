@@ -1,6 +1,5 @@
 package com.xenostar.zapfast.feature.conversation
 
-import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Receipt
 
@@ -16,20 +15,17 @@ data class BubbleWords(
     /** A message waiting in the outbox (change 018). */
     val waiting: String = "",
     /** After "Not sent" on a message that can be tried again. */
-    val retryHint: String = "",
-    /** After a photo, video, GIF or document whose file is not on the phone (change 019). */
-    val notDownloaded: String = "",
-    val media: (MediaKind) -> String = { it.name }
+    val retryHint: String = ""
 )
 
 /**
  * A bubble as one item for TalkBack (spec 016, "Rules and edge cases"): the sender in groups, the text, "edited", the
  * time, and the state in words: "Waiting for connection" for a waiting message, "Not sent" and the retry hint for one
- * shown failed (change 018).
+ * shown failed (change 018). [media] says what a photo, video, GIF or document is and its state (change 019).
  */
 // One branch per kind of content and per part TalkBack reads.
 @Suppress("CyclomaticComplexMethod")
-fun bubbleDescription(item: ConvItem.Bubble, time: String, words: BubbleWords): String {
+fun bubbleDescription(item: ConvItem.Bubble, time: String, words: BubbleWords, media: MediaSpoken? = null): String {
     val message = item.message
     val parts = mutableListOf<String>()
     item.senderName?.let { parts += it }
@@ -47,9 +43,9 @@ fun bubbleDescription(item: ConvItem.Bubble, time: String, words: BubbleWords): 
         MessageContent.Deleted -> parts += if (message.fromMe) words.deletedOut else words.deletedIn
 
         is MessageContent.Media -> {
-            parts += content.attachment.fileName ?: words.media(content.kind)
-            if (content.attachment.path == null) parts += words.notDownloaded
+            media?.let { parts += it.what }
             if (item.captionSpans.isNotEmpty()) parts += item.captionSpans.joinToString("") { it.text }
+            media?.state?.let { parts += it }
         }
 
         is MessageContent.Timer, is MessageContent.Call -> Unit

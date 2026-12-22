@@ -10,7 +10,7 @@ import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.Writable
-import com.xenostar.zapfast.feature.conversation.markup.Span
+import com.xenostar.zapfast.core.model.markup.Span
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId

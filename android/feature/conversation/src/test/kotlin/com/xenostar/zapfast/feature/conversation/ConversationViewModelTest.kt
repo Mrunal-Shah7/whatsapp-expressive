@@ -102,6 +102,25 @@ class ConversationViewModelTest {
         assertEquals(1, seen.size)
     }
 
+    /** AC-4: a tap on a running download stops it, never starts a second one; a tap on a failed one tries again. */
+    @Test
+    fun aTapCancelsAndRetries() = test { vm ->
+        connect()
+        val key = MediaKey(maya.id, "media1")
+        val photo = mediaMessage(MediaKind.Photo, path = null)
+        media.states.value = mapOf(key to DownloadState.Running(40))
+        vm.onMediaTap(photo)
+        runCurrent()
+        assertTrue(media.downloads.isEmpty())
+        assertEquals(listOf(key), media.cancels)
+        for (failure in listOf(DownloadFailure.Other, DownloadFailure.Unavailable)) {
+            media.states.value = mapOf(key to DownloadState.Failed(failure))
+            vm.onMediaTap(photo)
+            runCurrent()
+        }
+        assertEquals(listOf(key to true, key to true), media.downloads)
+    }
+
     /** A downloaded photo opens the viewer; a video plays inline and a second tap pauses it. */
     @Test
     fun photosOpenTheViewerAndVideosPlayInline() = test { vm ->
@@ -161,6 +180,25 @@ class ConversationViewModelTest {
         runCurrent()
         assertEquals(listOf("/cache/a.heic"), opened)
         assertTrue(seen.isEmpty())
+    }
+
+    /** Review of change 019: a photo whose cached file was gone stayed blurred after it was downloaded again. */
+    @Test
+    fun aPhotoFetchedAgainIsTriedAgain() = test { vm ->
+        val seen = effects(vm)
+        backgroundScope.launch { vm.media.collect {} }
+        vm.onUndecodable("media1")
+        runCurrent()
+        assertEquals(setOf("media1"), vm.media.value.undecodable)
+        media.states.value = mapOf(MediaKey(maya.id, "media1") to DownloadState.Running(null))
+        runCurrent()
+        media.states.value = emptyMap()
+        runCurrent()
+        assertTrue(vm.media.value.undecodable.isEmpty())
+        vm.onMediaTap(mediaMessage(MediaKind.Photo, path = "/cache/a.jpg"))
+        runCurrent()
+        assertTrue(seen.single() is MediaEffect.OpenViewer)
+        assertTrue(opened.isEmpty())
     }
 
     /** Opening the chat tells the repository; storage running out while downloading is said once. */
@@ -360,6 +398,25 @@ class ConversationViewModelTest {
         runCurrent()
         assertEquals(1, conversations.count("markRead"))
         vm.onTop(true)
+        runCurrent()
+        assertEquals(2, conversations.count("markRead"))
+    }
+
+    /** AC-14 (spec 019): the viewer over the chat keeps it visible, so what arrives is still marked read. */
+    @Test
+    fun marksReadUnderViewer() = test { vm ->
+        connect()
+        vm.visible(true)
+        window().value = SampleConversations.mayaConversation
+        runCurrent()
+        assertEquals(1, conversations.count("markRead"))
+        visible.show(maya.id, "viewer")
+        vm.onTop(false)
+        window().value = SampleConversations.mayaConversation.copy(latestIncomingId = "n1")
+        runCurrent()
+        assertEquals(2, conversations.count("markRead"))
+        visible.hide(maya.id, "viewer")
+        window().value = SampleConversations.mayaConversation.copy(latestIncomingId = "n2")
         runCurrent()
         assertEquals(2, conversations.count("markRead"))
     }

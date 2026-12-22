@@ -1,6 +1,7 @@
 package com.xenostar.zapfast.feature.mediaviewer
 
 import android.text.format.DateFormat
+import android.text.format.Formatter
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
@@ -161,6 +162,10 @@ fun ViewerScreen(
     var bars by remember { mutableStateOf(true) }
     var dragY by remember { mutableFloatStateOf(0f) }
     var zoomed by remember { mutableStateOf(false) }
+    // The item the pager rests on, by id: items added before it move its index.
+    var restingOn by remember { mutableStateOf(state.current) }
+    var started by remember { mutableStateOf(false) }
+    var sheet by remember { mutableStateOf<String?>(null) }
     // The caption and strip's height, so the player's controls sit above them (hands-on run, change 019).
     var barsHeight by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
@@ -168,19 +173,13 @@ fun ViewerScreen(
     val scope = rememberCoroutineScope()
     val reduce = ZapTheme.state.reduceMotion
     val latestPage by rememberUpdatedState(onPage)
-    val latestItems by rememberUpdatedState(items)
     val latestClose by rememberUpdatedState(onBack)
-    LaunchedEffect(pager) {
-        snapshotFlow { pager.settledPage }.collect { page ->
-            latestItems.getOrNull(page)?.let { shown -> latestPage(shown.id) }
-        }
-    }
-    // Pages added before the shown one move it: the pager follows the item, not its index.
-    LaunchedEffect(items, state.current) {
-        val index = items.indexOfFirst { it.id == state.current }
-        if (index >= 0 && index != pager.currentPage && !pager.isScrollInProgress) pager.scrollToPage(index)
+    FollowItem(pager, state) { id ->
+        restingOn = id
+        latestPage(id)
     }
     LaunchedEffect(pager.currentPage) { zoomed = false }
+    PipOnlyForVideos(items.firstOrNull { it.id == restingOn }, hooks.onPip)
     SystemBars(visible = bars && !hooks.pipActive)
     Box(
         modifier
@@ -189,9 +188,9 @@ fun ViewerScreen(
             .pointerInput(zoomed) {
                 if (zoomed) return@pointerInput
                 detectVerticalDragGestures(
-                    onDragEnd = { if (abs(dragY) > closeAt) latestClose() else dragY = 0f },
+                    onDragEnd = { if (dragY > closeAt) latestClose() else dragY = 0f },
                     onDragCancel = { dragY = 0f }
-                ) { _, amount -> dragY += amount }
+                ) { _, amount -> dragY = (dragY + amount).coerceAtLeast(0f) }
             }
     ) {
         HorizontalPager(
@@ -203,16 +202,25 @@ fun ViewerScreen(
             ItemPage(
                 shown,
                 state.downloads[shown.id],
-                startMs.takeIf { shown.id == openedId },
+                startMs.takeIf { shown.id == openedId && !started },
                 bars,
                 onBars = { bars = it },
                 onZoom = { zoomed = it },
                 onDownload = { onDownload(shown.id) },
                 onOpenWith = { onOpenWith(shown) },
-                hooks = hooks,
+                hooks = PlayerHooks(
+                    onPip = hooks.onPip,
+                    onCantPlay = { onOpenWith(shown) },
+                    onCaption = { sheet = shown.id },
+                    onStarted = { if (shown.id == openedId) started = true },
+                    playPause = hooks.playPause
+                ),
+                pipActive = hooks.pipActive,
+                active = shown.id == restingOn,
                 above = with(density) { barsHeight.toDp() }
             )
         }
+        items.firstOrNull { it.id == sheet }?.caption?.let { CaptionSheet(it) { sheet = null } }
         if (bars && !hooks.pipActive && item != null) {
             TopScrim(
                 item,
@@ -225,7 +233,8 @@ fun ViewerScreen(
                 item,
                 items,
                 pager.currentPage,
-                Modifier.align(Alignment.BottomCenter).onSizeChanged { barsHeight = it.height }
+                Modifier.align(Alignment.BottomCenter).onSizeChanged { barsHeight = it.height },
+                onCaption = { sheet = item.id }
             ) { index ->
                 scope.launch { if (reduce) pager.scrollToPage(index) else pager.animateScrollToPage(index) }
             }
@@ -245,7 +254,9 @@ private fun ItemPage(
     onZoom: (Boolean) -> Unit,
     onDownload: () -> Unit,
     onOpenWith: () -> Unit,
-    hooks: ViewerHooks,
+    hooks: PlayerHooks,
+    pipActive: Boolean,
+    active: Boolean,
     above: Dp
 ) {
     val path = item.path
@@ -259,8 +270,9 @@ private fun ItemPage(
                 startMs = startMs ?: 0L,
                 controls = bars,
                 onControls = onBars,
-                hooks = PlayerHooks(hooks.onPip, hooks.onEnterPip, onOpenWith, hooks.playPause),
-                pipActive = hooks.pipActive,
+                hooks = hooks,
+                pipActive = pipActive,
+                active = active,
                 caption = item.caption,
                 above = above
             )
@@ -268,23 +280,6 @@ private fun ItemPage(
         item.kind == MediaKind.Gif -> GifPage(item.id, path) { onBars(!bars) }
 
         else -> PhotoPage(item, onZoom = onZoom, onTap = { onBars(!bars) }, onOpenWith = onOpenWith)
-    }
-}
-
-@Composable
-private fun SystemBars(visible: Boolean) {
-    val window = LocalActivity.current?.window ?: return
-    DisposableEffect(window, visible) {
-        val controller = WindowCompat.getInsetsController(window, window.decorView)
-        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        if (visible) {
-            controller.show(
-                WindowInsetsCompat.Type.systemBars()
-            )
-        } else {
-            controller.hide(WindowInsetsCompat.Type.systemBars())
-        }
-        onDispose { controller.show(WindowInsetsCompat.Type.systemBars()) }
     }
 }
 
@@ -334,7 +329,9 @@ private fun NotDownloaded(item: ViewerItem, download: DownloadState?, onDownload
 
         download is DownloadState.Failed -> MediaBadge.Retry(stringResource(R.string.media_retry))
 
-        else -> MediaBadge.Download(null)
+        else -> MediaBadge.Download(
+            item.sizeBytes.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(LocalContext.current, it) }
+        )
     }
     val latestDownload by rememberUpdatedState(onDownload)
     Box(

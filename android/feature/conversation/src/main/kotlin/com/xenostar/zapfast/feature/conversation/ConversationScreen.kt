@@ -302,6 +302,7 @@ private fun InlinePlayback(
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val started = lifecycle.isAtLeast(Lifecycle.State.STARTED)
     val latestSettled by rememberUpdatedState(onSettled)
+    val latestPause by rememberUpdatedState(onPausePlayback)
     val visible by remember {
         derivedStateOf {
             listState.layoutInfo.visibleItemsInfo.mapNotNull { (it.key as? String)?.removePrefix(MESSAGE_KEY) }
@@ -315,25 +316,8 @@ private fun InlinePlayback(
     }
     LaunchedEffect(visible, media.playing, media.undecodable, items, started, reduce) {
         val playing = media.playing
-        if (playing != null && (playing !in visible || !started)) onPausePlayback()
-        val byId = items.filterIsInstance<ConvItem.Bubble>().associateBy { it.message.id }
-        fun pathOf(id: String, kind: MediaKind): String? =
-            (byId[id]?.message?.content as? MessageContent.Media)?.takeIf { it.kind == kind }?.attachment?.path
-        val video = playing?.takeIf { it in visible && started }?.let { id ->
-            pathOf(id, MediaKind.Video)?.let {
-                id to
-                    it
-            }
-        }
-        val gifs =
-            if (!started || reduce) {
-                emptyList()
-            } else {
-                visible.filter {
-                    it !in media.undecodable
-                }.mapNotNull { id -> pathOf(id, MediaKind.Gif)?.let { id to it } }
-            }
-        players.update(InlineWants(video, gifs))
+        if (playing != null && (playing !in visible || !started)) latestPause()
+        players.update(inlineWants(items, visible, media, reduce).takeIf { started } ?: InlineWants())
     }
 }
 
@@ -584,10 +568,8 @@ private fun bubbleWords(): BubbleWords {
     val deletedOut = stringResource(R.string.conv_deleted_out)
     val onPhone = stringResource(R.string.conv_open_on_phone)
     val replyTo = stringResource(R.string.conv_reply_to)
-    val mediaNames = MediaKind.entries.associateWith { mediaName(it) }
     val waiting = stringResource(R.string.conv_waiting)
     val retryHint = stringResource(R.string.conv_retry_hint)
-    val notDownloaded = stringResource(R.string.media_not_downloaded)
     val states = mapOf(
         Receipt.Pending to stringResource(R.string.conv_state_pending),
         Receipt.Sent to stringResource(R.string.conv_state_sent),
@@ -595,7 +577,7 @@ private fun bubbleWords(): BubbleWords {
         Receipt.Read to stringResource(R.string.conv_state_read),
         Receipt.Failed to stringResource(R.string.conv_state_failed)
     )
-    return remember(edited, forwarded, replyTo, states, waiting, retryHint, notDownloaded, mediaNames) {
+    return remember(edited, forwarded, replyTo, states, waiting, retryHint) {
         BubbleWords(
             edited,
             forwarded,
@@ -605,9 +587,8 @@ private fun bubbleWords(): BubbleWords {
             { replyTo.format(it) },
             { states[it] },
             waiting,
-            retryHint,
-            notDownloaded
-        ) { mediaNames.getValue(it) }
+            retryHint
+        )
     }
 }
 
@@ -627,7 +608,9 @@ private fun ListItem(
     when (item) {
         is ConvItem.Bubble -> {
             val time = formats.time(item.message.timeMs, zone)
-            val description = remember(item, time, words) { bubbleDescription(item, time, words) }
+            val spoken = mediaSpoken(item.message.id, item.message.content)
+            val description =
+                remember(item, time, words, spoken) { bubbleDescription(item, time, words, spoken) }
             val gap = if (item.position == com.xenostar.zapfast.core.designsystem.shape.BubblePosition.Single ||
                 item.position == com.xenostar.zapfast.core.designsystem.shape.BubblePosition.First
             ) {
@@ -645,7 +628,7 @@ private fun ListItem(
                         item.avatar?.let { (id, name) -> ShapeAvatar(id, name, SenderAvatarSize) }
                     }
                 }
-                ConvBubble(item, time, description, Modifier.weight(1f), actions)
+                ConvBubble(item, time, description, Modifier.weight(1f), actions, mediaAction = spoken?.action)
             }
         }
 

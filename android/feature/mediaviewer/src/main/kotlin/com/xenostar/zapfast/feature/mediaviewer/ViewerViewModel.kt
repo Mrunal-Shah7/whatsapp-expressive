@@ -44,7 +44,8 @@ data class ViewerItem(
     val sender: String,
     val timeMs: Long,
     val width: Int?,
-    val height: Int?
+    val height: Int?,
+    val sizeBytes: Long = 0L
 ) {
     override fun toString(): String = "ViewerItem(kind=$kind, downloaded=${path != null})"
 }
@@ -210,7 +211,8 @@ constructor(
         sender = if (item.fromMe) you else names.member(item.sender),
         timeMs = item.timeMs,
         width = item.width,
-        height = item.height
+        height = item.height,
+        sizeBytes = item.sizeBytes
     )
 
     private fun itemOf(message: ChatMessage, names: Names, savedPath: String?): ViewerItem? {
@@ -228,7 +230,8 @@ constructor(
             sender = if (message.fromMe) you else names.member(message.sender, message.senderName),
             timeMs = message.timeMs,
             width = attachment.width,
-            height = attachment.height
+            height = attachment.height,
+            sizeBytes = attachment.sizeBytes
         )
     }
 

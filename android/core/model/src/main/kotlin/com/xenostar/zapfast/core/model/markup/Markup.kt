@@ -11,7 +11,7 @@
     "TooManyFunctions"
 )
 
-package com.xenostar.zapfast.feature.conversation.markup
+package com.xenostar.zapfast.core.model.markup
 
 /*
  * WhatsApp message markup, ported from the core's `src/markup.rs` and the `@all` token rules of `src/mentions.rs`

@@ -30,9 +30,9 @@ import com.xenostar.zapfast.core.model.Presence
 import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.Writable
-import com.xenostar.zapfast.feature.conversation.markup.MarkupMention
-import com.xenostar.zapfast.feature.conversation.markup.Span
-import com.xenostar.zapfast.feature.conversation.markup.parseMarkup
+import com.xenostar.zapfast.core.model.markup.MarkupMention
+import com.xenostar.zapfast.core.model.markup.Span
+import com.xenostar.zapfast.core.model.markup.parseMarkup
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject

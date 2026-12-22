@@ -36,6 +36,7 @@ import com.xenostar.zapfast.core.designsystem.component.MessageTicks
 import com.xenostar.zapfast.core.designsystem.component.QuoteBlock
 import com.xenostar.zapfast.core.designsystem.component.ReactionPill
 import com.xenostar.zapfast.core.designsystem.component.contentIcon
+import com.xenostar.zapfast.core.designsystem.component.markupText
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
@@ -46,8 +47,7 @@ import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
-import com.xenostar.zapfast.feature.conversation.markup.Span
-import com.xenostar.zapfast.feature.conversation.markup.markupText
+import com.xenostar.zapfast.core.model.markup.Span
 
 /** The three most-used emoji, most used first, and the total when above one (spec 016, "Reactions"). */
 fun reactionSummary(reactions: List<Reaction>): Pair<List<String>, String> {
@@ -108,7 +108,8 @@ internal fun ConvBubble(
     time: String,
     description: String,
     modifier: Modifier = Modifier,
-    actions: BubbleActions = BubbleActions()
+    actions: BubbleActions = BubbleActions(),
+    mediaAction: String? = null
 ) {
     val message = item.message
     val content = message.content
@@ -120,7 +121,6 @@ internal fun ConvBubble(
     val replyLabel = stringResource(R.string.conv_reply)
     val retryLabel = stringResource(R.string.conv_retry_action)
     val openLinkLabel = stringResource(R.string.conv_open_link)
-    val openLabel = stringResource(R.string.conv_open_media)
     val latest by rememberUpdatedState(actions)
     val mediaContent = content as? MessageContent.Media
     val picture = mediaContent?.takeIf { it.kind != MediaKind.Document }
@@ -169,7 +169,7 @@ internal fun ConvBubble(
                         true
                     }
                 } else if (tapsMedia) {
-                    onClick(openLabel) {
+                    onClick(mediaAction) {
                         latest.onMediaTap(message)
                         true
                     }
@@ -183,7 +183,7 @@ internal fun ConvBubble(
             tapsMedia -> ({ latest.onMediaTap(message) })
             else -> null
         },
-        onClickLabel = if (item.retryable) retryLabel else openLabel,
+        onClickLabel = if (item.retryable) retryLabel else mediaAction,
         media = picture != null,
         mediaContent = picture?.let { media ->
             {

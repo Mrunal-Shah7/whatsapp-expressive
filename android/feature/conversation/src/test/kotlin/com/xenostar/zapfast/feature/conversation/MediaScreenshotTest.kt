@@ -80,7 +80,10 @@ class MediaScreenshotTest {
     )
 
     @Test
-    fun mediaStates() = rule.captureScreen("ConvMedia", setOf(Variant.Dark, Variant.Light)) {
+    fun mediaStates() = rule.captureScreen(
+        "ConvMedia",
+        setOf(Variant.Dark, Variant.Light, Variant.DarkLargeFont, Variant.DarkRtl)
+    ) {
         val sky = preview(0xFF6D5A7A.toInt(), 0xFFE7B08A.toInt())
         val field = preview(0xFF4F6B3A.toInt(), 0xFFB9C98A.toInt())
         val messages = listOf(
