@@ -39,8 +39,9 @@ read state, favorites, clear and delete reach WhatsApp and the owner's phone; la
 - **Selection mode:** the chat list, or the Archived screen, while one or more rows are selected.
 - **The toolbar:** the floating selection toolbar (DESIGN ChatsSelect; M3E `HorizontalFloatingToolbar`, vibrant).
 - **Connected:** the connection subtitle shows no "Connecting…" or "Waiting for network…" state (spec 015).
-- **Phone-only actions:** archive, unarchive, clear and delete. The core does them on the phone first and here only
-  once the phone agrees.
+- **Actions that need a connection:** archive, unarchive, clear and delete (the core does them on the phone first
+  and here only once the phone agrees), and pin, unpin, mute and unmute (the core tells the phone only while
+  connected; owner, question 2).
 - **Unread:** a chat with an unread count or marked unread (the core's "looks unread").
 
 ## What will change
@@ -109,7 +110,7 @@ read state, favorites, clear and delete reach WhatsApp and the owner's phone; la
   (archived chats counted); a tap opens the editor. Below the list, a tonal "New label" button.
 - With no labels: "No labels yet" and "Labels help you group chats. They stay on this device." above "New label".
 - Under the list, a line in `bodySmall`: "Labels stay on this device. WhatsApp and your phone don't see them."
-  (if the owner accepts local labels, question 1).
+  (owner, question 1).
 - **The editor** (a bottom sheet; DESIGN Labels): title "New label" or "Edit label"; a "Name" field (32 characters
   at most, with a counter; leading and trailing spaces are dropped); 7 colour swatches (36 dp; DESIGN §3.4's label
   colours, the first preselected for a new label; selected shows a check and a double ring); for an existing label a
@@ -179,17 +180,19 @@ read state, favorites, clear and delete reach WhatsApp and the owner's phone; la
 - After confirming, the row shows "Deleting…" or "Clearing…" as its preview until the phone answers. Delete removes
   the row; clear leaves it with an empty preview and no unread badge. If the phone refuses, the row returns to how it
   was and the core's message shows ("The phone did not delete this chat. Try again when connected").
-- Groups the owner is still in: question 3.
+- **Groups the owner is still in** cannot be deleted (as WhatsApp): Delete shows "Exit this group first to delete
+  it" and deletes nothing in the selection; item 22 adds Exit group. Direct chats and groups the owner has left can
+  be deleted. Clear works on any chat (owner, question 3).
 
-### Phone-only actions while not connected
+### Actions while not connected
 
-- Archive, unarchive, clear and delete need a connection. While not connected their buttons stay visible but act
-  only by showing "Connect to WhatsApp to archive this chat" (or "these chats", "unarchive", "clear", "delete"), the
-  core's words; a swipe archive springs back with the same message. Nothing is queued.
+- The actions that need a connection keep their buttons while not connected but act only by showing "Connect to
+  WhatsApp to archive this chat" (or "these chats"; "unarchive", "clear", "delete", "pin", "unpin", "mute",
+  "unmute"); for archive, clear and delete these are the core's words. A swipe archive springs back with the same
+  message. Nothing is queued, so ZapFast never shows a pin or mute the phone does not have (owner, question 2).
 - If the connection drops before the phone answers an archive, the core's failure message shows ("Could not confirm
   archiving on WhatsApp. Try again") and the rows that did not move come back.
 - Mark read, mark unread and favorites work offline: the core sends them on the next connection.
-- Pin and mute while not connected: question 2.
 
 ### New-chat button
 
@@ -243,7 +246,7 @@ read state, favorites, clear and delete reach WhatsApp and the owner's phone; la
 - **Search and starred messages:** item 18, including the search bar and the Archived screen's search.
 - **Notifications:** item 16 reads mute and archive; this item only changes them.
 - **Clear and delete inside a conversation or chat info:** item 21 (owner, intent question 5).
-- **Exit group:** item 22.
+- **Exit group:** item 22; until then a group the owner is still in cannot be deleted (owner, question 3).
 - **Channels:** not listed (spec 015), so no Channels filter.
 - **Permissions:** none added.
 
@@ -273,7 +276,7 @@ read state, favorites, clear and delete reach WhatsApp and the owner's phone; la
 - **Queue archive, clear and delete offline:** the core asks the phone first by design, so a queued delete could
   remove a chat long after the owner changed their mind. Refusing with a message is clearer.
 - **Make labels WhatsApp lists:** the core has no support for WhatsApp's lists; it would be a fork change of its own
-  (question 1).
+  (owner, question 1: local labels now, lists later if wanted).
 - **Read the clipboard for an invite link:** Android shows a "pasted from" notice, and it would read whatever the
   owner copied; a paste into the field is the owner's choice.
 
@@ -283,8 +286,10 @@ read state, favorites, clear and delete reach WhatsApp and the owner's phone; la
   agreement first, and hands-on runs only on a test group (owner, intent question 7).
 - **An archive failure names no chat:** after a failure the app cannot tell which chat of several failed; it brings
   back every row still unarchived in the core.
-- **Pin and mute offline** are kept only here and lost when the phone next sends its state (question 2).
-- **Labels are on this device only** (question 1): a new install or unlink loses them.
+- **Pin and mute while not connected** would be kept only here and lost when the phone next sends its state, so
+  ZapFast refuses them until connected (owner, question 2). A connection that drops while a pin or mute is on its
+  way loses that change the same way; the row then shows the phone's state once it next arrives.
+- **Labels are on this device only** (owner, question 1): a new install or unlink loses them.
 - **Pin limit:** the core reports it after connecting; before that ZapFast assumes 3.
 
 ## Acceptance criteria
@@ -297,7 +302,7 @@ read state, favorites, clear and delete reach WhatsApp and the owner's phone; la
 | AC-4 | Pin with the limit at 3 and 20, below and over it | Pins all, or none with "You can only pin 3 chats" (or 20) | View model test on the fake core |
 | AC-5 | Mute 8 hours, 1 week, Always; unmute; a mute reaches its time | The core gets the end time or "always" or none; icons and badge colours change at once; the icon goes within a minute of the end | Repository test on the fake core; unit test |
 | AC-6 | Archive one and three chats connected; Undo; unarchive on the Archived screen | Rows leave and return; "Chat archived" / "3 chats archived" with Undo; the Archived row's count follows | UI test on the fake core; hands-on in "You" and the named contact chat |
-| AC-7 | Archive, unarchive, clear, delete while not connected; connection drops before the phone answers an archive | "Connect to WhatsApp to …" and nothing sent; the failure message and the rows back | View model tests on the fake core |
+| AC-7 | Archive, unarchive, clear, delete, pin, unpin, mute, unmute while not connected; connection drops before the phone answers an archive | "Connect to WhatsApp to …" and nothing sent; the failure message and the rows back | View model tests on the fake core |
 | AC-8 | Mark read and unread, and favorite, while not connected, then connect | Shown at once; sent on connection | Repository test on the fake core |
 | AC-9 | Swipe right and left past and short of the threshold, in left to right and right to left, under reduced motion | Archive or read/unread past it with a haptic, spring-back short of it; directions mirror; no animation under reduced motion | UI test; hands-on |
 | AC-10 | Filters with chats of each kind, archived ones, labelled ones; read a chat while Unread is on; restart | Each filter lists as "Filters" says; the read chat stays until the filter changes; All on after restart | View model tests on the fake core |
@@ -305,7 +310,7 @@ read state, favorites, clear and delete reach WhatsApp and the owner's phone; la
 | AC-12 | Archived row with 0 archived, 2 archived read, 2 with 1 unread; the Archived screen with the setting each way and empty | No row; "Archived"; "Archived 1"; the banner's two texts; "No archived chats" | Screenshot tests in light and dark; view model test |
 | AC-13 | Labels sheet with two chats selected, one wearing a label; tick, empty, leave indeterminate; Save | Each chat ends with the right labels | View model test on the fake core |
 | AC-14 | Labels screen: create, rename, recolour, delete; empty name; a duplicate name in another case; the 21st label | Saved, changed, deleted with its dialog; Save disabled; "A label with this name already exists"; "You can have up to 20 labels" | View model tests; screenshot tests of the screen and editor |
-| AC-15 | Delete one and two chats; clear one; the phone agrees; the phone refuses | The dialogs' words; "Deleting…" or "Clearing…" until the answer; the row goes or empties; on refusal it comes back with the core's message | View model tests on the fake core; hands-on only on the owner's test group |
+| AC-15 | Delete one and two chats; delete with a joined group selected; clear one; the phone agrees; the phone refuses | The dialogs' words; "Exit this group first to delete it" and nothing deleted; "Deleting…" or "Clearing…" until the answer; the row goes or empties; on refusal it comes back with the core's message | View model tests on the fake core; hands-on only on the owner's test group |
 | AC-16 | The FAB before and after an entry works; the menu opens and closes each way; a valid and an invalid invite link | Hidden, then shown; the menu matches DESIGN ChatsFab; the invite sheet opens or "This isn't a group invite link" | UI test; screenshot test |
 | AC-17 | A never-messaged direct chat with a draft | It is listed, with the "Draft:" preview | Bridge unit test; view model test |
 | AC-18 | The bridge on sample data | Archived, favorite and labels on each chat; every new command reaches the core; labels, pin limit, archive failure and clear or delete results reach the app | Rust unit tests in `zapfast-ffi` |
@@ -317,9 +322,10 @@ read state, favorites, clear and delete reach WhatsApp and the owner's phone; la
 
 - **The intent says labels sync with the phone; they do not.** The core keeps labels in this device's archive only
   ("Labels never leave this computer. They are not WhatsApp Business labels or WhatsApp lists"). The intent's
-  Revisions now say so; question 1 asks the owner whether local labels are acceptable.
+  Revisions now say so; the owner accepted local labels (question 1).
 - **Pin and mute are not sent when not connected.** The core tells the phone only while connected and keeps the
-  change here otherwise, so the phone and ZapFast can disagree until the phone's next state overwrites it. Question 2.
+  change here otherwise, so the phone and ZapFast could disagree; ZapFast requires a connection for both (owner,
+  question 2).
 - **The "Keep chats archived" setting in effect** is held inside the core's worker and not sent to the app today.
   The plan decides how the bridge reads it (from the archive, or a small fork change bundled into one fork pull
   request, per CLAUDE.md).
@@ -332,19 +338,19 @@ read state, favorites, clear and delete reach WhatsApp and the owner's phone; la
 1. **Labels stay on this device.** The core keeps labels only on this device; they are not WhatsApp's lists and
    your phone never sees them. Accept local labels, with the Labels screen saying "Labels stay on this device"?
    Recommendation: yes; WhatsApp lists would need a fork change of their own, later if you want it.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-22):** yes.
 2. **Pin and mute while not connected.** The core changes them only here when not connected, and your phone's state
    later overwrites them. Require a connection for pin and mute, as for archive ("Connect to WhatsApp to pin this
    chat")? Recommendation: yes, so ZapFast never shows a pin or mute the phone doesn't have.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-22):** yes.
 3. **Deleting a group you're still in.** WhatsApp lets you delete a group only after exiting it; exit is item 22.
    Refuse delete for such groups with "Exit this group first to delete it" until item 22, and allow it for direct
    chats and groups you've left? Recommendation: yes, matching WhatsApp.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-22):** yes.
 4. **EGM review.** Run the EGM review on this spec before you accept it (the add-on is installed for this session
    only), or skip it? Recommendation: run it, since this item changes the real account.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-22):** yes.
 
 ## Revisions
 
-None.
+- 2026-12-22: the owner's four answers recorded (yes to each recommendation) and written into the spec.

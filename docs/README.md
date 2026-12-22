@@ -92,7 +92,7 @@ _One line per change folder, newest first: number, title, triage IDs, path, stat
 created._
 
 - [033-search-and-starred](changes/033-search-and-starred/intent.md): search from the chat list and inside a chat, and the starred messages lists, build-order item 18. TR-060. Full. Intent accepted (PR 64). Documents only; built after the UI overhaul, in the owner's own session.
-- [032-chat-list-actions](changes/032-chat-list-actions/intent.md): selecting, swiping, pinning, muting, archiving, favorites, labels, filters, the Archived screen, clear and delete, and the FAB menu on the chat list, build-order item 17. TR-059. Full. Intent accepted (owner, 2026-12-22, PR 62); [spec](changes/032-chat-list-actions/spec.md) drafted, four questions open. Item 11 is no longer needed first (owner, 2026-12-22). Documents only; built after the UI overhaul (step 3b).
+- [032-chat-list-actions](changes/032-chat-list-actions/intent.md): selecting, swiping, pinning, muting, archiving, favorites, labels, filters, the Archived screen, clear and delete, and the FAB menu on the chat list, build-order item 17. TR-059. Full. Intent accepted (owner, 2026-12-22, PR 62); [spec](changes/032-chat-list-actions/spec.md) drafted, the owner's four answers in; EGM review next. Item 11 is no longer needed first (owner, 2026-12-22). Documents only; built after the UI overhaul (step 3b).
 - [031-message-notifications](changes/031-message-notifications/intent.md): message notifications with Reply and Mark as read, withdrawal on read, a tap opening the chat at the message, channels, conversation shortcuts, the launcher dot and which app announces (F-NOT-11), build-order item 16. TR-058. Full. Intent accepted (owner, 2026-12-22, PR 63). Documents only; built after the overhaul and item 15.
 - [024-scheme-and-contrast](changes/024-scheme-and-contrast/intent.md): vibrant colours from the phone's accent and the contrast outline, step 2b of change 020. TR-051. Full. Intent accepted; [spec](changes/024-scheme-and-contrast/spec.md) accepted; [plan](changes/024-scheme-and-contrast/plan.md) agreed; building.
 - [030-share-and-links](changes/030-share-and-links/spec.md): sharing into ZapFast from other apps, `wa.me` and invite links, and launcher shortcuts, build-order item 15. TR-057. Full. Intent and spec accepted (PRs 52 and 57); [plan](changes/030-share-and-links/plan.md) part 1 agreed (owner, 2026-12-22, PR 60); part 2 (the screens) after the overhaul steps and item 13's part 2. Documents only; built after the overhaul and item 13.
@@ -140,10 +140,6 @@ created._
 
 _Every open question, grouped by topic, each pointing at the document that holds the details. When answered:
 write the answer into that document and remove the line here._
-
-### Chat-list actions (TR-059)
-
-- Labels kept on this device only; pin and mute while not connected; deleting a group still joined; EGM review. See [spec 032](changes/032-chat-list-actions/spec.md#questions-for-the-owner).
 
 The 18 setup questions (TR-003 to TR-020) were answered on 2026-11-29 and written into the PRD, TRD and DESIGN.md.
 
