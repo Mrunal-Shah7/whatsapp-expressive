@@ -39,7 +39,7 @@ primary phone sending too, a new own voice message cannot be matched to the app'
 needed (spec question 6). It joins item 13's fork pull request on `Mrunal-Shah7/zapfast`, branch `android-core`
 (plan 028, pull request 58, "Fork requirements"), made by the owner from their
 computer, as one more commit with its own tests. If item 13's fork pull request has already merged, it is a second
-fork pull request in the same form. Desktop voice sends keep their meaning: `SendRefused` with `Unsent::Voice`,
+fork pull request in the same form (owner, 2026-12-22, plan question 2). Desktop voice sends keep their meaning: `SendRefused` with `Unsent::Voice`,
 `Event::Error` and every existing core test stay as they are.
 
 1. **The caller on the command:** `Command::SendVoice { chat, samples, quoting }` (backend.rs, beside `SendUpload`)
@@ -142,7 +142,7 @@ Part 1 only. Paths under `android/` are abbreviated as in the system reviews: `m
 | `android/app/build.gradle.kts` | edited: `implementation(project(":core:voice"))` |
 | `android/core/voice/src/main/AndroidManifest.xml` | new: `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`, `WAKE_LOCK`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`; the service `VoicePlaybackService` with `android:foregroundServiceType="mediaPlayback"`, `exported="true"` and the intent filter `androidx.media3.session.MediaSessionService` |
 | tests | new and edited: see "Proof" |
-| `TRD.md` | §7.1's manifest adds `FOREGROUND_SERVICE_MEDIA_PLAYBACK` and the service; §8.6 reads 28 bars; §7.5's waveform of notes sent without one reads "even bars" (spec "Concerns"; only if the owner agrees, plan question 1) |
+| `TRD.md` | §7.1's manifest adds `FOREGROUND_SERVICE_MEDIA_PLAYBACK` and the service; §8.6 reads 28 bars; §7.5's waveform of notes sent without one reads "even bars" (spec "Concerns"; the owner agreed, plan question 1) |
 | `CLAUDE.md` | edited: the test counts in "Commands"; `:core:voice` in the module list |
 | `docs/system-review/04-media-voice-and-expressions.md`, `03-conversation-and-messaging.md`, `10-platform.md` | edited: how voice notes work, the new module's files, the fork change; the planned-changes rows |
 
@@ -201,7 +201,7 @@ depending on `:core:model`, `:core:data`, `media3-exoplayer`, `media3-session` a
   background or the chat is not visible, and Media3's notification provider shows the media notification.
   - The session's `MediaMetadata`: title the chat's name, artist "Voice message" or the audio file's name, artwork
     the chat's avatar when the core has one, otherwise an initials bitmap (`InitialsBitmap.draw(name)`, 256 px: the
-    name's first letters on the colour `ShapeAvatar` picks for that chat, drawn on a `Canvas`). The notification's visibility is public, so the lock screen shows it (spec
+    name's first letters on the colour `ShapeAvatar` picks for that chat, drawn on a `Canvas`; owner, 2026-12-22, plan question 3). The notification's visibility is public, so the lock screen shows it (spec
     question 11).
   - Its session activity is an immutable `PendingIntent` for the app's launch intent
     (`packageManager.getLaunchIntentForPackage`) with the extras `OpenChat.EXTRA_CHAT` and
@@ -347,13 +347,13 @@ It will hold, for the screens on step 3a's conversation and composer and step 3b
 
 1. **The TRD lines:** may this change's pull request correct the three TRD lines (§7.1 the media service and its
    permission, §8.6 28 bars, §7.5 even bars for notes sent without a waveform)? Recommendation: yes, in the
-   engine pull request.
+   engine pull request. **Answer:** yes (owner, 2026-12-22).
 2. **The fork change:** add the voice commit to item 13's fork pull request if it is still open, otherwise a second
-   fork pull request? Recommendation: yes.
+   fork pull request? Recommendation: yes. **Answer:** yes (owner, 2026-12-22).
 3. **The notification's picture before avatars exist:** the chat's initials on a coloured circle until the core
-   gives the app avatars. Recommendation: yes.
+   gives the app avatars. Recommendation: yes. **Answer:** yes (owner, 2026-12-22).
 4. **EGM review of this plan:** run it in this cloud session, as for the spec? Recommendation: run it before the plan
-   is agreed.
+   is agreed. **Answer:** yes (owner, 2026-12-22).
 
 ## Decided while building
 
