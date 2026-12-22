@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.SemanticsActions
@@ -20,6 +21,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
@@ -240,7 +243,42 @@ class ConversationRouteTest {
         arrive(message(30, mine = true))
         assertFalse(rose(60))
         settle()
-        assertEquals("m:n30", viewModel.state.value.items.first().key)
+        assertAtTheBox(30)
+    }
+
+    /** The list ends at message [n]: its bottom is at the message box. */
+    private fun assertAtTheBox(n: Int) {
+        val list = rule.onNodeWithTag(LIST_TAG).fetchSemanticsNode()
+        val node = rule.onNode(hasContentDescription("msg-$n.", substring = true)).fetchSemanticsNode()
+        val gap = list.positionInRoot.y + list.size.height - (node.positionInRoot.y + node.size.height)
+        assertTrue("$gap px above the box", gap in 0f..40f)
+    }
+
+    /** A few pixels from the newest is still "at the newest message": the next one, once there, rises. */
+    @Test
+    fun anOwnMessageSentCloseToTheNewestIsNotFromAbove() {
+        show()
+        rule.onNodeWithTag(LIST_TAG).performTouchInput { swipe(center, center + Offset(0f, 60f), 400) }
+        settle()
+        send()
+        rose(90)
+        arrive(message(30, mine = true))
+        assertTrue(rose())
+        settle()
+        assertAtTheBox(30)
+    }
+
+    /** The message ends the first scroll on its way; the second send must scroll all the same. */
+    @Test
+    fun aScrollCutShortDoesNotEndTheNext() {
+        sentFromAbove(5)
+        rule.mainClock.autoAdvance = true
+        rule.onNodeWithTag(LIST_TAG).performScrollToIndex(6)
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        send()
+        settle()
+        assertAtTheBox(30)
     }
 
     @Test

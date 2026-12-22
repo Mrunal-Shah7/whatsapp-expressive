@@ -69,8 +69,8 @@ off, with the phone in airplane mode; it puts airplane mode, Wi-Fi, mobile data 
 each recording before sending it. Haptics can be counted without feeling them: `adb shell dumpsys vibrator_manager`
 lists what ZapFast played.
 
-**Scrolling, before and after** (change 025): `.\scripts\scroll-phone.ps1 -Before <apk> -After <apk> -Row <x,y>` installs
-two debug builds in turn, scrolls the owner's own chat ("You", its row looked up first) and compares the share of late
+**Scrolling, before and after** (change 025): `.\scripts\scroll-phone.ps1 -Before <apk> -After <apk> -Chat You` installs
+two debug builds in turn, scrolls the owner's own chat (found by its name, and checked once open) and compares the share of late
 frames. Single runs vary by several points, so compare its averages only. About 9 minutes; it types and sends nothing.
 
 ## Before each run

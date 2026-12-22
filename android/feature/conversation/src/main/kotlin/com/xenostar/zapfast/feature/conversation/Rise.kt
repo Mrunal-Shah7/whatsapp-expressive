@@ -1,46 +1,70 @@
 package com.xenostar.zapfast.feature.conversation
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.xenostar.zapfast.core.designsystem.motion.zapEffects
 import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+
+/** The key of [ConvItem.Typing]. */
+private const val TYPING_KEY = "typing"
 
 /** The most a new message may pass its place: less than the smallest gap between two bubbles (3 dp). */
 private val MostPast = 2.dp
 
-/** Items that arrived together (their [keys], newest first) and move to their place as one block (change 025). */
-internal class Rise(val keys: Set<String>) {
-    /** How much of the way is left, 1 to 0; its spring goes a little past 0. */
+/** More new items than this at once are not arrivals: the newest page was read again (the jump button). */
+private const val MOST_AT_ONCE = 20
+
+/**
+ * Items that arrived together (their [keys], newest first) and move to their place as one block (change 025). [below]
+ * is the height of what stays under them (a typing bubble), [from] how far the list was from the newest message, in px.
+ */
+internal class Rise(val keys: Set<String>, val below: Int, val from: Int) {
+    /** How much of the block's way is left, 1 to 0; its spring goes a little past 0. */
     val left = Animatable(1f)
 
-    /** How far below its place the block starts, in px; NaN until the list has laid it out, and unseen until then. */
-    var distance by mutableFloatStateOf(Float.NaN)
-        private set
+    /** The same for the messages on screen, without going past; only when the list was not quite at the newest. */
+    private val glide = Animatable(if (from > 0) 1f else 0f)
 
-    suspend fun run(list: LazyListState, spec: FiniteAnimationSpec<Float>) {
-        val newest = keys.first()
-        val shown =
-            snapshotFlow { list.layoutInfo.visibleItemsInfo }.first { shown -> shown.any { it.key == newest } }
-        // A typing bubble that stays is below the new message, which comes up from behind it.
-        val index = shown.first { it.key == newest }.index
-        distance = shown.filter { it.key in keys || it.index < index }.sumOf { it.size }.toFloat()
-        left.animateTo(0f, spec)
+    /** Each item's height, told as it is measured: before anything is placed, so the first frame is right already. */
+    private val heights = mutableStateMapOf<String, Int>()
+
+    fun measured(key: String, height: Int) {
+        if (heights[key] != height) heights[key] = height
+    }
+
+    /** How far below its place [key] is drawn, in px. */
+    fun offset(key: String, mostPast: Float): Float {
+        val block = heights.values.sum()
+        return when (key) {
+            in keys -> ((block + below + from) * left.value).coerceAtLeast(-mostPast)
+            TYPING_KEY -> from * glide.value
+            else -> (block + from) * glide.value
+        }
+    }
+
+    /** Whether [key], on screen before, is moved by this rise and not by the list's own animation. */
+    fun carries(key: String) = from > 0 && key !in keys
+
+    suspend fun run(rise: AnimationSpec<Float>, glide: AnimationSpec<Float>) = coroutineScope {
+        launch { this@Rise.glide.animateTo(0f, glide) }
+        left.animateTo(0f, rise)
     }
 }
 
@@ -55,7 +79,8 @@ class Rises internal constructor() {
     /** An own message was sent from further up: the list scrolls to it, so it does not rise as well. */
     internal var sentFromAbove = false
 
-    internal fun of(key: String): Rise? = running.lastOrNull { key in it.keys }
+    /** The rises that move [key]: its own, and one that started a little further up. */
+    internal fun of(key: String): List<Rise> = running.filter { key in it.keys || it.carries(key) }
 
     /**
      * The keys of the newest items that have just arrived, newest first, and that may rise; empty when there are none.
@@ -82,9 +107,11 @@ class Rises internal constructor() {
         return if (history || takeSentFromAbove(fresh)) emptySet() else fresh.mapTo(LinkedHashSet()) { it.key }
     }
 
-    /** None of the messages shown before is left: the window was read again. */
-    private fun replaced(before: Set<String>, items: List<ConvItem>) =
-        before.any(::isMessage) && items.none { isMessage(it.key) && it.key in before }
+    /** None of the messages shown before is left, or many are newer than they: the window was read again. */
+    private fun replaced(before: Set<String>, items: List<ConvItem>): Boolean {
+        val newest = items.indexOfFirst { isMessage(it.key) && it.key in before }
+        return before.any(::isMessage) && (newest < 0 || newest > MOST_AT_ONCE)
+    }
 
     /** Whether the newest of [fresh] is the own message the list has just scrolled to; asked once for each. */
     private fun takeSentFromAbove(fresh: List<ConvItem>): Boolean {
@@ -101,10 +128,6 @@ class Rises internal constructor() {
     }
 }
 
-/** At the newest message, or so near that a new one is scrolled to. */
-private fun LazyListState.follows() =
-    Snapshot.withoutReadObservation { firstVisibleItemIndex == 0 && !isScrollInProgress }
-
 /** At the very bottom, where there is nothing left to scroll to. */
 internal fun LazyListState.atNewest() = firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
 
@@ -112,36 +135,51 @@ internal fun LazyListState.atNewest() = firstVisibleItemIndex == 0 && firstVisib
 @Composable
 internal fun RiseArrivals(rises: Rises, state: ConversationUiState, reduce: Boolean, list: LazyListState) {
     val scope = rememberCoroutineScope()
-    val spec = zapSpatial<Float>()
+    val rise = zapSpatial<Float>()
+    val glide = zapEffects<Float>()
     val arrived =
         remember(rises, state.items, state.loaded, state.session) {
             val keys = if (state.loaded) rises.arrivals(state.items, state.session) else emptySet()
-            if (keys.isEmpty() || !list.follows()) return@remember null
-            // Ends at the newest in the very next layout; the messages glide there from where they were.
-            list.requestScrollToItem(0)
-            if (reduce) null else Rise(keys).also { rises.running += it }
+            if (keys.isEmpty()) return@remember null
+            Snapshot.withoutReadObservation { list.follow(keys, reduce) }?.also { rises.running += it }
         }
     LaunchedEffect(arrived) {
         if (arrived == null) return@LaunchedEffect
         // In the list's scope: the next arrival ends this effect, not the rise.
         scope.launch {
-            arrived.run(list, spec)
+            arrived.run(rise, glide)
             rises.running -= arrived
         }
     }
     LaunchedEffect(reduce) { if (reduce) rises.running = emptyList() }
 }
 
-/** An item on its way up: drawn below its place and fading in, behind an item that stays below it. */
-internal fun Modifier.rise(rise: Rise?): Modifier = if (rise == null) {
-    this
-} else {
-    zIndex(-1f).graphicsLayer {
-        if (rise.distance.isNaN()) {
-            alpha = 0f
-        } else {
-            translationY = (rise.distance * rise.left.value).coerceAtLeast(-MostPast.toPx())
-            alpha = (1f - rise.left.value).coerceIn(0f, 1f)
+/**
+ * From the newest message, or so near it that a new one is scrolled to: ends at the newest in the very next layout, and
+ * answers the [Rise] that draws everything on its way there. Null when there is none: further up, scrolling, [reduce].
+ */
+private fun LazyListState.follow(keys: Set<String>, reduce: Boolean): Rise? {
+    if (firstVisibleItemIndex > 0 || isScrollInProgress) return null
+    val typing = layoutInfo.visibleItemsInfo.firstOrNull { it.key == TYPING_KEY && it.key !in keys }
+    val rise = Rise(keys, below = typing?.size ?: 0, from = firstVisibleItemScrollOffset)
+    requestScrollToItem(0)
+    return rise.takeUnless { reduce }
+}
+
+/** An item on its way: a new one comes up behind what stays below it, and fades in. */
+internal fun Modifier.rise(key: String, rises: List<Rise>): Modifier {
+    if (rises.isEmpty()) return this
+    val own = rises.lastOrNull { key in it.keys }
+    val drawn =
+        graphicsLayer {
+            translationY = rises.sumOf { it.offset(key, MostPast.toPx()).toDouble() }.toFloat()
+            if (own != null) alpha = (1f - own.left.value).coerceIn(0f, 1f)
         }
-    }
+    return if (own == null) drawn else drawn.zIndex(-1f).tellHeight { own.measured(key, it) }
+}
+
+private fun Modifier.tellHeight(told: (Int) -> Unit) = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    told(placeable.height)
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }

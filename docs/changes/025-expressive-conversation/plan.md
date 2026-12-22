@@ -321,3 +321,14 @@ TalkBack and touch feedback are put back and read back.
 - **The send button's tap area does not shrink with it,** so a finger on its edge stays on the button.
 - **Two new images,** not one: the pressed jump button in dark and in light, as the other pressed buttons have.
 - **Steps 1 and 2 are one commit:** both change `Composer.kt`.
+- **From a little further up than the newest** (index 0, some offset) the rise moves the messages on screen itself,
+  without a bounce: the branch's review showed that `requestScrollToItem` then drops the list's own animation, so they
+  jumped. An own message sent from there rises too; only from an item further up does the list scroll at the tap.
+  `distance` is gone: each new item tells its height as it is measured, so the first frame is right.
+- **More than 20 new items at once do not rise:** the jump button has read the newest page again (the review).
+- **The scroll after a send runs on its own,** so one that is cut short no longer ends the listening for the next send.
+- **`scroll-phone.ps1` finds the chat by name and checks which one opened,** and takes `-Chat` instead of `-Row`. It
+  first tapped a fixed place, which a message in another chat could have moved someone else's row to (the review). The
+  one run started that way was stopped after its second round; the chat it had open was "You".
+- **Tests in other places than "Proof" says:** an own message from further up is in `ConversationRouteTest`, and the
+  keyboard with a card is tried on the phone only.

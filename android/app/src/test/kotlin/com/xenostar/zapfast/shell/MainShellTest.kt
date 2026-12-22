@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
@@ -39,6 +41,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -74,6 +77,8 @@ private const val NAV_BAR_TAG = "zap-nav-bar"
 private const val SCROLLED_TO = 20
 private const val AVATAR = "bar-avatar"
 private const val FIELD = "field"
+private const val MESSAGES = "messages"
+private const val CHAT_LENGTH = 60
 private const val START = 0.3f
 private const val END = 0.9f
 
@@ -120,6 +125,9 @@ class MainShellTest {
         Column(Modifier.fillMaxSize().clickable { tapsOnTheChat++ }) {
             ShapeAvatar(chatId, "Maya Rodriguez", 40.dp, Modifier.sharedAvatar("avatar-$chatId").testTag(AVATAR))
             BasicTextField(typed, { typed = it }, Modifier.testTag(FIELD).fillMaxWidth())
+            LazyColumn(Modifier.testTag(MESSAGES).fillMaxWidth().height(200.dp)) {
+                items(CHAT_LENGTH) { Text("Line $it") }
+            }
         }
     }
 
@@ -379,6 +387,11 @@ class MainShellTest {
         open()
         settle()
         rule.onNodeWithTag(FIELD).performTextInput("Half a thought")
+        rule.mainClock.autoAdvance = true
+        rule.onNodeWithTag(MESSAGES, useUnmergedTree = true).performScrollToIndex(30)
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("Line 30", useUnmergedTree = true).assertIsDisplayed()
         back { it.dispatchOnBackStarted(event(0f)) }
         back { it.dispatchOnBackProgressed(event(0.6f)) }
         assertTrue("the chat moves with the finger: ${fieldX()}", fieldX()!! > 1f)
@@ -389,6 +402,7 @@ class MainShellTest {
         assertEquals(ConversationKey("maya-0"), viewModel.top)
         assertEquals(0f, fieldX())
         rule.onNodeWithTag(FIELD).assertTextEquals("Half a thought")
+        rule.onNodeWithText("Line 30", useUnmergedTree = true).assertIsDisplayed()
         assertEquals(0, bars())
     }
 

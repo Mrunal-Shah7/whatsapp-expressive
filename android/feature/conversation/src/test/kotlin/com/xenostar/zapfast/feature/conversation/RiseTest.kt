@@ -112,9 +112,10 @@ class RiseTest {
     private fun assertRises(fresh: List<Int>, old: List<Int>) {
         val seen =
             frames {
-                // Before the distance is known the block is not drawn at all.
-                val drawn = rises.running.lastOrNull()?.distance?.isNaN() != true
-                Triple(old.map { place(it)?.first }, fresh.map { place(it)?.second }.takeIf { drawn }, list.atNewest())
+                // Until it moves the block is clear: nothing of it shows.
+                val shows = rises.running.lastOrNull()?.left?.value != 1f
+                val bottoms = fresh.map { n -> place(n)?.second.takeIf { shows } }
+                Triple(old.map { place(it)?.first }, bottoms, list.atNewest())
             }
         assertTrue("always at the newest", seen.all { it.third })
         assertTrue("nothing is left half-way", rises.running.isEmpty())
@@ -125,7 +126,7 @@ class RiseTest {
             assertTrue("message $n goes back: $tops", tops.zipWithNext().all { (a, b) -> b <= a + 0.5f })
         }
         fresh.forEachIndexed { i, n ->
-            val bottoms = seen.mapNotNull { it.second?.get(i) }
+            val bottoms = seen.mapNotNull { it.second[i] }
             val end = bottoms.last()
             assertTrue("message $n does not start below: $bottoms", bottoms.first() > end + 20f)
             assertTrue("message $n goes too far: $bottoms", bottoms.all { it >= end - MOST_PAST - 0.5f })
@@ -165,17 +166,60 @@ class RiseTest {
         assertEquals(bottom, place(30)!!.second, 1f)
     }
 
-    /** So near the newest that the list follows. */
+    /** The list a little further up than the newest message, at rest. */
+    private fun moveUp(px: Int) {
+        rule.runOnIdle { runBlocking { list.scrollToItem(0, px) } }
+        frames(5) { }
+        assertEquals(px, list.firstVisibleItemScrollOffset)
+    }
+
+    /** So near the newest that the list follows: everything glides, also what the list had moved away from the box. */
     @Test
     fun oneRisesHalfABubbleFromTheNewest() {
         show()
-        rule.runOnIdle { runBlocking { list.scrollToItem(0, 30) } }
-        rule.mainClock.advanceTimeByFrame()
-        assertFalse(list.atNewest())
+        moveUp(30)
+        val before = place(29)!!.first
         arrive(message(30))
-        assertTrue(rose())
+        val first = frames(1) { place(29)!!.first }.single()
+        assertEquals("no jump", before, first, 1f)
+        assertRises(listOf(30), listOf(29, 28))
+    }
+
+    /** The owner reads the upper part of a newest message taller than the screen. */
+    @Test
+    fun oneRisesUnderATallMessage() {
+        show()
+        arrive(message(29).copy(id = "tall", content = MessageContent.Text("msg-77." + "\nline".repeat(60))))
         frames { }
-        assertTrue(list.atNewest())
+        moveUp(700)
+        val before = place(77)!!.first
+        arrive(message(30))
+        val first = frames(1) { place(77)!!.first }.single()
+        assertEquals("no jump", before, first, 1f)
+        assertRises(listOf(30), listOf(77))
+    }
+
+    /** Further up by a few pixels while someone types: the bubble moves only that far. */
+    @Test
+    fun aTypingBubbleThatStaysMovesOnlyAsFarAsTheListWas() {
+        show(group = true)
+        typist = SampleConversations.JONAS to "Jonas"
+        frames { }
+        moveUp(20)
+        val before = place(29)!!.first
+        arrive(message(30))
+        assertEquals("no jump", before, frames(1) { place(29)!!.first }.single(), 1f)
+        val rise = rises.running.single()
+        assertEquals(20f, rise.offset("typing", MOST_PAST), 1f)
+        assertRises(listOf(30), listOf(29))
+    }
+
+    /** The jump button reads the newest page again, and a few old messages are still in it. */
+    @Test
+    fun aPageReadAgainDoesNotRise() {
+        show()
+        messages = messages.takeLast(5) + List(40) { message(30 + it) }
+        assertFalse(rose())
     }
 
     @Test
@@ -277,8 +321,9 @@ class RiseTest {
         arrive(message(30))
         val rise = frames(4) { rises.running.lastOrNull() }.filterNotNull().last()
         assertEquals(setOf("m:n30"), rise.keys)
+        // The whole way: its own height and the typing bubble's.
         val sizes = list.layoutInfo.visibleItemsInfo.filter { it.index <= 1 }.sumOf { it.size }
-        assertEquals(sizes.toFloat(), rise.distance, 0f)
+        assertEquals(sizes * rise.left.value, rise.offset("m:n30", MOST_PAST), 0.5f)
         frames { }
         assertTrue(list.atNewest())
         assertEquals("typing", list.layoutInfo.visibleItemsInfo.first().key)

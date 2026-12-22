@@ -151,15 +151,16 @@ internal fun ConversationRoute(
         launch {
             var forget: Job? = null
             viewModel.scrollToBottom.collect {
-                // At the newest message there is nothing to scroll, and a running scroll would hide the rise.
-                if (listState.atNewest()) return@collect
+                // At the newest message, or nearly, the message rises as it comes; a running scroll would hide that.
+                if (listState.firstVisibleItemIndex == 0) return@collect
                 rises.sentFromAbove = true
                 forget?.cancel()
                 forget = launch {
                     delay(SENT_FROM_ABOVE_MS)
                     rises.sentFromAbove = false
                 }
-                if (reduceMotion) listState.scrollToItem(0) else listState.animateScrollToItem(0)
+                // On its own: a finger, or the message itself, ends the scroll, and the next send must still be heard.
+                launch { if (reduceMotion) listState.scrollToItem(0) else listState.animateScrollToItem(0) }
             }
         }
         launch {
@@ -423,17 +424,18 @@ private fun MessageList(
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
     ) {
         items(items, key = { it.key }, contentType = { it::class }) { item ->
-            val rise = rises.of(item.key)
+            val moving = rises.of(item.key)
+            val rising = moving.any { item.key in it.keys }
             // Whatever is on screen moves without a bounce; only the new messages may end with one (change 025).
             val animated =
                 if (reduce) {
                     Modifier.animateItem(fadeInSpec = zapEffects(), placementSpec = null, fadeOutSpec = zapEffects())
                 } else {
                     Modifier.animateItem(
-                        fadeInSpec = if (rise == null) zapEffects() else null,
+                        fadeInSpec = if (rising) null else zapEffects(),
                         placementSpec = zapEffects(),
                         fadeOutSpec = zapEffects()
-                    ).rise(rise)
+                    ).rise(item.key, moving)
                 }
             ListItem(item, formats, zone, today, words, onTryAgain, animated, actions, state.session)
         }

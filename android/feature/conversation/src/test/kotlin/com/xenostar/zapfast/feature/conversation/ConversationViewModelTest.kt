@@ -512,4 +512,27 @@ class ConversationViewModelTest {
             assertEquals(StatusLine.None, vm.state.value.status)
         }
     }
+
+    /** Spec 025: a new session each time the chat is both on screen and on top, none in between. */
+    @Test
+    fun aSessionLastsWhileTheChatIsOnScreenAndOnTop() = test { vm ->
+        fun session(): Session? {
+            runCurrent()
+            return vm.state.value.session
+        }
+        assertNull(session())
+        vm.onScreen(true)
+        val first = session()!!
+        assertEquals("whole seconds", 0L, first.sinceMs % 1_000L)
+        // The menu takes the focus: not visible for read marks, but still on screen.
+        vm.visible(false)
+        assertEquals(first, session())
+        vm.onTop(false)
+        assertNull(session())
+        vm.onTop(true)
+        val second = session()!!
+        assertTrue(second.number > first.number)
+        vm.onScreen(false)
+        assertNull(session())
+    }
 }

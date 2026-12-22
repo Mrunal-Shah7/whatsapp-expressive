@@ -62,7 +62,7 @@ class ButtonsTest {
 
     /** The conversation's jump button (spec 025). */
     @Test
-    fun theSmallFabGoesFrom12To8() = assertEquals(12f to 8f, corners(12.dp, 8.dp, 40f))
+    fun theSmallFabGoesFrom12To8() = assertEquals(12f to 8f, corners(SmallFabRest, SmallFabPressed, 40f))
 
     /** Large text makes a button taller: full stays full. */
     @Test

@@ -18,8 +18,8 @@ import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.theme.contrastOutline
 
 private val SmallFabSize = 40.dp
-private val SmallFabRest = 12.dp
-private val SmallFabPressed = 8.dp
+internal val SmallFabRest = 12.dp
+internal val SmallFabPressed = 8.dp
 
 /** The 40 dp floating button (the conversation's jump to the newest message), corners 12 → 8 pressed (DESIGN §6). */
 @Composable
