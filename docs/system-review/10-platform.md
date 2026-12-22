@@ -32,6 +32,7 @@ still plans. Marks: see
 | Build order #29 | full | Empty, error and offline states, accessibility audit, motion polish (PRD §10.8, §10.9) | — | not started |
 | Build order #30 | full | Hardening: Baseline Profile, Macrobenchmarks, 7-day soak, size check (NFR-1–8) | — | not started |
 | TR-022 | light | detekt 1.23.8 → 2.x before Gradle 10 | TR-022 | open |
+| [031-message-notifications](../changes/031-message-notifications/spec.md) (build order #16) | full | The bridge passes live incoming messages, mute and archive state (with item 17) and a content-free locked state; Chats and Groups channels; conversation shortcuts for notified chats; a `<queries>` entry for the official app | TR-058 | spec accepted (PR 67) |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
 
