@@ -11,7 +11,7 @@ removed after it merges._
 
 - `docs/025-plan` (TR-052, change 025): step 3a's intent and spec are accepted (owner, 2026-12-22, PR 70); the plan is next.
 - `docs/031-notifications-plan` (TR-058, change 031): intent and spec accepted (owner, 2026-12-22, PRs 63 and 67);
-  plan part 1 drafted, waiting on four owner questions. Documents only: built after the overhaul and item 15, in the owner's own Claude Code session
+  plan part 1 drafted with the owner's answers and the EGM review applied; waiting on the owner's agreement. Documents only: built after the overhaul and item 15, in the owner's own Claude Code session
   (owner, 2026-12-22).
 - `docs/033-search-starred-spec` (TR-060, change 033): the intent and spec are accepted (owner, 2026-12-22,
   PRs 64 and 65); the plan is next. Documents only: built after the UI overhaul, in the

@@ -3,7 +3,7 @@
 **Status:** Draft
 **Triage:** [TR-058](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/notifications-bridge`, then
 `feature/notifications-data`, from `main`; part 2 on `feature/notifications-screens` (see "Two parts")
-**EGM review:** not run
+**EGM review:** plan 2026-12-22: 7 blocker, 42 major, 32 nit; 79 fixed, 0 contested, 2 escalated, 0 declined
 
 <!-- Status becomes: Agreed (engineer, YYYY-MM-DD) | Building | Built | Merged (PR n) | Dropped: reason.
      EGM review becomes the result line written by the egm-gate skill, or: skipped (role, YYYY-MM-DD): reason.
@@ -15,260 +15,404 @@
 ### Two parts
 
 Like items 13 and 15 ([PR 58](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/58),
-[PR 60](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/60)), this plan holds only what the overhaul does
-not touch. The screens and the wiring are added once the overhaul and item 15's part 2 merge (CLAUDE.md, the cycle,
-rule 10).
+[PR 60](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/60)), this plan holds only what the UI overhaul does
+not touch (CLAUDE.md, the cycle, rule 10).
 
-- **Part 1, this plan:** the fork change, the bridge's new event and command, the model types, the rules that decide
-  what is announced and how, the notification builder and its poster, the action handler, the failed-send watcher,
-  the read holder, the shortcut publisher's second input, and the logging rules. Nothing in part 1 creates a
-  channel, posts a notification, starts a watcher or changes the manifest, so nothing new shows.
-- **Part 2, added after overhaul steps 3a and 3b and item 15's part 2 merge:** starting the notifier, the channels,
-  the tap's route into `MainActivity` (item 15's part 2 `EXTRA_CHAT` handling), the chat list's one-time sheet and
-  its store, the `<queries>` entry, the locked notification's removal when the chat list opens, the screenshots and
-  the hands-on runs. "Part 2" lists what it will hold; it goes back to the owner before it is built.
-- **When building starts:** after the UI overhaul is done and item 15 has merged, in the owner's own Claude Code
-  session; nothing is built in this environment (owner, 2026-12-22).
+- **Part 1, this plan:** the fork change, the bridge's new events and commands, the model types, the rules that decide
+  what is announced and how, the notification text, builder and poster, the action handler, the failed-send watcher,
+  the read holder, the shortcut hand-off and the logging rules. Nothing in part 1 creates a channel, posts a
+  notification, starts a watcher or changes the manifest, so nothing new shows.
+- **Part 2:** starting the notifier, the channels, the actions' route into `ConnectionService`, the tap's route into
+  `MainActivity`, the chat list's one-time sheet and its store, the manifest entries, the locked notification's removal
+  when the chat list opens, the screenshots and the hands-on runs. "Part 2" lists what it will hold; it goes back to
+  the owner before it is built.
+- **When:** part 2 is written once the overhaul is done and item 15's part 2 has merged. Building either part starts
+  after that, in the owner's own Claude Code session; nothing is built in this environment (owner, 2026-12-22).
 
 ### What part 1 needs from earlier items
 
 - **Item 15's part 1** (plan PR 60, agreed): `FfiKnownChat`, `KnownChat`, `CoreBridge.known`, `TopChats`,
-  `ShortcutSpec`, `ShortcutSink`, `AndroidShortcutSink`, `ShortcutPublisher` and `design/ShortcutIcons.kt`'s
-  `shortcutIcon(…)`. This plan adds two fields to `FfiKnownChat` and a second input to the publisher (below); both
-  are edits made when item 16 is built, after item 15 has merged.
+  `ShortcutSpec`, `ShortcutSink`, `AndroidShortcutSink`, `FakeShortcutSink`, `ShortcutPublisher` and
+  `design/ShortcutIcons.kt`'s `shortcutIcon(…)`. This plan edits several of them ("Files that change"); those edits
+  are made when item 16 is built, after item 15 has merged.
 - **Item 13's part 1** (plan PR 58, agreed): `UploadRepository.uploads` and `UploadState.Failed`, for failed media
   sends. **Item 14** sends voice notes through the same queue, so it needs nothing more.
-- **Spec 018's stuck rule** (`feature/conversation/Items.kt` `SendState.stuck`, `STUCK_MS`): moved to `core:data` so
-  the conversation and the watcher use one rule (below).
-- **Item 17 is not needed:** `KnownChat` already carries `archived` for every chat (item 15), and gains `muted_until_ms`
-  here, so mute and archive are read from it. Spec "The bridge" names item 17's chat data; `KnownChat` is used instead
-  because it also covers locked chats, which item 17's list leaves out. Item 17's archived rows carry the same flags,
-  so the two never disagree.
+- **Spec 018's stuck rule** (`feature/conversation/…/Items.kt` 102-133, `STUCK_MS` and `SendState.stuck`): its test
+  moves to `core:data` so the conversation and the watcher use one rule ("Failed sends").
+- **Not item 17's chat data:** spec "The bridge" names item 17's chat data for mute and archive. This plan reads them
+  from `KnownChat` instead, because `KnownChat` also covers locked chats, which item 17's list leaves out. Item 17's
+  spec reads the same core flags, so the two agree; this is a plan decision, not a change to what the product does.
 
 ### What the fork already does (the fork's `android-core` at f3e6f0b)
 
 Checked for spec "Concerns" (the core and the bridge):
 
-- **New messages:** `Event::Incoming { chat, message }` is emitted after the message's `Event::Messages`, only when it
-  is unread, not the owner's and not during history sync (`src/backend/worker.rs` 6375-6426). It is emitted for every
-  chat, archived, muted and locked ones included; the archive's unarchive (6369-6373) runs before it.
-- **For chats that are not open,** these already reach the app's `conversation` flow (the bridge's `shown` filter
-  drops only status and WhatsApp channels, `rust/zapfast-ffi/src/map.rs` 541-543): `MessageUpdated` (edits,
-  deletions for everyone, receipts), `MessageRemoved` (deleted for me), `ChatCleared`. `ChatRemoved` covers a deleted
-  chat and a chat leaving the list; `KnownChat` (item 15) tells them apart.
+- **New messages:** `Event::Incoming { chat, message }` follows the message's `Event::Messages`, only when it is
+  unread, not the owner's and not during history sync (`src/backend/worker.rs` 6375-6426). It comes for every chat,
+  archived, muted and locked ones included; the core's unarchive on a new message (6369-6373) runs before it. While the
+  core recovers lock state after an upgrade or relink (`privacy_ready` false, 2142-2175), it is not emitted.
+- **For chats that are not open:** `Event::Messages` (new and own messages), `MessageUpdated` (edits, deletions for
+  everyone, receipts: `emit_message`, 2586-2590), `MessageRemoved` (deleted for me) and `ChatCleared` reach the app's
+  `conversation` flow; the bridge's `shown` filter drops only status and WhatsApp channels (`rust/zapfast-ffi/src/map.rs`
+  541-543). `ChatRemoved` (worker.rs 2400, 4063) reaches only `bridge.chats` (`RealCoreBridge.kt` 288), so a deleted
+  chat gets its own bridge event here ("Bridge contract").
 - **Lock changes and read sync:** each comes as `Event::ChatUpdated` (`emit_chat`, worker.rs 2532-2543), which item
   15's bridge maps to `KnownChat` for every chat, listed or not.
-- **A read while not connected:** `mark_read` (worker.rs 10483-10505) moves the archive's read position at once and
-  queues the phone's read sync until connected (`queue_read_sync`, `pump_read_sync`). The read receipts to the
-  senders need a client and are dropped while not connected (`send_read_receipts`, 10578-10584). See "Reads while not
-  connected".
-- **Missing:** a way to read a chat's unread messages without opening it. `LoadChat` subscribes to presence and asks
-  for group info (10639-10668), and its pages go to the conversation. Hence the one fork change.
+- **Reads:** `mark_read` (worker.rs 10483-10505) marks the archive read through its newest message, queues the phone's
+  read sync until connected (`queue_read_sync`, archive.rs 1003, which syncs the archive's `read_through`) and sends
+  read receipts, which need a client and are dropped while not connected (`send_read_receipts`, 10578-10584). The
+  archive already reads up to one message: `mark_read_to(chat, message)` (archive.rs 974-990).
+- **Unread messages:** `unread_incoming(chat, limit)` (archive.rs 1135-1146) leaves out own, call and timer rows and
+  matches `timestamp >= read_through`, so it also matches the last read message; `mark_read` corrects that by passing
+  `limit = row.unread` (worker.rs 10489-10491).
+- **Missing:** a way to read a chat's unread messages without opening it (`LoadChat`, 10639-10668, subscribes to
+  presence, asks for group info, and its pages go to the conversation), and a read up to one message. Hence the fork
+  change.
 
 ### Fork requirement
 
 One fork pull request on `Mrunal-Shah7/zapfast`, branch `android-core`, made by the owner from their computer
-(CLAUDE.md), separate from item 13's. This repository moves its submodule pointer once, in the bridge pull request.
-Paths are in `core/zapfast/src/`.
+(CLAUDE.md), separate from item 13's. It adds one read-only command and one read command (owner, review answer 2).
+This repository moves its submodule pointer once, in the bridge pull request. Paths are in `core/zapfast/src/`.
 
-1. **`backend.rs`:** `Command::UnreadTail { chat: ChatId, limit: u32 }` and `Event::UnreadTail { chat: ChatId,
-   messages: Vec<Message>, unread: u32 }`, both documented as "the newest unread incoming messages, oldest first, for
-   a notification".
-2. **`backend/worker.rs`:** the command reads `self.archive.chat(&chat)` (none: answers with no messages and
-   `unread: 0`), then `self.archive.unread_incoming(&chat, limit)` (archive.rs 1135), then `self.archive.message(&chat,
-   &id)` for each id, polishes each as `send_page` does, reverses them to oldest first and emits the event with
-   `row.unread`. No presence, group info, prefetch or read change. While the core withholds private content (the
-   desktop's app lock) it answers with no messages.
-3. **Tests in the fork:** `unread_tail_reads_only_unread_incoming` (own messages, read ones and call and timer rows
-   left out), `unread_tail_is_oldest_first_and_limited`, `unread_tail_of_a_missing_chat_is_empty`,
-   `unread_tail_changes_nothing` (read position, presence and the chat's events unchanged).
-4. **The desktop** never sends the command; `cargo clippy` and `cargo test` for both feature sets, as the fork's CI
-   does.
+1. **`backend.rs`:**
+   - `Command::UnreadTail { chat: ChatId, limit: u32 }` and `Event::UnreadTail { chat: ChatId, messages:
+     Vec<Message>, unread: u32, withheld: bool }`, documented as "the newest unread incoming messages, oldest first,
+     for a notification";
+   - `Command::MarkReadTo { chat: ChatId, message: String, receipts: bool }`, documented as "marks a chat read up to
+     one message, as a notification's read does".
+2. **`backend/worker.rs`:**
+   - `UnreadTail`: while the core withholds pages (`self.withhold`, as `send_page` checks it, worker.rs 11516; it does
+    while `privacy_ready` is false), answers `messages: []`, `unread: 0`, `withheld: true`. Otherwise it
+     reads `self.archive.chat(&chat)` (none: no messages, `unread: 0`), then `unread_incoming(&chat, min(limit,
+     row.unread))`, then `self.archive.message(&chat, &id)` for each id, applies `self.polish(…)` to each as
+     `send_page` does (worker.rs 11530), reverses them to oldest first and emits the event with
+     `row.unread`. No presence, group info, prefetch or read change.
+   - `MarkReadTo`: as `mark_read`, but collects the receipt ids from `unread_incoming(&chat, row.unread)` up to and
+     including `message`, and calls `archive.mark_read_to(&chat, &message)` in place of `mark_read`; then
+     `emit_chat`, `queue_read_sync` and `pump_read_sync` as `mark_read` does. A message not in the chat changes
+     nothing.
+3. **`app.rs`:** the desktop's event match (`handle_events`, arm at 4105) gains `Event::UnreadTail { .. } => {}`. The
+   desktop never sends either command.
+4. **Tests in the fork:**
+   - `unread_tail_reads_only_unread_incoming` (own, read, call and timer rows left out, and the last read message
+     left out when it shares the read position's second);
+   - `unread_tail_is_oldest_first_and_limited`, `unread_tail_of_a_missing_chat_is_empty`,
+     `unread_tail_is_withheld_before_privacy_is_ready`;
+   - `unread_tail_changes_nothing` (read position, presence and the chat's events unchanged);
+   - `mark_read_to_leaves_newer_messages_unread`, `mark_read_to_syncs_its_own_position`,
+     `mark_read_to_an_unknown_message_changes_nothing`.
+5. **Checks:** `cargo clippy` and `cargo test` for both feature sets, as the fork's CI does.
 
 ### Bridge contract (`rust/zapfast-ffi/src/`)
 
 - **`api.rs`:**
-  - `FfiCommand::UnreadTail { chat: String, limit: u32 }`;
+  - `FfiCommand::UnreadTail { chat: String, limit: u32 }` and `FfiCommand::MarkReadTo { chat: String, message:
+    String }` (receipts always on, as `MarkRead`);
   - `FfiEvent::Incoming { chat: String, id: String, time_ms: i64 }`;
-  - `FfiEvent::UnreadTail { chat: String, lines: Vec<FfiTailLine>, unread: u32 }`, with `FfiTailLine { message:
-    FfiMessage, summary: String }`; `summary` is the core's `Content::summary()` (model.rs 659), the same words as
-    the chat list's preview (`LastMessage.summary`, archive.rs 357-365);
+  - `FfiEvent::UnreadTail { chat: String, lines: Vec<FfiTailLine>, unread: u32, withheld: bool }`, with
+    `FfiTailLine { message: FfiMessage, summary: String }`; `summary` is the core's `Content::summary()` (model.rs
+    1461), the words of the chat list's preview (`LastMessage.summary`, archive.rs 357-365);
+  - `FfiEvent::ChatDeleted { chat: String }`, for the core's `ChatRemoved`;
   - `FfiKnownChat` (item 15) gains `unread: u32` and `muted_until_ms: Option<i64>` (as `FfiChat`'s: `None` not
     muted, `Some(0)` with no end, else the end);
-  - `Debug` arms print the variant and counts only; `FfiTailLine`'s hand-written `Debug` prints neither the message
-    nor the summary.
-- **`map.rs`:** `command()` maps `UnreadTail` to `Command::UnreadTail`, listed in `exposed()`. `event()` maps
-  `Event::Incoming { chat, message }` to `FfiEvent::Incoming` for `shown(&chat)` only, with `message.id` and
-  `message.timestamp` in milliseconds (removed from the dropped list, 481), and `Event::UnreadTail` to
-  `FfiEvent::UnreadTail` through `messages.rs`'s existing message mapping. `KnownChat` fills the two new fields.
+  - the `Debug` arms print the variant and counts only; `FfiTailLine`'s hand-written `Debug` prints neither the
+    message nor the summary.
+- **`map.rs`:**
+  - `command()` maps both commands, listed in `exposed()`;
+  - `event()` maps `Event::Incoming { chat, message }` to `FfiEvent::Incoming` for `shown(&chat)` only, with
+    `message.id` and `message.timestamp` in milliseconds; `Event::Incoming` leaves the dropped list (map.rs 481);
+  - `Event::UnreadTail` maps to `FfiEvent::UnreadTail` through `messages.rs`'s existing message mapping, for
+    `shown(&chat)` only;
+  - `Event::ChatRemoved(chat)` maps to `ChatRemoved` as now and is followed by `FfiEvent::ChatDeleted`;
+  - `KnownChat` fills the two new fields.
 - **Tests (`tests.rs`):** `incoming_maps_for_shown_chats_only`, `unread_tail_maps_lines_with_summaries`,
-  `known_chat_carries_unread_and_mute`, `debug_hides_tail_lines`, and `the_core_answers_unread_tail` (a core with no
-  client and an empty archive answers with no lines).
+  `withheld_tail_maps`, `chat_removed_adds_chat_deleted`, `known_chat_carries_unread_and_mute`,
+  `mark_read_to_maps`, `debug_hides_tail_lines`, and `the_core_answers_unread_tail` (item 15's core-running harness,
+  `the_core_reports_a_bad_number`: a fresh archive answers `withheld: true`).
+
+### Modules
+
+TRD §3 reserves `:core:notifications` for "channels, MessagingStyle builder, shortcuts". Part 1 uses it:
+
+- **`:core:data`:** the rules and the state, with no Android notification classes: `NotifyRules`, `ChatAlerts`,
+  `FailedSends`, `HeldReads`, `StuckSends`.
+- **`:core:notifications`:** the text, the builder, the poster, the wake lock and the strings. Its
+  `build.gradle.kts` gains the Hilt plugin and `core:data`, `core:designsystem`, `androidx.core.ktx`,
+  `kotlinx.coroutines.android`, and for tests `junit4`, `kotlinx.coroutines.test`, `robolectric` and `core:testing`
+  (as `core:data`'s).
+- **`service/`:** `NotificationActions`, which needs `CoreBridge` (TRD §6.2 rule 2). `service/build.gradle.kts`
+  gains `core:notifications` and `robolectric`.
+- **Shortcuts** stay in `data/shortcuts/` as item 15 placed them; TRD §3's "shortcuts" is noted as a TRD edit.
 
 ### Files that change
 
-Part 1 only. Roots as item 15's plan: `model/`, `bridge/`, `data/`, `design/`, `testing/` under
-`android/core/…/com/xenostar/zapfast/core/`, and `service/` for
-`android/service/src/main/kotlin/com/xenostar/zapfast/service/`.
+Part 1 only. Roots, under `android/`:
+
+- `model/`, `bridge/`, `data/`, `testing/`: `core/<name>/src/main/kotlin/com/xenostar/zapfast/core/<name>/`;
+- `notify/`: `core/notifications/src/main/kotlin/com/xenostar/zapfast/core/notifications/`;
+- `service/`: `service/src/main/kotlin/com/xenostar/zapfast/service/`;
+- `app/`: `app/src/main/kotlin/com/xenostar/zapfast/`.
+
+Other paths are from the repository root. Tests sit under each module's `src/test/kotlin/`, in the same package.
 
 | File | Change |
 |---|---|
 | `core/zapfast` | submodule pointer moved once, to the fork's merge of "Fork requirement" |
 | `rust/zapfast-ffi/src/api.rs`, `map.rs`, `messages.rs`, `tests.rs` | edited: "Bridge contract" |
-| `model/Notify.kt` | new: `IncomingEvent(chat: ChatId, id: String, timeMs: Long)`; `TailLine(message: ChatMessage, summary: String)`; `UnreadTail(chat: ChatId, lines: List<TailLine>, unread: Int)`; `toString`s hide text, names and summaries |
-| `model/Links.kt` (item 15) | edited: `KnownChat` gains `unread: Int` and `mutedUntilMs: Long?` |
-| `bridge/CoreBridge.kt` | edited: `val incoming: SharedFlow<IncomingEvent>`, `val tails: SharedFlow<UnreadTail>` |
-| `bridge/RealCoreBridge.kt`, `bridge/ConversationMappers.kt` | edited: `onEvent` arms; both flows `MutableSharedFlow`s with `extraBufferCapacity = CONVERSATION_BUFFER` and `SUSPEND`, as `conversation`; the tail's messages mapped as pages are |
-| `testing/FakeCoreBridge.kt` | edited: emits both events; answers `UnreadTail` from its chats |
-| `data/StuckSends.kt` | new: the stuck rule moved from `Items.kt` (`STUCK_MS`, `stuck(…)`), unchanged; `SendState.stuck` calls it |
-| `feature/conversation/…/Items.kt` | edited: uses `data/StuckSends.kt` |
+| `model/Notify.kt` | new: `IncomingEvent(chat: ChatId, id: String, timeMs: Long)`; `TailLine(message: ChatMessage, summary: String)`; `UnreadTail(chat: ChatId, lines: List<TailLine>, unread: Int, withheld: Boolean)`; `toString`s hide text, names, summaries and ids |
+| `model/Links.kt` (item 15) | edited: `KnownChat` gains `unread: Int = 0` and `mutedUntilMs: Long? = null` (defaults keep item 15's call sites and fixtures) |
+| `bridge/CoreBridge.kt` | edited: `val incoming: SharedFlow<IncomingEvent>`, `val tails: SharedFlow<UnreadTail>`, `val deleted: SharedFlow<ChatId>` |
+| `bridge/RealCoreBridge.kt`, `bridge/ConversationMappers.kt` | edited: `onEvent` arms; the three flows `MutableSharedFlow`s with `extraBufferCapacity = CONVERSATION_BUFFER` and `SUSPEND`, as `conversation`; the tail's messages mapped as pages are; `ChatDeleted` also drops the chat from `known` |
+| `testing/FakeCoreBridge.kt` | edited: `emitIncoming(…)`, `emitTail(…)`, `emitDeleted(…)`; `tailAnswers: MutableMap<ChatId, UnreadTail>` answered when `UnreadTail` is sent |
+| `data/StuckSends.kt` | new: `STUCK_MS` and `fun isStuck(message: ChatMessage, waiting: Set<MessageRef>?, handedAtMs: Long?, startedAtMs: Long, nowMs: Long, connected: Boolean): Boolean`, the body of `SendState.stuck` unchanged |
+| `feature/conversation/src/main/kotlin/…/conversation/Items.kt`, `…/src/test/kotlin/…/conversation/ItemsTest.kt` | edited: `STUCK_MS` removed; `SendState.stuck` calls `isStuck`; the test imports `STUCK_MS` from `core:data` |
 | `data/notify/NotifyRules.kt` | new: "What is announced" |
+| `data/notify/Notices.kt` | new: `Alert`, `NoticeLine`, `ChatNotice`, `FailedNotice`, `NotifyAction` ("The notifier's state") |
 | `data/notify/ChatAlerts.kt` | new: "The notifier's state" |
-| `data/notify/NotificationText.kt` | new: "Lines" |
 | `data/notify/FailedSends.kt` | new: "Failed sends" |
 | `data/notify/HeldReads.kt` | new: "Reads while not connected" |
-| `data/notify/NotifiedChats.kt` | new: `notified: StateFlow<List<TopChat>>`, the chats with a chat notification, newest first, for the publisher |
-| `data/shortcuts/ShortcutPublisher.kt` (item 15) | edited: "Shortcuts" |
-| `data/DataModule.kt` | edited: `@Binds` for each new interface |
-| `service/MessageNotifications.kt` | new: "Building a notification" |
-| `service/NotificationPoster.kt` | new: "Posting" |
-| `service/NotificationActions.kt` | new: "Actions" (not yet wired to the service) |
-| `service/src/main/res/values/strings.xml` | edited: every string in "Words" |
-| `docs/system-review/08-notifications-and-system.md`, `10-platform.md`, `03-conversation-and-messaging.md` | edited: the new files, the fork change, the planned-changes rows |
+| `data/shortcuts/ShortcutSink.kt`, `ShortcutPublisher.kt` (item 15), `app/shortcuts/AndroidShortcutSink.kt` (item 15), `testing/FakeShortcutSink.kt` (item 15) | edited: "Shortcuts" |
+| `data/DataModule.kt` | edited: `@Binds` for `ChatAlerts`, `FailedSends`, `HeldReads` and `ConversationShortcuts` |
+| `android/core/notifications/build.gradle.kts`, `android/service/build.gradle.kts` | edited: "Modules" |
+| `notify/NotificationText.kt` | new: "Lines" |
+| `notify/MessageNotifications.kt` | new: "Building a notification" |
+| `notify/NotificationPoster.kt` | new: "Posting" |
+| `notify/NotifyWakeLock.kt` | new: "Wake lock" |
+| `notify/NotificationsModule.kt` | new: Hilt bindings for the poster and the builder |
+| `android/core/notifications/src/main/res/values/strings.xml` | new: every string in "Words" |
+| `service/NotificationActions.kt` | new: "Actions" (not yet called by the service) |
+| `docs/system-review/03-conversation-and-messaging.md`, `08-notifications-and-system.md`, `10-platform.md` | edited: the new files, the fork change, the planned-changes rows |
+| `CLAUDE.md` | edited: the module map line for `:core:notifications` and the test counts |
+| `docs/changes/031-message-notifications/build.md`, `docs/handover.md`, `docs/triage.md` | new and edited, as every build does |
 
 ### What is announced (`NotifyRules`)
 
-A pure function, `decide(event, chat: KnownChat?, visible: ChatId?, ownChat: ChatId?, linked: Boolean, nowMs): Decision`,
-with `Decision` one of `Ignore`, `Locked`, `Announce`:
+A pure function: `fun decide(chat: KnownChat, visible: ChatId?, ownIds: Set<String>, linked: Boolean, nowMs: Long):
+Decision`, with `Decision` one of `Ignore`, `Locked`, `Announce`. Its checks run in this order, and the first that
+matches decides:
 
-- `Ignore` when not linked; when `chat` is null (not yet known: the event is kept for 5 seconds and decided again when
-  `KnownChat` arrives, then dropped); for the "You" chat, a WhatsApp channel or status (`ChatKind`); when archived;
-  when muted (`mutedUntilMs == 0` or `> nowMs`); when it is the visible chat (`VisibleChat.chat`).
-- `Locked` when `chat.locked`.
-- `Announce` otherwise.
+1. `Ignore` when not linked.
+2. `Ignore` for the "You" chat (`chat.id.value in ownIds`).
+3. `Ignore` when archived.
+4. `Ignore` when muted (`mutedUntilMs == 0L` or `mutedUntilMs > nowMs`).
+5. `Locked` when `chat.locked`.
+6. `Ignore` when it is the visible chat.
+7. `Announce` otherwise.
+
+So a locked chat that is muted or archived stays silent. WhatsApp channels and status never reach it: the bridge drops
+their `Incoming` (`shown`), and item 15 leaves them out of `known`. A broadcast list has only the owner's messages,
+which never come as `Incoming`.
 
 ### The notifier's state (`ChatAlerts`)
 
-`DefaultChatAlerts`, an `@Singleton` in the application scope, collects `bridge.incoming`, `bridge.tails`,
-`bridge.conversation`, `bridge.known`, `VisibleChat.chat`, `AppForeground.started`, `LinkedStore.linked` and
-`bridge.state`, and emits `NotifyAction`s (`Post(chat, alert: Alert)`, `Remove(chat)`, `PostLocked(count, alert)`,
-`RemoveLocked`, `PostFailed(chat)`, `RemoveFailed(chat)`, `RemoveAll`) on `actions: SharedFlow<NotifyAction>`, which
-the poster runs. `Alert` is `Sound`, `Quiet` (posted silently) or `None` (an update that never alerts).
+**Types (`data/notify/Notices.kt`):**
 
-- **A new message** (`Announce`): sends `UnreadTail { chat, limit = 8 }` and remembers the alert for the answer:
-  `Quiet` while `AppForeground.started`; `Sound` otherwise, unless this chat has already sounded in the current
-  catch-up (below), then `None`.
-- **A tail answer** with lines: `Post(chat, alert)`; with none: `Remove(chat)`. A tail asked for only to refresh
-  (edits, deletions, a restart) uses `None`.
-- **Catch-up:** starts when the link status becomes `Connected` and ends after 3 seconds with no `Incoming`, or 30
-  seconds after it started. Within it each chat sounds once (spec "Alerts", AC-16).
-- **Refresh:** `MessageUpdated` or `MessageRemoved` in a chat with a notification asks for its tail again (`None`).
-- **Withdrawal:** `Remove(chat)` when its `KnownChat.unread` becomes 0 (read here, on the phone, or by the owner's own
-  message), when it becomes archived or muted, when `ChatCleared` or a `ChatRemoved` for a chat no longer in
-  `known` arrives, and when it becomes the visible chat. When it becomes locked: `Remove(chat)`, and its shortcut
-  goes ("Shortcuts").
-- **Locked:** a `Locked` message adds its chat to the locked set; `PostLocked(count of new messages, alert)`. The set's
-  chats leave it when their `unread` becomes 0 or they are unlocked; `RemoveLocked` when it is empty, and on
-  `chatListOpened()` (called by part 2).
-- **Unlink or log out** (`LinkedStore.linked` false, or `LinkStatus.LoggedOut`): `RemoveAll`, and the state is
-  cleared.
-- **A restart** (the core started while chat notifications are in the shade, read from
-  `NotificationManager.activeNotifications` by the poster at start): their chats are kept, and each asks for its tail
-  once `known` arrives (`None`), so AC-17's next message rebuilds from the archive.
+- `enum class Alert { None, Quiet, Sound }`, in that order: when two meet, the later one in the list wins.
+- `NoticeLine(id: String, senderId: String?, sender: String?, text: String, timeMs: Long)`; `id` is the message's;
+  `senderId` and `sender` are null in a direct chat.
+- `ChatNotice(chat: ChatId, title: String, group: Boolean, lines: List<NoticeLine>, count: Int, canReply: Boolean)`.
+- `FailedNotice(chat: ChatId, name: String, chatExists: Boolean)`.
+- `NotifyAction`: `Post(notice: ChatNotice, alert: Alert)`, `Remove(chat)`, `PostLocked(count: Int, alert: Alert)`,
+  `RemoveLocked`, `PostFailed(notice: FailedNotice)`, `RemoveFailed(chat)`, `RemoveAll`.
+- Every `toString` hides text, names and ids.
+
+**Interface:** `interface ChatAlerts { val actions: SharedFlow<NotifyAction>; fun start(); fun dismissed(chat:
+ChatId): String?; fun restored(chats: Set<ChatId>); fun dropped(chat: ChatId); fun chatListOpened() }`. `DefaultChatAlerts` is
+an `@Singleton` that runs on the application scope with an injected `Clock`; `actions` has `extraBufferCapacity = 64`
+and `SUSPEND`. `start()` is called in part 2.
+
+**Inputs:** `bridge.incoming`, `bridge.tails`, `bridge.conversation`, `bridge.deleted`, `bridge.known`, `bridge.chats`
+(name, `readOnly`, `left`), `bridge.ownIds`, `ComposerRepository.blocked`, `bridge.contacts` (for `Names`),
+`VisibleChat.chat`, `AppForeground.started`, `LinkedStore.linked` and `bridge.state` (link status).
+
+**Per chat it keeps:** the alert asked for and not yet answered (`pending`), the chat's last `ChatNotice`, and
+`dismissedId` with its `dismissedUnread` (the newest line's message id and the chat's `unread` when the owner dismissed
+it with Mark as read or Reply, until the core's read lands).
+
+- **A new message:** an `IncomingEvent` whose chat is not yet in `known` (or, for `Announce`, not yet in
+  `bridge.chats`) waits up to 5 seconds for it and is then dropped. Otherwise `decide(…)`:
+  - `Announce`: `pending` becomes the stronger of itself and this message's alert, and `UnreadTail { chat, limit = 8 }`
+    is sent. The alert is `Quiet` while `AppForeground.started`; otherwise `Sound`, or `None` when this chat has
+    already sounded in the current catch-up.
+  - `Locked`: see "Locked".
+- **A tail answer:** a `withheld` answer changes nothing. Otherwise lines at or before `dismissedId` are dropped (while
+  it is set), and the count is `unread - dismissedUnread`. With lines left: `Post(notice, pending ?: None)`, and
+  `pending` is cleared. With none: `Remove(chat)`.
+- **A line:** see "Lines". The title is the chat's `ChatSummary.name`; `group` is `ChatKind.Group`; `canReply` is
+  `writable(summary, blocked) == Writable.Yes`.
+- **Catch-up:** starts when the link status becomes `Connected` and ends after 3 seconds with no `Incoming` or 30
+  seconds after it started, whichever comes first. Within it each chat sounds once (spec "Alerts", AC-16).
+- **Refresh:** `MessageUpdated` or `MessageRemoved` in a chat with a notification asks for its tail again, with no
+  change to `pending` (so `None`).
+- **Withdrawal:** `Remove(chat)`:
+  - when its `KnownChat.unread` becomes 0 (read here, on the phone, or by the owner's own message), which also clears
+    `dismissedId`;
+  - when it becomes archived or muted, on `ChatCleared`, on `bridge.deleted`, and when it becomes the visible chat;
+  - when it becomes locked; its shortcut then goes too ("Shortcuts").
+- **Dismissed:** `dismissed(chat)` (called by "Actions") records `dismissedId` and `dismissedUnread` from the last
+  notice's newest line and the chat's `unread`, gives `Remove(chat)`, and returns that line's id (null when it holds
+  no notice for the chat, as just after a restart).
+- **Locked:** a `Locked` message adds its chat to the locked set. The count is the sum of `KnownChat.unread` over the
+  set; `PostLocked(count, alert)` with the alert as for a new message. A chat leaves the set when its `unread` becomes
+  0, when it is unlocked or deleted. `RemoveLocked` when the set is empty, and on `chatListOpened()` (called by part 2),
+  which also clears the set.
+- **Unlink:** `LinkedStore.linked` becoming false gives `RemoveAll` and clears every chat's state.
+  `LinkStatus.LoggedOut` does the same, though the core seldom reports it (system review 08, problem 2); unlink is the
+  path that is relied on.
+- **Restart:** `restored(chats)` (from the poster, "Posting") keeps those chats as notified and asks each for its tail
+  once `known` is non-null, with `pending` empty, so AC-17's next message rebuilds from the archive.
+- **Dropped:** `dropped(chat)` (from the poster's cap) forgets that chat's notice; its next message starts afresh.
 
 ### Lines (`NotificationText`)
 
-- A text message's line is its text with `Markup.plain(…)` (WhatsApp's markers removed) and mentions as **@Name**
-  through `Names`, as the conversation draws them.
-- Every other line is `TailLine.summary` (for example "Photo: look", "Voice message (0:42)").
-- A message deleted for everyone reads "This message was deleted" (`R.string.notify_deleted`).
-- The sender of a group line is `Names.sender(…)`, as the conversation names senders (spec 016).
-- The count is `UnreadTail.unread`.
+`class NotificationText(names: Names, deleted: String)`, built per post from the contacts, `bridge.ownIds` and the
+strings `notify_you` and `notify_unknown`:
+
+- **A text message:** `plainMarkup(text, message.mentions.map { MarkupMention(it.user, names.mention(it)) })`
+  (WhatsApp's markers removed, mentions as @Name), as `ConversationViewModel` builds it (line 335).
+- **Every other message:** `TailLine.summary` (for example "Photo: look", "Voice message (0:42)").
+- **Deleted for everyone:** `notify_deleted`, "This message was deleted".
+- **The sender of a group line:** `names.member(sender, senderName)`, as the conversation names group senders
+  (`Items.kt` 179).
 
 ### Building a notification (`MessageNotifications`)
 
+`class MessageNotifications(context: Context)`, with `fun createChannels()`, `fun chat(notice: ChatNotice, alert:
+Alert, shortcut: Boolean): Notification`, `fun summary(): Notification`, `fun locked(count: Int, alert: Alert):
+Notification` and `fun failed(notice: FailedNotice): Notification`.
+
+- **Ids:** a chat notification has tag = the chat id and id `ID_CHAT = 3`; "Message not sent" has tag = the chat id
+  and id `ID_FAILED = 4`; the summary is `ID_SUMMARY = 5` and the locked notification `ID_LOCKED = 6`, untagged. The
+  connection service's 1 and 2 stay as they are (`ConnectionNotifications.kt` 110-111).
 - **Channels** (`createChannels()`, called in part 2): `messages` ("Chats") and `groups` ("Groups"), both
-  `IMPORTANCE_HIGH`, badges on. Errors keeps its existing setting; its "Message not sent" posts carry no badge icon (owner, plan question 1).
-- **A chat notification:** `NotificationCompat.Builder(context, messages or groups)`, small icon `ic_stat_bolt`,
-  `MessagingStyle(Person("You"))` with the group's title and `setGroupConversation(true)` for groups, one `Message`
-  per line with its time and its sender's `Person` (name, `shortcutIcon(…)` from the sender's id and name), the
-  chat's `shortcutIcon(…)` as the large icon, `setNumber(count)`, `setShortcutId("chat:<id>")`,
-  `setLocusId(LocusIdCompat("chat:<id>"))`, `setGroup("chats")`, `setCategory(CATEGORY_MESSAGE)`,
+  `IMPORTANCE_HIGH`, badges on. Errors keeps its existing setting; "Message not sent" carries no badge icon (owner,
+  plan question 1).
+- **A chat notification:** `NotificationCompat.Builder(context, if (group) "groups" else "messages")`, small icon
+  `ic_stat_bolt`, `MessagingStyle(Person.Builder().setName(getString(notify_you)).build())`, with the title and
+  `setGroupConversation(true)` for a group; one `Message` per line with its time and, in a group, its sender's
+  `Person` (name and `shortcutIcon(context, senderId, sender)`). Also: the chat's `shortcutIcon(…)` as the large icon,
+  `setNumber(count)`, `setShortcutId("chat:<id>")` and `setLocusId(LocusIdCompat("chat:<id>"))` when `shortcut`,
+  `setGroup("chats")`, `setGroupAlertBehavior(GROUP_ALERT_CHILDREN)`, `setCategory(CATEGORY_MESSAGE)`,
   `setAllowSystemGeneratedContextualActions(false)`, `setOnlyAlertOnce(alert == None)`, `setSilent(alert == Quiet)`,
   and the public version "ZapFast" / "New message".
-- **Actions:** Reply (`RemoteInput` key `reply`, `setAllowGeneratedReplies(false)`,
-  `SEMANTIC_ACTION_REPLY`, shown only when `Writable.Yes`) and Mark as read (`SEMANTIC_ACTION_MARK_AS_READ`,
-  `setShowsUserInterface(false)`). Each is a `PendingIntent.getForegroundService` to `ConnectionService` with action
-  `com.xenostar.zapfast.REPLY` or `MARK_READ` and `EXTRA_CHAT`; Reply's is `FLAG_MUTABLE` (the reply field writes into
-  it), Mark as read's `FLAG_IMMUTABLE`. Request codes are the chat id's hash, so each chat has its own.
-- **The tap:** `ACTION_VIEW` to `MainActivity` with `EXTRA_CHAT` (item 15's), `FLAG_IMMUTABLE`; handled in part 2.
-- **The summary:** id 1000, `setGroupSummary(true)`, the same group, opening the chat list.
-- **Locked:** id 1001 on `messages`, "ZapFast" / "New message" or "<n> new messages", no actions, no shortcut,
-  `VISIBILITY_PUBLIC` (it holds nothing private), opening the chat list.
-- **Message not sent:** on `errors`, tag `failed`, id the chat id's hash, title "Message not sent", text the chat's
-  name, `setOnlyAlertOnce(true)`, `setBadgeIconType(BADGE_ICON_NONE)`, opening the chat; public version "Message not
-  sent" with no name.
+- **Actions:**
+  - Reply, when `canReply`: `RemoteInput` key `reply`, label `notify_reply_hint`; the `Action.Builder` has
+    `setAllowGeneratedReplies(false)` and `SEMANTIC_ACTION_REPLY`.
+  - Mark as read: `SEMANTIC_ACTION_MARK_AS_READ`, `setShowsUserInterface(false)`.
+  - Each is a `PendingIntent.getForegroundService` to `ConnectionService` (owner, review answer 1), with action
+    `com.xenostar.zapfast.REPLY` or `com.xenostar.zapfast.MARK_READ`, `EXTRA_CHAT`, and data
+    `zapfast-notify://<action>/<chat id>`, so each chat and action has its own `PendingIntent` (request code 0).
+    Reply's is `FLAG_MUTABLE | FLAG_UPDATE_CURRENT` (the reply field writes into it); Mark as read's
+    `FLAG_IMMUTABLE | FLAG_UPDATE_CURRENT`.
+- **The tap:** `ACTION_VIEW` to `MainActivity` with `EXTRA_CHAT` (item 15's) and data `zapfast-notify://open/<chat
+  id>`, `FLAG_IMMUTABLE | FLAG_UPDATE_CURRENT`; handled in part 2.
+- **The summary:** on `messages`, `setGroup("chats")`, `setGroupSummary(true)`, `setGroupAlertBehavior(
+  GROUP_ALERT_CHILDREN)`, `setSilent(true)`, opening the chat list (`zapfast-notify://open/list`).
+- **Locked:** on `messages`, "ZapFast" / "New message" or "<n> new messages" (`notify_new_messages`, plural), no
+  actions, no shortcut, `VISIBILITY_PUBLIC` (it holds nothing private), opening the chat list.
+- **Message not sent:** on `errors`, title `notify_not_sent`, text the chat's name (kept from when it was last known),
+  `setOnlyAlertOnce(true)`, `setBadgeIconType(BADGE_ICON_NONE)`; it opens the chat, or the chat list when
+  `chatExists` is false (spec "Failed sends"); public version "Message not sent" with no name.
 
 ### Posting (`NotificationPoster`)
 
-Android refuses posts from an app that posts too fast and stops taking new notifications past about 50.
+`@Singleton class NotificationPoster(…)`, started in part 2, collects `ChatAlerts.actions` and `FailedSends.actions`
+on one `Dispatchers.Default` queue with an injected `Clock`. Android's notification service refuses an app that
+enqueues more than 5 notifications a second and keeps at most 50 per app (`NotificationManagerService`
+`MAX_PACKAGE_ENQUEUE_RATE`, `MAX_PACKAGE_NOTIFICATIONS`), so:
 
-- **Merging:** posts for one chat within 500 ms are merged into the last, keeping the strongest alert of the merged
-  ones. Removals are never merged away and run before any post queued for the same chat.
-- **Pace:** at most 4 posts a second; the rest wait in order.
-- **Cap:** at most 40 chat notifications. Past that, the chat notification updated longest ago is removed first
-  (its chat stays unread in the chat list).
-- **Restart:** at start the poster reads `activeNotifications` and hands their chats to `ChatAlerts`.
+- **Merging:** posts for one chat within 500 ms are merged into the last, with the strongest alert among them. A
+  removal cancels the posts queued before it for that chat and is never merged away.
+- **Pace:** at most 4 posts and removals together a second; the rest wait in order.
+- **Cap:** at most 40 chat notifications. Past that, the one updated longest ago is removed first and `ChatAlerts.
+  dropped(chat)` is called (its chat stays unread in the chat list).
+- **Summary:** posted with the first chat notification and removed with the last.
+- **Shortcut:** before each `Post`, `ConversationShortcuts.ensure(chat)` ("Shortcuts"); a `false` posts without the
+  shortcut.
+- **Restart:** at start the poster reads `NotificationManager.activeNotifications`, takes the tags of those with id
+  `ID_CHAT`, and calls `ChatAlerts.restored(tags)`.
 - **Notifications off** (`areNotificationsEnabled()` false or no `POST_NOTIFICATIONS`): every post is skipped.
+
+### Wake lock (`NotifyWakeLock`)
+
+Spec "Battery" and TRD §7.2: a partial wake lock, tag `zapfast:notify`, is held from an `Incoming` until its post or
+removal has run, for at most 10 seconds (`acquire(10_000)`), released early. One lock is shared: each new message
+extends it to 10 seconds from then. The `WAKE_LOCK` permission is added in part 2, with the rest of the manifest.
 
 ### Actions (`NotificationActions`)
 
-Run by `ConnectionService.onStartCommand` once part 2 wires it; the service starts the core as it does now.
+`class NotificationActions(…)` with `suspend fun handle(intent: Intent)`. Part 2 calls it from
+`ConnectionService.onStartCommand`, after `startInForeground()` succeeds and the controller is started as now, for the
+two actions only. The service then runs as it does while linked (change 006); the actions exist only while linked,
+because unlink removes every notification.
 
-- **Reply:** reads the text from `RemoteInput.getResultsFromIntent`; blank sends nothing and removes nothing. It waits
-  for the core (`CoreState.Running` and a non-null `known`) for up to 20 seconds; then, if the chat is in `known`, not
-  left and writable, `ComposerRepository.send(chat, text, quote = null)`, then `HeldReads.read(chat)` and `Remove(chat)`.
-  A chat gone, left or not writable, or a core that did not start, posts `PostFailed(chat)`.
-- **Mark as read:** `Remove(chat)` at once, then `HeldReads.read(chat)`.
-- **The service stops** itself after the action when it was started only for it and the connection service is not
-  otherwise wanted (change 006's start rules).
+- **Reply:** reads the text from `RemoteInput.getResultsFromIntent`; blank sends nothing and changes nothing. It waits
+  up to 20 seconds for `CoreState.Running` and a non-null `known`. Then, if the chat is in `known` and
+  `writable(summary, blocked) == Writable.Yes`: `ComposerRepository.send(chat, text, quoteId = null, card = null)`.
+  - When `send` returns true: `HeldReads.read(chat, ChatAlerts.dismissed(chat))`.
+  - When `send` returns false, the chat is gone, left or not writable, or the core did not start: the chat
+    notification is posted again from its last notice with `Alert.None` (which ends Android's reply spinner) and
+    `FailedSends.failed(chat)` posts "Message not sent". The text goes to the chat's draft through
+    `ComposerRepository`'s refusal path where the core refused it.
+- **Mark as read:** `HeldReads.read(chat, ChatAlerts.dismissed(chat))`; the notification goes at once.
 
 ### Reads while not connected (`HeldReads`)
 
-Spec 016 marks nothing read while not connected; a notification's read keeps that rule (owner, plan question 2).
+Spec 016 marks nothing read while not connected; a notification's read keeps that rule (owner, plan question 2), and
+reads only what the notification showed (owner, review answer 2).
 
-- `read(chat)` sends `FfiCommand::MarkRead` at once when connected. Otherwise it keeps the chat in a small DataStore
-  set and sends `MarkRead` for each when the link status next becomes `Connected`, then clears it. The notification
-  is already gone; the chat list shows the chat unread until then.
-- Unlink clears the set.
+- `interface HeldReads { fun read(chat: ChatId, through: String?) }`, with `through` the newest line the notification
+  showed. When the link status is `Connected` it sends `FfiCommand::MarkReadTo(chat, through)` at once (`MarkRead`
+  when `through` is null). Otherwise it stores the pair in DataStore file `held_reads.pb` (a `Map<String, String>` of
+  chat id to message id, with a serializer like `FlagSerializer`) and sends each when `bridge.state`'s link status
+  next becomes `Connected`, then clears the file. A null `through` while not connected holds nothing, and that chat
+  stays unread.
+- Messages that arrive during the reconnect stay unread and are announced.
+- Unlink clears the file.
 
 ### Failed sends (`FailedSends`)
 
-- **Texts:** an own message in a chat that is not visible whose receipt becomes `Failed`, or that becomes stuck by
-  `StuckSends` (checked every 10 seconds while any own message is pending, using `ComposerRepository.handedAtMs`,
-  `waiting` and `startedAtMs`), posts `PostFailed(chat)`.
-- **At start:** a chat whose `ChatSummary.last` is the owner's and still `Pending` once `waiting` is known and the
-  message is stuck posts one `PostFailed(chat)`.
+`interface FailedSends { val actions: SharedFlow<NotifyAction>; fun start(); fun failed(chat: ChatId) }`, an
+`@Singleton` with an injected `Clock`. It keeps the owner's pending messages, seen on `bridge.conversation`
+(`Page`, `Updated`), for chats that are not visible.
+
+- **Failed or stuck:** a pending message whose receipt becomes `Failed`, or that `isStuck(…)` finds stuck (checked
+  every 10 seconds while any is kept, with `ComposerRepository.waiting`, `handedAtMs(ref)`, `startedAtMs`, the link
+  status and the clock), gives `PostFailed`.
+- **At start:** once `waiting` is known, a chat whose `ChatSummary.last` is the owner's and `Pending`, with no ref of
+  that chat in `waiting`, gives one `PostFailed` after 60 seconds connected.
+- **Refused:** a `bridge.refusals` entry for a chat that is not visible gives `PostFailed` (the text is already in
+  its draft).
 - **Media and voice notes:** an upload whose state becomes `UploadState.Failed` in a chat that is not visible.
-- **Removed:** when the chat becomes visible, when its failed message's receipt becomes `Sent` or later, when it is
-  removed, and on unlink.
+- **The notice:** `FailedNotice(chat, name, chatExists)`, with the name from `bridge.chats` or, for a chat that is
+  gone, the last name seen.
+- **Removed** (`RemoveFailed`): when the chat becomes visible; when the failed message's receipt becomes `Sent` or
+  later; when that message is deleted; when the failed upload is retried or removed; and on unlink.
 
 ### Shortcuts
 
-- `ShortcutPublisher` gains a second input, `NotifiedChats.notified`. Top chats keep ranks 0 to 3 and their 60-second
-  debounce; each notified chat not among them gets `pushDynamicShortcut` at once, rank 4 upward, newest first, before
-  its notification posts, with `shareTarget = false`. Each `setDynamicShortcuts` of the top chats includes the
-  notified ones, so neither list removes the other. Android drops the highest rank when full, never a top chat.
-- A shortcut this item pushed is removed (`removeLongLivedShortcuts`) when its chat is locked, deleted or no longer
-  in `known`, and on unlink (item 15's unlink order already removes all).
-- A refused push posts the notification without its shortcut (it is then not a conversation), and is tried again with
-  the next post.
+- **`ShortcutSink`** (item 15) gains `fun push(spec: ShortcutSpec): Boolean`, `fun remove(ids: List<String>)` and
+  `val maxCount: Int`. `AndroidShortcutSink` maps them to `ShortcutManagerCompat.pushDynamicShortcut` (false when it
+  throws or rate-limits), `removeLongLivedShortcuts` and `getMaxShortcutCountPerActivity`. `FakeShortcutSink`
+  records them.
+- **`interface ConversationShortcuts { suspend fun ensure(chat: ChatId): Boolean; fun release(chat: ChatId) }`**,
+  implemented by `ShortcutPublisher`. `ensure` pushes the chat's shortcut (`shareTarget = false`, ranked after the top
+  chats) when it is not already among the dynamic ones, and returns whether it is there. Chats with a notification
+  are kept newest first, by their last post.
+- **The dynamic list:** each `setDynamicShortcuts` holds the top chats (ranks 0 to 3, 60-second debounce, as item 15)
+  and then the notified chats, newest first, up to `maxCount`. Notified chats past that stay only as pushed,
+  long-lived shortcuts.
+- **Removal:** `release(chat)` (from the poster's withdrawal and cap) takes the chat out of the notified list; its
+  cached long-lived copy stays, as Android keeps it for the conversation. `remove` runs when the chat is locked or
+  deleted, and item 15's unlink order already removes all.
 
 ### Words
 
-`notify_channel_chats` "Chats", `notify_channel_groups` "Groups", `notify_reply` "Reply", `notify_mark_read` "Mark as
-read", `notify_reply_hint` "Message", `notify_new_message` "New message", `notify_new_messages` "%d new messages"
-(plural), `notify_deleted` "This message was deleted", `notify_not_sent` "Message not sent", `notify_you` "You".
+In `android/core/notifications/src/main/res/values/strings.xml`: `channel_chats` "Chats", `channel_groups` "Groups",
+`notify_reply` "Reply", `notify_mark_read` "Mark as read", `notify_reply_hint` "Message", `notify_new_message` "New
+message", `notify_new_messages` "%d new messages" (plural), `notify_deleted` "This message was deleted",
+`notify_not_sent` "Message not sent", `notify_you` "You", `notify_unknown` "Unknown".
 
 ### Logging
 
@@ -278,81 +422,99 @@ the step and a count only ("notify: posted", "notify: withdrawn", "notify: 3 mer
 
 ### Order of work
 
-For the owner's Claude Code session, after the overhaul is done and item 15 has merged.
+For the owner's Claude Code session, at the time "When" gives.
 
 1. **The fork pull request** ("Fork requirement"), from the owner's computer.
 2. **`feature/notifications-bridge`:** the submodule move, "Bridge contract" with its tests, `model/Notify.kt`, the
-   `KnownChat` fields, `CoreBridge`, `RealCoreBridge`, `FakeCoreBridge` and their tests. Checks: the core build, the
-   Rust checks, then `:core:model`, `:core:bridge`, `:core:testing` first, then everything.
-3. **`feature/notifications-data`:** `StuckSends` and the `Items.kt` change; `NotifyRules`, `NotificationText`,
-   `ChatAlerts`, `HeldReads`, `FailedSends`, `NotifiedChats` and the publisher's input, each with its tests;
-   `MessageNotifications`, `NotificationPoster`, `NotificationActions` with Robolectric tests; the strings; the system
-   reviews. Still nothing posted or created.
-4. **Part 2:** written after the overhaul's steps and item 15's part 2, agreed, then built.
+   `KnownChat` fields, `CoreBridge`, `RealCoreBridge`, `FakeCoreBridge` and their tests. Checks: the core build and
+   the Rust checks; then `:core:model`, `:core:bridge` and `:core:testing`; then everything.
+3. **`feature/notifications-data`:** `StuckSends` and the `Items.kt` change; `NotifyRules`, `Notices`, `ChatAlerts`,
+   `HeldReads`, `FailedSends`, the shortcut sink and publisher changes; `:core:notifications` with
+   `NotificationText`, `MessageNotifications`, `NotificationPoster` and `NotifyWakeLock`; `NotificationActions`; each
+   with its tests; the strings; the system reviews and `CLAUDE.md`. Still nothing posted or created.
+4. **Part 2:** written at the time "When" gives, agreed, then built.
 
 ### Risks
 
-- **The fork change:** a new command touches the core. It only reads the archive; its tests pin that it changes
-  nothing (fork requirement 3).
-- **Android's limits:** "Posting" keeps under the post rate and the count; part 2's hands-on run counts refused posts
+- **The fork change:** two new commands touch the core. `UnreadTail` only reads; `MarkReadTo` uses the archive's
+  existing `mark_read_to`. Their tests pin both (fork requirement 4).
+- **Android's limits:** "Posting" keeps under the rate and the count; part 2's hands-on run counts refused posts
   during a reconnect with many held messages.
 - **Mark as read while not connected** leaves the chat unread in the list until the connection returns (owner, plan
   question 2).
-- **Pushed shortcuts:** Android may refuse them in the background; see "Shortcuts".
-- **The Errors channel's badge:** Android does not let an app change a channel's badge setting once it exists. Each
-  "Message not sent" carries no badge icon, so most launchers show no dot for it; some may. This is a known limit of the
-  spec's channel line, which says Errors has no badges (owner, plan question 1).
+- **A refused shortcut push** posts the notification without its shortcut, so Android shows it as an ordinary
+  notification, not a conversation, until the next post.
+- **The Errors channel's badge:** Android does not let an app change a channel's badge setting once it exists.
+  "Message not sent" carries no badge icon, but some launchers ignore that and show a dot. The spec's channel line
+  ("Errors … without badges") holds only where the launcher reads the icon type; part 2's hands-on run notes the
+  owner's launcher (owner, plan question 1).
 
 ### Proof
 
-Part 1's part of the criteria; the rest come with part 2. Unit tests sit under each module's `src/test/kotlin/`.
+These are the criteria part 1 can show. AC-9, AC-11 and AC-18, and the hands-on part of the rest, come with part 2.
+Tests that wait use `TestScope`'s virtual time and a fixed `Clock`.
 
 | Criterion | Shown by |
 |---|---|
-| AC-1, AC-2 (data) | `MessageNotificationsTest` (Robolectric): direct and group builds, channel, `Person`s, count, actions, shortcut id |
-| AC-3 | `NotifyRulesTest`: muted (no end, future end, past end), archived, WhatsApp channel, status, "You", locked, not linked, unknown chat; `incoming_maps_for_shown_chats_only` |
+| AC-1, AC-2 (data) | `MessageNotificationsTest` (Robolectric): direct and group builds, channel, `Person`s, count, actions, shortcut id, tags and ids, `PendingIntent` data and flags |
+| AC-3 (data) | `NotifyRulesTest`: muted (no end, future end, past end), archived, "You", locked and muted, locked and archived, not linked, rule order; `incoming_maps_for_shown_chats_only`. History sync, the owner's own messages and reactions rest on the core's existing filter (worker.rs 6375-6426) |
 | AC-4 (data) | `ChatAlertsTest.visibleChatIgnored`, `inFrontIsQuiet` |
-| AC-5 (data) | `NotificationActionsTest`: reply sends and removes; blank does nothing; not running waits then sends; not writable fails; no generated replies (`MessageNotificationsTest`) |
-| AC-6 | `NotificationActionsTest.markReadRemovesAtOnce`; `HeldReadsTest` (connected sends; offline holds and sends on connect; unlink clears) |
-| AC-7 | `ChatAlertsTest.readOnPhoneRemoves` |
-| AC-8 | `ChatAlertsTest.editRefreshesSilently`; `NotificationTextTest.deletedForEveryone` |
-| AC-10 | `NotificationTextTest.photoReadsItsSummary` |
-| AC-12 (data) | `ShortcutPublisherTest.notifiedPushedAfterTopChats`, `notifiedNotShareTargets`, `topChatsKeepTheirRanks` |
-| AC-13, AC-14 | `ChatAlertsTest.lockedCountsWithoutContent`, `lockAfterPostRemovesAndDropsShortcut` |
-| AC-15 (data) | `FailedSendsTest`: failed, stuck, at start once per chat, media failed, removed on retry and when visible |
-| AC-16 | `ChatAlertsTest.catchUpSoundsOncePerChat`; `NotificationPosterTest.mergesAndPaces`, `removalsNeverLost` |
-| AC-17 (data) | `ChatAlertsTest.restartAsksForTails` |
-| AC-19 | `MessageNotificationsTest.readOnlyHasOnlyMarkRead`; `NotifyRulesTest.muteEnded` |
-| AC-20 | `ChatAlertsTest.unlinkRemovesAll`; `HeldReadsTest.unlinkClears` |
-| AC-21 | `NotificationPosterTest.notificationsOffPostsNothing` |
+| AC-5 (data) | `NotificationActionsTest`: reply sends and dismisses; blank does nothing; waits then sends; not writable, send false and core not starting re-post and fail; `MessageNotificationsTest.noGeneratedReplies` |
+| AC-6 (data) | `NotificationActionsTest.markReadDismissesAtOnce`; `HeldReadsTest` (connected sends `MarkReadTo`; offline holds and sends on connect; newer messages stay unread; unlink clears); `ChatAlertsTest.dismissedLinesStayHidden` |
+| AC-7 (data) | `ChatAlertsTest.readOnPhoneRemoves` |
+| AC-8 (data) | `ChatAlertsTest.editRefreshesSilently`; `NotificationTextTest.deletedForEveryone` |
+| AC-10 (data) | `NotificationTextTest.photoReadsItsSummary`, `mentionsReadAsNames` |
+| AC-12 (data) | `ShortcutPublisherTest.notifiedPushedAfterTopChats`, `notifiedNotShareTargets`, `topChatsKeepTheirRanks`, `dynamicListKeepsUnderMax`, `refusedPushPostsWithoutShortcut` |
+| AC-13, AC-14 (data) | `ChatAlertsTest.lockedCountsWithoutContent`, `lockAfterPostRemovesAndDropsShortcut`; `MessageNotificationsTest.lockedIsPublic` |
+| AC-15 (data) | `FailedSendsTest`: failed, stuck, at start once per chat, refused, media failed, deleted chat opens the list; removed on retry, delete and when visible; `StuckSendsTest` |
+| AC-16 (data) | `ChatAlertsTest.catchUpSoundsOncePerChat`, `strongestPendingAlertWins`; `NotificationPosterTest.mergesAndPaces`, `removalCancelsEarlierPosts`, `capRemovesOldestAndTellsAlerts` |
+| AC-17 (data) | `ChatAlertsTest.restartAsksForTails`, `withheldTailChangesNothing`; `NotificationPosterTest.restartReadsTags` |
+| AC-19 (data) | `MessageNotificationsTest.readOnlyHasOnlyMarkRead`; `NotifyRulesTest.muteEnded` |
+| AC-20 (data) | `ChatAlertsTest.unlinkRemovesAll`; `HeldReadsTest.unlinkClears`; `ShortcutPublisherTest` (item 15's unlink order) |
+| AC-21 (data) | `NotificationPosterTest.notificationsOffPostsNothing` |
 | AC-22 | `NotifyLoggingTest` in `:core:model`; `debug_hides_tail_lines` |
-| AC-23 (data) | `ChatAlertsTest` (quiet withdrawal, owner's own message), `NotificationActionsTest` (deleted chat, core not starting) |
+| AC-23 (data) | `ChatAlertsTest.quietWithdrawal`, `ownMessageWithdraws`, `deletedChatWithdraws`; `NotificationActionsTest` (deleted chat, core not starting) |
 
-Commands: the core build and the Rust checks, then module first (`:core:model`, `:core:bridge`, `:core:testing`,
-`:core:data`, `:service`, `:feature:conversation`: compile, detekt, unit tests), then `spotlessCheck detekt lint test
-verifyRoborazziDebug`. No phone test in part 1.
+Commands: the core build and the Rust checks; then, module by module, compile, detekt and unit tests for
+`:core:model`, `:core:bridge`, `:core:testing`, `:core:data`, `:core:notifications`, `:service`,
+`:feature:conversation` and `:app`; then `spotlessCheck detekt lint test verifyRoborazziDebug`. No phone test in
+part 1.
 
-### Part 2 (written after the overhaul's steps and item 15's part 2)
+### Part 2
 
-It will hold:
-- **starting** `ChatAlerts`, `FailedSends`, `HeldReads` and the poster from `ZapFastApplication`, and
-  `createChannels()`;
-- **`ConnectionService`** handling `REPLY` and `MARK_READ`;
-- **the tap** through item 15's `EXTRA_CHAT` route, opening as a chat-list tap does;
+Written at the time "When" gives. It will hold:
+- **starting** `ChatAlerts`, `FailedSends` and the poster from `ZapFastApplication`, and `createChannels()`;
+- **`ConnectionService`** calling `NotificationActions.handle` for `REPLY` and `MARK_READ`;
+- **the tap** through item 15's `EXTRA_CHAT` route, opening as a chat-list tap does, and `zapfast-notify://open/list`
+  opening the chat list;
 - **the one-time sheet** on the chat list (after the `DESIGN:` pull request for it), its "asked" store, the official
-  app check and the manifest's `<queries>` for `com.whatsapp`;
+  app check;
+- **the manifest:** `<queries>` for `com.whatsapp` and `WAKE_LOCK`;
 - **the locked notification's removal** when the chat list opens;
 - **the screenshots** of the sheet (dark, light, right to left, 200 % text);
-- **the hands-on runs** in the test chats, with each AC's hands-on part and the count of refused posts.
+- **the hands-on runs** in the test chats, with each AC's hands-on part, the count of refused posts and the owner's
+  launcher's dot for "Message not sent".
+
+### TRD edits for the owner
+
+The plan departs from the TRD in two places; the owner makes these edits (owner, review answer 1):
+- **§6.2 rule 2, §7.3 and §12:** Reply and Mark as read go to `ConnectionService` as foreground-service intents, not
+  a `NotificationActionReceiver`, because a receiver runs only about 10 seconds and may have to start the core. Reply
+  does not append the owner's reply to the notification; it is removed (spec, owner's answer).
+- **§3:** shortcuts live in `core:data`'s `data/shortcuts/` (item 15), not `:core:notifications`.
 
 ### Rejected alternatives
 
-- **Reading the lines with `OpenChat` or `LoadOlder`:** subscribes to presence, asks for group info, and its pages
+- **Reading the lines with `LoadChat` or `LoadOlder`:** subscribes to presence, asks for group info, and its pages
   reach the conversation.
 - **Keeping the lines in the app:** lost when Android stops the process (AC-17).
 - **Using the desktop's one-minute rule** for late messages: see the spec.
-- **A broadcast receiver for the actions:** it may run only about ten seconds, too short to start the core.
+- **A broadcast receiver for the actions:** it runs only about 10 seconds, too short to start the core (owner, review
+  answer 1).
+- **A held `MarkRead` on reconnect:** it would mark messages that arrive in the reconnect as read unseen (owner,
+  review answer 2).
 - **Recreating the Errors channel under a new id:** would drop the owner's settings for it.
+- **The notifier in `service/`:** TRD §3 reserves `:core:notifications` for it.
 
 ## Questions for the owner
 
@@ -370,6 +532,17 @@ It will hold:
    **Answer (owner, 2026-12-22):** yes.
 4. **EGM review of this plan:** run it here before you agree the plan? Recommendation: yes.
    **Answer (owner, 2026-12-22):** yes, in this session.
+
+Review answers (EGM review, 2026-12-22):
+
+1. **Where Reply and Mark as read are handled.** The TRD names a `NotificationActionReceiver`; a receiver runs only
+   about 10 seconds and may have to start the core. Recommendation: send both to `ConnectionService`, and list the
+   TRD edits for the owner.
+   **Answer (owner, 2026-12-22):** yes.
+2. **A held Mark as read.** Sent on reconnect, a plain `MarkRead` would also mark messages that arrive in the
+   reconnect as read, unseen. Recommendation: add "read up to this message" (`MarkReadTo`) to the same fork pull
+   request, so the fork change also writes.
+   **Answer (owner, 2026-12-22):** yes.
 
 ## Decided while building
 
