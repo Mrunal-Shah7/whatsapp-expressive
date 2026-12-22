@@ -9,8 +9,8 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `docs/031-notifications-intent` (TR-058, change 031): intent accepted (owner, 2026-12-22, PR 63); the spec
-  is next, on its own branch. Documents only: built after the overhaul and item 15, in the owner's own Claude Code
+- `docs/031-notifications-spec` (TR-058, change 031): intent accepted (owner, 2026-12-22, PR 63); spec draft
+  with four owner questions (EGM among them). Documents only: built after the overhaul and item 15, in the owner's own Claude Code
   session (owner, 2026-12-22).
 - `docs/033-search-starred-intent` (TR-060, change 033): the intent is accepted (owner, 2026-12-22, PR 64);
   the spec follows on its own branch once it is accepted. Documents only: built after the UI overhaul, in the

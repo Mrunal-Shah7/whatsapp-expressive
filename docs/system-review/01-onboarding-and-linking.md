@@ -13,6 +13,7 @@ Marks: see [README.md](README.md)._
 | Build order #6 | full | Onboarding and linking (pairing code, QR, link status, sync progress) | TR-030 | building ([007](../changes/007-onboarding/intent.md)) |
 | Build order #7 | full | A linked install and Syncing's "Open chats" open Chats; the placeholder Home is removed ([change 015](../changes/015-chat-list/build.md)) | TR-038 | merged (PR 28) |
 | Build order #28 | full | Unlink with keep/wipe, relink, "Device unlinked" state (F-ONB-8, F-SET-7) | — | not started |
+| [031-message-notifications](../changes/031-message-notifications/spec.md) (build order #16) | full | After linking, the chat list asks once which app announces messages when the official app is installed (F-NOT-11, instead of an onboarding step) | TR-058 | spec draft (PR pending) |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
 

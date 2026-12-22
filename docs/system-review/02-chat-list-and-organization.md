@@ -17,6 +17,7 @@ drafts in the rows (change 018). Marks: see
 | [032-chat-list-actions](../changes/032-chat-list-actions/intent.md) (build order #17) | full | Chat-list actions, swipe, archive, favorites, filters, labels, drafts, mute (F-CHL-3/5–8/10/11, F-ORG-3–6) | TR-059 | intent accepted |
 | [016-conversation](../changes/016-conversation/spec.md) (build order #9) | full | A chat row opens its conversation; reading a chat clears its unread count | TR-039 | merged (PR 33) |
 | Build order #18 | full | Global and in-chat search, starred messages (F-CHL-4, F-ORG-1/2) ([change 033](../changes/033-search-and-starred/intent.md)) | TR-060 | intent |
+| [031-message-notifications](../changes/031-message-notifications/spec.md) (build order #16) | full | Muted and archived chats stay silent; read here or on the phone withdraws the notification; a one-time sheet on the chat list asks which app announces messages | TR-058 | spec draft (PR pending) |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
 
