@@ -27,7 +27,6 @@ import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Presence
-import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.Writable
 import com.xenostar.zapfast.core.model.markup.MarkupMention
@@ -43,6 +42,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -50,8 +50,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -123,11 +125,15 @@ constructor(
 
     private val visibleOnScreen = MutableStateFlow(false)
     private val onTop = MutableStateFlow(true)
+
+    /** Resumed and unlocked, focused or not: with [onTop], what [session] is made of. */
+    private var onScreen = false
+    private var sessions = 0
+    private val session = MutableStateFlow<Session?>(null)
     private val scrolledAway = MutableStateFlow(false)
     private val jumpCount = MutableStateFlow(0)
     private var countedLatest: String? = null
 
-    private val shownReactions = HashMap<String, List<Reaction>>()
     private val spanCache = object : LinkedHashMap<String, List<Span>>(SPAN_CACHE, LOAD, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<Span>>?) = size > SPAN_CACHE
     }
@@ -159,6 +165,11 @@ constructor(
     val scrollToBottom: SharedFlow<Unit> = composer.scrollToBottom
     val focus: SharedFlow<Unit> = composer.focus
 
+    private val notSent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** A failure to be felt, while the chat is on screen (spec 025, "A failure is felt"). */
+    val failures: Flow<Unit> = merge(composer.failures.filter { session.value != null }, notSent)
+
     /** The time the stuck rule reads; moved every 15 s while an own message is pending (spec 018). */
     private val now = MutableStateFlow(clock.millis())
 
@@ -187,7 +198,7 @@ constructor(
         }
 
     val state: StateFlow<ConversationUiState> =
-        combine(base, sends) { b, s -> build(b, s) }
+        combine(base, sends, session) { b, s, on -> build(b, s, on) }
             .flowOn(dispatcher)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ConversationUiState())
 
@@ -214,6 +225,15 @@ constructor(
                 }
         }
         viewModelScope.launch { conversation.collect(::onWindow) }
+        viewModelScope.launch {
+            val failed = FailedSends()
+            session.collectLatest { on ->
+                if (on == null) return@collectLatest
+                combine(conversation, sends) { window, sends -> window to sends }.collect { (window, sends) ->
+                    if (window.loaded && failed.turned(window.messages, sends, on)) notSent.tryEmit(Unit)
+                }
+            }
+        }
         viewModelScope.launch {
             combine(visibleOnScreen, onTop) { visible, top -> visible && top }
                 .distinctUntilChanged()
@@ -261,7 +281,7 @@ constructor(
 
     // Combines the screen's inputs into one state; each rule is one branch.
     @Suppress("CyclomaticComplexMethod", "LongMethod")
-    private fun build(base: Base, sends: SendState): ConversationUiState {
+    private fun build(base: Base, sends: SendState, session: Session?): ConversationUiState {
         val window = base.window
         val chatSummary = base.summary
         val who = base.people
@@ -315,7 +335,6 @@ constructor(
             captionSpans = { message, caption ->
                 cached("c:${message.id}:${caption.hashCode()}") { parseMarkup(caption, mentions(message, names)) }
             },
-            popped = ::popped,
             sends = sends
         )
         return ConversationUiState(
@@ -327,7 +346,8 @@ constructor(
             items = items,
             openAt = openAt,
             jumpCount = jumps,
-            loaded = window.loaded
+            loaded = window.loaded,
+            session = session
         )
     }
 
@@ -347,12 +367,6 @@ constructor(
     private fun cached(key: String, parse: () -> List<Span>): List<Span> =
         synchronized(spanCache) { spanCache[key] } ?: parse().also { synchronized(spanCache) { spanCache[key] = it } }
 
-    /** The reactions changed since the bubble was last built: its pill pops (spec 016, DESIGN §7). */
-    private fun popped(message: ChatMessage): Boolean = synchronized(shownReactions) {
-        val before = shownReactions.put(message.id, message.reactions)
-        before != null && before != message.reactions && message.reactions.isNotEmpty()
-    }
-
     /** The screen is resumed, focused and unlocked. */
     fun visible(on: Boolean) {
         visibleOnScreen.value = on
@@ -361,6 +375,19 @@ constructor(
     /** This conversation is the shell's top entry. */
     fun onTop(on: Boolean) {
         onTop.value = on
+        updateSession()
+    }
+
+    /** The screen is resumed and unlocked; a menu over it may have the focus. */
+    fun onScreen(on: Boolean) {
+        onScreen = on
+        updateSession()
+    }
+
+    private fun updateSession() {
+        val shown = onScreen && onTop.value
+        if (shown == (session.value != null)) return
+        session.value = if (shown) Session(++sessions, clock.millis() / SECOND_MS * SECOND_MS) else null
     }
 
     fun onTopReached() {
@@ -391,13 +418,13 @@ constructor(
 
     fun onValueChange(value: TextFieldValue) = composer.onValueChange(value)
 
-    fun onSend() = composer.send()
+    fun onSend(): Boolean? = composer.send()
 
     fun onReply(message: ChatMessage) = composer.reply(message)
 
     fun onEdit(message: ChatMessage) = composer.edit(message)
 
-    fun onSave() = composer.save()
+    fun onSave(): Boolean? = composer.save()
 
     fun onCancel() = composer.cancel()
 
@@ -443,5 +470,8 @@ constructor(
         const val LOAD = 0.75f
         const val STOP_TIMEOUT_MS = 5_000L
         const val TICK_MS = 15_000L
+
+        /** WhatsApp's times are whole seconds. */
+        const val SECOND_MS = 1_000L
     }
 }

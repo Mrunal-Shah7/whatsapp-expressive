@@ -1,9 +1,13 @@
 package com.xenostar.zapfast.core.designsystem.component
 
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,27 +31,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.graphics.shapes.Morph
 import com.xenostar.zapfast.core.designsystem.R
 import com.xenostar.zapfast.core.designsystem.expressive.ZapIconButton
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
@@ -55,13 +56,7 @@ import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.haptics.ZapHaptic
 import com.xenostar.zapfast.core.designsystem.haptics.rememberZapHaptics
 import com.xenostar.zapfast.core.designsystem.icons.painter
-import com.xenostar.zapfast.core.designsystem.motion.ZapSpeed
 import com.xenostar.zapfast.core.designsystem.motion.zapEffects
-import com.xenostar.zapfast.core.designsystem.shape.HeroShape
-import com.xenostar.zapfast.core.designsystem.shape.MorphShape
-import com.xenostar.zapfast.core.designsystem.shape.SendSquarePolygon
-import com.xenostar.zapfast.core.designsystem.shape.polygon
-import com.xenostar.zapfast.core.designsystem.shape.rememberMorphProgress
 import com.xenostar.zapfast.core.designsystem.theme.contrastOutline
 
 private const val MAX_LINES = 6
@@ -74,7 +69,7 @@ private val PillRadius = 28.dp
 private val SquaredRadius = 8.dp
 private val ReplyCardRadius = 22.dp
 private val PillElevation = 3.dp
-private val ActionSize = 56.dp
+
 private val PreviewPictureSize = 56.dp
 private val PreviewPictureRadius = 12.dp
 
@@ -83,10 +78,10 @@ internal const val COMPOSER_FIELD_TAG = "zap-composer-field"
 /**
  * The floating composer (DESIGN §6, §8; item 10): a pill with the emoji button, the text field (up to six lines, then
  * it scrolls; spec 005, question 6), and attach and camera while there is no text; the caller's [action] (the mic↔send
- * button) beside it. Cards stack on top: the reply (or edit) card, then the link preview. [extras] false hides emoji,
- * attach and camera (change 018: not built yet). It sits above the keyboard or the navigation bar. [fieldModifier]
- * goes on the text field, for focus. Typing the first letter or deleting the last plays Segment tick, as the mic↔send
- * button turns; [ticks] false when it does not turn (editing).
+ * button) beside it. Cards grow out of its top: the reply (or edit) card, then the link preview. [extras] false hides
+ * emoji, attach and camera (change 018: not built yet). It sits above the keyboard or the navigation bar.
+ * [fieldModifier] goes on the text field, for focus. Typing the first letter or deleting the last plays Segment tick,
+ * as the mic↔send button turns; [ticks] false when it does not turn (editing).
  */
 @Composable
 fun ComposerPill(
@@ -115,12 +110,13 @@ fun ComposerPill(
         verticalAlignment = Alignment.Bottom
     ) {
         val cards = replyCard != null || previewCard != null
-        val outer = if (cards) ReplyCardRadius else PillRadius
+        // Everything the cards move ends without a bounce: the messages above move with it (change 025).
+        val outer by animateDpAsState(if (cards) ReplyCardRadius else PillRadius, zapEffects(), label = "outline")
         // One line round the pill and the cards on it (DESIGN §3.5).
         val outline = RoundedCornerShape(outer, outer, PillRadius, PillRadius)
         Column(Modifier.weight(1f).contrastOutline(outline)) {
             ComposerCards(replyCard, previewCard)
-            val top = if (cards) SquaredRadius else PillRadius
+            val top by animateDpAsState(if (cards) SquaredRadius else PillRadius, zapEffects(), label = "pill corners")
             Surface(
                 Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(top, top, PillRadius, PillRadius),
@@ -137,13 +133,33 @@ fun ComposerPill(
 /** The reply card on top (top corners 22), the preview under it (top corners 22 when alone), both 8 at the bottom. */
 @Composable
 private fun ComposerCards(replyCard: (@Composable () -> Unit)?, previewCard: (@Composable () -> Unit)?) {
-    val color = MaterialTheme.colorScheme.surfaceContainerHighest
-    if (replyCard != null) {
-        Surface(Modifier.fillMaxWidth(), shape = cardShape(ReplyCardRadius), color = color) { replyCard() }
-    }
-    if (previewCard != null) {
-        val top = if (replyCard != null) SquaredRadius else ReplyCardRadius
-        Surface(Modifier.fillMaxWidth(), shape = cardShape(top), color = color) { previewCard() }
+    val top by animateDpAsState(
+        if (replyCard != null) SquaredRadius else ReplyCardRadius,
+        zapEffects(),
+        label = "preview corners"
+    )
+    CardSlot(replyCard, cardShape(ReplyCardRadius))
+    CardSlot(previewCard, cardShape(top))
+}
+
+/** What a card shows while it folds away. Outside the snapshot system: only the slot itself writes and reads it. */
+private class LastCard(var content: (@Composable () -> Unit)?)
+
+/** A card that grows out of the pill and folds back into it (change 025); one there from the start is simply there. */
+@Composable
+private fun CardSlot(card: (@Composable () -> Unit)?, shape: Shape) {
+    val last = remember { LastCard(card) }
+    if (card != null) last.content = card
+    AnimatedVisibility(
+        visible = card != null,
+        enter = expandVertically(zapEffects(), expandFrom = Alignment.Top) + fadeIn(zapEffects()),
+        exit = shrinkVertically(zapEffects(), shrinkTowards = Alignment.Top) + fadeOut(zapEffects())
+    ) {
+        Surface(
+            Modifier.fillMaxWidth(),
+            shape = shape,
+            color = MaterialTheme.colorScheme.surfaceContainerHighest
+        ) { Box(Modifier.animateContentSize(zapEffects())) { last.content?.invoke() } }
     }
 }
 
@@ -294,82 +310,6 @@ fun LinkPreviewCard(
             }
         }
         ZapIconButton(ZapIcons.Close, stringResource(R.string.zap_remove_preview), onClose)
-    }
-}
-
-/**
- * The mic↔send button (DESIGN §6, §7; items 10 and 14): a Cookie4Sided mic while [hasText] is false, morphing to the
- * send button's rounded square when it is true ([ComposerPill] ticks when typing turns it). Send plays Confirm and
- * calls [onSend]; the mic's own gestures come from the caller in [micModifier]. [editing] shows the save check in the
- * send shape (change 018), taken only with text. With [micAvailable] false the mic takes nothing and reads as
- * unavailable. With text and [enabled] false, send takes nothing and is drawn faded.
- */
-@Composable
-fun MorphingActionButton(
-    hasText: Boolean,
-    onSend: () -> Unit,
-    modifier: Modifier = Modifier,
-    micModifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    editing: Boolean = false,
-    micAvailable: Boolean = true
-) {
-    val colors = MaterialTheme.colorScheme
-    val haptics = rememberZapHaptics()
-    val sendShape = hasText || editing
-    val progress by rememberMorphProgress(sendShape)
-    val morph = remember { Morph(HeroShape.Cookie4.polygon(), SendSquarePolygon) }
-    val label =
-        stringResource(
-            when {
-                editing -> R.string.zap_save_edit
-                hasText -> R.string.zap_send
-                else -> R.string.zap_record_voice
-            }
-        )
-    val unavailable = stringResource(R.string.zap_unavailable)
-    val takesClick = enabled && hasText
-    val gestures =
-        when {
-            sendShape && takesClick ->
-                Modifier.clickable(role = Role.Button) {
-                    haptics(ZapHaptic.Confirm)
-                    onSend()
-                }
-
-            sendShape -> Modifier.alpha(DISABLED_ALPHA).semantics { disabled() }
-
-            !enabled -> Modifier.alpha(DISABLED_ALPHA).semantics { disabled() }
-
-            !micAvailable ->
-                Modifier.semantics {
-                    stateDescription = unavailable
-                    disabled()
-                }
-
-            else -> micModifier
-        }
-    Box(
-        modifier
-            .size(ActionSize)
-            .semantics {
-                contentDescription = label
-                this[ZapMorphProgressKey] = progress
-            }.clip(MorphShape(morph, progress))
-            .background(colors.primary)
-            .then(gestures),
-        contentAlignment = Alignment.Center
-    ) {
-        val icon = if (editing) {
-            ZapIcons.Check
-        } else if (hasText) {
-            ZapIcons.Send
-        } else {
-            ZapIcons.Mic
-        }
-        Crossfade(icon, animationSpec = zapEffects(ZapSpeed.Fast), label = "mic, send or save") { shown ->
-            Icon(shown.painter(filled = true), contentDescription = null, tint = colors.onPrimary)
-        }
     }
 }
 

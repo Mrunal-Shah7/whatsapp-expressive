@@ -2,6 +2,27 @@
 
 _Entries moved from [handover.md](handover.md) once it holds more than five, newest first, unchanged._
 
+## 2026-12-17 - the conversation's name and date pills fixed (TR-046, change 021, PR 37)
+
+- **Done** (merged as PR 37, `3b8095f`): the conversation's top-bar name and back arrow draw in `onSurface` (the
+  theme now provides `onSurface` as the content colour, so no uncoloured text is black on any screen), and the next
+  day's date pill pushes the pinned one up instead of sliding under it. See
+  [build note 021](changes/021-conversation-name-and-pills/build.md). Each fix has a test that failed first.
+  Walked on the OnePlus in the owner's "You" chat, in dark and light, scrolling both ways: both hold.
+- **Left for the owner:** nothing.
+- **Next:** two problems met on the way to the phone check, triaged as open. TR-047: the app had come unlinked on
+  the OnePlus before this build went on (its account folder last changed 2026-12-15 04:47; the owner relinked by QR
+  on 2026-12-17; cause not yet known). TR-048: opened while the phone is locked, the link screen stays on
+  "Starting…" after unlocking until the app is opened again (the service stops itself as "not linked and not on
+  screen").
+- **Still running:** nothing. Gradle stopped after the debug build.
+- **Settings changed and not put back:** none (the phone's dark mode was switched off for the light check and back
+  on).
+- **Slowed down by:**
+  - The phone had come unlinked, so the walkthrough waited for the owner to relink.
+  - `gh` is not installed: the pull request was opened and merged through MCPier's GitHub, so the app could not
+    bind it, and the merge was first passed to two sessions that do not own it.
+
 ## 2026-12-14 - item 10 merged: composer and text sending (TR-042, change 018, PR 35)
 
 - **Done** (merged as PR 35, `52eaf87`): the composer sends text, replies, edits within 15 minutes, keeps drafts

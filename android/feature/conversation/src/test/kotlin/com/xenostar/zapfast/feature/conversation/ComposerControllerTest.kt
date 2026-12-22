@@ -581,6 +581,80 @@ class ComposerControllerTest {
         assertEquals(R.string.conv_refused_other, snack.await())
     }
 
+    private fun TestScope.failures(composer: ComposerController): () -> Int {
+        var seen = 0
+        backgroundScope.launch { composer.failures.collect { seen++ } }
+        runCurrent()
+        return {
+            runCurrent()
+            seen
+        }
+    }
+
+    /** AC-7 (spec 025): what the send button is told, and that a refusal at the tap is told only there. */
+    @Test
+    fun sendSaysWhatBecameOfIt() = runTest {
+        val composer = controller()
+        val failures = failures(composer)
+        assertNull("no text", composer.send())
+        composer.type("Hi")
+        repository.running = false
+        assertEquals("refused", false, composer.send())
+        repository.running = true
+        assertEquals("sent", true, composer.send())
+        assertNull("a double tap", composer.send())
+        assertEquals(0, failures())
+    }
+
+    @Test
+    fun saveSaysWhatBecameOfIt() = runTest {
+        val message = message("m1", "Old", ageMs = 0L)
+        val composer = controller(window = listOf(message))
+        val failures = failures(composer)
+        assertNull("not editing", composer.save())
+        composer.edit(message)
+        composer.type(" ")
+        assertNull("blank", composer.save())
+        composer.type("Old")
+        assertEquals("unchanged", true, composer.save())
+        composer.edit(message)
+        composer.type("New")
+        composer.update(maya, false, emptySet(), listOf(message)) { null }
+        assertEquals("offline", false, composer.save())
+        composer.update(maya, true, emptySet(), listOf(message)) { null }
+        advanceTimeBy(ComposerController.EDIT_WINDOW_MS + 1)
+        assertEquals("too late", false, composer.save())
+        assertEquals(0, failures())
+    }
+
+    @Test
+    fun saveOfANewTextIsTrue() = runTest {
+        val message = message("m1", "Old", ageMs = 0L)
+        val composer = controller(window = listOf(message))
+        composer.edit(message)
+        composer.type("New")
+        assertEquals(true, composer.save())
+    }
+
+    /** What is known later, or has no button of its own. */
+    @Test
+    fun laterRefusalsAreFailures() = runTest {
+        val composer = controller()
+        val failures = failures(composer)
+        repository.refusals.emit(SendRefusal(chat, "Hi", null, Refusal.Other))
+        assertEquals("a refused send", 1, failures())
+        repository.editFailures.emit(EditFailure(MessageRef(chat, "m1"), blocked = false))
+        assertEquals("a refused edit", 2, failures())
+        repository.running = false
+        composer.retry(message("m2", "Again", receipt = Receipt.Failed))
+        assertEquals("a refused retry", 3, failures())
+        composer.edit(message("m3", "Old", ageMs = ComposerController.EDIT_WINDOW_MS + 1))
+        assertEquals("Edit chosen too late", 4, failures())
+        repository.running = true
+        composer.retry(message("m2", "Again", receipt = Receipt.Failed))
+        assertEquals("a retry that is sent", 4, failures())
+    }
+
     @Test
     fun claimsItsChat() = runTest {
         controller()

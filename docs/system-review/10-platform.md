@@ -11,7 +11,7 @@ still plans. Marks: see
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [025-expressive-conversation](../changes/025-expressive-conversation/spec.md) | full | Shared components: message box cards that open smoothly, a press on the send button, the reaction pop; the shell uses the shared X axis | TR-052 | spec accepted |
+| [025-expressive-conversation](../changes/025-expressive-conversation/spec.md) | full | Shared components: message box cards that open smoothly, a press on the send button, the reaction pop; the shell uses the shared X axis | TR-052 | merged (PR 83) |
 | [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | The app builds its own vivid scheme from the accent colour at the contrast setting; the contrast outline | TR-051 | merged (PR 61) |
 | [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | Speed tokens, haptics in components, button wrappers and group, collapsing title, transitions, the debug sample host | TR-050 | merged (PR 47) |
 | [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 1 (merged, PR 41): DESIGN.md v1.1 decides every M3 Expressive feature; step 2a (change 023) builds the foundation (speed tokens, haptics in components with the haptics rule and `HapticsTest` rewritten, M3E buttons and groups, the collapsing title, transitions, a recording host on sample data); step 2b (change 024) the vibrant scheme from the system accent and the contrast outline | TR-045, TR-050, TR-051 | step 1 merged (PR 41) |
@@ -140,11 +140,14 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
 - **Motion and buttons (change 023):** `zapSpatial` and `zapEffects` take a speed. `ZapButton`, `ZapIconButton` and
   `ZapTonalIconButton` spring their corners on press; `ZapButtonGroup` lets a pressed option widen as far as its
   neighbour's label allows. The large title's letters change in 64 steps with its size; under reduced motion they switch at
-  the end. `rememberZapScreenTransitions` gives fade-through and the shared X axis to `NavDisplay`; no screen uses them yet.
+  the end. `rememberZapScreenTransitions` gives fade-through and the shared X axis to `NavDisplay`; a chat uses the axis
+  (change 025), nothing the fade-through yet. `ZapSmallFab` is the jump button.
   [tested; observed on the OnePlus]
 - **The sample host (change 023):** `SampleHostActivity` in `app`'s debug sources shows Chats, a conversation, Link, the
   viewer, the player and a motion page on `core:samples`, in the process `:sample`. It has no Hilt injection and starts
-  neither the service nor the core. `scripts/motion-phone.ps1` records it with the phone offline. [tested: SampleHostTest;
+  neither the service nor the core. Its Chats page is the app's own shell, and with `--es do <event>` messages, reactions,
+  a preview or a failure come to the open chat (change 025). `scripts/motion-phone.ps1` records it with the phone offline.
+  [tested: SampleHostTest;
   observed on the OnePlus]
 - **Screenshot tests:** every module with the Compose convention gets Roborazzi on Robolectric (native graphics,
   SDK 35, a plain `Application`, 390 x 844 dp at density 2) and `core:testing`'s `captureZap`/`captureScreen`; images
