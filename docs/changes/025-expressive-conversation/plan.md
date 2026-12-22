@@ -332,3 +332,6 @@ TalkBack and touch feedback are put back and read back.
   one run started that way was stopped after its second round; the chat it had open was "You".
 - **Tests in other places than "Proof" says:** an own message from further up is in `ConversationRouteTest`, and the
   keyboard with a card is tried on the phone only.
+- **After the verifier:** a stuck message buzzes only if it is a text, as only then does it read "Not sent"; the last
+  reaction gives its room back smoothly; retry, a photo, the nav bar's way back and three rules of the buzz got tests.
+  TalkBack could not be tried: the phone has none.
