@@ -9,7 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- None.
+- `feature/media-receive` (TR-043, change 019): built, core at fork `f3e6f0b` (fork PR 7, the cancel fix); screenshots accepted and the phone re-check done (2026-12-22); left: CI and the merge (PR 38).
 
 ## 2026-12-18 - change 020 step 1 merged: DESIGN.md v1.1 (TR-045, PR 40, PR 41)
 

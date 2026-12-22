@@ -1,6 +1,7 @@
 package com.xenostar.zapfast.feature.conversation
 
 import com.xenostar.zapfast.core.data.Conversation
+import com.xenostar.zapfast.core.data.Names
 import com.xenostar.zapfast.core.data.PhoneHistory
 import com.xenostar.zapfast.core.designsystem.shape.BubblePosition
 import com.xenostar.zapfast.core.model.ChatMessage
@@ -9,7 +10,7 @@ import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.Writable
-import com.xenostar.zapfast.feature.conversation.markup.Span
+import com.xenostar.zapfast.core.model.markup.Span
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -199,7 +200,11 @@ fun items(
             else -> BubblePosition.Single
         }
         val incomingInGroup = group && !message.fromMe
-        val caption = (content as? MessageContent.Labelled)?.caption
+        val caption = when (content) {
+            is MessageContent.Labelled -> content.caption
+            is MessageContent.Media -> content.caption
+            else -> null
+        }
         val text = content is MessageContent.Text
         val shownFailed = text && message.fromMe && (message.receipt == Receipt.Failed || sends.stuck(message))
         val unsettled = message.fromMe && (message.receipt == Receipt.Pending || message.receipt == Receipt.Failed)

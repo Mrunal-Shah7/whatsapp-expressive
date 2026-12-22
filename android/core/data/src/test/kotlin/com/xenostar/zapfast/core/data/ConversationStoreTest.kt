@@ -1,8 +1,10 @@
 package com.xenostar.zapfast.core.data
 
+import com.xenostar.zapfast.core.model.Attachment
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.ConversationEvent
+import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Receipt
 import org.junit.Assert.assertEquals
@@ -36,6 +38,23 @@ class ConversationStoreTest {
         one.apply(page(message("2", 2)))
         assertEquals("a single live message after the newest page is appended", listOf("1", "2"), one.ids())
         assertEquals("2", one.snapshot().latestIncomingId)
+    }
+
+    /** AC-12: a saved file reaches its message, and only a media message. */
+    @Test
+    fun fileSaved() {
+        val store = ConversationStore()
+        val photo = MessageContent.Media(
+            MediaKind.Photo,
+            Attachment("image/jpeg", 1L, null, null, null, null, null, null, null),
+            null
+        )
+        store.apply(page(message("1", 1).copy(content = photo), message("2", 2)))
+        store.apply(ConversationEvent.FileSaved(chat, "1", "/m/1.jpg"))
+        store.apply(ConversationEvent.FileSaved(chat, "2", "/m/2.jpg"))
+        val (first, second) = store.snapshot().messages
+        assertEquals("/m/1.jpg", (first.content as MessageContent.Media).attachment.path)
+        assertEquals(message("2", 2), second)
     }
 
     @Test

@@ -57,6 +57,26 @@ pub enum FfiCommand {
     FetchOlder { chat: String },
     /// Marks a chat read; the core sends receipts as the account's setting allows.
     MarkRead { chat: String },
+    /// Downloads a message's attachment (change 019). `manual`: asked for by a tap, with no size limit; otherwise the
+    /// core's 64 MiB limit applies.
+    Download {
+        chat: String,
+        message: String,
+        manual: bool,
+    },
+    /// Stops a running download of a message's attachment; nothing happens when it is not downloading.
+    CancelDownload { chat: String, message: String },
+    /// Asks for a page of the chat's photos and videos around a message (the newest page for `None`).
+    LoadAlbum {
+        chat: String,
+        around: Option<String>,
+    },
+    /// A downloaded file is gone from disk: the core finds it again or clears it for a new download.
+    FileMissing {
+        chat: String,
+        message: String,
+        path: String,
+    },
     /// Sends a text (change 018), replying to `quote_id` in the same chat, with the composer's link card. The core
     /// queues it while there is no connection.
     SendText {
@@ -90,6 +110,11 @@ impl std::fmt::Debug for FfiCommand {
             Self::LoadOlder { .. } => "LoadOlder",
             Self::FetchOlder { .. } => "FetchOlder",
             Self::MarkRead { .. } => "MarkRead",
+            Self::Download { manual: true, .. } => "Download(manual)",
+            Self::Download { manual: false, .. } => "Download(automatic)",
+            Self::CancelDownload { .. } => "CancelDownload",
+            Self::LoadAlbum { .. } => "LoadAlbum",
+            Self::FileMissing { .. } => "FileMissing",
             Self::SendText { .. } => "SendText",
             Self::EditText { .. } => "EditText",
             Self::SaveDraft { .. } => "SaveDraft",
@@ -105,6 +130,8 @@ impl std::fmt::Debug for FfiCommand {
 }
 
 /// The core's events the app hears (changes 004 and 007). `Debug` hides the QR, the code and the number.
+// Each event crosses the bridge once and is lowered by UniFFI; its in-memory size does not matter (change 019).
+#[allow(clippy::large_enum_variant)]
 #[derive(Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum FfiEvent {
     Link {
@@ -194,6 +221,19 @@ pub enum FfiEvent {
     Contacts {
         contacts: Vec<FfiContact>,
     },
+    /// How far an attachment download has got, 0 to 100 (change 019).
+    DownloadProgress {
+        chat: String,
+        message: String,
+        percent: u8,
+    },
+    /// An attachment download ended: the file, or why not.
+    Downloaded {
+        chat: String,
+        message: String,
+        path: Option<String>,
+        failure: Option<FfiDownloadFailure>,
+    },
     /// Every stored draft (change 018), sent at start and after each change.
     Drafts {
         drafts: Vec<FfiDraft>,
@@ -228,6 +268,46 @@ pub enum FfiEvent {
     Blocked {
         ids: Vec<String>,
     },
+    /// A page of the chat's photos and playable videos, oldest first, answering `LoadAlbum` with its `around`.
+    Album {
+        chat: String,
+        around: Option<String>,
+        items: Vec<FfiAlbumItem>,
+    },
+}
+
+/// One photo or playable video of a chat's album (change 019). `Debug` shows only flags and sizes.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct FfiAlbumItem {
+    pub id: String,
+    pub time_ms: i64,
+    pub video: bool,
+    /// The downloaded file; `None` until downloaded.
+    pub path: Option<String>,
+    /// The stored JPEG thumbnail.
+    pub preview: Option<Vec<u8>>,
+    /// Who sent it, as the archive stores it; empty when unknown.
+    pub sender: String,
+    pub from_me: bool,
+    pub caption: Option<String>,
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+    pub seconds: Option<u32>,
+    /// The declared size in bytes; zero when unknown.
+    pub size: u64,
+    pub mime: String,
+}
+
+impl std::fmt::Debug for FfiAlbumItem {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AlbumItem")
+            .field("video", &self.video)
+            .field("saved", &self.path.is_some())
+            .field("preview", &self.preview.is_some())
+            .field("from_me", &self.from_me)
+            .field("caption", &self.caption.is_some())
+            .finish()
+    }
 }
 
 /// A chat's stored draft. `Debug` hides both fields.
@@ -271,6 +351,25 @@ impl std::fmt::Debug for FfiLinkCard {
             .field("thumbnail", &self.thumbnail.is_some())
             .finish()
     }
+}
+
+/// Why a download ended without a file (change 019). The core's own text never crosses the bridge.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiDownloadFailure {
+    /// WhatsApp's servers no longer have the file.
+    Unavailable,
+    Cancelled,
+    StorageFull,
+    Other,
+}
+
+/// The kinds of attachment drawn as media (change 019).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiMediaKind {
+    Photo,
+    Video,
+    Gif,
+    Document,
 }
 
 /// A chat message as the conversation shows it (change 016). `Debug` prints kinds and flags only.
@@ -321,6 +420,21 @@ pub enum FfiContent {
         video: bool,
         missed: bool,
         length: Option<String>,
+    },
+    /// A photo, video, GIF or document (change 019). `size` is 0 when unknown; `path` is the downloaded file;
+    /// `preview` is the message's JPEG thumbnail.
+    Media {
+        kind: FfiMediaKind,
+        mime: String,
+        size: u64,
+        width: Option<u32>,
+        height: Option<u32>,
+        seconds: Option<u32>,
+        file_name: Option<String>,
+        pages: Option<u32>,
+        caption: Option<String>,
+        path: Option<String>,
+        preview: Option<Vec<u8>>,
     },
 }
 
@@ -388,6 +502,17 @@ impl std::fmt::Debug for FfiContent {
                 .debug_struct("Call")
                 .field("video", video)
                 .field("missed", missed)
+                .finish(),
+            Self::Media {
+                kind,
+                path,
+                preview,
+                ..
+            } => f
+                .debug_struct("Media")
+                .field("kind", kind)
+                .field("downloaded", &path.is_some())
+                .field("preview", &preview.is_some())
                 .finish(),
         }
     }
@@ -645,6 +770,15 @@ impl std::fmt::Debug for FfiEvent {
                 .debug_struct("Contacts")
                 .field("count", &contacts.len())
                 .finish(),
+            Self::DownloadProgress { percent, .. } => f
+                .debug_struct("DownloadProgress")
+                .field("percent", percent)
+                .finish(),
+            Self::Downloaded { path, failure, .. } => f
+                .debug_struct("Downloaded")
+                .field("saved", &path.is_some())
+                .field("failure", failure)
+                .finish(),
             Self::Drafts { drafts } => f
                 .debug_struct("Drafts")
                 .field("count", &drafts.len())
@@ -672,6 +806,11 @@ impl std::fmt::Debug for FfiEvent {
             Self::Blocked { ids } => f
                 .debug_struct("Blocked")
                 .field("count", &ids.len())
+                .finish(),
+            Self::Album { around, items, .. } => f
+                .debug_struct("Album")
+                .field("around", &around.is_some())
+                .field("count", &items.len())
                 .finish(),
         }
     }

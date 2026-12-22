@@ -65,6 +65,7 @@ internal fun FfiEvent.toConversationEvent(): ConversationEvent? = when (this) {
     is FfiEvent.MessageRemoved -> ConversationEvent.Removed(ChatId(chat), id)
     is FfiEvent.ChatCleared -> ConversationEvent.Cleared(ChatId(chat), throughMs)
     is FfiEvent.OlderFetched -> ConversationEvent.Older(ChatId(chat), more, silent)
+    is FfiEvent.Downloaded -> path?.let { ConversationEvent.FileSaved(ChatId(chat), message, it) }
     else -> null
 }
 
@@ -92,6 +93,7 @@ internal fun FfiContent.toModel(): MessageContent = when (this) {
     FfiContent.Deleted -> MessageContent.Deleted
     is FfiContent.Timer -> MessageContent.Timer(seconds.toInt(), duration)
     is FfiContent.Call -> MessageContent.Call(video, missed, length)
+    is FfiContent.Media -> toMediaContent()
 }
 
 internal fun FfiContact.toModel(): Contact = Contact(id, fullName, firstName, pushName)

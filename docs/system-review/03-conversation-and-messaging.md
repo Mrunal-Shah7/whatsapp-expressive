@@ -1,7 +1,7 @@
 # 03. Conversation and messaging
 
-_2026-11-29; reading a conversation added 2026-12-13 (change 016), writing text 2026-12-14 (change 018). Message
-actions, media sending and polls are not built yet.
+_2026-11-29; reading a conversation added 2026-12-13 (change 016), writing text 2026-12-14 (change 018), received media 2026-12-22
+(change 019). Message actions, media sending and polls are not built yet.
 Marks: see [README.md](README.md)._
 
 ## Planned changes
@@ -13,6 +13,7 @@ Marks: see [README.md](README.md)._
 | [018-composer](../changes/018-composer/spec.md) (build order #10) | full | Composer and text sending: send, retry, reply, edit, drafts, typing presence, link previews typed and received (F-CMP-1–4/6/9–11, F-CNV-5); a line in place of the composer where the owner cannot send | TR-042 | merged (PR 35) |
 | [021-conversation-name-and-pills](../changes/021-conversation-name-and-pills/build.md) | light | The top bar's chat name and back arrow in `onSurface` (they were black on the phone); the pinned date pill is pushed out by the next day's pill instead of overlapping it | TR-046 | merged (PR 37) |
 | Build order #11 | full | Message actions: reactions, selection, forward, star, pin, delete, info (F-ACT-1–3, F-CNV-3/4/10) | — | not started |
+| [019-media-receive](../changes/019-media-receive/spec.md) (build order #12) | full | Photo, video, GIF and document bubbles replace item 9's labelled placeholders for those kinds | TR-043 | built (`feature/media-receive`) |
 | Build order #20 | full | Polls, interactive messages, view-once, location, contact cards (F-POL-*, F-CNV-11/13/15/16, F-CMP-13) | — | not started |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
@@ -34,10 +35,14 @@ Reading and writing in a chat: bubbles with formatting, quotes, reactions, link 
 - `ConversationViewModel` opens the chat through `ConversationRepository` (the bridge's `OpenChat`, the core's
   `LoadChat`), keeps its window in memory only (`ConversationStore`, at most 2,000 messages), and closes it when
   the screen goes. [tested: `ConversationRepositoryTest`, `ConversationStoreTest`]
-- Text is drawn by a Kotlin port of the core's markup rules (`feature/conversation/…/markup/Markup.kt`, core
+- Text is drawn by a Kotlin port of the core's markup rules (`core/model/…/markup/Markup.kt`, shared with the viewer, core
   28b0c8e), checked by the core's own cases. [tested: `MarkupTest`]
 - Kinds not built yet are a bubble with the kind's icon and the core's English label; timers and calls are
   system chips. [tested: `ItemsTest`, `ConversationScreenshotTest`]
+- Photos, videos, GIFs and documents (change 019) are media bubbles: the picture or document row, its download
+  state and inline playback, through `MediaController` and the `MediaUi` composition local; review 04 has the
+  rules. The list keeps its place while the viewer is in front (`rememberSaveable`). [tested:
+  `MediaScreenshotTest`, `ConversationScreenTest.keepsItsPlaceWhenComingBack`]
 - The composer (change 018) is `ComposerController` inside the view model: the field, its mode (normal, reply,
   edit), the link preview, who can write and whether send takes a tap. It talks to `ComposerRepository`
   (`core:data`), which sends `SendText`, `EditText`, `SaveDraft`, `Composing` and `FetchLinkPreview` through the

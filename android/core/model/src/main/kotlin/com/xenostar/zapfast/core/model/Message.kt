@@ -53,6 +53,11 @@ sealed interface MessageContent {
 
     /** A call; [length] only for an answered call. */
     data class Call(val video: Boolean, val missed: Boolean, val length: String?) : MessageContent
+
+    /** A photo, video, GIF or document (change 019). */
+    data class Media(val kind: MediaKind, val attachment: Attachment, val caption: String?) : MessageContent {
+        override fun toString(): String = "Media(kind=$kind, $attachment)"
+    }
 }
 
 data class Quote(
@@ -109,6 +114,11 @@ sealed interface ConversationEvent {
 
     data class Cleared(override val chat: ChatId, val throughMs: Long) : ConversationEvent {
         override fun toString(): String = "Cleared"
+    }
+
+    /** A message's attachment was downloaded to [path] (change 019). */
+    data class FileSaved(override val chat: ChatId, val id: String, val path: String) : ConversationEvent {
+        override fun toString(): String = "FileSaved"
     }
 
     /** The primary phone answered or gave up; [more]: page the archive again; [silent]: a background request. */

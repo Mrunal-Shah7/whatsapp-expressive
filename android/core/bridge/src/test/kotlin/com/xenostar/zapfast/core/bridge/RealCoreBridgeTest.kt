@@ -1,5 +1,8 @@
 package com.xenostar.zapfast.core.bridge
 
+import com.xenostar.zapfast.core.model.AlbumItem
+import com.xenostar.zapfast.core.model.AlbumPage
+import com.xenostar.zapfast.core.model.Attachment
 import com.xenostar.zapfast.core.model.ChatActivity
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatKind
@@ -12,12 +15,14 @@ import com.xenostar.zapfast.core.model.EditFailure
 import com.xenostar.zapfast.core.model.LastMessage
 import com.xenostar.zapfast.core.model.LinkCard
 import com.xenostar.zapfast.core.model.LinkStatus
+import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MentionRef
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.PairingCode
 import com.xenostar.zapfast.core.model.PairingQr
 import com.xenostar.zapfast.core.model.Presence
+import com.xenostar.zapfast.core.model.Preview
 import com.xenostar.zapfast.core.model.PreviewAnswer
 import com.xenostar.zapfast.core.model.Quote
 import com.xenostar.zapfast.core.model.Reaction
@@ -46,6 +51,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import uniffi.zapfast_ffi.EventSink
+import uniffi.zapfast_ffi.FfiAlbumItem
 import uniffi.zapfast_ffi.FfiChat
 import uniffi.zapfast_ffi.FfiChatActivity
 import uniffi.zapfast_ffi.FfiChatKind
@@ -58,6 +64,7 @@ import uniffi.zapfast_ffi.FfiEvent
 import uniffi.zapfast_ffi.FfiLastMessage
 import uniffi.zapfast_ffi.FfiLinkCard
 import uniffi.zapfast_ffi.FfiLinkStatus
+import uniffi.zapfast_ffi.FfiMediaKind
 import uniffi.zapfast_ffi.FfiMention
 import uniffi.zapfast_ffi.FfiMessage
 import uniffi.zapfast_ffi.FfiMessageRef
@@ -370,6 +377,22 @@ class RealCoreBridgeTest {
             MessageContent.Labelled(ContentKind.Photo, "Photo", "cap", phoneOnly = false),
             FfiContent.Labelled(FfiContentKind.PHOTO, "Photo", "cap", false).toModel()
         )
+        assertEquals(
+            MessageContent.Media(
+                MediaKind.Document,
+                Attachment(
+                    "application/pdf", 2_400_000L, null, null, null, "Trail map.pdf", 3, "/m/a.pdf",
+                    Preview(
+                        byteArrayOf(1, 2)
+                    )
+                ),
+                "cap"
+            ),
+            FfiContent.Media(
+                FfiMediaKind.DOCUMENT, "application/pdf", 2_400_000uL, null, null, null, "Trail map.pdf", 3u, "cap",
+                "/m/a.pdf", byteArrayOf(1, 2)
+            ).toModel()
+        )
         assertEquals(MessageContent.Deleted, FfiContent.Deleted.toModel())
         assertEquals(MessageContent.Timer(604_800, "7 days"), FfiContent.Timer(604_800u, "7 days").toModel())
     }
@@ -426,6 +449,31 @@ class RealCoreBridgeTest {
         assertEquals(
             PreviewAnswer("https://x.example", LinkCard("https://x.example", "T", null, byteArrayOf(1))),
             preview.await()
+        )
+    }
+
+    /** AC-5: an album page reaches [CoreBridge.album] with its items in the app's types. */
+    @Test
+    fun albumPagesArePassedOn() = runBlocking {
+        val sink = started()
+        val page = async(start = CoroutineStart.UNDISPATCHED) { bridge.album.first() }
+        val item = FfiAlbumItem(
+            "p1", 1_700_000_000_000L, true, "/m/p1.mp4", byteArrayOf(1, 2), "b", false, "Sunset",
+            1080u, 1920u, 12u, 2048uL, "video/mp4"
+        )
+        sink.onEvent(FfiEvent.Album("a", "p1", listOf(item)))
+        assertEquals(
+            AlbumPage(
+                ChatId("a"),
+                "p1",
+                listOf(
+                    AlbumItem(
+                        "p1", 1_700_000_000_000L, true, "/m/p1.mp4", Preview(byteArrayOf(1, 2)), "b", false, "Sunset",
+                        1080, 1920, 12, 2048L, "video/mp4"
+                    )
+                )
+            ),
+            page.await()
         )
     }
 

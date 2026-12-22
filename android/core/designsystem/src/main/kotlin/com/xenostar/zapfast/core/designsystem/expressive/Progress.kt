@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ToggleButton
@@ -21,6 +22,16 @@ fun ZapWavyProgress(progress: Float?, modifier: Modifier = Modifier) {
         LinearWavyProgressIndicator(modifier)
     } else {
         LinearWavyProgressIndicator(progress = { progress }, modifier = modifier)
+    }
+}
+
+/** The round wavy progress (change 019: a download in a media bubble): [progress] 0..1, or indeterminate while null. */
+@Composable
+fun ZapWavyCircularProgress(progress: Float?, modifier: Modifier = Modifier) {
+    if (progress == null) {
+        CircularWavyProgressIndicator(modifier)
+    } else {
+        CircularWavyProgressIndicator(progress = { progress }, modifier = modifier)
     }
 }
 

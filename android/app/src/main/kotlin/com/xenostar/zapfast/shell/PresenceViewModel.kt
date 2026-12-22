@@ -4,16 +4,40 @@ import androidx.compose.runtime.Composable
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.viewModelScope
 import com.xenostar.zapfast.core.data.ChatRepository
+import com.xenostar.zapfast.core.data.PictureInPicture
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 
-/** Passes on whether the main shell is on screen (spec 015, revision 3). */
+/**
+ * Passes on whether the main shell is on screen (spec 015, revision 3); a video in the picture-in-picture window alone
+ * does not count (spec 019).
+ */
 @HiltViewModel
 class PresenceViewModel
 @Inject
-constructor(private val chats: ChatRepository) : ViewModel() {
-    fun shown(online: Boolean) = chats.setOnline(online)
+constructor(private val chats: ChatRepository, pictureInPicture: PictureInPicture) :
+    ViewModel() {
+    private val started = MutableStateFlow(false)
+
+    init {
+        viewModelScope.launch {
+            combine(started, pictureInPicture.active) { on, pip -> on && !pip }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect(chats::setOnline)
+        }
+    }
+
+    fun shown(online: Boolean) {
+        started.value = online
+    }
 
     override fun onCleared() = chats.setOnline(false)
 }

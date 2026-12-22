@@ -1,6 +1,7 @@
 package com.xenostar.zapfast.feature.conversation
 
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -24,6 +26,7 @@ import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Writable
 import com.xenostar.zapfast.core.testing.SampleConversations
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
@@ -82,6 +85,31 @@ class ConversationScreenTest {
         rule.waitForIdle()
         assertEquals(0, listState.firstVisibleItemIndex)
         rule.onNodeWithContentDescription("Morning!", substring = true).assertIsDisplayed()
+    }
+
+    /**
+     * Found on the phone (change 019): back from the viewer, the list went to the newest message instead of keeping
+     * the owner's place, because the opening position ran again.
+     */
+    @Test
+    fun keepsItsPlaceWhenComingBack() {
+        val restore = StateRestorationTester(rule)
+        val first = SampleConversations.mayaMessages.last()
+        val day = (0 until 30).map { first.copy(id = "n$it", timeMs = first.timeMs - (30 - it) * 60_000L) }
+        val items = sampleItems(SampleConversations.mayaConversation.copy(messages = day), false)
+        var listState: LazyListState? = null
+        restore.setContent {
+            ZapTheme {
+                val state = rememberLazyListState().also { listState = it }
+                SampleConversationScreen(mayaState.copy(items = items), listState = state)
+            }
+        }
+        rule.waitForIdle()
+        rule.runOnIdle { runBlocking { listState!!.scrollToItem(PLACE) } }
+        rule.waitForIdle()
+        restore.emulateSavedInstanceStateRestore()
+        rule.waitForIdle()
+        assertEquals(PLACE, listState!!.firstVisibleItemIndex)
     }
 
     /** AC-14: where the owner cannot write, one line says why, and bubbles take no reply. */
@@ -309,5 +337,9 @@ class ConversationScreenTest {
         val still = groupState.copy(items = groupState.items.filterNot { it is ConvItem.Typing })
         rule.setContent { ZapTheme { SampleConversationScreen(still) } }
         rule.onNodeWithContentDescription("@You can you bring the spare poles?", substring = true).assertExists()
+    }
+
+    private companion object {
+        const val PLACE = 12
     }
 }

@@ -7,7 +7,7 @@ import com.xenostar.zapfast.core.designsystem.R
 /** One Material Symbols Rounded icon, outlined (at rest) and filled (selected, active or primary; DESIGN §9). */
 class ZapIcon(@param:DrawableRes val outlined: Int, @param:DrawableRes val filled: Int)
 
-/** The 141 icons the design uses (DESIGN §9 and §11). */
+/** The 143 icons the design uses (DESIGN §9 and §11). */
 object ZapIcons {
     val Add = ZapIcon(R.drawable.zap_ic_add, R.drawable.zap_ic_add_filled)
     val AddAPhoto = ZapIcon(R.drawable.zap_ic_add_a_photo, R.drawable.zap_ic_add_a_photo_filled)
@@ -154,4 +154,6 @@ object ZapIcons {
     val CallMissed = ZapIcon(R.drawable.zap_ic_call_missed, R.drawable.zap_ic_call_missed_filled)
     val WifiOff = ZapIcon(R.drawable.zap_ic_wifi_off, R.drawable.zap_ic_wifi_off_filled)
     val Error = ZapIcon(R.drawable.zap_ic_error, R.drawable.zap_ic_error_filled)
+    val VolumeOff = ZapIcon(R.drawable.zap_ic_volume_off, R.drawable.zap_ic_volume_off_filled)
+    val OpenInFull = ZapIcon(R.drawable.zap_ic_open_in_full, R.drawable.zap_ic_open_in_full_filled)
 }

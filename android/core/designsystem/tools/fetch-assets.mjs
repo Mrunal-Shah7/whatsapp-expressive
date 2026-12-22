@@ -13,7 +13,8 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 // DESIGN.md §9's 136 names, plus the three call-log icons DESIGN.md §11 uses (spec 005, "Icons"), plus the two
-// status icons of onboarding's link and Home screens (change 007).
+// status icons of onboarding's link and Home screens (change 007), plus the video player's mute and the inline
+// player's full-screen button (change 019).
 const ICONS = `add add_a_photo add_call add_comment add_photo_alternate add_reaction admin_panel_settings archive
 arrow_back arrow_drop_down arrow_forward attach_file autorenew ballot battery_charging_full bedtime block
 bluetooth_audio bolt brightness_high bug_report calendar_month call call_end cameraswitch campaign celebration chat
@@ -28,7 +29,8 @@ replay_10 reply restaurant save schedule screen_rotation search select_all send 
 sentiment_very_satisfied settings settings_suggest share smartphone sports_soccer star sticky_note_2 sync thumb_up
 timer tune verified videocam visibility visibility_off volume_up vpn_lock wallpaper
 call_received call_made call_missed
-wifi_off error`.split(/\s+/).filter(Boolean);
+wifi_off error
+volume_off open_in_full`.split(/\s+/).filter(Boolean);
 
 // Names the design uses whose Android files live under another name: in the Material Symbols font the two are one
 // glyph (U+E60F), so the mocks show the same icon.
@@ -41,7 +43,7 @@ if (!/^[0-9a-f]{40}$/.test(fontsSha ?? '') || !/^[0-9a-f]{40}$/.test(iconsSha ??
   console.error('usage: node fetch-assets.mjs <googleFontsSha> <materialIconsSha> <scratchDir>');
   process.exit(2);
 }
-if (new Set(ICONS).size !== 141) throw new Error(`expected 141 distinct icon names, got ${new Set(ICONS).size}`);
+if (new Set(ICONS).size !== 143) throw new Error(`expected 143 distinct icon names, got ${new Set(ICONS).size}`);
 
 const moduleDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const res = path.join(moduleDir, 'src', 'main', 'res');
