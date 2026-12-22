@@ -9,8 +9,8 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `docs/023-plan` (TR-050, change 023): the intent and spec are merged (PR 43); the plan has passed its EGM review
-  and waits for the owner (PR 45).
+- `docs/023-plan` (TR-050, change 023): the intent and spec are merged (PR 43); the plan is agreed (owner,
+  2026-12-22, PR 45); building is next.
 
 ## 2026-12-22 - item 12 merged: media receive and viewer (TR-043, change 019, PR 38)
 
