@@ -65,6 +65,9 @@ phone as a normal WhatsApp photo, with its caption.
 
 ## Constraints
 
+- **Documents now, build after steps 2b and 3a** (owner, 2026-12-22): the intent, spec and plan are
+  written while the overhaul's step 2b (colours) and step 3a (conversation and composer) are built; the build starts
+  once both are merged, so item 13 adds its buttons to the finished composer and records its images once.
 - **Sending reaches real people.** Every hands-on send runs only in chats the owner names for that run, starting with
   the "You" chat (CLAUDE.md "Safety"); CI and screenshot tests use `FakeCoreBridge` and DESIGN §12 sample pictures
   only.
