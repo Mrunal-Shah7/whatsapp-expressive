@@ -17,9 +17,10 @@ removed after it merges._
 - `docs/029-voice-notes-plan` (TR-056, change 029): intent (PR 53) and spec (PR 56) accepted and merged; plan part 1
   drafted, waiting on its EGM review and the owner's agreement. Documents only: nothing is built in this environment;
   building starts after the UI overhaul (steps 2b, 3a, 3b) and item 13's part 1 (owner, 2026-12-22).
-- `docs/028-media-send-spec` (TR-055, change 028): intent accepted and merged (PR 50); spec accepted (PR 51); the plan
-  is next, on `docs/028-media-send-plan`. Needs a fork change (one fork PR, from
-  the owner's computer). Built after steps 2b and 3a merge (owner, 2026-12-22).
+- `docs/028-media-send-plan` (TR-055, change 028): intent and spec merged (PRs 50, 51); plan part 1 (fork change,
+  bridge, upload queue, preparation, save and share) agreed (owner, 2026-12-22, PR 58);
+  part 2 (the screens) is written after step 3a merges. Nothing is built until the UI overhaul is done, in the
+  owner's own session (owner, 2026-12-22). Needs one fork PR, from the owner's computer.
 
 ## 2026-12-22 - overhaul step 2a merged: the M3 Expressive foundation (TR-050, change 023, PR 47)
 
