@@ -12,7 +12,7 @@ Marks: see [README.md](README.md)._
 | [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | The viewer and player get press shapes, motion speeds and seek ticks | TR-050 | merged (PR 47) |
 | [019-media-receive](../changes/019-media-receive/spec.md) (build order #12) | full | Media receive and viewer: inline photos, videos, GIFs and documents, automatic downloads on screen, progress with cancel and retry, the viewer, the player with picture-in-picture (F-MED-1–7/11/12) | TR-043 | merged (PR 38) |
 | Build order #13 | full | Media send: attach sheet, photo picker, documents, camera, send preview, clipboard (F-CMP-7/8/12, F-ACT-4) | — | not started |
-| Build order #14 | full | Voice notes: record, lock, playback, waveform, speed, proximity, mini player (F-VOI-*) | — | not started |
+| Build order #14 | full | Voice notes: record, lock, playback, waveform, speed, proximity, mini player (F-VOI-*), received audio files ([change 029](../changes/029-voice-notes/intent.md)) | TR-056 | intent |
 | Build order #19 | full | Emoji, stickers and GIFs, sticker packs and maker (F-STK-*), round video, motion photos (F-MED-8/10) | — | not started |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
