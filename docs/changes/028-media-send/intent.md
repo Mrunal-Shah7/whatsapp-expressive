@@ -116,3 +116,5 @@ For the owner, in one message.
 - 2026-12-22: the owner's answers recorded under each question; HD and crop and rotate added to the outcome; the fork
   constraint now says why no fork change is expected.
 - 2026-12-22: accepted by the owner, with the HD switch on photos and videos.
+- 2026-12-22: the spec departs from the fork constraint: the EGM review found that Retry on a failed upload needs
+  a change in the core after all, and the owner agreed (spec questions 4 and 9). Still one fork pull request.
