@@ -39,18 +39,19 @@ Missing: the bridge carried no attachments, downloads or album, and there was no
 
 ## How it was checked
 
-- **Commands** (2026-12-22, after the last code change):
+- **Commands** (2026-12-22, after the last code change, except the phone tests):
   - `.\gradlew spotlessCheck detekt lint test verifyRoborazziDebug`: `BUILD SUCCESSFUL in 4m 10s`; 538 tests in 90
     classes, 0 failures; 180 images compared (`feature:mediaviewer` 6 new: `Viewer`, `VideoPlayer`,
     `ViewerDownloading`, dark and light; `feature:conversation` `ConvMedia` dark and light).
   - Rust in `rust/`: `cargo fmt --check` and `cargo clippy --all-targets -D warnings` clean; `cargo test`: 54 passed.
   - Fork PR 7: `cargo clippy` clean and 59 download and cancel tests passed locally, the new
     `limited_writer_stops_once_cancelled` among them; its CI: 7 jobs passed, 2 skipped.
-  - `.\scripts\phone-tests.ps1`: `PASSED: 10 tests, 0 failures.` (the first clean phone run, with the VPN off).
+  - `.\scripts\phone-tests.ps1`: `PASSED: 10 tests, 0 failures.` (2026-12-21, the first clean phone run, with the VPN off;
+    before the fixes of the hands-on run, not repeated).
   - `node scripts/check-docs.mjs`: `docs: no findings`.
   - New tests that failed before their fix: `MediaRepositoryTest.shownBeforeConnectingStartsOnceConnected`,
-    `ConversationScreenTest.keepsItsPlaceWhenComingBack`, `ViewerScreenTest.playerControlsSitAboveTheStrip`,
-    `MediaRepositoryTest.cancelSendsAndWaitsForTheCore` (a late progress report).
+    `ConversationScreenTest.keepsItsPlaceWhenComingBack`, `ViewerScreenTest.playerControlsSitAboveTheStrip`.
+    The late progress report in `MediaRepositoryTest.cancelSendsAndWaitsForTheCore` was only run with its fix in place.
 - **Hands-on** (debug build, the OnePlus on Android 17, WhatsApp's servers, the owner's account, two chats the
   owner named; [run log](../../runs/2026-12-21-019-media-receive.md)):
   - **Photos:** an album of 21 swiped through, the strip followed, double-tap zoom, swipe down closed.
@@ -117,8 +118,14 @@ What the real tests cover:
   document in the named chats); GIFs (none there); "No longer available" and its resend; a full storage; an
   undecodable video's "Open with"; audio focus and headphones; a photo that downloads by itself while on screen
   after the fix (none was left undownloaded); TalkBack; reduced motion; right to left; rotation and the rotate
-  button; the caption sheet.
-- The player's look with a real video in the screenshot tests: Media3 and Coil do not draw under Robolectric.
+  button.
+- The player's new layout (caption, picture-in-picture in the top bar) on the phone: it was changed after the
+  hands-on run and seen only in the screenshots, which have no video file.
+
+## Not built yet
+
+- The spec's caption sheet: a tap on the viewer's caption should open the whole caption. Captions stop at three
+  lines and the rest cannot be read in the viewer. To be built on this branch before the merge.
 
 ## Way back
 

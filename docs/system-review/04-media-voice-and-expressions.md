@@ -39,7 +39,7 @@ Photos, videos, documents and GIFs in and out: inline rendering, auto-download p
   a download no longer running is ignored. [tested: `MediaRepositoryTest`] The core stops the transfer itself on a
   cancel (fork PR 7). [observed: run 2026-12-21, MED-02]
 - **Inline players** (`InlinePlayers.kt`): a downloaded video plays in its bubble on a tap with sound, one at a time;
-  GIFs loop silently; at most two moving pictures, the lowest on screen. [observed: MED-04]
+  GIFs loop silently; at most two moving pictures, the lowest on screen. [inline video observed: MED-04; GIFs and the limit: code]
 - **The viewer and the player** (`feature:mediaviewer`): a black pager over the chat's album, oldest first, asked
   from the core around the item opened and extended at either end (`ViewerViewModel`); the top bar with the sender
   and date (`DateWords.kt`), the caption and the strip (`ViewerBars.kt`); pinch and double-tap zoom. On a video,
@@ -58,7 +58,7 @@ Photos, videos, documents and GIFs in and out: inline rendering, auto-download p
   looked at again when the chat becomes connected. [tested: `AutoDownloadTest`,
   `MediaRepositoryTest.shownStartsOnlyWhenVisibleConnectedAllowed`, `.shownBeforeConnectingStartsOnceConnected`]
 - **The chat stays visible under the viewer,** and not in picture-in-picture (`VisibleChat` owners,
-  `PictureInPicture.kt`). [tested: `VisibleChatTest`, `PictureInPictureTest`]
+  `PictureInPicture.kt`). [owners tested: `VisibleChatTest`; not visible in picture-in-picture: code]
 - **App packages are never handed to another app;** a type the extension and the sender disagree on opens the
   chooser. [tested: `FileHandoverTest`]
 - **Logs** carry no names, paths or captions (`ViewerItem.toString`, the bridge's debug forms). [observed: logcat,
@@ -68,7 +68,8 @@ Photos, videos, documents and GIFs in and out: inline rendering, auto-download p
 
 | # | Problem | Status |
 |---|---|---|
-| 1 | The player's controls, GIFs in the viewer and the downloaded photo are drawn by Media3 and Coil, which the screenshot tests cannot render: `VideoPlayer` is recorded without a file, over black | known, build note 019 |
+| 1 | About 25 tests the plan named were not written; GIFs, the player's buttons, audio focus and TalkBack have none | open, build note 019 |
+| 2 | `VideoPlayer` is recorded without a video file, so its images show the controls over black | known, build note 019 |
 
 ## Questions
 
@@ -82,6 +83,6 @@ tests (`feature:conversation`); `ViewerViewModelTest`, `ViewerScreenTest`, `View
 
 ## Not yet checked
 
-- On the phone: automatic downloads on mobile data, documents in another app, GIFs, TalkBack, reduced motion,
+- On the phone: photos downloading by themselves when a chat opens (MED-01), automatic downloads on mobile data, documents in another app, GIFs, TalkBack, reduced motion,
   right to left, rotation, "No longer available" and a full storage (checklist rows MED-07 to MED-09; build note
   019, "Not checked").

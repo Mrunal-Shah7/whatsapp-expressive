@@ -8,7 +8,7 @@
 
 | ID | Result | Note |
 |---|---|---|
-| MED-01 | pass | After the fix in `3adc878`: before it, photos on screen downloaded nothing until scrolled |
+| MED-01 | not checked | Before the fix in `3adc878`, photos on screen downloaded nothing until scrolled. After it, no photo was left undownloaded to try; a 1:18 video did download by itself |
 | MED-02 | pass | With the core fix: the 74 MB video stopped at once (771 bytes over Wi-Fi in the next 5 s, 3.9 MB/s before the fix) and showed "74 MB" again. Without it, the transfer ran to the end and the ring stayed at 100 % |
 | MED-03 | pass | Downloaded to the end; first frame and play button |
 | MED-04 | pass | The 1:18 video played inline, paused, and full screen continued from 0:21 |
