@@ -1,6 +1,6 @@
 # Intent: vibrant colours and the contrast outline (overhaul step 2b)
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-051](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-22 by Claude, from the owner's
 decisions in change 020
 **From:** [DESIGN.md](../../design/DESIGN.md) v1.1 §2 (principles), §3.2 (scheme sources), §3.5 (contrast), §13 (the
@@ -65,11 +65,14 @@ The owner would notice the new colours on every screen at once, the first time Z
 1. **Seeing the colours before they ship.** Should the spec come with before-and-after pictures in the phone's own
    accent colour, light and dark, on the sample chats? Recommendation: yes, so the style is judged before anything is
    built.
+   **Answer (owner, 2026-12-22):** Yes.
 2. **If vibrant looks too strong.** The owner chose vibrant over the phone's own scheme (change 020, question 1) before
    seeing it on this phone. If the pictures disappoint, is a calmer style of the same accent an option, or is it
    vibrant or nothing? Recommendation: keep a calmer one open, and choose from the pictures.
+   **Answer (owner, 2026-12-22):** Yes: a calmer version is shown too, and the owner chooses from the pictures.
 3. **The contrast setting during checks.** May the phone's contrast be raised to medium and high for the checks, and
    put back afterwards? Recommendation: yes; the outline cannot be seen otherwise.
+   **Answer (owner, 2026-12-22):** Yes.
 
 ## Revisions
 

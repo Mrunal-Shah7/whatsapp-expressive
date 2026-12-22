@@ -9,7 +9,8 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `docs/024-colour-intent` (TR-051, change 024): the intent is drafted and waits for the owner's three answers.
+- `docs/024-colour-intent` (TR-051, change 024): the intent is accepted (owner, 2026-12-22); the spec is
+  next (PR 49).
 
 ## 2026-12-22 - overhaul step 2a merged: the M3 Expressive foundation (TR-050, change 023, PR 47)
 
