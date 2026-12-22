@@ -7,7 +7,7 @@ _2026-11-29. Made from the product documents; **nothing is built yet**, so no st
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| Build order #24 | full | Updates tab: channel list and read-only feed, mute (F-UPD-*) | — | not started |
+| [039-updates-and-channels](../changes/039-updates-and-channels/intent.md) (build order #24) | full | Updates tab: channel list, search and filters, read-only feed, mute (F-UPD-*) | TR-067 | intent drafted |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
 
