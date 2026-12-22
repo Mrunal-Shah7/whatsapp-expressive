@@ -171,8 +171,10 @@ tabs' speed (question 1); §4, that the emphasized styles keep the size of the p
 
 1. **The tabs' speed.** Should tabs change at the default speed instead of DESIGN's slow one? DESIGN §7 would say so.
    Recommendation: yes; it is used all day, and slow could feel like lag.
+   **Answer (owner, 2026-12-23):** Yes.
 2. **A real message.** To see a real chat move, would the owner send one message to "You" from their main phone while
    the list is open on the OnePlus? Nothing is sent from the OnePlus. Recommendation: yes.
+   **Answer (owner, 2026-12-23):** Yes.
 
 ## Revisions
 
