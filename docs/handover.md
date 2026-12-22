@@ -9,7 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `docs/030-share-links-intent` (TR-057, change 030): the intent is drafted with seven questions for the owner.
+- `docs/030-share-links-intent` (TR-057, change 030): the owner answered the intent's seven questions; acceptance next.
   Documents only for now; built after item 13 and the overhaul steps it builds on (owner, 2026-12-22).
 - `docs/028-media-send-intent` (TR-055, change 028): the intent is accepted (owner, 2026-12-22); the spec follows on
   its own branch. Built after steps 2b and 3a merge (owner, 2026-12-22).
