@@ -117,25 +117,33 @@ For the owner, in one message. Each has a recommendation.
 1. **How Starred is reached** before Settings (item 28) and contact info (item 21) exist. Recommendation: a
    "Starred messages" entry in the Chats top bar's menu for the global list, and one in the conversation's menu for
    that chat's list; items 21 and 28 add their rows later and these stay.
+   **Answer (owner, 2026-12-22):** yes.
 2. **Unstar from the Starred screen.** Starring from the conversation is item 11. Let the owner unstar here (long
    press a card, then Unstar), or keep this screen read-only until item 11? Recommendation: unstar here; the
    command has to cross the bridge for the list anyway, and item 11 reuses it.
+   **Answer (owner, 2026-12-22):** yes.
 3. **Scope chips and the 50-hit limit.** The core returns at most 50 message hits and cannot filter by kind, so
    Photos, Links and Docs could only narrow those 50, and an older photo would be missed. Make one small fork change
    (filter by kind, say when hits were cut, leave out locked chats), or narrow the 50 on the app side?
    Recommendation: the fork change, bundled into one fork pull request from the owner's computer; the app side shows
    "More results: refine your search" when the core says hits were cut.
+   **Answer (owner, 2026-12-22):** yes.
 4. **Contacts in search.** F-CHL-4 finds contacts too. Show contacts who have no chat yet in a "Contacts" section,
    where a tap starts a chat with them (through item 15's open-a-chat command), or leave contacts to item 21?
    Recommendation: show them here; the contact list already crosses the bridge.
+   **Answer (owner, 2026-12-22):** yes.
 5. **Archived chats in search.** Include archived chats and their messages in results, marked "Archived", or leave
    them out? Recommendation: include them, as WhatsApp does; item 17 owns the Archived folder itself.
+   **Answer (owner, 2026-12-22):** yes.
 6. **In-chat search toolbar** (DESIGN leaves it to this item): floating, as the ChatSearch mock shows, or docked at
    the bottom? Recommendation: floating, as in the mock, matching the selection toolbars.
+   **Answer (owner, 2026-12-22):** yes.
 7. **The date button** in in-chat search. Include the day picker now (the core already searches a day range), or
    leave it for later? Recommendation: include it.
+   **Answer (owner, 2026-12-22):** yes.
 8. **Hands-on checks.** Searching reads the real archive and sends nothing. Which chats may be used for an unstar
    check? Recommendation: the owner's "You" chat and the contact chat already named for items 13 to 15.
+   **Answer (owner, 2026-12-22):** yes.
 
 ## Revisions
 
