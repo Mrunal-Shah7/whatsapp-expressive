@@ -10,7 +10,7 @@ _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Ad
 removed after it merges._
 
 - `docs/024-colour-intent` (TR-051, change 024): the intent is accepted (owner, 2026-12-22); the spec is
-  next (PR 49).
+  drafted and waits for its EGM review and four answers (PR 49).
 
 ## 2026-12-22 - overhaul step 2a merged: the M3 Expressive foundation (TR-050, change 023, PR 47)
 
