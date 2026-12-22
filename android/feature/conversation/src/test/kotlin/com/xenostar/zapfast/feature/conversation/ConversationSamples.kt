@@ -45,7 +45,6 @@ internal fun sampleItems(
     SampleChats.ZONE,
     spans = ::spans,
     captionSpans = { _, caption -> parseMarkup(caption) },
-    popped = { false },
     sends = sends
 )
 

@@ -30,3 +30,22 @@ fun WindowVisibleEffect(onChange: (Boolean) -> Unit) {
     }
     DisposableEffect(Unit) { onDispose { latest(false) } }
 }
+
+/**
+ * Reports whether the screen is resumed and the device unlocked (change 025): what the owner can see, also while a menu
+ * over it has the focus. False when it leaves.
+ */
+@Composable
+fun WindowOnScreenEffect(onChange: (Boolean) -> Unit) {
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val focused = LocalWindowInfo.current.isWindowFocused
+    val context = LocalContext.current
+    val latest by rememberUpdatedState(onChange)
+    val resumed = lifecycle.isAtLeast(Lifecycle.State.RESUMED)
+    // The focus only says when to look at the lock again.
+    LaunchedEffect(resumed, focused) {
+        val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        latest(resumed && !keyguard.isKeyguardLocked)
+    }
+    DisposableEffect(Unit) { onDispose { latest(false) } }
+}

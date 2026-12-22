@@ -58,6 +58,32 @@ fun reactionSummary(reactions: List<Reaction>): Pair<List<String>, String> {
 
 private const val MAX_REACTIONS = 3
 
+/**
+ * How often a bubble's reactions changed while it was on screen (change 025): each time, the pill pops. A new session
+ * takes over what it finds, and so does a bubble that scrolls into view.
+ */
+internal class Pops {
+    private var session: Session? = null
+    private var seen: List<Reaction> = emptyList()
+    private var count = 0
+
+    fun next(reactions: List<Reaction>, session: Session?): Int {
+        when {
+            session == null || session != this.session -> count = 0
+            reactions != seen && reactions.isNotEmpty() -> count++
+        }
+        this.session = session
+        seen = reactions
+        return count
+    }
+}
+
+@Composable
+internal fun rememberPops(reactions: List<Reaction>, session: Session?): Int {
+    val pops = remember { Pops() }
+    return remember(reactions, session) { pops.next(reactions, session) }
+}
+
 fun ticksFor(receipt: Receipt, fromMe: Boolean): MessageTicks = if (!fromMe) {
     MessageTicks.None
 } else {
@@ -109,12 +135,14 @@ internal fun ConvBubble(
     description: String,
     modifier: Modifier = Modifier,
     actions: BubbleActions = BubbleActions(),
-    mediaAction: String? = null
+    mediaAction: String? = null,
+    session: Session? = null
 ) {
     val message = item.message
     val content = message.content
     val deleted = content is MessageContent.Deleted
     val reduce = ZapTheme.state.reduceMotion
+    val pops = rememberPops(message.reactions, session)
     var menu by remember { mutableStateOf(false) }
     val replyLabel = stringResource(R.string.conv_reply)
     val retryLabel = stringResource(R.string.conv_retry_action)
@@ -221,7 +249,7 @@ internal fun ConvBubble(
         reactions = message.reactions.takeIf { it.isNotEmpty() && !deleted }?.let { reactions ->
             {
                 val (emoji, count) = remember(reactions) { reactionSummary(reactions) }
-                ReactionPill(emoji, count, pop = item.pop && !reduce)
+                ReactionPill(emoji, count, pops = pops)
             }
         }
     ) {

@@ -40,8 +40,7 @@ internal val mayaState =
                 names = names,
                 zone = SampleChats.ZONE,
                 spans = ::spans,
-                captionSpans = { _, caption -> parseMarkup(caption) },
-                popped = { false }
+                captionSpans = { _, caption -> parseMarkup(caption) }
             ),
         openAt = OpenAt.Newest,
         loaded = true

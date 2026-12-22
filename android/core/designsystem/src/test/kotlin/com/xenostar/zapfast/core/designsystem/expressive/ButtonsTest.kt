@@ -21,10 +21,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
-import com.xenostar.zapfast.core.designsystem.haptics.RecordingHaptics
-import com.xenostar.zapfast.core.designsystem.motion.setAnimatorScale
 import com.xenostar.zapfast.core.designsystem.theme.SchemeSource
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
+import com.xenostar.zapfast.core.testing.RecordingHaptics
+import com.xenostar.zapfast.core.testing.setAnimatorScale
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -59,6 +59,10 @@ class ButtonsTest {
         assertEquals(28f to 16f, sizes[ZapButtonSize.Medium])
         assertEquals(32f to 16f, sizes[ZapButtonSize.Primary])
     }
+
+    /** The conversation's jump button (spec 025). */
+    @Test
+    fun theSmallFabGoesFrom12To8() = assertEquals(12f to 8f, corners(12.dp, 8.dp, 40f))
 
     /** Large text makes a button taller: full stays full. */
     @Test

@@ -43,8 +43,6 @@ sealed interface ConvItem {
         val avatar: Pair<String, String>?,
         val quoteName: String?,
         val captionSpans: List<Span>,
-        /** The reactions changed while shown: the pill pops. */
-        val pop: Boolean,
         /** An incoming bubble in a group: room for the sender's avatar beside it. */
         val indent: Boolean = false,
         /** An own text that failed, or is stuck pending (change 018): "Not sent", tap to try again. */
@@ -152,7 +150,6 @@ fun items(
     zone: ZoneId,
     spans: (ChatMessage) -> List<Span>,
     captionSpans: (ChatMessage, String) -> List<Span>,
-    popped: (ChatMessage) -> Boolean,
     sends: SendState = SendState()
 ): List<ConvItem> {
     val out = mutableListOf<ConvItem>()
@@ -233,7 +230,6 @@ fun items(
             } else {
                 emptyList()
             },
-            pop = popped(message),
             indent = incomingInGroup,
             shownFailed = shownFailed,
             waiting = sends.waits(message),

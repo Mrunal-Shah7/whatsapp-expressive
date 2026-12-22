@@ -14,10 +14,10 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.xenostar.zapfast.core.designsystem.haptics.RecordingHaptics
 import com.xenostar.zapfast.core.designsystem.shape.BubblePosition
 import com.xenostar.zapfast.core.designsystem.theme.SchemeSource
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
+import com.xenostar.zapfast.core.testing.RecordingHaptics
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

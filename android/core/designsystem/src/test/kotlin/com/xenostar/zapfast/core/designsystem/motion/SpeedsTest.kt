@@ -18,6 +18,7 @@ import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.shape.HeroShape
 import com.xenostar.zapfast.core.designsystem.theme.SchemeSource
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
+import com.xenostar.zapfast.core.testing.setAnimatorScale
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -79,7 +80,8 @@ class SpeedsTest {
     @Test
     fun theMicIconCrossfadesFastWhileItsShapeKeepsTheDefault() {
         val asked = asked { MorphingActionButton(hasText = false, onSend = {}) }
-        assertTrue("$asked", "fast effects" in asked && "default" in asked && "fast" !in asked)
+        // "fast" is the press (change 025); only the shape asks for the default speed.
+        assertEquals(setOf("fast effects", "fast", "default"), asked)
     }
 
     @Test

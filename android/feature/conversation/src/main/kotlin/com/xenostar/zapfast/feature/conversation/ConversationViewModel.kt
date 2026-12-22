@@ -27,7 +27,6 @@ import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Presence
-import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.Writable
 import com.xenostar.zapfast.core.model.markup.MarkupMention
@@ -123,11 +122,15 @@ constructor(
 
     private val visibleOnScreen = MutableStateFlow(false)
     private val onTop = MutableStateFlow(true)
+
+    /** Resumed and unlocked, focused or not: with [onTop], what [session] is made of. */
+    private var onScreen = false
+    private var sessions = 0
+    private val session = MutableStateFlow<Session?>(null)
     private val scrolledAway = MutableStateFlow(false)
     private val jumpCount = MutableStateFlow(0)
     private var countedLatest: String? = null
 
-    private val shownReactions = HashMap<String, List<Reaction>>()
     private val spanCache = object : LinkedHashMap<String, List<Span>>(SPAN_CACHE, LOAD, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<Span>>?) = size > SPAN_CACHE
     }
@@ -187,7 +190,7 @@ constructor(
         }
 
     val state: StateFlow<ConversationUiState> =
-        combine(base, sends) { b, s -> build(b, s) }
+        combine(base, sends, session) { b, s, on -> build(b, s, on) }
             .flowOn(dispatcher)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ConversationUiState())
 
@@ -261,7 +264,7 @@ constructor(
 
     // Combines the screen's inputs into one state; each rule is one branch.
     @Suppress("CyclomaticComplexMethod", "LongMethod")
-    private fun build(base: Base, sends: SendState): ConversationUiState {
+    private fun build(base: Base, sends: SendState, session: Session?): ConversationUiState {
         val window = base.window
         val chatSummary = base.summary
         val who = base.people
@@ -315,7 +318,6 @@ constructor(
             captionSpans = { message, caption ->
                 cached("c:${message.id}:${caption.hashCode()}") { parseMarkup(caption, mentions(message, names)) }
             },
-            popped = ::popped,
             sends = sends
         )
         return ConversationUiState(
@@ -327,7 +329,8 @@ constructor(
             items = items,
             openAt = openAt,
             jumpCount = jumps,
-            loaded = window.loaded
+            loaded = window.loaded,
+            session = session
         )
     }
 
@@ -347,12 +350,6 @@ constructor(
     private fun cached(key: String, parse: () -> List<Span>): List<Span> =
         synchronized(spanCache) { spanCache[key] } ?: parse().also { synchronized(spanCache) { spanCache[key] = it } }
 
-    /** The reactions changed since the bubble was last built: its pill pops (spec 016, DESIGN §7). */
-    private fun popped(message: ChatMessage): Boolean = synchronized(shownReactions) {
-        val before = shownReactions.put(message.id, message.reactions)
-        before != null && before != message.reactions && message.reactions.isNotEmpty()
-    }
-
     /** The screen is resumed, focused and unlocked. */
     fun visible(on: Boolean) {
         visibleOnScreen.value = on
@@ -361,6 +358,19 @@ constructor(
     /** This conversation is the shell's top entry. */
     fun onTop(on: Boolean) {
         onTop.value = on
+        updateSession()
+    }
+
+    /** The screen is resumed and unlocked; a menu over it may have the focus. */
+    fun onScreen(on: Boolean) {
+        onScreen = on
+        updateSession()
+    }
+
+    private fun updateSession() {
+        val shown = onScreen && onTop.value
+        if (shown == (session.value != null)) return
+        session.value = if (shown) Session(++sessions, clock.millis() / SECOND_MS * SECOND_MS) else null
     }
 
     fun onTopReached() {
@@ -443,5 +453,8 @@ constructor(
         const val LOAD = 0.75f
         const val STOP_TIMEOUT_MS = 5_000L
         const val TICK_MS = 15_000L
+
+        /** WhatsApp's times are whole seconds. */
+        const val SECOND_MS = 1_000L
     }
 }

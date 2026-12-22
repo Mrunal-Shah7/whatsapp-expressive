@@ -1,7 +1,5 @@
 package com.xenostar.zapfast.feature.conversation
 
-import android.app.KeyguardManager
-import android.content.Context
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -12,29 +10,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -54,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -64,13 +50,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -88,16 +70,13 @@ import com.xenostar.zapfast.core.designsystem.component.ShapeAvatar
 import com.xenostar.zapfast.core.designsystem.component.SystemChip
 import com.xenostar.zapfast.core.designsystem.component.TypingBubble
 import com.xenostar.zapfast.core.designsystem.component.UnreadDivider
+import com.xenostar.zapfast.core.designsystem.component.WindowOnScreenEffect
 import com.xenostar.zapfast.core.designsystem.component.WindowVisibleEffect
-import com.xenostar.zapfast.core.designsystem.component.sharedAvatar
+import com.xenostar.zapfast.core.designsystem.expressive.ZapSmallFab
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
-import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.motion.zapEffects
 import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
-import com.xenostar.zapfast.core.designsystem.theme.contrastOutline
-import com.xenostar.zapfast.core.model.MediaKind
-import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.ViewerRequest
 import java.time.Clock
@@ -117,9 +96,7 @@ private const val ANIMATED_SCREENS = 3
 /** Where the divider sits when the chat opens at it: a quarter of the list from its top. */
 private const val DIVIDER_FROM_BOTTOM = 0.75f
 
-private val AvatarSize = 40.dp
 private val SenderAvatarSize = 32.dp
-private val BarRadius = 28.dp
 
 /** The pinned date pill's distance from the list's top, and the inline pill's padding above and below it. */
 private val PillInset = 8.dp
@@ -138,6 +115,18 @@ private data class PinnedDay(val date: LocalDate, val nextTop: Int?)
 fun ConversationRoute(chatId: String, onTop: Boolean, onBack: () -> Unit, onOpenViewer: (ViewerRequest) -> Unit = {}) {
     val viewModel =
         hiltViewModel<ConversationViewModel, ConversationViewModel.Factory>(key = chatId) { it.create(chatId) }
+    ConversationRoute(viewModel, chatId, onTop, onBack, onOpenViewer)
+}
+
+/** The conversation on a [viewModel] made elsewhere, for tests without Hilt (change 025). */
+@Composable
+internal fun ConversationRoute(
+    viewModel: ConversationViewModel,
+    chatId: String,
+    onTop: Boolean,
+    onBack: () -> Unit,
+    onOpenViewer: (ViewerRequest) -> Unit = {}
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val composer by viewModel.composerUi.collectAsStateWithLifecycle()
     val media by viewModel.media.collectAsStateWithLifecycle()
@@ -184,6 +173,7 @@ fun ConversationRoute(chatId: String, onTop: Boolean, onBack: () -> Unit, onOpen
     }
     LaunchedEffect(onTop) { viewModel.onTop(onTop) }
     WindowVisibleEffect(viewModel::visible)
+    WindowOnScreenEffect(viewModel::onScreen)
     ConversationScreen(
         state = state,
         chatId = chatId,
@@ -325,97 +315,6 @@ private fun InlinePlayback(
 
 private const val MESSAGE_KEY = "m:"
 
-@Composable
-@Suppress("LongParameterList")
-private fun TopBar(
-    state: ConversationUiState,
-    chatId: String,
-    formats: ConvFormats,
-    nowMs: Long,
-    zone: ZoneId,
-    onBack: () -> Unit
-) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .contrastOutline(RoundedCornerShape(bottomStart = BarRadius, bottomEnd = BarRadius))
-            .clip(RoundedCornerShape(bottomStart = BarRadius, bottomEnd = BarRadius))
-            .background(colors.surfaceContainer)
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(horizontal = 4.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(onClick = onBack) {
-            Icon(ZapIcons.ArrowBack.painter(), stringResource(R.string.conv_back), tint = colors.onSurface)
-        }
-        Box {
-            ShapeAvatar(chatId, state.title, AvatarSize, Modifier.sharedAvatar("avatar-$chatId"))
-            if (state.online) {
-                Box(
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(12.dp)
-                        .clip(CircleShape)
-                        .background(colors.surfaceContainer)
-                        .padding(2.dp)
-                        .clip(CircleShape)
-                        .background(colors.tertiary)
-                )
-            }
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                state.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            val line = statusText(state.status, formats, nowMs, zone)
-            if (line != null) {
-                val active = state.status !is StatusLine.Members && state.status !is StatusLine.LastSeenAt
-                Text(
-                    line,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (active) colors.primary else colors.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-        Spacer(Modifier.width(12.dp))
-    }
-}
-
-// One branch per kind of status line.
-@Suppress("CyclomaticComplexMethod")
-@Composable
-private fun statusText(status: StatusLine, formats: ConvFormats, nowMs: Long, zone: ZoneId): String? = when (status) {
-    StatusLine.None -> null
-
-    StatusLine.Online -> stringResource(R.string.conv_online)
-
-    is StatusLine.Typing ->
-        status.who?.let { stringResource(R.string.conv_member_typing, it) } ?: stringResource(R.string.conv_typing)
-
-    is StatusLine.Recording ->
-        status.who?.let { stringResource(R.string.conv_member_recording, it) }
-            ?: stringResource(R.string.conv_recording)
-
-    is StatusLine.Several -> pluralStringResource(R.plurals.conv_typing_several, status.count, status.count)
-
-    is StatusLine.Members -> status.text
-
-    is StatusLine.LastSeenAt ->
-        when (val seen = lastSeen(status.ms, nowMs, zone, formats)) {
-            is LastSeen.Today -> stringResource(R.string.conv_last_seen_today, seen.time)
-            is LastSeen.Yesterday -> stringResource(R.string.conv_last_seen_yesterday, seen.time)
-            is LastSeen.On -> stringResource(R.string.conv_last_seen_date, seen.day, seen.time)
-        }
-}
-
 // The list's behaviour (opening, paging, following, the sticky pill) reads one state; split, it would pass it around.
 @Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod")
 @Composable
@@ -508,7 +407,7 @@ private fun MessageList(
                         fadeOutSpec = zapEffects()
                     )
                 }
-            ListItem(item, formats, zone, today, words, onTryAgain, animated, actions)
+            ListItem(item, formats, zone, today, words, onTryAgain, animated, actions, state.session)
         }
     }
 
@@ -606,7 +505,8 @@ private fun ListItem(
     words: BubbleWords,
     onTryAgain: () -> Unit,
     modifier: Modifier,
-    actions: BubbleActions
+    actions: BubbleActions,
+    session: Session?
 ) {
     when (item) {
         is ConvItem.Bubble -> {
@@ -631,7 +531,7 @@ private fun ListItem(
                         item.avatar?.let { (id, name) -> ShapeAvatar(id, name, SenderAvatarSize) }
                     }
                 }
-                ConvBubble(item, time, description, Modifier.weight(1f), actions, mediaAction = spoken?.action)
+                ConvBubble(item, time, description, Modifier.weight(1f), actions, spoken?.action, session)
             }
         }
 
@@ -707,7 +607,9 @@ private fun JumpButton(state: ConversationUiState, listState: LazyListState, onJ
         }
     AnimatedVisibility(show, modifier, enter = fadeIn(zapEffects()), exit = fadeOut(zapEffects())) {
         BadgedBox(badge = { if (state.jumpCount > 0) Badge { Text(state.jumpCount.toString()) } }) {
-            SmallFloatingActionButton(
+            ZapSmallFab(
+                ZapIcons.KeyboardArrowDown,
+                description,
                 onClick = {
                     onJump()
                     scope.launch {
@@ -719,20 +621,12 @@ private fun JumpButton(state: ConversationUiState, listState: LazyListState, onJ
                         }
                     }
                 },
-                modifier = Modifier.semantics { contentDescription = description }.testTag(JUMP_TAG),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-            ) {
-                // The line goes on the button's own 40 dp: its modifier is 48 dp wide, the touch area.
-                Box(
-                    Modifier.size(JumpSize).contrastOutline(FloatingActionButtonDefaults.smallShape),
-                    contentAlignment = Alignment.Center
-                ) { Icon(ZapIcons.KeyboardArrowDown.painter(), null) }
-            }
+                modifier = Modifier.testTag(JUMP_TAG)
+            )
         }
     }
 }
 
-private val JumpSize = 40.dp
 internal const val LIST_TAG = "conversation-list"
 internal const val JUMP_TAG = "conversation-jump"
 internal const val COMPOSER_TAG = "conversation-composer"

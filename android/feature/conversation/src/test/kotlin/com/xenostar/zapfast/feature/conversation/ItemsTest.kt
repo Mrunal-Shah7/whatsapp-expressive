@@ -44,7 +44,6 @@ class ItemsTest {
         SampleChats.ZONE,
         spans = { message -> parseMarkup((message.content as? MessageContent.Text)?.text.orEmpty()) },
         captionSpans = { _, caption -> parseMarkup(caption) },
-        popped = { false },
         sends = sends
     )
 
