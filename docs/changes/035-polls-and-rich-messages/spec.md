@@ -269,7 +269,8 @@ photos, the small preview shown until then), and its buttons as full-width tonal
   links show as buttons; the core drops others.
 - **A button the core cannot act on:** shown disabled, with **"Works on your phone"** under it.
 - **Carousel:** the cards scroll sideways, one card wide with the next peeking in, each with its own picture, text
-  and buttons. A reply from a card's button answers that card.
+  and buttons. Copy-code and link buttons work on every card. Quick-reply and list buttons inside a carousel card
+  show as buttons the core cannot act on, because WhatsApp's library cannot send that reply yet.
 - **Messages the core gives no buttons for** (forms, payments, catalogues, orders): the **"Open on your phone"**
   chip, as the placeholder shows today.
 
@@ -406,7 +407,7 @@ phone-only message contents in full (poll state, card buttons and options, carou
 | AC-14 | Contact cards: one with a WhatsApp account, a local number only, no number, several contacts | Name, number of the account, Message and Add contact; Message hidden; "No phone number"; "and 2 others" with View all | Screenshot tests on the fake core's read contacts |
 | AC-15 | Message and Add contact on a card | Opens or starts the chat through item 15's path, or "This number isn't on WhatsApp."; the phone's new-contact form filled with the name and numbers | Instrumented test on the fake core |
 | AC-16 | The Contact tile: a contact with two numbers, one unchecked, and one with none | The picker; the sheet with both checked; send-contact gets the name and the checked number only; "This contact has no phone number to send." | Instrumented test on the fake core |
-| AC-17 | Interactive messages: quick replies, a list, copy code, a link, an unavailable button, a carousel, a form | Each as described: reply sent with "Sending reply…"; the list sheet sends the chosen option; "Code copied" and a sensitive clip; the link dialog; "Works on your phone"; sideways cards answering their own card; "Open on your phone" | UI test on the fake core; screenshot tests |
+| AC-17 | Interactive messages: quick replies, a list, copy code, a link, an unavailable button, a carousel, a form | Each as described: reply sent with "Sending reply…"; the list sheet sends the chosen option; "Code copied" and a sensitive clip; the link dialog; "Works on your phone"; sideways cards whose copy-code and link buttons work and whose reply buttons show "Works on your phone"; "Open on your phone" | UI test on the fake core; screenshot tests |
 | AC-18 | Reply buttons while offline, in a read-only chat, on the owner's own or an edited message | Disabled with the matching line; copy and link still work | View model test |
 | AC-19 | A view-once photo, video and voice message | The labelled bubble with "Open on your phone", unchanged | Existing screenshot tests |
 | AC-20 | The fork's send-contact command with numbers on and off WhatsApp, offline, an empty name, no numbers | The card names the WhatsApp account only for numbers on WhatsApp; a pending contact message is stored; refused offline as a location is; refused for the bad inputs; the card it writes reads back the same | Fork tests |
@@ -471,3 +472,5 @@ phone-only message contents in full (poll state, card buttons and options, carou
   refused, the poll rules as the core has them, the map card's look moved to DESIGN, new terms, ACs 23 to 26, a
   no-answer rule, look-alike links, alternatives, risks, and build detail carried to plan part 1. The intent's
   "first voters" reads as most recent voters here.
+- 2026-12-22: plan part 1 found that the core cannot send a reply from inside a carousel card. With the owner's yes
+  (plan question 1), carousel reply buttons show "Works on your phone"; copy-code and link buttons still work.

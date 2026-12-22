@@ -522,22 +522,20 @@ It will hold, for the screens on step 3a's conversation and item 13's attach she
 
 ## Questions for the owner
 
-1. **Carousel reply buttons.** The core turns every quick-reply and list button inside a carousel card into one it
-   cannot act on (WhatsApp's library cannot send that reply yet), so they show disabled with "Works on your phone";
-   copy-code and link buttons in carousel cards still work. The spec says a carousel card's reply answers that card.
-   Recommendation: accept this for now and correct that line of the spec in this pull request; a later fork change
-   can add carousel replies when the library supports them.
-2. **Numbers without a country code.** When you send a contact, the core checks only numbers written with `+`, so it
-   never reads a local number as another country's. ZapFast sends Android's international form of each number when
-   Android has one, which covers most saved contacts. A number saved without its country code goes without the
-   WhatsApp link, so the person who gets it sees no Message button for it. Recommendation: accept.
-3. **Time limits.** A vote or a quick reply with no answer from the core fails after 30 seconds; the number check
+All five answered by the owner on 2026-12-22 ("Yes to all 5").
+
+1. **Carousel reply buttons:** yes. Quick-reply and list buttons inside a carousel card show disabled with "Works on
+   your phone"; copy-code and link buttons still work. The spec's carousel line and AC-17 are corrected in this pull
+   request. A later fork change can add carousel replies when WhatsApp's library supports them.
+2. **Numbers without a country code:** yes. The core checks only numbers written with `+`; ZapFast sends Android's
+   international form of each number when Android has one. A number saved without its country code goes with no
+   WhatsApp link.
+3. **Time limits:** yes. A vote or a quick reply with no answer from the core fails after 30 seconds; the number check
    inside send-contact gives up after 10 seconds and sends the card without WhatsApp links; earlier votes use the
-   core's own 30-second wait. Recommendation: these figures.
-4. **One fork pull request with item 21.** Item 21 also needs a fork change (a contact's About). Recommendation: when
-   items 20 and 21 are built together, put both in one fork pull request, as CLAUDE.md prefers; otherwise one each.
-5. **EGM review of this plan:** install it for this thread session and run it here, as for the spec?
-   Recommendation: yes; it installs only after your yes.
+   core's own 30-second wait.
+4. **One fork pull request with item 21:** yes. When items 20 and 21 are built together, both fork changes go in one
+   fork pull request; otherwise one each.
+5. **EGM review of this plan:** yes. Installed for this thread session and run here.
 
 ## Decided while building
 
