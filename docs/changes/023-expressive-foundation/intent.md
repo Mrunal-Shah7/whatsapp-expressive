@@ -1,6 +1,6 @@
 # Intent: the Material 3 Expressive foundation (overhaul step 2a)
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-050](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-21 by Claude, from the owner's
 decisions in change 020
 **From:** [DESIGN.md](../../design/DESIGN.md) v1.1: §2 (principles), §4 (emphasized type, collapsing titles), §5.3
@@ -93,17 +93,22 @@ For the owner, in one message.
    badge and document row). Should step 2a bring them up to v1.1 too (press shapes, speeds, haptics), or leave them
    for step 3a with the rest of the conversation? Recommendation: step 2a, because they are shared components and
    step 3a only places them.
+   **Answer (owner, 2026-12-22):** step 2a.
 2. **Golden churn in one pull request or two.** The library bump alone may move many images before any wrapper
    lands. Build step 2a as one pull request, or as two (first the pinned alpha with images re-recorded and nothing
    else, then the tokens, haptics, buttons, title, transitions and recording host)? Recommendation: two, so a
    changed image is easy to blame on the bump or on a component.
+   **Answer (owner, 2026-12-22):** two.
 3. **The title measurement.** spec 020 asks step 2a to measure the collapsing title's frame cost on the OnePlus, with
    the switch at the end as the fallback. Is a phone run for that, through `scripts/phone-tests.ps1` or by hand on a
    build the owner installs, fine during this change, or should the smooth title ship behind its fallback until a
    later phone run?
+   **Answer (owner, 2026-12-22):** "Measure it during 2a".
 4. **The recording host.** spec 020 proposes a debug screen inside the debug build, like the design board. Is a
    debug-only entry the owner opens from the launcher fine, or should it open only from adb, so it never shows in
    the owner's app drawer?
+   **Answer (owner, 2026-12-22):** "Use the phone if needed and if it helps." Recordings may be made on the phone. The
+   answer does not choose the entry; the spec assumes the recommendation put to the owner, adb only.
 
 ## Revisions
 
