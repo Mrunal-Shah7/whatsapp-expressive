@@ -90,7 +90,7 @@ docs/design/
 
 ### 3.2 Scheme sources
 
-The app builds its scheme itself: a **vibrant** scheme seeded from the phone's system accent colour (the colour the user picked in "Wallpaper & style"), at the phone's contrast level (Android 14 and later; standard before). Where dynamic colour is not available, the same path runs from the seed `#00A884`. The scheme is rebuilt when the phone's colours or contrast change. AMOLED overrides only the surfaces, as before.
+The app builds its scheme itself: a **vibrant** scheme (Material's 2021 form; owner, 2026-12-22) seeded from the phone's system accent colour (the colour the user picked in "Wallpaper & style", as Android publishes it), at the phone's contrast level (Android 14 and later; standard before). Where dynamic colour is not available, the same path runs from the seed `#00A884`. When the accent has practically no colour (a phone set to greyscale), it is the same scheme with the colour taken out. The scheme is rebuilt when the phone's colours or contrast change. AMOLED overrides only the surfaces, as before.
 
 - **AMOLED** (dark + toggle): `surface = background = surfaceContainerLowest = #000000`, `surfaceContainerLow #0A0A0A`, `surfaceContainer #121212`, `surfaceContainerHigh #1A1A1A`, `surfaceContainerHighest #232323`.
 
@@ -121,14 +121,14 @@ These exact values produced the PNGs. Put them in `core:designsystem` as `ZapPre
 ### 3.4 Special-purpose colors
 
 - **Doodle pattern:** `onSurface` at **7% alpha in dark, 6% in light**, over `surfaceContainerLowest`.
-- **Media viewer, video player and video call:** always black (`Color.Black`) with white content, whatever the theme.
+- **Media viewer, video player and video call:** always black (`Color.Black`) with white content, whatever the theme. Accents on that black, or on the dark patch over a photo, are the dark theme's in light mode too.
 - **QR code:** always black modules on a white tile (scannability), with a 6 dp `primaryContainer` ring.
 - **Label colors** (user-chosen, the only allowed literal colors): `#B3261E #C25E1E #8A6D00 #2E7D32 #00696E #3F5AA9 #7D4E9E`.
 - **Placeholder art** (mountains, suns) in mocks is sample content (§12). Real media shows real images.
 
 ### 3.5 Contrast
 
-When the phone's contrast setting is medium or high, floating surfaces (nav bar, composer pill, toolbars, cards, bubbles, sheets) get a 1 dp `outline` border, set by one theme-level switch that the shared surfaces read. At the standard setting nothing changes. The scheme itself already raises its "on" colours at higher contrast (§3.2).
+When the phone's contrast setting is above standard, floating surfaces (nav bar, conversation top bar, composer pill with its cards, toolbars, cards, bubbles, date and unread pills, system chips, jump button, menus, sheets) get a 1 dp `outline` border inside their edge, set by one theme-level switch that the shared surfaces read. A surface inside an outlined one, one that already has a ring or line, and small accent-coloured controls get none. At the standard setting nothing changes. The scheme itself already raises its "on" colours at higher contrast (§3.2), except in outgoing bubbles: they and everything in them keep their standard colours at every setting, because Material's raised `primaryContainer` moves towards the accents on it.
 
 ---
 
@@ -229,7 +229,7 @@ Any other `MaterialShapes` shape may be used for decoration and the attach grid,
 | Floating nav bar | 80 tall; inset 12 start/end, 16 bottom (+ nav-bar inset); radius 28; `surfaceContainer`; shadow; indicator 64×32 → **72×32 when selected** (`secondaryContainer`), filled icon when selected; label `labelMedium` |
 | FAB | 80×80, radius 28, `primaryContainer`; bottom 112 (above the nav bar), end 16 |
 | Bubble | padding 7/12/6 (top/horizontal/bottom); max width 78% (media 85%); gap 3 within a run, 8 between runs |
-| Bubble meta | `labelSmall` at 75% alpha; ticks 15 dp (`done` / `done_all`; read = `primary`) |
+| Bubble meta | `labelSmall` at 85% alpha (WCAG AA; full strength in outgoing bubbles at raised contrast); ticks 15 dp (`done` / `done_all`; read = `primary`) |
 | Date pill | `surfaceContainerHigh`, radius 12, padding 4×12, `labelMedium` |
 | System chip | `surfaceContainer`, radius 12, padding 6×14, `bodySmall`, max width 85% |
 | Reaction pill | `surfaceContainerHighest`, radius 12, padding 2×8, 2 dp ring in the background color, overlaps the bubble by −6 |
@@ -329,7 +329,7 @@ M3E = use the library component; Custom = build it in `core:designsystem`.
 | Floating nav bar | Custom `ZapNavBar` (not `ShortNavigationBar`: its indicator size is fixed, and §6 needs it to widen 64 → 72) in a floating `Surface` | Hides on scroll down; nav haptic (§7) | Top-level screens |
 | FAB | M3E `FloatingActionButton` (Medium, 80) → `FloatingActionButtonMenu` | Menu items are `primaryContainer` pills | Chats, ChatsFab, Calls |
 | Message bubble | Custom `MessageBubble` with slots: sender, quote, content, meta, reactions | §5.2, §6 | Conversation screens |
-| Quote block | Custom | Inner radius 12; black 14% overlay (dark) / white 55% (light); name in `primary` | Conv, ComposerReply |
+| Quote block | Custom | Inner radius 12; black 14% overlay (dark) / white 55% (light); name in `primary`; the bubble's scheme (§3.5) | Conv, ComposerReply |
 | Link preview | Custom card inside the bubble | Image header + title + description + domain | Conv |
 | Media bubble | Custom | Merges into the bubble with an inner radius of 14; caption under it | Conv, Channel |
 | Voice note | Custom `VoiceNotePlayer` | 44 dp `primary` play button (morph), `WaveformSeekBar` (28 bars, 3 dp, gap 2), time, speed chip | Conv, Updates mini player |
