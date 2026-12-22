@@ -30,8 +30,8 @@ fun LinkRoute(navigate: (Navigate) -> Unit, onBack: () -> Unit, viewModel: LinkV
     val copied = stringResource(R.string.link_code_copied)
 
     QrBrightness(active = state.tab == LinkTab.Qr)
-    val linked = state.status == LinkStatusLine.Linked
-    LaunchedEffect(linked) { if (linked) haptics(ZapHaptic.Confirm) }
+    val currentHaptics by rememberUpdatedState(haptics)
+    LaunchedEffect(viewModel) { viewModel.linkedOnce.collect { currentHaptics(ZapHaptic.Confirm) } }
 
     LinkScreen(
         state,

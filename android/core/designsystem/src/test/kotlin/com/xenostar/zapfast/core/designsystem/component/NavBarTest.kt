@@ -4,9 +4,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsEqualTo
@@ -14,14 +20,17 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
+import com.xenostar.zapfast.core.designsystem.haptics.RecordingHaptics
 import com.xenostar.zapfast.core.designsystem.theme.SchemeSource
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -54,6 +63,28 @@ class NavBarTest {
         rule.onNodeWithTag(navIndicatorTag(0), useUnmergedTree = true).assertWidthIsEqualTo(64.dp)
         rule.onNodeWithText("3", useUnmergedTree = true).assertIsDisplayed()
         rule.onNodeWithText("99+", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    /** AC-4 and AC-5 (spec 023): a tap that changes the tab ticks once; the app's own change and first show do not. */
+    @Test
+    fun aTapTicksOnceAndOnlyWhenItChangesTheTab() {
+        val haptics = RecordingHaptics()
+        var selected by mutableIntStateOf(0)
+        rule.setContent {
+            ZapTheme(source = SchemeSource.Preview) {
+                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                    ZapNavBar(sampleNavItems, selected, { selected = it })
+                }
+            }
+        }
+        rule.waitForIdle()
+        assertEquals(emptyList<HapticFeedbackType>(), haptics.played)
+        rule.onNodeWithText("Calls").performClick()
+        rule.onNodeWithText("Calls").performClick()
+        // Back returns to Chats without a tap on the bar.
+        selected = 0
+        rule.waitForIdle()
+        assertEquals(listOf(HapticFeedbackType.SegmentTick), haptics.played)
     }
 
     @Test

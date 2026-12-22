@@ -34,34 +34,3 @@ fun ZapWavyCircularProgress(progress: Float?, modifier: Modifier = Modifier) {
         CircularWavyProgressIndicator(progress = { progress }, modifier = modifier)
     }
 }
-
-/**
- * A connected toggle of [count] options (DESIGN §8 "Filters": the Link tabs), 56 dp tall; the selected one is fully
- * round. [option] draws each option's content.
- */
-@Composable
-fun ZapConnectedToggle(
-    count: Int,
-    selected: Int,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-    option: @Composable RowScope.(Int) -> Unit
-) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-        for (index in 0 until count) {
-            ToggleButton(
-                checked = index == selected,
-                onCheckedChange = { onSelect(index) },
-                modifier = Modifier.weight(1f).heightIn(min = TOGGLE_HEIGHT.dp),
-                shapes =
-                    when (index) {
-                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        count - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                    }
-            ) { option(index) }
-        }
-    }
-}
-
-private const val TOGGLE_HEIGHT = 56

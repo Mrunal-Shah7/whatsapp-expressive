@@ -70,6 +70,17 @@ class StatusMorphTest {
         assertEquals(1f, rule.onNodeWithTag(TAG).progress(), 0.001f)
     }
 
+    /** Plan 023: at the slow speed the check is in place before Link's 700 ms pause ends and Syncing opens. */
+    @Test
+    fun doneIsInPlaceBeforeSyncingOpens() {
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            ZapTheme(source = SchemeSource.Preview) { ZapStatusIndicator(ZapStatus.Done, Modifier.testTag(TAG)) }
+        }
+        rule.mainClock.advanceTimeBy(LINKED_PAUSE)
+        assertEquals(1f, rule.onNodeWithTag(TAG).progress(), 0.01f)
+    }
+
     @Test
     fun reducedMotionGrantsAtOnce() {
         setAnimatorScale(0f)
@@ -116,5 +127,8 @@ class StatusMorphTest {
     private companion object {
         const val TAG = "status"
         const val FRAME = 16L
+
+        /** `LinkViewModel.LINKED_PAUSE_MILLIS`. */
+        const val LINKED_PAUSE = 700L
     }
 }

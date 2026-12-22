@@ -40,6 +40,7 @@ import com.xenostar.zapfast.core.designsystem.component.MediaScrim
 import com.xenostar.zapfast.core.designsystem.component.MediaStateBadge
 import com.xenostar.zapfast.core.designsystem.component.contentIcon
 import com.xenostar.zapfast.core.designsystem.component.sharedMedia
+import com.xenostar.zapfast.core.designsystem.expressive.ZapIconButton
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.model.DownloadFailure
@@ -167,12 +168,14 @@ private fun FirstFrame(id: String, path: String, width: Dp, players: InlinePlaye
 
 @Composable
 private fun FullScreenButton(player: Player, onFullScreen: (Long) -> Unit, modifier: Modifier) {
-    IconButton(
-        onClick = { onFullScreen(player.currentPosition) },
-        modifier = modifier.padding(4.dp).clip(CircleShape).background(MediaScrim)
-    ) {
-        Icon(ZapIcons.OpenInFull.painter(), stringResource(R.string.media_full_screen), tint = Color.White)
-    }
+    ZapIconButton(
+        ZapIcons.OpenInFull,
+        stringResource(R.string.media_full_screen),
+        { onFullScreen(player.currentPosition) },
+        modifier.padding(4.dp),
+        tint = Color.White,
+        container = MediaScrim
+    )
 }
 
 /** A document's row inside its bubble (spec 019, "Documents"). */

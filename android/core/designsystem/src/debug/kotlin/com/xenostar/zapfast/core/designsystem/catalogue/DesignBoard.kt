@@ -42,6 +42,9 @@ import androidx.compose.ui.unit.sp
 import com.xenostar.zapfast.core.designsystem.component.BubbleMeta
 import com.xenostar.zapfast.core.designsystem.component.MessageBubble
 import com.xenostar.zapfast.core.designsystem.component.MessageTicks
+import com.xenostar.zapfast.core.designsystem.expressive.ZapButton
+import com.xenostar.zapfast.core.designsystem.expressive.ZapButtonSize
+import com.xenostar.zapfast.core.designsystem.expressive.ZapButtonStyle
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.shape.BubblePosition
@@ -185,8 +188,10 @@ private fun ShapesColumn(modifier: Modifier) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Button({}, Modifier.height(56.dp)) { Text("Get started", style = MaterialTheme.typography.titleMedium) }
-            FilledTonalButton({}, Modifier.height(56.dp)) {
+            ZapButton({}, size = ZapButtonSize.Medium) {
+                Text("Get started", style = MaterialTheme.typography.titleMedium)
+            }
+            ZapButton({}, size = ZapButtonSize.Medium, style = ZapButtonStyle.Tonal) {
                 Text("Relink", style = MaterialTheme.typography.titleMedium)
             }
             OutlinedButton({}, Modifier.height(56.dp)) { Text("Cancel", style = MaterialTheme.typography.titleMedium) }

@@ -44,7 +44,11 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.PlayerSurface
 import com.xenostar.zapfast.core.data.PipParams
+import com.xenostar.zapfast.core.designsystem.expressive.ZapButton
+import com.xenostar.zapfast.core.designsystem.expressive.ZapButtonStyle
+import com.xenostar.zapfast.core.designsystem.expressive.ZapIconButton
 import com.xenostar.zapfast.core.designsystem.expressive.ZapPlayPauseButton
+import com.xenostar.zapfast.core.designsystem.expressive.ZapSoundButton
 import com.xenostar.zapfast.core.designsystem.expressive.ZapWavySeekBar
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
@@ -147,7 +151,9 @@ internal fun PlayerPage(
         if (playback.failed) {
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(stringResource(R.string.player_cant_play), color = Color.White)
-                TextButton(onClick = { latest.onCantPlay() }) { Text(stringResource(R.string.viewer_open_with)) }
+                ZapButton({ latest.onCantPlay() }, style = ZapButtonStyle.Text) {
+                    Text(stringResource(R.string.viewer_open_with))
+                }
             }
         } else if (controls && !pipActive) {
             ZapPlayPauseButton(
@@ -209,17 +215,20 @@ private fun Buttons(playback: VideoPlayback) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         val speed = playback.speed.toString().removeSuffix(".0")
         val speedWords = stringResource(R.string.player_speed, speed)
-        TextButton(onClick = playback::nextSpeed) {
+        ZapButton(playback::nextSpeed, style = ZapButtonStyle.Text) {
             Text("$speed×", color = Color.White, modifier = Modifier.semantics { contentDescription = speedWords })
         }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center) {
             PlayerButton(ZapIcons.Replay10, R.string.player_back10) { playback.skip(forward = false) }
             PlayerButton(ZapIcons.Forward10, R.string.player_forward10) { playback.skip(forward = true) }
         }
-        PlayerButton(
-            if (playback.muted) ZapIcons.VolumeOff else ZapIcons.VolumeUp,
-            if (playback.muted) R.string.player_unmute else R.string.player_mute,
-            playback::toggleMute
+        ZapSoundButton(
+            soundOn = !playback.muted,
+            soundOnIcon = ZapIcons.VolumeUp,
+            soundOffIcon = ZapIcons.VolumeOff,
+            label = stringResource(if (playback.muted) R.string.player_unmute else R.string.player_mute),
+            onClick = playback::toggleMute,
+            tint = Color.White
         )
         PlayerButton(ZapIcons.ScreenRotation, R.string.player_rotate) {
             landscape = !landscape
@@ -235,5 +244,5 @@ private fun Buttons(playback: VideoPlayback) {
 
 @Composable
 private fun PlayerButton(icon: ZapIcon, @StringRes label: Int, onClick: () -> Unit) {
-    IconButton(onClick = onClick) { Icon(icon.painter(), stringResource(label), tint = Color.White) }
+    ZapIconButton(icon, stringResource(label), onClick, tint = Color.White)
 }

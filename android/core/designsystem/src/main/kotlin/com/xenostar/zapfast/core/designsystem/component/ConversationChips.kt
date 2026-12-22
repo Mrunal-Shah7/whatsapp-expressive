@@ -30,6 +30,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.xenostar.zapfast.core.designsystem.expressive.ZapButton
+import com.xenostar.zapfast.core.designsystem.expressive.ZapButtonStyle
 import com.xenostar.zapfast.core.designsystem.expressive.ZapContainedLoadingIndicator
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.icons.painter
@@ -169,7 +171,7 @@ fun HistoryRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
-        if (action != null) TextButton(onClick = onAction) { Text(action) }
+        if (action != null) ZapButton(onAction, style = ZapButtonStyle.Text) { Text(action) }
     }
 }
 

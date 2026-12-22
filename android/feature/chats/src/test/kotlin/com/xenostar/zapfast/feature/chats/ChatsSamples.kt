@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.dp
 import com.xenostar.zapfast.core.designsystem.component.ZapLargeTitleBarState
 import com.xenostar.zapfast.core.designsystem.component.rememberZapLargeTitleBarState
 import com.xenostar.zapfast.core.model.ChatId
-import com.xenostar.zapfast.core.testing.SampleChats
+import com.xenostar.zapfast.core.samples.SampleChats
 
 /** The mock's rows at the mock's "now" (DESIGN §12). */
 internal val sampleRows: List<ChatRowUi> =

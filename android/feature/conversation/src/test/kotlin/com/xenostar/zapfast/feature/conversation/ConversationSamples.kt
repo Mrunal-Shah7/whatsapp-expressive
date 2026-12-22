@@ -9,8 +9,8 @@ import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.markup.MarkupMention
 import com.xenostar.zapfast.core.model.markup.parseMarkup
-import com.xenostar.zapfast.core.testing.SampleChats
-import com.xenostar.zapfast.core.testing.SampleConversations
+import com.xenostar.zapfast.core.samples.SampleChats
+import com.xenostar.zapfast.core.samples.SampleConversations
 import java.time.Clock
 
 internal val sampleNames =

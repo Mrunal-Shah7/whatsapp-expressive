@@ -85,8 +85,12 @@ import com.xenostar.zapfast.core.designsystem.component.MediaBadge
 import com.xenostar.zapfast.core.designsystem.component.MediaStateBadge
 import com.xenostar.zapfast.core.designsystem.component.WindowVisibleEffect
 import com.xenostar.zapfast.core.designsystem.component.sharedMedia
+import com.xenostar.zapfast.core.designsystem.expressive.ZapButton
+import com.xenostar.zapfast.core.designsystem.expressive.ZapButtonStyle
+import com.xenostar.zapfast.core.designsystem.expressive.ZapIconButton
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
+import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.DownloadFailure
 import com.xenostar.zapfast.core.model.DownloadState
@@ -113,7 +117,9 @@ class ViewerHooks(
     val onPip: (PipParams?) -> Unit = {},
     val onEnterPip: () -> Unit = {},
     /** The picture-in-picture window's play/pause action. */
-    val playPause: Flow<Unit> = emptyFlow()
+    val playPause: Flow<Unit> = emptyFlow(),
+    /** Whether the viewer shows and hides the system bars; the sample host keeps them hidden (change 023). */
+    val ownsSystemBars: Boolean = true
 )
 
 /** The full-screen viewer for [request] (spec 019, "Viewer"), with its view model. */
@@ -172,6 +178,7 @@ fun ViewerScreen(
     val closeAt = with(LocalDensity.current) { CloseDistance.toPx() }
     val scope = rememberCoroutineScope()
     val reduce = ZapTheme.state.reduceMotion
+    val paging = zapSpatial<Float>()
     val latestPage by rememberUpdatedState(onPage)
     val latestClose by rememberUpdatedState(onBack)
     FollowItem(pager, state) { id ->
@@ -180,7 +187,7 @@ fun ViewerScreen(
     }
     LaunchedEffect(pager.currentPage) { zoomed = false }
     PipOnlyForVideos(items.firstOrNull { it.id == restingOn }, hooks.onPip)
-    SystemBars(visible = bars && !hooks.pipActive)
+    if (hooks.ownsSystemBars) SystemBars(visible = bars && !hooks.pipActive)
     Box(
         modifier
             .fillMaxSize()
@@ -236,7 +243,9 @@ fun ViewerScreen(
                 Modifier.align(Alignment.BottomCenter).onSizeChanged { barsHeight = it.height },
                 onCaption = { sheet = item.id }
             ) { index ->
-                scope.launch { if (reduce) pager.scrollToPage(index) else pager.animateScrollToPage(index) }
+                scope.launch {
+                    if (reduce) pager.scrollToPage(index) else pager.animateScrollToPage(index, animationSpec = paging)
+                }
             }
         }
     }
@@ -303,18 +312,14 @@ private fun TopScrim(item: ViewerItem, onBack: () -> Unit, modifier: Modifier, o
             .padding(horizontal = 4.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onBack) {
-            Icon(ZapIcons.ArrowBack.painter(), stringResource(R.string.viewer_back), tint = Color.White)
-        }
+        ZapIconButton(ZapIcons.ArrowBack, stringResource(R.string.viewer_back), onBack, tint = Color.White)
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
             Text(item.sender, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1)
             Text(date, color = Color.White.copy(alpha = DIM_ALPHA), style = MaterialTheme.typography.bodySmall)
         }
         if (item.kind == MediaKind.Video && item.path != null) {
-            IconButton(onClick = onPip) {
-                Icon(ZapIcons.PictureInPictureAlt.painter(), stringResource(R.string.player_pip), tint = Color.White)
-            }
+            ZapIconButton(ZapIcons.PictureInPictureAlt, stringResource(R.string.player_pip), onPip, tint = Color.White)
         }
     }
 }
@@ -375,7 +380,7 @@ private fun PhotoPage(item: ViewerItem, onZoom: (Boolean) -> Unit, onTap: () -> 
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(stringResource(R.string.viewer_cant_show), color = Color.White)
-            TextButton(onClick = onOpenWith) { Text(stringResource(R.string.viewer_open_with)) }
+            ZapButton(onOpenWith, style = ZapButtonStyle.Text) { Text(stringResource(R.string.viewer_open_with)) }
         }
         return
     }

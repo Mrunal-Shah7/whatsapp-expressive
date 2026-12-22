@@ -14,10 +14,10 @@ import com.xenostar.zapfast.core.model.MediaKey
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.ViewerRequest
+import com.xenostar.zapfast.core.samples.SampleConversations
 import com.xenostar.zapfast.core.testing.FakeConversationRepository
 import com.xenostar.zapfast.core.testing.FakeMediaRepository
 import com.xenostar.zapfast.core.testing.MainDispatcherRule
-import com.xenostar.zapfast.core.testing.SampleConversations
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent

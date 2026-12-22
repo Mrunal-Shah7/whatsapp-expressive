@@ -35,6 +35,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.xenostar.zapfast.core.designsystem.expressive.ZapButton
+import com.xenostar.zapfast.core.designsystem.expressive.ZapButtonStyle
 import com.xenostar.zapfast.core.designsystem.expressive.ZapContainedLoadingIndicator
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.icons.painter
@@ -212,7 +214,7 @@ fun EmptyState(
             textAlign = TextAlign.Center
         )
         if (actionLabel != null) {
-            FilledTonalButton(onClick = onAction, modifier = Modifier.padding(top = 8.dp)) { Text(actionLabel) }
+            ZapButton(onAction, Modifier.padding(top = 8.dp), style = ZapButtonStyle.Tonal) { Text(actionLabel) }
         }
     }
 }

@@ -1,4 +1,4 @@
-package com.xenostar.zapfast.core.testing
+package com.xenostar.zapfast.core.samples
 
 import com.xenostar.zapfast.core.model.ChatActivity
 import com.xenostar.zapfast.core.model.ChatId

@@ -20,7 +20,7 @@ class RecordingHaptics : HapticFeedback {
     }
 }
 
-/** AC-8 (spec 005): each named haptic requests its Android feedback type. */
+/** AC-8 (spec 005), DESIGN §7 (spec 023): each named haptic requests its Android feedback type. */
 @RunWith(AndroidJUnit4::class)
 class HapticsTest {
     @get:Rule
@@ -42,7 +42,9 @@ class HapticsTest {
                 HapticFeedbackType.LongPress,
                 HapticFeedbackType.GestureThresholdActivate,
                 HapticFeedbackType.SegmentTick,
-                HapticFeedbackType.Reject
+                HapticFeedbackType.Reject,
+                HapticFeedbackType.ToggleOn,
+                HapticFeedbackType.ToggleOff
             ),
             recorder.played
         )

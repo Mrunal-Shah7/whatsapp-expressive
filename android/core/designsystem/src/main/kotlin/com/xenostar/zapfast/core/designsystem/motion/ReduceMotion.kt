@@ -45,12 +45,29 @@ internal fun rememberReduceMotion(): Boolean {
 internal fun readReduceMotion(resolver: ContentResolver): Boolean =
     Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
+/** DESIGN §7's three speeds: small controls, most movement, and hero shapes and screen changes. */
+enum class ZapSpeed { Fast, Default, Slow }
+
 /** The motion scheme's spatial spring (position, size, shape), or an instant change under reduced motion. */
 @Composable
-fun <T> zapSpatial(): FiniteAnimationSpec<T> =
-    if (ZapTheme.state.reduceMotion) snap() else MaterialTheme.motionScheme.defaultSpatialSpec()
+fun <T> zapSpatial(speed: ZapSpeed = ZapSpeed.Default): FiniteAnimationSpec<T> {
+    if (ZapTheme.state.reduceMotion) return snap()
+    val scheme = MaterialTheme.motionScheme
+    return when (speed) {
+        ZapSpeed.Fast -> scheme.fastSpatialSpec()
+        ZapSpeed.Default -> scheme.defaultSpatialSpec()
+        ZapSpeed.Slow -> scheme.slowSpatialSpec()
+    }
+}
 
 /** The motion scheme's effects spring (colour, opacity), or an instant change under reduced motion. */
 @Composable
-fun <T> zapEffects(): FiniteAnimationSpec<T> =
-    if (ZapTheme.state.reduceMotion) snap() else MaterialTheme.motionScheme.defaultEffectsSpec()
+fun <T> zapEffects(speed: ZapSpeed = ZapSpeed.Default): FiniteAnimationSpec<T> {
+    if (ZapTheme.state.reduceMotion) return snap()
+    val scheme = MaterialTheme.motionScheme
+    return when (speed) {
+        ZapSpeed.Fast -> scheme.fastEffectsSpec()
+        ZapSpeed.Default -> scheme.defaultEffectsSpec()
+        ZapSpeed.Slow -> scheme.slowEffectsSpec()
+    }
+}

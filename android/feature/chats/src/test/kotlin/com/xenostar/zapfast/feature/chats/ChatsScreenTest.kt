@@ -19,7 +19,7 @@ import com.xenostar.zapfast.core.designsystem.component.ZapLargeTitleBarState
 import com.xenostar.zapfast.core.designsystem.component.rememberZapLargeTitleBarState
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.ChatId
-import com.xenostar.zapfast.core.testing.SampleChats
+import com.xenostar.zapfast.core.samples.SampleChats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule

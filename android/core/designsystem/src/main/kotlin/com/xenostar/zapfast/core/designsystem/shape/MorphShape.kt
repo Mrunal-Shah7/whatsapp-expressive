@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.graphics.shapes.Morph
+import com.xenostar.zapfast.core.designsystem.motion.ZapSpeed
 import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
 
 /** A shape part-way through [morph]: 0 is its start, 1 its end (TRD §8.3). Polygons are normalized to 0..1. */
@@ -27,5 +28,5 @@ internal class MorphShape(private val morph: Morph, private val progress: Float)
 
 /** 0 → 1 when [target] turns true and back, on the motion scheme's spatial spring (instant under reduced motion). */
 @Composable
-internal fun rememberMorphProgress(target: Boolean): State<Float> =
-    animateFloatAsState(if (target) 1f else 0f, zapSpatial(), label = "morph")
+internal fun rememberMorphProgress(target: Boolean, speed: ZapSpeed = ZapSpeed.Default): State<Float> =
+    animateFloatAsState(if (target) 1f else 0f, zapSpatial(speed), label = "morph")

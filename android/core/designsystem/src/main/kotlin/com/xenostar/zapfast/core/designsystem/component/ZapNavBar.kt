@@ -42,7 +42,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
+import com.xenostar.zapfast.core.designsystem.haptics.ZapHaptic
+import com.xenostar.zapfast.core.designsystem.haptics.rememberZapHaptics
 import com.xenostar.zapfast.core.designsystem.icons.painter
+import com.xenostar.zapfast.core.designsystem.motion.ZapSpeed
 import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
 import com.xenostar.zapfast.core.designsystem.shape.ZapFull
 
@@ -91,7 +94,8 @@ fun rememberZapNavBarState(): ZapNavBarState = remember { ZapNavBarState() }
 
 /**
  * The floating nav bar (DESIGN §6, §8, TRD §8.6): a detached `surfaceContainer` surface holding ZapFast's own
- * items in equal shares, whose indicator stretches from 64 to 72 dp when selected.
+ * items in equal shares, whose indicator stretches from 64 to 72 dp when selected. A tap on another item plays Segment
+ * tick.
  */
 @Composable
 fun ZapNavBar(
@@ -149,15 +153,19 @@ private fun ZapNavItemView(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
+    val haptics = rememberZapHaptics()
     val width by animateDpAsState(
         if (selected) IndicatorWidthSelected else IndicatorWidth,
-        zapSpatial(),
+        zapSpatial(ZapSpeed.Fast),
         label = "nav indicator"
     )
     Column(
         modifier
             .fillMaxHeight()
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick),
+            .selectable(selected = selected, role = Role.Tab) {
+                if (!selected) haptics(ZapHaptic.SegmentTick)
+                onClick()
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {

@@ -42,6 +42,11 @@ constructor(private val repository: LinkRepository, private val entered: Entered
     private val moves = Channel<Navigate>(Channel.BUFFERED)
     val effects: Flow<Navigate> = moves.receiveAsFlow()
 
+    private val links = Channel<Unit>(Channel.BUFFERED)
+
+    /** Linking succeeded on this screen. Handed over once, so a recreated screen does not play its haptic again. */
+    val linkedOnce: Flow<Unit> = links.receiveAsFlow()
+
     private val renewal = CodeRenewal()
     private var core: CoreState = CoreState.Stopped
     private var usable = true
@@ -240,6 +245,7 @@ constructor(private val repository: LinkRepository, private val entered: Entered
         stopTicker()
         val home = !seenOtherState
         mutableState.update { it.copy(status = LinkStatusLine.Linked, pending = false) }
+        if (!home) links.trySend(Unit)
         viewModelScope.launch {
             if (!home) delay(LINKED_PAUSE_MILLIS)
             moves.send(Navigate(if (home) MainKey else SyncKey, replace = true))

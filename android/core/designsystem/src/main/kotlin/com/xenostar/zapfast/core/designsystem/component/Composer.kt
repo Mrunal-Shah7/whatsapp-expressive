@@ -26,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,11 +53,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
 import com.xenostar.zapfast.core.designsystem.R
+import com.xenostar.zapfast.core.designsystem.expressive.ZapIconButton
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.haptics.ZapHaptic
 import com.xenostar.zapfast.core.designsystem.haptics.rememberZapHaptics
 import com.xenostar.zapfast.core.designsystem.icons.painter
+import com.xenostar.zapfast.core.designsystem.motion.ZapSpeed
 import com.xenostar.zapfast.core.designsystem.motion.zapEffects
 import com.xenostar.zapfast.core.designsystem.shape.HeroShape
 import com.xenostar.zapfast.core.designsystem.shape.MorphShape
@@ -85,7 +88,8 @@ internal const val COMPOSER_FIELD_TAG = "zap-composer-field"
  * it scrolls; spec 005, question 6), and attach and camera while there is no text; the caller's [action] (the mic↔send
  * button) beside it. Cards stack on top: the reply (or edit) card, then the link preview. [extras] false hides emoji,
  * attach and camera (change 018: not built yet). It sits above the keyboard or the navigation bar. [fieldModifier]
- * goes on the text field, for focus.
+ * goes on the text field, for focus. Typing the first letter or deleting the last plays Segment tick, as the mic↔send
+ * button turns; [ticks] false when it does not turn (editing).
  */
 @Composable
 fun ComposerPill(
@@ -100,8 +104,10 @@ fun ComposerPill(
     extras: Boolean = true,
     enabled: Boolean = true,
     fieldModifier: Modifier = Modifier,
+    ticks: Boolean = true,
     action: @Composable () -> Unit
 ) {
+    val typed = tickOnTyping(value, ticks, onValueChange)
     Row(
         modifier
             .fillMaxWidth()
@@ -120,7 +126,7 @@ fun ComposerPill(
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 shadowElevation = PillElevation
             ) {
-                PillRow(value, onValueChange, onEmoji, onAttach, onCamera, extras, enabled, fieldModifier)
+                PillRow(value, typed, onEmoji, onAttach, onCamera, extras, enabled, fieldModifier)
             }
         }
         action()
@@ -155,11 +161,10 @@ private fun PillRow(
     fieldModifier: Modifier
 ) {
     val colors = MaterialTheme.colorScheme
+    val inPill = Modifier.padding(vertical = 4.dp)
     Row(Modifier.heightIn(min = PillMinHeight).padding(horizontal = 4.dp), verticalAlignment = Alignment.Bottom) {
         if (extras) {
-            IconButton(onClick = onEmoji, modifier = Modifier.padding(vertical = 4.dp), enabled = enabled) {
-                Icon(ZapIcons.Mood.painter(), stringResource(R.string.zap_emoji))
-            }
+            ZapIconButton(ZapIcons.Mood, stringResource(R.string.zap_emoji), onEmoji, inPill, enabled)
         }
         BasicTextField(
             value = value,
@@ -190,12 +195,15 @@ private fun PillRow(
             }
         )
         if (extras && value.text.isEmpty()) {
-            IconButton(onClick = onAttach, modifier = Modifier.padding(vertical = 4.dp), enabled = enabled) {
-                Icon(ZapIcons.AttachFile.painter(), stringResource(R.string.zap_attach), Modifier.rotate(ATTACH_TILT))
-            }
-            IconButton(onClick = onCamera, modifier = Modifier.padding(vertical = 4.dp), enabled = enabled) {
-                Icon(ZapIcons.PhotoCamera.painter(), stringResource(R.string.zap_camera))
-            }
+            ZapIconButton(
+                ZapIcons.AttachFile,
+                stringResource(R.string.zap_attach),
+                onAttach,
+                inPill,
+                enabled,
+                iconModifier = Modifier.rotate(ATTACH_TILT)
+            )
+            ZapIconButton(ZapIcons.PhotoCamera, stringResource(R.string.zap_camera), onCamera, inPill, enabled)
         }
     }
 }
@@ -223,7 +231,7 @@ fun ComposerCard(icon: ZapIcon, title: String, body: String, closeLabel: String,
                 overflow = TextOverflow.Ellipsis
             )
         }
-        IconButton(onClick = onClose) { Icon(ZapIcons.Close.painter(), closeLabel) }
+        ZapIconButton(ZapIcons.Close, closeLabel, onClose)
     }
 }
 
@@ -284,16 +292,16 @@ fun LinkPreviewCard(
                 Text(domain, style = type.labelSmall, color = colors.primary, maxLines = 1)
             }
         }
-        IconButton(onClick = onClose) { Icon(ZapIcons.Close.painter(), stringResource(R.string.zap_remove_preview)) }
+        ZapIconButton(ZapIcons.Close, stringResource(R.string.zap_remove_preview), onClose)
     }
 }
 
 /**
  * The mic↔send button (DESIGN §6, §7; items 10 and 14): a Cookie4Sided mic while [hasText] is false, morphing to the
- * send button's rounded square when it is true, with a tick each way. Send plays Confirm and calls [onSend]; the mic's
- * own gestures come from the caller in [micModifier]. [editing] shows the save check in the send shape (change 018),
- * taken only with text. With [micAvailable] false the mic takes nothing and reads as unavailable. With text and
- * [enabled] false, send takes nothing and is drawn faded.
+ * send button's rounded square when it is true ([ComposerPill] ticks when typing turns it). Send plays Confirm and
+ * calls [onSend]; the mic's own gestures come from the caller in [micModifier]. [editing] shows the save check in the
+ * send shape (change 018), taken only with text. With [micAvailable] false the mic takes nothing and reads as
+ * unavailable. With text and [enabled] false, send takes nothing and is drawn faded.
  */
 @Composable
 fun MorphingActionButton(
@@ -310,8 +318,6 @@ fun MorphingActionButton(
     val sendShape = hasText || editing
     val progress by rememberMorphProgress(sendShape)
     val morph = remember { Morph(HeroShape.Cookie4.polygon(), SendSquarePolygon) }
-    // A tick each time the shape morphs; in edit mode the button keeps its shape.
-    TickOnChange(sendShape) { haptics(ZapHaptic.SegmentTick) }
     val label =
         stringResource(
             when {
@@ -360,21 +366,32 @@ fun MorphingActionButton(
         } else {
             ZapIcons.Mic
         }
-        Crossfade(icon, animationSpec = zapEffects(), label = "mic, send or save") { shown ->
+        Crossfade(icon, animationSpec = zapEffects(ZapSpeed.Fast), label = "mic, send or save") { shown ->
             Icon(shown.painter(filled = true), contentDescription = null, tint = colors.onPrimary)
         }
     }
 }
 
-/** Runs [onChange] each time [value] changes after the first composition. */
+/** Whether the field was last blank, outside the snapshot system: it is only read in the field's callback. */
+private class LastBlank(var blank: Boolean)
+
+/**
+ * [onValueChange] with a tick when the owner's own input takes the field between blank and not blank. The field calls
+ * it only for that input, so a sent message, a restored draft or a text handed back is silent.
+ */
 @Composable
-private fun TickOnChange(value: Boolean, onChange: () -> Unit) {
-    var last by remember { mutableStateOf(value) }
-    val latest by rememberUpdatedState(onChange)
-    LaunchedEffect(value) {
-        if (value != last) {
-            last = value
-            latest()
-        }
+private fun tickOnTyping(
+    value: TextFieldValue,
+    ticks: Boolean,
+    onValueChange: (TextFieldValue) -> Unit
+): (TextFieldValue) -> Unit {
+    val haptics = rememberZapHaptics()
+    val last = remember { LastBlank(value.text.isBlank()) }
+    SideEffect { last.blank = value.text.isBlank() }
+    return { next ->
+        val blank = next.text.isBlank()
+        if (ticks && blank != last.blank) haptics(ZapHaptic.SegmentTick)
+        last.blank = blank
+        onValueChange(next)
     }
 }

@@ -25,6 +25,7 @@ import com.xenostar.zapfast.core.designsystem.expressive.ZapContainedLoadingIndi
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
+import com.xenostar.zapfast.core.designsystem.motion.ZapSpeed
 import com.xenostar.zapfast.core.designsystem.motion.zapEffects
 import com.xenostar.zapfast.core.designsystem.shape.CirclePolygon
 import com.xenostar.zapfast.core.designsystem.shape.HeroShape
@@ -107,10 +108,11 @@ private fun MorphBadge(
     size: Dp,
     modifier: Modifier
 ) {
-    val progress by rememberMorphProgress(done)
+    val progress by rememberMorphProgress(done, ZapSpeed.Slow)
     val morph = remember(from) { Morph(from?.polygon() ?: CirclePolygon, HeroShape.Cookie9.polygon()) }
     val scheme = MaterialTheme.colorScheme
-    val container by animateColorAsState(if (done) scheme.primary else restColor, zapEffects(), label = "badge")
+    val target = if (done) scheme.primary else restColor
+    val container by animateColorAsState(target, zapEffects(ZapSpeed.Slow), label = "badge")
     val content = if (done) scheme.onPrimary else scheme.onTertiaryContainer
     Box(
         modifier

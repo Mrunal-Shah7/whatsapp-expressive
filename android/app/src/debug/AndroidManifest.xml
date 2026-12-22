@@ -9,5 +9,18 @@
             android:name="androidx.activity.ComponentActivity"
             android:exported="false"
             tools:replace="android:exported" />
+
+        <!-- The sample host (change 023): made-up data for recordings. Only adb opens it: DUMP is a permission Android
+             gives its shell, not ordinary apps. Its own process keeps it away from the app's connection. -->
+        <activity
+            android:name=".sample.SampleHostActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:permission="android.permission.DUMP"
+            android:process=":sample"
+            android:taskAffinity="com.xenostar.zapfast.sample"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>
