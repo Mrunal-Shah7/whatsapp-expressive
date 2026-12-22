@@ -15,7 +15,7 @@ removed after it merges._
   answers; spec drafted, owner said yes to its four questions; PRD 1.0.7, TRD 1.0.9 and DESIGN SendLocation edited; EGM review done, owner said yes to its two fork questions (the core checks contact numbers in send-contact and reads received cards), fixes made; spec accepted (owner, 2026-12-22, PR 82); plan part 1 next. Documents only: built after the UI overhaul (step 3a), in the owner's own Claude Code
   session (owner, 2026-12-22).
 - `docs/034-expressions-plan` (TR-061, change 034): intent accepted (owner, 2026-12-22, PR 78); the spec is
-  accepted (PR 81); plan part 1 on this branch, EGM review fixes applied (owner, 2026-12-22), waits for the owner to agree. Documents only: built after overhaul step 3a, in the
+  accepted (PR 81); plan part 1 drafted, EGM review done and its fixes applied (owner, 2026-12-22), agreed (owner, 2026-12-22, PR 87); part 2 (screens) written after step 3a merges. Documents only: built after overhaul step 3a, in the
   owner's own Claude Code session (owner, 2026-12-22).
 - `docs/031-notifications-plan` (TR-058, change 031): intent and spec accepted (owner, 2026-12-22, PRs 63 and 67);
   plan part 1 agreed (owner, 2026-12-22, PR 76); part 2 after the overhaul. Documents only: built after the overhaul and item 15, in the owner's own Claude Code session

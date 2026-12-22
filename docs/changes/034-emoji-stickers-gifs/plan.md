@@ -1,6 +1,6 @@
 # Plan: emoji, stickers and GIFs
 
-**Status:** Draft
+**Status:** Agreed (owner, 2026-12-22)
 **Triage:** [TR-061](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/expressions-bridge`, then `feature/expressions-data`, from `main`; part 2 on `feature/expressions-screens` (see "Two parts")
 **EGM review:** plan 2026-12-22: 7 blocker, 19 major, 28 nit; 50 fixed, 1 contested, 0 escalated, 3 declined
 
