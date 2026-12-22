@@ -51,8 +51,9 @@ In any chat the owner can:
 
 - play a received or sent voice note from its bubble, see it move along its waveform, drag to any point, and switch
   the speed between 1×, 1.5× and 2×, which the chat remembers;
-- hear the next unplayed voice notes play on by themselves, and see which ones are still unplayed; the sender gets
-  the played receipt as the account's receipt setting allows;
+- hear the next unplayed voice notes play on by themselves, and see which ones are still unplayed (unplayed means not
+  played in ZapFast since it started and not reported played by the primary phone); the sender gets the played
+  receipt as the account's receipt setting allows;
 - hold the mic to record, slide left to cancel, slide up to lock; in a locked recording pause, resume, listen back,
   discard or send, also as a reply to a message;
 - lift the phone to the ear to hear a voice note through the earpiece with the screen off;
@@ -104,18 +105,29 @@ For the owner, in one message.
 1. **Audio files.** Item 12 left received audio files (a song or a recording sent as a file, not a voice note) as
    placeholders for this item. Play them here too, from a simpler bubble with no waveform? Recommendation: yes; it is
    the same player.
+   **Answer (owner, 2026-12-22):** yes, play received audio files too.
 2. **Played on this device.** The core does not remember which voice notes were played in ZapFast; a note played on
    the primary phone does come back as played. Should ZapFast remember what it played across restarts, so autoplay
    and the unplayed mark stay right? Recommendation: yes, ZapFast keeps its own small list.
+   **Answer (owner, 2026-12-22):** not needed. ZapFast remembers what it played only while it runs; after a restart a
+   note counts as unplayed unless the primary phone reported it played.
 3. **The mini player and step 3b.** The card sits above the floating nav bar, which step 3b reworks. Keep background
    playback and the card in this item, built after step 3b merges, or build the rest first and add the card in a
    short follow-up? Recommendation: keep it in this item; if step 3b is still open when the rest is ready, the card
    moves to a follow-up rather than holding the item back.
+   **Answer (owner, 2026-12-22):** yes, as recommended.
 4. **Order with item 13.** Both items change the composer and the bridge's send commands. Build item 14 after item
    13 merges, as the build order has it? Recommendation: yes, item 13 first.
+   **Answer (owner, 2026-12-22):** yes, item 13 first.
 5. **The earpiece at the ear** (F-VOI-5). It needs a phone check of the sensor and the screen turning off. Keep it in
    this item? Recommendation: keep it; it is a P0 and small.
+   **Answer (owner, 2026-12-22):** yes, keep it.
 6. **Hands-on chats.** Which chats may the hands-on run send voice notes to, besides "You"? The same contact chat as
    item 13?
+   **Answer (owner, 2026-12-22):** yes: "You" and the same contact chat as item 13 (not written here, CLAUDE.md
+   "Test data").
 
 ## Revisions
+
+- 2026-12-22: the owner's answers recorded under each question; the outcome says what "unplayed" means without a
+  stored list (question 2).
