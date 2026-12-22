@@ -1,6 +1,6 @@
 # Intent: contacts, new chat and contact info
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-063](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-22 by Claude, with the owner
 **From:** [PRD §9.19](../../../PRD.md#919-contacts-con) F-CON-1 to F-CON-4;
 [PRD §9.2](../../../PRD.md#92-chat-list-chl) F-CHL-8 (the FAB menu, moved here from item 17);
@@ -136,38 +136,50 @@ For the owner, in one message. Each has a recommendation.
    Recommendation: add it, as this item's one fork change; the spec checks that WhatsApp answers for other people
    and what it shows when their privacy hides it. The New chat rows show the number instead of About, so the list
    needs no About for every contact.
+   **Answer (owner, 2026-12-22):** yes, make the fork change.
 2. **Profile pictures.** Nothing fetches photos yet; every avatar is initials. Contact info needs the photo and its
    full view. Bring photos across the bridge in this item and show them everywhere a person or group avatar is
    drawn (chat list, conversation header, New chat, contact info), with initials while loading or when there is
    none? Or only on this item's screens? Recommendation: everywhere, so a person does not have a photo in one place
    and initials in another; the overhaul's screens are done by then.
+   **Answer (owner, 2026-12-22):** yes.
 3. **What contact info has now.** Recommendation: photo, name, number, About; Message and Search; Media, links and
    docs; Starred messages; groups in common; Notifications (mute: 8 hours, 1 week, Always, as item 17); Block or
    Unblock; Clear chat; Delete chat; an edit button for the saved name. Left for their items, not shown until then:
    voice and video (25), Disappearing and Lock chat (23), Export chat (27).
+   **Answer (owner, 2026-12-22):** yes.
 4. **Media, links and docs (F-MED-9).** No item owns it yet. Build the full screen here, with group info (item 22)
    reusing it? Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
 5. **Who the contact list shows.** The core knows many people only by profile name (from groups). List only the
    owner's saved contacts, as WhatsApp's New chat does, with search also finding a full number to message?
    Recommendation: saved contacts only, plus "Message +91 …" for a typed number that is on WhatsApp (item 15's
    check, nothing saved).
+   **Answer (owner, 2026-12-22):** yes.
 6. **Saving to the phone.** The core can also add a new contact to the phone's address book through WhatsApp's
    contact sync. Offer a "Save to phone" switch on New contact, on by default as WhatsApp has it? Recommendation:
    yes, on by default.
+   **Answer (owner, 2026-12-22):** yes.
 7. **Editing and deleting a contact.** The core can rename a saved contact but has no command to delete one.
    Offer rename from contact info's edit button (the New contact form, filled in), and leave deleting a contact to
    the phone? Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
 8. **FAB menu and New chat's top entries.** Show New chat, New contact and Join via invite link now, and add New
    group with item 22 (no dead entries, as for item 17)? Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
 9. **Header taps in groups.** Contact info is for 1:1 chats; group info is item 22. Keep a group's header and a
    group's own name not tappable until item 22, while a mention in a group opens that person's contact info?
    Recommendation: yes.
+   **Answer (owner, 2026-12-22):** yes.
 10. **Hands-on runs.** Which chats and numbers may the run use? Recommendation: contact info, media and groups in
     common on the test contact chat named for the run; New chat and "Message a number" on the owner's own number
     ("You"); save and rename a contact only for a number you name for the run, then put the name back; block and
     unblock only on a number you name for the run, unblocked again at the end; clear and delete only on a test chat
     you make for the run.
+    **Answer (owner, 2026-12-22):** yes.
 
 ## Revisions
 
-None.
+- 2026-12-22: the owner's answers recorded under each question (yes to every recommendation, the fork change for
+  About included); the owner answered a short summary of the ten questions in the chat.
+- 2026-12-22: accepted by the owner.
