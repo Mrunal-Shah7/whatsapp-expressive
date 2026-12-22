@@ -6,8 +6,6 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.xenostar.zapfast.core.designsystem.component.MessageBubble
-import com.xenostar.zapfast.core.designsystem.shape.BubblePosition
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,7 +26,6 @@ class ContrastTest {
     private val sdk = Build.VERSION.SDK_INT
     private var raised = false
     private var beside: Any? = null
-    private var inside: Any? = null
 
     @After
     fun restore() = ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", sdk)
@@ -43,24 +40,22 @@ class ContrastTest {
             ZapTheme {
                 raised = ZapTheme.state.raisedContrast
                 beside = remember { Any() }
-                MessageBubble(outgoing = true, position = BubblePosition.Single) { inside = remember { Any() } }
             }
         }
         rule.waitForIdle()
     }
 
     @Test
-    fun raisingAndLoweringIsFollowedAndNothingIsForgotten() {
+    fun raisingAndLoweringIsFollowed() {
         show()
         assertFalse(raised)
-        val first = beside to inside
+        val first = beside
         setContrast(0.5f)
         assertTrue(raised)
-        assertSame(first.first, beside)
-        assertSame(first.second, inside)
+        assertSame(first, beside)
         setContrast(0f)
         assertFalse(raised)
-        assertSame(first.second, inside)
+        assertSame(first, beside)
     }
 
     /** Lowered contrast is standard: text never gets weaker. */

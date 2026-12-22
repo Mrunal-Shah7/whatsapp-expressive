@@ -26,11 +26,13 @@ fun OnBlackColors(content: @Composable () -> Unit) =
     WithScheme(LocalZapSchemes.current?.onBlack ?: MaterialTheme.colorScheme, content)
 
 /**
- * Changes the colours and nothing else: `MaterialTheme` would also reset the text style. Always nested, never skipped,
- * so a contrast change keeps what the content remembers.
+ * Changes the colours and nothing else: `MaterialTheme` would also reset the text style. Nothing is nested when the
+ * colours are already right, which is every bubble at standard contrast: a theme per bubble cost frames while scrolling
+ * (change 024). What the content remembers is lost when that turns, but Android rebuilds the screen then anyway.
  */
 @Composable
 private fun WithScheme(scheme: ColorScheme, content: @Composable () -> Unit) {
+    if (scheme === MaterialTheme.colorScheme) return content()
     val text = LocalTextStyle.current
     MaterialTheme(
         colorScheme = scheme,
