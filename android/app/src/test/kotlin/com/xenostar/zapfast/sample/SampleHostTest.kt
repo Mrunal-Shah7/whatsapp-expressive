@@ -4,7 +4,9 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Looper
 import androidx.activity.BackEventCompat
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -26,6 +28,7 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
 import com.xenostar.zapfast.core.testing.setAnimatorScale
+import java.time.Duration
 import kotlin.coroutines.EmptyCoroutineContext
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -108,6 +111,70 @@ class SampleHostTest {
 
     private fun bubbles(text: String) =
         rule.onAllNodes(hasContentDescription(text, substring = true, ignoreCase = true)).fetchSemanticsNodes().size
+
+    // --- The chat list's events (change 026) ---
+
+    /** The rows in view from the top down, as TalkBack reads them. */
+    private fun rows(): List<String> = rule
+        .onAllNodes(hasClickAction() and hasContentDescription("", substring = true))
+        .fetchSemanticsNodes()
+        .filter { it.boundsInRoot.left == 0f && it.boundsInRoot.height > 0f }
+        .sortedBy { it.positionInRoot.y }
+        .map { it.config[SemanticsProperties.ContentDescription].single() }
+
+    private fun nameOf(row: String) = row.substringBefore(",")
+
+    @Test
+    fun aChatInViewGetsAMessage() {
+        open("chats")
+        val before = rows()
+        event("chat-near")
+        val after = rows()
+        assertEquals(nameOf(before[4]), nameOf(after[0]))
+        assertTrue(after[0], after[0].contains("Just packed the maps"))
+        assertEquals(before.take(4), after.subList(1, 5))
+    }
+
+    @Test
+    fun theFirstChatGetsAMessage() {
+        open("chats")
+        val before = rows()
+        event("chat-first")
+        assertEquals(before.map(::nameOf), rows().map(::nameOf))
+        assertTrue(rows()[0], rows()[0].contains("Just packed the maps"))
+    }
+
+    @Test
+    fun aChatFarDownGetsAMessage() {
+        open("chats")
+        val before = rows()
+        event("chat-far")
+        val after = rows()
+        assertTrue(after[0], after[0].contains("Just packed the maps"))
+        assertEquals(before.take(4), after.subList(1, 5))
+    }
+
+    @Test
+    fun aChatIsRead() {
+        open("chats")
+        val unread = rows().first { it.contains("unread") }
+        event("chat-read")
+        val after = rows().first { nameOf(it) == nameOf(unread) }
+        assertTrue(after, !after.contains("unread"))
+    }
+
+    @Test
+    fun tenChatsGetAMessageEach() {
+        open("chats")
+        val before = rows().map(::nameOf)
+        event("chat-ten")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
+        rule.mainClock.advanceTimeBy(2_000)
+        rule.waitForIdle()
+        val after = rows()
+        // The last to write is on top: the third row of before went up first and ends tenth.
+        assertTrue("$before $after", after.take(5).all { it.contains("unread") } && nameOf(after[0]) != before[0])
+    }
 
     /** Each row opens the conversation under its own name (change 025). */
     @Test

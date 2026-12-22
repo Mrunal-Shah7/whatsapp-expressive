@@ -37,11 +37,8 @@ import com.xenostar.zapfast.core.designsystem.expressive.ZapIconButton
 import com.xenostar.zapfast.core.designsystem.expressive.ZapTonalIconButton
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.motion.rememberZapScreenTransitions
-import com.xenostar.zapfast.core.model.ChatId
-import com.xenostar.zapfast.core.samples.SampleChats
 import com.xenostar.zapfast.feature.chats.ChatsScreen
 import com.xenostar.zapfast.feature.chats.ChatsUiState
-import com.xenostar.zapfast.feature.chats.toRow
 import com.xenostar.zapfast.feature.mediaviewer.ViewerHooks
 import com.xenostar.zapfast.feature.mediaviewer.ViewerItem
 import com.xenostar.zapfast.feature.mediaviewer.ViewerScreen
@@ -56,9 +53,9 @@ import com.xenostar.zapfast.shell.MainShellViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
 
 internal const val PAGE_CHATS = "chats"
-private const val ROUNDS = 8
 private const val LINK_DELAY_MILLIS = 3_000L
 private const val CODE_SECONDS = 180
 
@@ -74,36 +71,31 @@ internal fun SamplePage(page: String, files: SampleFiles, events: Flow<String>, 
     else -> ChatsPage(events)
 }
 
-/** The sample chats [ROUNDS] times over, so the list scrolls; the list needs each ID once. */
-private val manyRows =
-    (0 until ROUNDS).flatMap { round ->
-        SampleChats.chats.map {
-            val copy = it.copy(id = ChatId("${it.id.value}-$round"))
-            toRow(copy, SampleChats.typing[it.id], SampleChats.NOW.toEpochMilli(), SampleChats.ZONE)
-        }
-    }
-
 /** The app's own shell, without Hilt: the sample chats, and Maya's messages under whichever row was tapped. */
 @Composable
 private fun ChatsPage(events: Flow<String>) {
     val shell = remember { MainShellViewModel() }
     val chat = remember { SampleConversation(group = false) }
+    val chatList = remember { SampleChatList() }
     MainShell(
         shell,
         chats = { scroll, bottom, open ->
+            val listState = rememberLazyListState()
+            LaunchedEffect(events, listState) { events.collect { launch { chatList.on(it, listState) } } }
             ChatsScreen(
-                state = ChatsUiState(rows = manyRows),
+                state = ChatsUiState(rows = chatList.rows),
                 is24Hour = true,
                 onRefresh = {},
                 titleBarState = rememberZapLargeTitleBarState(),
-                listState = rememberLazyListState(),
+                listState = listState,
                 navBarScroll = scroll,
                 bottomPadding = bottom,
-                onOpenChat = open
+                onOpenChat = open,
+                moves = chatList.moves
             )
         },
         conversation = { id, _, onBack, _ ->
-            SampleConversationPage(chat, events, onBack, id, manyRows.first { it.id.value == id }.name)
+            SampleConversationPage(chat, events, onBack, id, chatList.name(id))
         },
         viewer = { _, _ -> },
         pictureInPictureClosed = { emptyFlow() }
