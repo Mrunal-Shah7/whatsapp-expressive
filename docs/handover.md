@@ -9,8 +9,8 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `docs/030-share-links-spec` (TR-057, change 030): the intent is accepted (owner, 2026-12-22); the spec is drafted
-  and waits on four owner questions and the EGM choice. The plan follows once item 13's plan is agreed.
+- `docs/030-share-links-spec` (TR-057, change 030): the intent is accepted (owner, 2026-12-22); the spec is drafted,
+  EGM-reviewed (2026-12-22) and waits on one owner question and acceptance. The plan follows once item 13's plan is agreed.
   Documents only for now; built after item 13 and the overhaul steps it builds on (owner, 2026-12-22).
 - `docs/024-colour-intent` (TR-051, change 024, PR 49): the intent and spec are accepted (owner, 2026-12-22); the
   plan is next.

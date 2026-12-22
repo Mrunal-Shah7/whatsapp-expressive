@@ -140,6 +140,8 @@ write the answer into that document and remove the line here._
 
 The 18 setup questions (TR-003 to TR-020) were answered on 2026-11-29 and written into the PRD, TRD and DESIGN.md.
 
+- **Sharing and links (change 030):** one question in [its spec](changes/030-share-and-links/spec.md#questions-for-the-owner): what the short message says after sharing (question 5).
+
 ## Later work (agreed, not scheduled)
 
 _Each gets a triage line when it is picked up._
