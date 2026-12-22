@@ -26,7 +26,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,11 +43,13 @@ import com.xenostar.zapfast.core.designsystem.expressive.ZapButtonStyle
 import com.xenostar.zapfast.core.designsystem.expressive.ZapContainedLoadingIndicator
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.icons.painter
+import com.xenostar.zapfast.core.designsystem.motion.ZapSpeed
 import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
 import com.xenostar.zapfast.core.designsystem.shape.HeroShape
 import com.xenostar.zapfast.core.designsystem.shape.toShape
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.designsystem.theme.contrastBorder
+import kotlinx.coroutines.launch
 
 private val BannerRadius = 16.dp
 private val BannerIcon = 24.dp
@@ -134,8 +140,8 @@ fun FloatingOngoingCard(
 
 /**
  * The reaction pill (DESIGN §6): the emoji and count text the caller gives, on `surfaceContainerHighest` with a ring in
- * the colour behind it. Pops in from 60 % (DESIGN §7) when [pop]; a list passes false for a pill that only scrolled
- * into view (change 016).
+ * the colour behind it. It pops from 60 % (DESIGN §7) each time [pops] rises, and as it appears with [pops] above 0; a
+ * change during a pop neither restarts nor stops it (change 025).
  */
 @Composable
 fun ReactionPill(
@@ -143,11 +149,26 @@ fun ReactionPill(
     countText: String,
     modifier: Modifier = Modifier,
     ringColor: Color = MaterialTheme.colorScheme.surfaceContainerLowest,
-    pop: Boolean = true
+    pops: Int = 0
 ) {
-    val scale = remember { Animatable(if (pop) POP_FROM else 1f) }
-    val spec = zapSpatial<Float>()
-    LaunchedEffect(Unit) { scale.animateTo(1f, spec) }
+    val reduce = ZapTheme.state.reduceMotion
+    val scale = remember { Animatable(if (pops > 0 && !reduce) POP_FROM else 1f) }
+    val spec = zapSpatial<Float>(ZapSpeed.Fast)
+    // The pop's own scope: the next change ends the effect, not the pop.
+    val scope = rememberCoroutineScope()
+    var popped by remember { mutableIntStateOf(0) }
+    LaunchedEffect(pops, reduce) {
+        val rose = pops > popped
+        popped = pops
+        if (reduce) {
+            scale.snapTo(1f)
+        } else if (rose && !scale.isRunning) {
+            scope.launch {
+                scale.snapTo(POP_FROM)
+                scale.animateTo(1f, spec)
+            }
+        }
+    }
     val shape = RoundedCornerShape(PillRadius)
     Row(
         modifier

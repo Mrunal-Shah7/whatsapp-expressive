@@ -3,6 +3,7 @@ package com.xenostar.zapfast.feature.conversation
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import com.xenostar.zapfast.core.data.Conversation
 import com.xenostar.zapfast.core.data.Names
 import com.xenostar.zapfast.core.model.ChatMessage
@@ -45,7 +46,6 @@ internal fun sampleItems(
     SampleChats.ZONE,
     spans = ::spans,
     captionSpans = { _, caption -> parseMarkup(caption) },
-    popped = { false },
     sends = sends
 )
 
@@ -91,7 +91,8 @@ internal fun SampleConversationScreen(
     composer: ComposerUi = ComposerUi(),
     composerCallbacks: ComposerCallbacks = ComposerCallbacks(),
     bubbleActions: BubbleActions = BubbleActions(),
-    media: MediaUi = MediaUi()
+    media: MediaUi = MediaUi(),
+    rises: Rises = remember { Rises() }
 ) = ConversationScreen(
     state = state,
     chatId = state.avatarId,
@@ -108,5 +109,6 @@ internal fun SampleConversationScreen(
     composer = composer,
     composerCallbacks = composerCallbacks,
     bubbleActions = bubbleActions,
-    media = media
+    media = media,
+    rises = rises
 )

@@ -2,26 +2,13 @@
 
 package com.xenostar.zapfast.core.designsystem.motion
 
-import android.content.Context
-import android.os.Looper
-import android.provider.Settings
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
-import androidx.test.core.app.ApplicationProvider
 import com.xenostar.zapfast.core.designsystem.theme.SchemeSource
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
-import org.robolectric.Shadows.shadowOf
-
-/** Switches the phone's "Remove animations" on (0) or off (1) while a test runs. */
-fun setAnimatorScale(scale: Float) {
-    val resolver = ApplicationProvider.getApplicationContext<Context>().contentResolver
-    Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, scale)
-    resolver.notifyChange(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), null)
-    shadowOf(Looper.getMainLooper()).idle()
-}
 
 /** The expressive scheme, writing down which speeds the content asks for. */
 class RecordingMotion : MotionScheme {

@@ -1,5 +1,6 @@
 package com.xenostar.zapfast.core.designsystem.component
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -28,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -65,6 +67,7 @@ import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.haptics.ZapHaptic
 import com.xenostar.zapfast.core.designsystem.haptics.rememberZapHaptics
 import com.xenostar.zapfast.core.designsystem.icons.painter
+import com.xenostar.zapfast.core.designsystem.motion.zapEffects
 import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
 import com.xenostar.zapfast.core.designsystem.shape.BubblePosition
 import com.xenostar.zapfast.core.designsystem.shape.bubbleShape
@@ -338,9 +341,7 @@ fun MessageBubble(
                         }
                     }
                 }
-                if (reactions != null) {
-                    Box(Modifier.offset(y = -ReactionOverlap).padding(horizontal = 8.dp)) { reactions() }
-                }
+                ReactionRoom(reactions)
             }
         }
     }
@@ -431,5 +432,36 @@ private fun ContentAndMeta(content: @Composable () -> Unit, meta: @Composable ()
             body.place(0, 0)
             line.place(width - line.width, height - line.height)
         }
+    }
+}
+
+/** What a bubble knows of its pill's room; only its own layout writes it. */
+private class PillRoom(val thereFromTheStart: Boolean) {
+    var used = thereFromTheStart
+    var height = 0
+}
+
+/**
+ * The pill under the bubble. The first reaction makes its room smoothly and the last one gives it back, so the messages
+ * above glide (change 025). A bubble that never had one costs nothing more.
+ */
+@Composable
+private fun ReactionRoom(reactions: (@Composable () -> Unit)?) {
+    val room = remember { PillRoom(thereFromTheStart = reactions != null) }
+    if (reactions != null) room.used = true
+    if (!room.used) return
+    val share = remember { Animatable(if (room.thereFromTheStart) 1f else 0f) }
+    val spec = zapEffects<Float>()
+    LaunchedEffect(reactions != null) { share.animateTo(if (reactions != null) 1f else 0f, spec) }
+    Layout(
+        content = {
+            if (reactions != null) {
+                Box(Modifier.offset(y = -ReactionOverlap).padding(horizontal = 8.dp)) { reactions() }
+            }
+        }
+    ) { measurables, constraints ->
+        val pill = measurables.firstOrNull()?.measure(constraints)
+        if (pill != null) room.height = pill.height
+        layout(pill?.width ?: 0, (room.height * share.value).roundToInt()) { pill?.place(0, 0) }
     }
 }
