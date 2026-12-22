@@ -1,6 +1,6 @@
 # Spec: the expressive chat list and tabs (overhaul step 3b)
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-23)
 **Triage:** [TR-053](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-23
 **From:** [DESIGN.md](../../design/DESIGN.md) v1.1 §4 (emphasized styles), §6 (chat row, nav bar), §7 (motion and
 haptics), §15 (rows 9 and 30); [spec 020](../020-expressive-overhaul/spec.md), "The later changes"; [spec
