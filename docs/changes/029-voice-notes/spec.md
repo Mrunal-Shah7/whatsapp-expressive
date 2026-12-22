@@ -1,6 +1,6 @@
 # Spec: voice notes
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-056](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-22
 **From:** [PRD §9.7](../../../PRD.md#97-voice-messages-voi) F-VOI-1 to F-VOI-7; F-SEC-8; NFR-7 · [TRD](../../../TRD.md)
 §7.5, §8.6, T-08, T-10 · [DESIGN.md](../../design/DESIGN.md) §7 (motion, haptics), §8 ("Voice note", "Floating
