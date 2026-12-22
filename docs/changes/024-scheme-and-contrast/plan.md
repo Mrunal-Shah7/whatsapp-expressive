@@ -1,6 +1,6 @@
 # Plan: vivid colours and the contrast outline (overhaul step 2b)
 
-**Status:** Agreed (owner, 2026-12-22)
+**Status:** Built (agreed: owner, 2026-12-22)
 **Triage:** [TR-051](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/vivid-contrast` from `main`
 **EGM review:** plan 2026-12-22: 1 blocker, 13 major, 2 nit (16 consolidated from 60 raw); 15 fixed, 1 contested
 (DESIGN and the PRD were already corrected in PR 54), 2 escalated and answered by the owner (their fixes counted), 0
@@ -277,4 +277,12 @@ Commands: `CLAUDE.md`, "Commands". **Hands-on, on the OnePlus** (nothing is sent
 
 ## Decided while building
 
-None.
+- **The wrappers skip the nested theme when the colours are already right.** Always nesting, as planned, slowed scrolling on
+  the OnePlus. What a bubble remembers is lost when contrast crosses standard, but Android rebuilds the screen then anyway.
+- **`Fixed` has no `@VisibleForTesting`:** lint then warned about the theme's own use of it. Its KDoc says it is for tests.
+- **`ContrastTest` sets the SDK number** instead of running on SDK 33, which would download another Android image in CI.
+- **The tick over a white photo** is held to 2.77, the unrounded form of the spec's 2.8.
+- **Link's step numbers** got the badge's own text colour: a pair the table had under `secondaryContainer`, but the screen
+  did not use. Three standard images changed for it.
+- **The menu, the country list and the caption sheet** are windows of their own, so each has its own image, dark only.
+- **The accent was changed over adb,** as the owner asked, instead of by the owner.
