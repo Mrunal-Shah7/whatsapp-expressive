@@ -95,6 +95,8 @@ Most are now written, some under other names:
 
 ### Differences from the design (AC-6)
 
+The owner accepted the viewer, player and media screenshots with these differences (2026-12-22).
+
 - **Viewer:** the floating toolbar (Reply, Forward, Share, Save, Delete) and the top bar's star and overflow are
   left out until their items (spec, owner 2026-12-13). The strip starts at the edge and scrolls rather than sitting
   centred. The test's pictures are gradients, not the mock's drawn landscape.
