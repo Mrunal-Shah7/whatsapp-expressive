@@ -1,6 +1,6 @@
 # Plan: chat-list actions and organization
 
-**Status:** Draft
+**Status:** Agreed (owner, 2026-12-22)
 **Triage:** [TR-059](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/chat-actions-data` from
 `main`; part 2 on `feature/chat-actions-screens` (see "Two parts")
 **EGM review:** plan 2026-12-22: 1 blocker, 13 major, 22 nit (from 3 reviewers); 34 fixed with the owner's yes, 2
