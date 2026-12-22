@@ -275,20 +275,20 @@ None. The fork change follows CLAUDE.md "Bundle core changes": one fork pull req
 1. **The search bar's own-avatar chip.** The Chats mock shows the owner's avatar at the end of the search bar; in
    WhatsApp-like apps it opens Settings, which is item 28. Leave it off until item 28, as spec 015 left it?
    Recommendation: leave it off; item 28 adds it with somewhere to go.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-22, "accept"):** leave it off until item 28.
 2. **What Photos covers.** Photos only, or photos and videos (and GIFs), as the media viewer and DESIGN MediaDocs
    group them? Recommendation: photos, videos and GIFs.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-22, "accept"):** photos, videos and GIFs.
 3. **When message hits start.** From two characters (one matches almost everything), or from the first?
    Recommendation: two.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-22, "accept"):** from two characters.
 4. **Back from a chat opened from search.** Return to expanded search with the query and scroll kept (as WhatsApp
    does), or to the chat list? Recommendation: back to the search.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-22, "accept"):** back to the search, as it was left.
 5. **EGM review of this spec** (CLAUDE.md, the cycle, step 4): install the EGM add-on for this thread session and
    run it here, run it in your own session, or skip it? Recommendation: install it here for this session; it needs
    your yes to install.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-22, "accept"):** install it for this thread session and run it here.
 
 ## Revisions
 
