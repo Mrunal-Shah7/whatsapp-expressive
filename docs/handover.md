@@ -17,8 +17,6 @@ removed after it merges._
   owner's own Claude Code session (owner, 2026-12-22).
 - `docs/032-chat-list-actions-intent` (TR-059, change 032): intent accepted (owner, 2026-12-22, PR 62); the spec is next. Documents
   only: built after the UI overhaul (step 3b), in the owner's own Claude Code session (owner, 2026-12-22).
-- `docs/024-plan` (TR-051, change 024): the intent and spec are accepted (PR 49); the plan is agreed
-  (owner, 2026-12-22, PR 55); building is next.
 - `docs/030-share-links-plan` (TR-057, change 030): the intent and spec are accepted (owner, 2026-12-22, PRs 52 and
   57); plan part 1 (the non-screen work) agreed (owner, 2026-12-22, PR 60). Documents only: built after the overhaul
   is done and item 13 merges, in the owner's own Claude Code session (owner, 2026-12-22).
@@ -29,6 +27,23 @@ removed after it merges._
   bridge, upload queue, preparation, save and share) agreed (owner, 2026-12-22, PR 58);
   part 2 (the screens) is written after step 3a merges. Nothing is built until the UI overhaul is done, in the
   owner's own session (owner, 2026-12-22). Needs one fork PR, from the owner's computer.
+
+## 2026-12-22 - overhaul step 2b merged: vivid colours and the contrast outline (TR-051, change 024, PR 61)
+
+- **Done** (merged as PR 61, `74a13af`): ZapFast builds its own vivid colours from the phone's accent, and outlines its
+  floating surfaces at raised contrast; a stronger time line, and read ticks that stand out in own bubbles ([build
+  note](changes/024-scheme-and-contrast/build.md)). The owner accepted the colours from pictures. Documents: PR 49, 54, 55.
+- **Left for the owner:** trying the colours in daily use; the calm style is a small change if they are too strong.
+- **Next:** step 3a (TR-052, change 025), on the owner's word. Item 11, message actions, is on hold (owner, 2026-12-22): its
+  draft intent waits in PR 69. The OnePlus has the merged build.
+- **Still running:** nothing. Gradle stopped.
+- **Settings changed and not put back:** none; contrast, dark mode and the accent were read back.
+- **Slowed down by:**
+  - The two ticks came to look alike through a value the spec itself set; only the verifier compared them. A spec that
+    changes one of two colours told apart by eye needs a criterion on the pair.
+  - Documents merged to main four times while the pull request was open; each conflicted in the same two status lines, and
+    GitHub runs no checks on a conflict. A build branch now leaves those lines to its records pull request.
+  - `PlayerPageTest.anUnplayableVideoOffersOpenWith` failed once and never again.
 
 ## 2026-12-22 - overhaul step 2a merged: the M3 Expressive foundation (TR-050, change 023, PR 47)
 
@@ -109,28 +124,3 @@ removed after it merges._
   - The phone had come unlinked, so the walkthrough waited for the owner to relink.
   - `gh` is not installed: the pull request was opened and merged through MCPier's GitHub, so the app could not
     bind it, and the merge was first passed to two sessions that do not own it.
-
-## 2026-12-14 - item 10 merged: composer and text sending (TR-042, change 018, PR 35)
-
-- **Done** (merged as PR 35, `52eaf87`): the composer sends text, replies, edits within 15 minutes, keeps drafts
-  ("Draft:" rows), sends typing, shows pending and failed states with retry, and shows link previews typed and
-  received. Two fork pull requests: PR 5 (`33aeb05`, the outbox, typed refusals, and item 12's download cancel and
-  album fields) and PR 6 (`1fbea26`, bundled certificate roots for link previews on Android). See
-  [build note 018](changes/018-composer/build.md). The owner accepted the screenshots.
-  Hands-on on the OnePlus in the self chat and one contact chat the owner named: send, reply, edit, drafts and link
-  previews passed; the log check is clean. It found three bugs, all fixed: a crash on the first link preview (fork
-  PR 6), the day's first message not shown live, and the window panning when the keyboard opened.
-- **Left for the owner:** nothing. The owner kept the seven test messages in the two chats.
-- **Next:** item 12 (media receive, TR-043; its fork parts are already in the core). TR-044: at the next phone run,
-  on a cable, the outbox offline and "Not sent", TalkBack and 200 % font, and typing seen on the other phone.
-- **Still running:** nothing. Gradle stopped, WSL terminated; the fork's `target/` and the old damaged fork clone
-  deleted; the `feature/composer` worktree to be removed after this records pull request.
-- **Settings changed and not put back:** none (the phone's stay-awake turned off, logcat buffer back to default).
-- **Slowed down by:**
-  - The first hands-on send was not shown: the follow rule missed the date pill. A screen test with a short chat
-    passed without the fix; it needed a list longer than the screen.
-  - The link-preview crash needed a second fork pull request, so the core moved twice and CI rebuilt it twice.
-  - The WSL `git push` to the fork hung waiting for credentials; pushed from Windows through the submodule.
-  - Offline could not be tried on the phone: airplane mode drops wireless adb, and the per-app network block did
-    nothing on this phone.
-  - The context ran out during the build, and the usage limit stopped the session once.

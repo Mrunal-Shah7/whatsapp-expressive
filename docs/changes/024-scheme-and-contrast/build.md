@@ -1,6 +1,6 @@
 # Build note: vivid colours and the contrast outline (TR-051)
 
-Branch `feature/vivid-contrast`, from `main`. Built 2026-12-22.
+Branch `feature/vivid-contrast`, from `main`. Built 2026-12-22; merged as PR 61, `74a13af`.
 
 ## Problem
 
@@ -35,7 +35,8 @@ when it is raised.
 - **AC-11, the release APK:** 48,066,988 bytes before, 48,123,616 after: 56,628 more (unsigned).
 - **Hands-on** (OnePlus, the owner's account): [run record](../../runs/2026-12-22-024-scheme-and-contrast.md). Contrast, light
   and dark, and the accent changed with a chat open; text and place stayed.
-- **The owner's word (AC-12):** waiting.
+- **The owner's word (AC-12):** accepted 2026-12-22 ("Accept and merge"), from pictures, one of them of the phone: the
+  owner was away from it. The colours in daily use are still to be tried.
 
 ## Found while building
 
@@ -65,8 +66,8 @@ when it is raised.
 - Android 12 to 16 and the Moto: tests only. TalkBack.
 - A phone without an accent, or set to greyscale: tests only.
 - The medium and high settings were set over USB, not in the phone's menus.
-- The new ticks on the phone: test images only.
-- The caption sheet's line on the phone: tests only, with made-up bars.
+- A caption that fills the screen, on the phone: a test only, with made-up bars. The ticks and a short caption were seen there
+  after the merge (run record).
 
 ## Way back
 
