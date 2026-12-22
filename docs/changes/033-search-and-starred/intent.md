@@ -1,6 +1,6 @@
 # Intent: search and starred messages
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-22)
 **Triage:** [TR-060](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-22 by Claude, with the owner
 **From:** [PRD §9.2](../../../PRD.md#92-chat-list-chl) F-CHL-4, F-CHL-12; [PRD §9.11](../../../PRD.md#911-organization-search-starred-pinned-labels-archive-org)
 F-ORG-1, F-ORG-2; DESIGN §6 (Search, Selection toolbar, Candidates for later items), §11 "ChatsSearch", "ChatSearch",

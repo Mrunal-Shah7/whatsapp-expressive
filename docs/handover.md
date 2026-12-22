@@ -9,7 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `docs/033-search-starred-intent` (TR-060, change 033): the intent is drafted; the owner accepted all eight suggestions (2026-12-22);
+- `docs/033-search-starred-intent` (TR-060, change 033): the intent is accepted (owner, 2026-12-22, PR 64);
   the spec follows on its own branch once it is accepted. Documents only: built after the UI overhaul, in the
   owner's own Claude Code session (owner, 2026-12-22).
 - `docs/024-plan` (TR-051, change 024): the intent and spec are accepted (PR 49); the plan is agreed
