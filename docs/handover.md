@@ -9,7 +9,8 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-None.
+- `docs/028-media-send-intent` (TR-055, change 028): the intent is accepted (owner, 2026-12-22); the spec follows on
+  its own branch. Built after steps 2b and 3a merge (owner, 2026-12-22).
 
 ## 2026-12-22 - overhaul step 2a merged: the M3 Expressive foundation (TR-050, change 023, PR 47)
 
