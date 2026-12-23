@@ -17,19 +17,23 @@ before the request was marked as answered (`onIncomingCode`), so the screen went
 
 - **`feature:onboarding`:**
   - `LinkViewModel.kt`: a refused code that answers the request on its way ends the waiting. A code refused because it
-    was dismissed before does not: the core shows it again until the new one is there.
+    was dismissed before does not: the core reports each code twice, and the second report can come after the next
+    request was sent.
   - "Get code" still waits for that answer. Freed at once, it could show the old number's code as the new one's.
 - **Docs:** system review 01.
 
 ## How it was checked
 
-- **Commands:** `spotlessCheck detekt lint test verifyRoborazziDebug`: `BUILD SUCCESSFUL`; 877 tests in 123 classes, 0 failures.
+- **Commands:** `spotlessCheck detekt lint test verifyRoborazziDebug`: `BUILD SUCCESSFUL`; 877 tests in 123 classes, 0
+  failures.
 - **New test:** `LinkViewModelTest.aNumberChangedDuringARequestCanBeAskedFor`; it failed before the fix.
 - **Hands-on:** none, see below.
 
+- **The branch's review:** no fault found in the fix; 4 small points, all fixed.
+
 ## Found while building
 
-Nothing.
+- The core's answers carry no number, so two requests at once can still be mixed up (TR-070, older than this change).
 
 ## Not checked
 

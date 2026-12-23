@@ -285,8 +285,12 @@ class LinkViewModelTest {
         assertTrue(viewModel.state.value.canGetCode)
         viewModel.onGetCode()
         assertEquals("15550001112", repository.requested.last())
-        // The core shows the old code until the new one is there: the request still runs.
+        // The core reports each code twice; the second report may come after the new request, which still runs.
         repository.state.value = unlinked(qr = "qr-2", code = "AAAA1111", codeSecs = 180)
+        runCurrent()
+        assertTrue(viewModel.state.value.pending)
+        // Then it clears the old code, until the new one is there.
+        repository.state.value = unlinked(qr = "qr-2")
         runCurrent()
         assertTrue(viewModel.state.value.pending)
         repository.state.value = unlinked(qr = "qr-2", code = "BBBB2222", codeSecs = 180)
