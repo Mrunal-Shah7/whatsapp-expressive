@@ -298,7 +298,7 @@ Narrow and wide icon-button widths are not used.
 | Breathe | Hero avatars in calls/onboarding scale 1.00 ↔ 1.06 over 2.2 s; in calls driven by remote audio RMS |
 | Wavy progress | `LinearWavyProgressIndicator` with the default amplitude and wavelength |
 | Button press | Button and icon-button press shapes (fast spring); neighbours in a button group make room while one is pressed |
-| Screen changes | Top-level tab switches fade through at the default speed; pushing a sub-screen slides on the shared X axis, and predictive back follows the gesture; the nav bar fades out as a sub-screen opens and in once it is closed. Onboarding's steps slide the same way; "Open chats", an install found linked, and a lost link fade through at the default speed. While screens move, neither takes a tap |
+| Screen changes | Top-level tab switches fade through at the default speed; pushing a sub-screen slides on the shared X axis, and predictive back follows the gesture; the nav bar fades out as a sub-screen opens and in once it is closed. Onboarding's steps slide the same way; "Open chats", an install found linked, and a lost link fade through at the default speed; while they move, neither screen takes a tap |
 
 - **Haptics** come in two kinds. A **component's state change** (a selection, a toggle, a threshold) is played by the component as its motion starts. An **outcome** (sent, linked, copied, failed) is played once per event by the screen. Neither plays on first composition, rotation or restore. One gesture plays one haptic: library components' own haptics are turned off, and inside a single-select group only `SEGMENT_TICK` plays. A press that only changes shape plays nothing.
 
