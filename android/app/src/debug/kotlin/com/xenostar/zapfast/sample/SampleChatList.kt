@@ -24,6 +24,7 @@ private const val NEAR = 4
 private const val TEN_FROM = 2
 private const val TEN = 10
 private const val TEN_APART_MILLIS = 100L
+private const val BACK_ON_SCREEN_MILLIS = 300L
 
 private val lines =
     listOf(
@@ -60,6 +61,8 @@ internal class SampleChatList {
 
     /** What happens for an adb event; [list] says which rows are in view. */
     suspend fun on(event: String, list: LazyListState) {
+        // The intent that brings the event pauses the host for a moment, and what comes meanwhile is not animated.
+        delay(BACK_ON_SCREEN_MILLIS)
         val inView = list.layoutInfo.visibleItemsInfo.map { it.key as String }
         when (event) {
             "chat-near" -> inView.getOrNull(NEAR)?.let(::message)

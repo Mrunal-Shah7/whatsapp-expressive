@@ -91,13 +91,12 @@ function Find-Element([string]$name, [switch]$Part) {
 function Find-Tab([string]$name) {
     Invoke-Phone 'uiautomator dump /data/local/tmp/zap-ui.xml' | Out-Null
     [xml]$tree = Invoke-Phone 'cat /data/local/tmp/zap-ui.xml'
-    $spots = foreach ($node in $tree.SelectNodes('//node')) {
+    foreach ($node in $tree.SelectNodes('//node')) {
         if ($node.text -eq $name -and $node.bounds -match '\[(\d+),(\d+)\]\[(\d+),(\d+)\]' -and [int]$Matches[2] -gt $height * 0.8) {
-            , @([int](([int]$Matches[1] + [int]$Matches[3]) / 2), [int](([int]$Matches[2] + [int]$Matches[4]) / 2))
+            return @([int](([int]$Matches[1] + [int]$Matches[3]) / 2), [int](([int]$Matches[2] + [int]$Matches[4]) / 2))
         }
     }
-    if (-not $spots) { throw "The tab '$name' is not on the screen." }
-    @($spots)[0]
+    throw "The tab '$name' is not on the screen."
 }
 
 # --- The motions (plan 023, "Phone script"): name, page, seconds, and the input once the page is open ---

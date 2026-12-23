@@ -520,14 +520,25 @@ class MainShellTest {
     fun aTabFadesInAndTheOldOneOut() {
         showTabs()
         fun colours() = rule.onRoot().captureToImage().toPixelMap().let { p ->
-            // The title's row, where both screens draw their own word.
-            (0 until p.width step 4).map { p[it, 150] }
+            // The title and the first rows, where both screens draw their own.
+            (100 until 700 step 6).flatMap { y -> (0 until p.width step 4).map { p[it, y] } }
         }
         val chats = colours()
         tap("Calls")
         val seen = frames(40) { colours() }
         val between = seen.count { it != chats && it != seen.last() }
         assertTrue("$between frames between the two", between > 4)
+    }
+
+    /** While both are half faded, the app's own background is behind them, not the window's colour. */
+    @Test
+    fun betweenTabsTheBackgroundStays() {
+        showTabs()
+        fun edge() = rule.onRoot().captureToImage().toPixelMap().let { it[1, it.height / 2] }
+        val background = edge()
+        tap("Calls")
+        val seen = frames(30) { edge() }
+        assertTrue("$background $seen", seen.all { it == background })
     }
 
     @Test

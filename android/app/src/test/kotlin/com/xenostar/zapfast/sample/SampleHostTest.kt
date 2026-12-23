@@ -107,6 +107,9 @@ class SampleHostTest {
             InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, intent)
         }
         rule.waitForIdle()
+        // The chat list waits until the host is on screen again.
+        rule.mainClock.advanceTimeBy(500)
+        rule.waitForIdle()
     }
 
     private fun bubbles(text: String) =

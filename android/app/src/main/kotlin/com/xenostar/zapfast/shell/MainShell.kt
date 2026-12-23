@@ -8,11 +8,13 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -170,7 +172,8 @@ fun MainShell(
         NavDisplay.transitionSpec { moves.fadeThrough() } +
             NavDisplay.popTransitionSpec { moves.fadeThrough() } +
             NavDisplay.predictivePopTransitionSpec { moves.fadeThrough() }
-    Box(Modifier.fillMaxSize()) {
+    // Two screens that fade through each other let what is behind them show: the app's colour, not the window's grey.
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         SharedTransitionLayout {
             val shared = this
             NavDisplay(
