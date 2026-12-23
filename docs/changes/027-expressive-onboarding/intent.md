@@ -1,6 +1,6 @@
 # Intent: the expressive onboarding screens (overhaul step 3c)
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-23)
 **Triage:** [TR-054](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-23 by Claude, from the owner's decisions in change 020
 **From:** [DESIGN.md](../../design/DESIGN.md) v1.1 §4 (emphasized styles), §6 (buttons), §7 (motion and haptics), §11
 "Onboarding & lock", §15 (rows 4, 6, 9, 19, 20 and 30); [spec 020](../020-expressive-overhaul/spec.md), "The later
@@ -61,11 +61,14 @@ What each screen asks, does and says stays the same.
 
 1. **Two moments DESIGN does not name.** Should the two Link tabs' contents fade over when the tab changes, and the
    pairing code's card open smoothly instead of appearing? DESIGN §7 would get a line for each. Recommendation: yes.
+   **Answer (owner, 2026-12-23):** Yes.
 2. **The "I understand the risk" checkbox.** Should ticking it be felt, as DESIGN §7 has it for switches?
    Recommendation: yes.
+   **Answer (owner, 2026-12-23):** Yes.
 3. **Checking it.** May it be checked on the OnePlus on made-up data only, in recordings with the phone offline and by
    the owner's own hand, without unlinking? Real linking would then be seen the next time the owner links a phone.
    Recommendation: yes. The other way is to unlink and link again: a real test, but the history syncs anew.
+   **Answer (owner, 2026-12-23):** Yes.
 
 ## Revisions
 
