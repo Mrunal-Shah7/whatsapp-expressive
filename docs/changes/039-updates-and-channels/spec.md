@@ -1,7 +1,7 @@
 # Spec: the Updates tab and channel feeds
 
 **Status:** Draft
-**EGM review:** pending (spec question 5)
+**EGM review:** running (spec question 5, owner's yes 2026-12-23)
 **Triage:** [TR-067](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-23
 **From:** [PRD §9.12](../../../PRD.md#912-updates-tab-upd) F-UPD-1, F-UPD-2, F-UPD-4, F-UPD-5;
 [PRD §11.5](../../../PRD.md#115-updates), [§8](../../../PRD.md#8-information-architecture-and-navigation);
@@ -392,17 +392,24 @@ One fork pull request, one move of the core's pointer. What it adds, as a caller
 1. **Receipts.** Opening a channel on the phone adds to each post's view count. Should ZapFast do the same, or only
    sync the read mark so the phone shows the channel read? Recommendation: only the read mark; your views count
    once, from the phone, and the core has no tested path for channel receipts.
+   **Answer (owner, 2026-12-23):** yes, only the read mark.
 2. **Catching up after being offline.** If posts that arrived while ZapFast was offline do not reach it on
    reconnection, a row's preview and dot stay behind until you open that channel. Should the core then fetch the
    newest posts of each followed channel after each connection (one channel at a time, about 20 posts each)?
    Recommendation: yes, but only if the build finds missed posts do not arrive by themselves.
+   **Answer (owner, 2026-12-23):** yes.
 3. **View counts.** DESIGN's Channel draws the view count only on the photo post; WhatsApp shows it on every post.
    Show it on every post that has one? Recommendation: yes, as WhatsApp does.
+   **Answer (owner, 2026-12-23):** yes.
 4. **Channels you run.** If you are an admin or owner of a channel, "Only admins can post" reads oddly. Show "Post
    from WhatsApp on your phone" there instead? Recommendation: yes; posting stays on the phone.
+   **Answer (owner, 2026-12-23):** yes.
 5. **EGM review.** Run the EGM review on this spec before you accept it (installed for this session only)?
    Recommendation: run it; the spec adds a fork change and acts on the real account (mute, unfollow, read).
+   **Answer (owner, 2026-12-23):** run it.
 
 ## Revisions
 
 - 2026-12-23: drafted from the accepted intent.
+- 2026-12-23: the owner's answers recorded (yes to each recommendation and to the EGM review; the owner answered
+  a short summary of the questions in the chat).
