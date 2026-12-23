@@ -162,10 +162,10 @@ action, and TalkBack does not mention them. A drag that starts on one scrolls th
 
 1. **The refresh icon.** One full turn each time a new QR code is shown, or turning slowly all the time? Recommendation:
    one turn per new code; then it says something.
-   **Answer (role, date):**
+   **Answer (owner, 2026-12-23):** One turn per new code.
 2. **The pairing code cut off at larger fonts.** Fix it in this step, by making the code smaller until it fits?
    Recommendation: yes. Until then linking by code can fail for anyone with a larger font, because a letter is missing.
-   **Answer (role, date):**
+   **Answer (owner, 2026-12-23):** Yes.
 
 ## Revisions
 
