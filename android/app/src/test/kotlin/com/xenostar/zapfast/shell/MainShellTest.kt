@@ -530,6 +530,25 @@ class MainShellTest {
         assertTrue("$between frames between the two", between > 4)
     }
 
+    /** The old screen fades too, it is not cut: a row's picture goes over to the background step by step. */
+    @Test
+    fun theOldTabFadesOut() {
+        showTabs()
+        val name = rule
+            .onAllNodesWithText("Weekend hiking crew", useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .first()
+            .boundsInRoot
+        val x = name.left.toInt() - 50
+        val y = name.bottom.toInt()
+        fun picture() = rule.onRoot().captureToImage().toPixelMap()[x, y]
+        val before = picture()
+        tap("Calls")
+        val seen = frames(40) { picture() }
+        val between = seen.filter { it != before && it != seen.last() }
+        assertTrue("$before $seen", before != seen.last() && between.distinct().size > 4)
+    }
+
     /** While both are half faded, the app's own background is behind them, not the window's colour. */
     @Test
     fun betweenTabsTheBackgroundStays() {

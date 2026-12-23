@@ -19,6 +19,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.zIndex
 import com.xenostar.zapfast.core.designsystem.component.WindowOnScreenEffect
 import com.xenostar.zapfast.core.designsystem.motion.rememberShifting
@@ -87,6 +88,8 @@ class RowMoves {
     internal fun leave(list: LazyListState? = null) {
         back?.cancel()
         away = true
+        // A row that was still fading in would be nearly invisible in the first frame on coming back.
+        marks = emptyMap()
         if (list != null) inView = list.keysInView()
     }
 
@@ -119,8 +122,9 @@ class RowMoves {
         val partly = list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset > 0
         val first = list.stand(shown, moved, places)
         val atOnce = still || away || partly
-        // There is no layout yet: as many rows as were in view, from where the list will stand.
-        val view = first until first + shown.size
+        // There is no layout yet: as many rows as were in view, from where the list will stand. If all were, there may
+        // be room for more.
+        val view = first until first + if (shown.size == before.size) next.size else shown.size
         val known = before.toHashSet()
         val new = next.subList(minOf(first, next.size), minOf(view.last + 1, next.size)).filter { it !in known }
         if (atOnce) marks = emptyMap()
@@ -208,7 +212,7 @@ internal fun rememberDrawnRows(rows: List<ChatRowUi>, moves: RowMoves, list: Laz
     val next = remember(rows) { rows.map { it.id.value } }
     // Drawn in the old order until the scroll ends; only then is the scroll's end waited for.
     val held = remember(next, moves.drawn) { moves.wouldFollow(next, list) } && list.isScrollInProgress
-    val shown = if (held) moves.drawn else rows
+    val shown = if (held) moves.drawn.updatedFrom(rows) else rows
     moves.drawn = shown
     val order = if (held) shown.map { it.id.value } else next
     val change = remember(moves, order) {
@@ -224,20 +228,22 @@ internal fun rememberDrawnRows(rows: List<ChatRowUi>, moves: RowMoves, list: Laz
     return DrawnRows(shown, list, shifting && !change.atOnce, change, moves.marks)
 }
 
+/** These rows in their order, each as [rows] has it now: a held order does not hold back a preview or a badge. */
+private fun List<ChatRowUi>.updatedFrom(rows: List<ChatRowUi>): List<ChatRowUi> {
+    val now = rows.associateBy { it.id }
+    return map { now[it.id] ?: it }
+}
+
 /**
  * How the row [key] gets to its place. The list only knows a row's old place if the row had an animation before the
  * change, so there is always one: a fade-out that takes no time, as a chat that leaves is simply gone (plan 026,
  * "Tried").
  */
 @Composable
-internal fun LazyItemScope.rowMove(key: String, drawn: DrawnRows, background: Color): Modifier {
+internal fun Modifier.rowMove(item: LazyItemScope, key: String, drawn: DrawnRows, background: Color): Modifier {
     val glides = drawn.gliding && key !in drawn.change.jump
-    val moving =
-        Modifier.animateItem(
-            fadeInSpec = null,
-            placementSpec = if (glides) zapEffects() else null,
-            fadeOutSpec = snap()
-        )
+    val placement = if (glides) zapEffects<IntOffset>() else null
+    val moving = with(item) { animateItem(fadeInSpec = null, placementSpec = placement, fadeOutSpec = snap()) }
     val mark = drawn.marks[key]
     if (mark == null) {
         val leaves = drawn.gliding && key in drawn.change.jump

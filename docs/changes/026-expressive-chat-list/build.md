@@ -28,10 +28,12 @@ the order before, or where the list stood when it changed. After five seconds aw
 ## How it was checked
 
 - **Commands:** `spotlessCheck detekt lint test verifyRoborazziDebug :app:assembleDebug :app:assembleRelease`: `BUILD
-  SUCCESSFUL`; 872 tests in 123 classes, 0 failures; 234 images.
+  SUCCESSFUL`; 876 tests in 123 classes, 0 failures; 234 images.
 - **The tests can fail:** the return tests from a chat and a tab failed with the state shared as before; the leaving
   row's pixel test failed without its fix, and so did the background's.
-- **Fresh looks:** the branch's review (2 important, 2 small), all fixed. VERIFIER
+- **Fresh looks:** the branch's review (2 important, 2 small), all fixed. The verifier: every check run again, no
+  criterion unmet but those that wait for the owner; seven findings, six fixed (below), the seventh is the owner's to
+  judge.
 - **Hands-on** (OnePlus): [run record](../../runs/2026-12-23-026-expressive-chat-list.md). AC-9: 0 % late frames in the
   list, limit 1; 0.3 % in the tabs, as before.
 - **The way back:** nothing is stored or sent. The word typed in "You" was deleted.
@@ -45,8 +47,13 @@ the order before, or where the list stood when it changed. After five seconds aw
 - **A row held long blocked the list** until the finger was lifted. Fixed (plan, "Decided while building").
 - **A chat that left the first rows flashed over them** for two frames. Fixed; found by a test of the rows' places.
 - **The window's grey showed between two tabs.** Fixed; found in the recordings.
-- **Ten chats within a second** leave the top of the list empty for a moment while the next one comes up. By design of
-  the glide; the owner judges it.
+- **A finger resting on the list held back previews and badges** along with the order. Now only the order waits. Found
+  by the verifier, as were the next two.
+- **A row could be nearly invisible for a frame** on coming back within 0.4 s of its message. Fixed.
+- **A new chat in a list shorter than the screen** did not fade in. Fixed.
+- **Four tests were too forgiving** (fades and a jump); they now look at what is drawn.
+- **Ten chats within a second** leave the top of the list empty through most of that second, while the next chat comes
+  up. By design of the glide; the owner judges it.
 
 ## Not checked
 

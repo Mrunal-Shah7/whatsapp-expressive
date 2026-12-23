@@ -26,7 +26,7 @@ frame.
 | `row-press` | The held row shrinks and tints, and nothing opens. Held and then scrolled, it springs back and the list follows the finger |
 | `chat-near` | The fifth chat glides to the top over the others, which make room; at its place within about a third of a second |
 | `chat-far` | The chat from the end of the list fades in at the top; it does not fly across |
-| `chat-ten` | Ten messages, 0.1 s apart: each chat goes on from where it is. Rows are in motion for about 1.3 s, and the top of the list is empty for a moment while the next chat comes up. For the owner to judge |
+| `chat-ten` | Ten messages, 0.1 s apart: each chat goes on from where it is. Rows are in motion for about 1.3 s, and the top of the list is empty through most of the burst while the next chat comes up. For the owner to judge |
 | `chat-near-scrolled` | Scrolled down, the rows above the gap stay and the ones below close it. When the first chat in view gets the message, the list stays and the gap closes at once |
 | `chat-read` | The name and time turn normal, the badge goes, nothing moves |
 | `chat-gone` | The chat is gone at once and the gap closes; no trace of it behind the others |

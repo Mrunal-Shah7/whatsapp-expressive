@@ -174,7 +174,8 @@ fun ChatsScreen(
                             contentPadding = PaddingValues(bottom = bottomPadding)
                         ) {
                             items(drawn.rows, key = { it.id.value }) { row ->
-                                ChatRow(row, formats, rowMove(row.id.value, drawn, background)) { onOpenChat(row.id) }
+                                val move = Modifier.rowMove(this, row.id.value, drawn, background)
+                                ChatRow(row, formats, move) { onOpenChat(row.id) }
                             }
                         }
                     }

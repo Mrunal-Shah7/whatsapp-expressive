@@ -60,7 +60,8 @@ The Chats tab: the flat list of chats with previews, badges and live presence, f
   are simply there. `RowMoves` lives in the view model, in memory only. [tested] `MovedRowsTest`, `RowMovesTest`
 - **Where the list stands (change 026).** At the top it stays at the top, with the whole first chat in view. Further
   down it keeps the first row in view that did not move, and never follows a chat that goes up. While the owner scrolls
-  and the first row in view would take the list along, the old order stays until the scroll ends. [tested]
+  and the first row in view would take the list along, the old order stays until the scroll ends; previews and
+  badges change all the same. [tested]
   `RowMovesTest`
 - **Always current (change 026).** The state is kept also while a chat, a tab or another app is in front, its rows built
   off the main thread (`@ChatsDispatcher`), so the first frame on coming back is right. [tested] `ChatsReturnTest`,

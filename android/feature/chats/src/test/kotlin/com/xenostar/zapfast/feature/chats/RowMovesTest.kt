@@ -11,8 +11,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.IntOffset
@@ -38,6 +40,9 @@ private const val FRAME_NANOS = 16_000_000L
 
 /** A row's height in pixels. */
 private const val ROW = 144
+
+/** Left of the letters in a row's picture. */
+private const val INSIDE_A_PICTURE = 50
 
 /** AC-3 to AC-5, AC-12 and AC-13 (spec 026): how rows get to their place, frame by frame, and where the list stands. */
 @RunWith(AndroidJUnit4::class)
@@ -69,6 +74,7 @@ class RowMovesTest {
             }
         }
         rule.waitForIdle()
+        top(0)?.let { listTop = it.toInt() }
         rule.mainClock.autoAdvance = false
     }
 
@@ -188,6 +194,27 @@ class RowMovesTest {
         assertAtTop()
     }
 
+    /** What is drawn: the row's picture comes in over several frames, from out of view, new, and in a short list. */
+    @Test
+    fun aRowThatComesInIsSeenToFade() {
+        show()
+        assertFadesIn(place = 0) { message(30) }
+        assertFadesIn(place = 0) { rows = listOf(row(99)) + rows }
+        rows = rows.take(2)
+        frames { }
+        assertFadesIn(place = 2) { rows = rows + row(98) }
+    }
+
+    /** The colour inside the picture of the row at [place], where the row has not been before. */
+    private fun assertFadesIn(place: Int, change: () -> Unit) {
+        val y = (listTop + place * ROW + ROW / 2)
+        change()
+        val seen = frames(40) { rule.onRoot().captureToImage().toPixelMap()[INSIDE_A_PICTURE, y] }
+        assertTrue("$seen", seen.first() != seen.last() && seen.distinct().size > 4)
+    }
+
+    private var listTop = 0
+
     @Test
     fun aNewChatFadesInAndOneThatLeavesClosesItsGap() {
         show()
@@ -210,9 +237,13 @@ class RowMovesTest {
         val first = frames(6) { listOf(top(5)!!, top(6)!!, top(0)!!) }
         message(6)
         val seen = first + frames { listOf(top(5)!!, top(6)!!, top(0)!!) }
+        // In the frame of the second change a row goes on at about its pace: the first step of its new way, no more.
         for (i in 0..2) {
-            val steps = seen.map { it[i] }.zipWithNext { a, b -> abs(b - a) }
-            assertTrue("no jump: ${seen.map { it[i] }}", steps.max() < 260f)
+            val tops = seen.map { it[i] }
+            val step = abs(tops[first.size] - tops[first.size - 1])
+            val way = abs(tops.last() - tops[first.size - 1])
+            val before = abs(tops[first.size - 1] - tops[first.size - 2])
+            assertTrue("row $i, $step of $way after $before: $tops", step <= before + way * 0.2f)
         }
         assertTrue(seen.last()[1] < seen.last()[0] && seen.last()[0] < seen.last()[2])
         assertAtTop()
@@ -410,6 +441,34 @@ class RowMovesTest {
         assertEquals("c$index", rows.first().id.value)
         assertNull("gone to the top", top(index))
         assertEquals(index + 1, list.firstVisibleItemIndex)
+    }
+
+    /** The held order holds back nothing else: a preview changes under a resting finger. */
+    @Test
+    fun whileTheOrderIsHeldARowStillChanges() {
+        show()
+        scrollTo(12, 30)
+        rule.onRoot().performTouchInput {
+            down(center)
+            repeat(3) { moveBy(Offset(0f, -20f)) }
+        }
+        frames(2) { }
+        message(list.firstVisibleItemIndex)
+        rows = rows.map { if (it.id.value == "c15") it.copy(preview = Preview.Typing) else it }
+        frames(5) { }
+        rule.onAllNodesWithText("typing…", useUnmergedTree = true).assertCountEquals(1)
+        rule.onRoot().performTouchInput { up() }
+    }
+
+    /** Gone within a moment of a message and back: the row is there, not at the start of its fade. */
+    @Test
+    fun leavingDuringAFadeLeavesNoMark() {
+        show()
+        message(30)
+        frames(3) { }
+        assertTrue(moves.marks.isNotEmpty())
+        rule.runOnUiThread { moves.leave(list) }
+        assertTrue(moves.marks.isEmpty())
     }
 
     /** The same with the finger gone and the list still running. */
