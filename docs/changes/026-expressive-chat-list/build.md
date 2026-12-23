@@ -1,6 +1,6 @@
 # Build note: the expressive chat list and tabs (TR-053)
 
-Branch `feature/expressive-chat-list`, from `main`. Built 2026-12-23.
+Branch `feature/expressive-chat-list`, from `main`. Built 2026-12-23; merged as PR 100, `c62fe69`.
 
 ## Problem
 
@@ -36,6 +36,8 @@ the order before, or where the list stood when it changed. After five seconds aw
   judge.
 - **Hands-on** (OnePlus): [run record](../../runs/2026-12-23-026-expressive-chat-list.md). AC-9: 0 % late frames in the
   list, limit 1; 0.3 % in the tabs, as before.
+- **The owner's word, 2026-12-23:** "Accept all", asked about the pictures, the films (AC-8, AC-10), the release build
+  and one real message (AC-11). They did not say what they saw of the message.
 - **The way back:** nothing is stored or sent. The word typed in "You" was deleted.
 
 ## Changed pictures

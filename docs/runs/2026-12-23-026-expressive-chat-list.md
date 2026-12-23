@@ -55,5 +55,7 @@ afterwards. The compiled release build stays installed.
 
 ## Not done
 
-- **AC-11, a real message arriving in the list:** waits for the owner. "You" was the first chat, so a message there
-  would not move it.
+- **AC-11, a real message arriving in the list:** not seen by Claude. "You" was the first chat, so a message there would
+  not move it. The owner was asked to send one in another chat, and answered "Accept all" (2026-12-23) without saying
+  what they saw.
+- **After the last fixes** (`74de5a0`), the measurements and recordings were not repeated.

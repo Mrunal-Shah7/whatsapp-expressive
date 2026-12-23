@@ -1,6 +1,6 @@
 # Plan: the expressive chat list and tabs (overhaul step 3b)
 
-**Status:** Building (agreed: owner, 2026-12-23)
+**Status:** Merged (PR 100) (agreed: owner, 2026-12-23)
 **Triage:** [TR-053](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/expressive-chat-list` from `main`
 
 **EGM review:** plan 2026-12-23: 3 blocker, 12 major, 1 nit (16 consolidated from 55 raw); 16 fixed, 0 contested, 1
