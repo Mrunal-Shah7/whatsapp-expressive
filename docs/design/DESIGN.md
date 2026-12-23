@@ -272,8 +272,8 @@ Narrow and wide icon-button widths are not used.
 | Speed | Spatial / effects spec | Used for |
 |---|---|---|
 | Fast | `fastSpatialSpec` / `fastEffectsSpec` | Small controls: button and icon-button press shapes, toggles, checkboxes, the mic↔send icon crossfade, the send button's press, reaction pop, the nav indicator |
-| Default | `defaultSpatialSpec` / `defaultEffectsSpec` | List placement, new message slide-in, the cards on the composer, bars collapsing, the mic↔send shape morph, filter morph, sheets, top-level tab switches |
-| Slow | `slowSpatialSpec` / `slowEffectsSpec` | Hero shapes and full-screen moments: onboarding heroes, the Syncing status morph, screen transitions other than tab switches |
+| Default | `defaultSpatialSpec` / `defaultEffectsSpec` | List placement, new message slide-in, the cards on the composer, bars collapsing, the mic↔send shape morph, filter morph, sheets, top-level tab switches, the Link tabs' contents, the pairing code card, the fades between onboarding and the main screens |
+| Slow | `slowSpatialSpec` / `slowEffectsSpec` | Hero shapes and full-screen moments: onboarding heroes, the Syncing status morph, the QR refresh icon's turn, screen transitions other than the fades |
 
 - **Required animations:**
 
@@ -288,6 +288,9 @@ Narrow and wide icon-button widths are not used.
 | New message | Bubble slides and fades in from the bottom; reaction pill pops (scale 0.6 → 1) each time its reactions change |
 | Messages already on screen | Whatever moves them (a new message, a card, the keyboard) ends without a bounce |
 | Reply, edit and preview cards | Grow out of the composer and fade in, and fold back the same way; the pill's top corners change with them; no bounce |
+| Link tabs | The old tab's contents fade out while the new ones fade in, in the same place |
+| Pairing code card | Grows and fades in where "Get code" was, no bounce; every other change of it is at once |
+| QR refresh icon | One full turn, no bounce, when the QR code shown is replaced by another |
 | Swipe to reply | Follows the finger with resistance; reply icon scales in; haptic `GESTURE_THRESHOLD_ACTIVATE` at 64 dp |
 | Shared elements | Chat-row avatar → conversation bar avatar; media bubble → viewer |
 | Loading | `LoadingIndicator` / `ContainedLoadingIndicator` (shape morphing) |
@@ -295,7 +298,7 @@ Narrow and wide icon-button widths are not used.
 | Breathe | Hero avatars in calls/onboarding scale 1.00 ↔ 1.06 over 2.2 s; in calls driven by remote audio RMS |
 | Wavy progress | `LinearWavyProgressIndicator` with the default amplitude and wavelength |
 | Button press | Button and icon-button press shapes (fast spring); neighbours in a button group make room while one is pressed |
-| Screen changes | Top-level tab switches fade through at the default speed; pushing a sub-screen slides on the shared X axis, and predictive back follows the gesture; the nav bar fades out as a sub-screen opens and in once it is closed |
+| Screen changes | Top-level tab switches fade through at the default speed; pushing a sub-screen slides on the shared X axis, and predictive back follows the gesture; the nav bar fades out as a sub-screen opens and in once it is closed. Onboarding's steps slide the same way; "Open chats", an install found linked, and a lost link fade through at the default speed. While screens move, neither takes a tap |
 
 - **Haptics** come in two kinds. A **component's state change** (a selection, a toggle, a threshold) is played by the component as its motion starts. An **outcome** (sent, linked, copied, failed) is played once per event by the screen. Neither plays on first composition, rotation or restore. One gesture plays one haptic: library components' own haptics are turned off, and inside a single-select group only `SEGMENT_TICK` plays. A press that only changes shape plays nothing.
 
@@ -311,11 +314,11 @@ Narrow and wide icon-button widths are not used.
 | A failure: a send or an edit that failed or was refused (in place of `CONFIRM` when known at the tap), wrong unlock | `REJECT` |
 | Nav bar selection changes | `SEGMENT_TICK` |
 | Selection changes in a button group (Link tabs, filters, media tabs) | `SEGMENT_TICK` |
-| A standalone switch or toggle button turned on / off | `TOGGLE_ON` / `TOGGLE_OFF` |
-| Linking succeeds; sync completes; pairing code copied | `CONFIRM` |
+| A standalone switch, toggle button or checkbox turned on / off | `TOGGLE_ON` / `TOGGLE_OFF` |
+| Linking succeeds; a sync seen running completes on screen; pairing code copied | `CONFIRM` |
 
 Before Android 14, the constants Android 14 added fall back as today (`TOGGLE_*` to `CLOCK_TICK`). Every haptic follows the phone's touch-feedback setting and stays with reduced motion.
-- **Reduced motion** (`ANIMATOR_DURATION_SCALE == 0`): use `MotionScheme.standard()`, no morphs, no rotation or breathing, fades only.
+- **Reduced motion** (`ANIMATOR_DURATION_SCALE == 0`): use `MotionScheme.standard()`, no morphs, no rotation or breathing; screens, rows and cards change at once (built so since change 023).
 
 ---
 
@@ -455,8 +458,8 @@ Layouts are listed top → bottom. "Top inset" means the system-bar inset (§1.3
 ### Onboarding & lock
 - **Welcome** — Shape cluster (Cookie9 230 dp `primaryContainer` with a filled `bolt` icon, breathing; Clover 104 `tertiaryContainer`; pill 120×56 `secondaryContainer`; circle 62 `primary`; Sunny 44 `tertiary`) → "ZapFast" `displayHero` → tagline `titleLarge onSurfaceVariant` → risk card (`surfaceContainerHigh`, radius 24, `info` icon in `tertiary`, checkbox "I understand the risk") → spacer → 64 dp CTA "Get started" + trailing arrow (enabled only when checked) → footnote `bodySmall`.
 - **Permissions** — Back + "STEP 1 OF 2" `labelMedium` → title "Stay connected" (`screenTitle` 40 sp, two lines) → body → granted card (Cookie6 48 `primary` check, "Allowed") → battery card (Clover 48 `tertiaryContainer`, rationale, "Not now" text + "Allow" filled 40 dp) → outlined info card (mic/camera/location asked later) → CTA "Continue".
-- **LinkCode** — "STEP 2 OF 2" → title "Link your account" → connected toggle [Pairing code | QR code] → Country field (96 dp) + phone field → code card (`primaryContainer`, label caps, code 36 sp tnum, copy `IconButton` on a white 14% circle, "New code in 0:52") → 4 numbered steps (Cookie6 32 dp numbers) → status bar card (`ContainedLoadingIndicator` 40 + "Waiting for your phone…").
-- **LinkQR** — Same header with QR selected → 300 dp white QR tile (radius 36, `primaryContainer` 6 dp ring, Cookie9 logo) → chips "Brightness boosted" and "Refreshes in 0:14" (rotating `autorenew`) → instructions → "WhatsApp is on this same phone?" + tonal CTA "Use a pairing code instead". Keep max brightness while visible.
+- **LinkCode** — "STEP 2 OF 2" → title "Link your account" → connected toggle [Pairing code | QR code] → Country field (96 dp, wider where a larger font needs it) + phone field → code card (`primaryContainer`, label caps, code 36 sp tnum, always whole on one line: smaller where it does not fit, copy `IconButton` on a white 14% circle, "New code in 0:52") → 4 numbered steps (Cookie6 32 dp numbers) → status bar card (`ContainedLoadingIndicator` 40 + "Waiting for your phone…").
+- **LinkQR** — Same header with QR selected → 300 dp white QR tile (radius 36, `primaryContainer` 6 dp ring, Cookie9 logo) → chips "Brightness boosted" and "Refreshes in 0:14" (`autorenew`, one turn per new code; digits of equal width; under each other where they do not fit side by side) → instructions → "WhatsApp is on this same phone?" + tonal CTA "Use a pairing code instead". Keep max brightness while visible.
 - **Syncing** — Rotating SoftBurst 240 (`primaryContainer`) behind a Cookie9 160 `primary` with `check` (weight 600) → "You're linked" → number + device name → card: "Syncing recent chats" + % (`primary`) + `LinearWavyProgressIndicator` + counts → CTA "Open chats".
 - **Unlinked** — Cookie9 200 `errorContainer` with `link_off` → title "Device unlinked" (2 lines) → body → segmented radios: Keep chats (default) / Wipe local data → CTA "Link again" + text button "Export diagnostics".
 - **AppLock** — Rotating Cookie9 220 `secondaryContainer` + Cookie4 120 `primary` with a filled `lock` → "Locked" → "Unlock" filled button with `fingerprint`. The system `BiometricPrompt` sheet in the mock is **system UI, not implemented** (§12); the button invokes it.
