@@ -73,6 +73,13 @@ class ScreenTransitionsTest {
     @Test
     fun rightToLeftMirrors() = assertTrue(midway(LayoutDirection.Rtl) { it.forward } < 0f)
 
+    /** Spec 026: a tab grows from 92 % in its place, no way to the side, and is there sooner than a sub-screen. */
+    @Test
+    fun tabsGrowInTheirPlace() {
+        val start = midway { it.fadeThrough }
+        assertTrue("$start", start in 0.5f..24f)
+    }
+
     @Test
     fun reducedMotionJustChanges() {
         setAnimatorScale(0f)

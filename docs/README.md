@@ -179,6 +179,7 @@ themselves are in `drift/`, which git ignores._
 
 _One line per run, newest first: date, checklist, build, result in a sentence, triage IDs it opened._
 
+- [2026-12-23, 026](runs/2026-12-23-026-expressive-chat-list.md): step 3b on the OnePlus: smoothness, recordings, the real app.
 - [2026-12-22, 025](runs/2026-12-22-025-expressive-conversation.md): the conversation's motions, scrolling before and after, two test messages in "You".
 - 2026-12-22, change 024 ([log](runs/2026-12-22-024-scheme-and-contrast.md)), debug `feature/vivid-contrast`: colours, contrast and accent changed with a chat open; a scrolling loss found and fixed. None opened.
 - 2026-12-22, change 023 ([log](runs/2026-12-22-023-expressive-foundation.md)), debug `feature/expressive-foundation`: the title measured (the smooth one ships), the real app walked, the haptics counted, 12 motions recorded. None opened.

@@ -74,6 +74,7 @@ import com.xenostar.zapfast.core.designsystem.component.WindowOnScreenEffect
 import com.xenostar.zapfast.core.designsystem.component.WindowVisibleEffect
 import com.xenostar.zapfast.core.designsystem.expressive.ZapSmallFab
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
+import com.xenostar.zapfast.core.designsystem.motion.rememberShifting
 import com.xenostar.zapfast.core.designsystem.motion.zapEffects
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.Receipt
@@ -417,7 +418,7 @@ private fun MessageList(
 
     val words = bubbleWords()
     RiseArrivals(rises, state, reduce, listState)
-    val shifting = rememberShifting(items)
+    val shifting = rememberShifting(remember(items) { items.map { it.key } })
     LazyColumn(
         Modifier.fillMaxSize().testTag(LIST_TAG),
         state = listState,

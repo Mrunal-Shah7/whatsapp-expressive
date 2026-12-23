@@ -19,6 +19,7 @@ import java.time.Instant
 import java.time.ZoneId
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -47,10 +49,14 @@ constructor(
     private val link: LinkRepository,
     private val composer: ComposerRepository,
     private val clock: Clock,
-    private val zones: ZoneProvider
+    private val zones: ZoneProvider,
+    @param:ChatsDispatcher private val dispatcher: CoroutineDispatcher
 ) : ViewModel() {
     private val ticks = MutableStateFlow(0)
     private val refreshing = MutableStateFlow(false)
+
+    /** What the list knows of its own past; it outlives the list, which leaves with each chat or tab (change 026). */
+    val moves = RowMoves()
 
     /** The time and zone now, again at each minute boundary and at each [tick]. */
     private val now: Flow<Pair<Instant, ZoneId>> =
@@ -73,6 +79,8 @@ constructor(
             }
         }
 
+    // Always current, also while the list is not on screen: it must be right in the first frame when the owner comes
+    // back (spec 026). So the rows are built off the main thread, away from whatever is on screen meanwhile.
     // The flows come by position in one list; their indices are named by the casts beside them.
     @Suppress("UNCHECKED_CAST", "MagicNumber")
     val state: StateFlow<ChatsUiState> =
@@ -100,7 +108,7 @@ constructor(
                 rows = list?.map { chat -> toRow(chat, typing[chat.id], nowMs, zone, drafts[chat.id], blocked) },
                 refreshing = it[6] as Boolean
             )
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ChatsUiState())
+        }.flowOn(dispatcher).stateIn(viewModelScope, SharingStarted.Eagerly, ChatsUiState())
 
     /** Re-reads the clock and the zone now (on resume, and when the phone's time, date or zone changes). */
     fun tick() {
@@ -144,7 +152,6 @@ constructor(
         }
 
     private companion object {
-        const val STOP_TIMEOUT_MILLIS = 5_000L
         const val MINUTE_MS = 60_000L
         val RECONNECT_WAIT = 10.seconds
         val IDLE_PULL = 1.seconds

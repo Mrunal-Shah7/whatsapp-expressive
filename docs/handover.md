@@ -9,14 +9,13 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
+- `feature/expressive-chat-list` (TR-053, change 026): step 3b is built, reviewed and checked on the phone; left: the
+  owner's word on the pictures, the film and the release build, one real message in the chat list, the pull request.
 - `docs/039-updates-intent` (TR-067, change 039): intent accepted (owner, 2026-12-23, PR 93; yes to all twelve, one fork change); the spec is next.
   Documents only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/040-voice-calls-intent` (TR-068, change 040): intent accepted (owner, 2026-12-22, PR 94; one fork change, the call audio seam); the spec is next. Documents
   only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/037-groups-intent` (TR-065, change 037): intent accepted (owner, 2026-12-22, PR 92; yes to all thirteen); the spec follows on its own branch. Documents only: built after the UI overhaul and item 21, in the owner's own Claude Code session (owner, 2026-12-22).
-- `docs/026-plan` (TR-053, change 026): step 3b's intent and spec are accepted (owner,
-  2026-12-23, PR 88); the plan
-  is agreed (PR 91); building on `feature/expressive-chat-list`.
 - `docs/038-privacy-intent` (TR-066, change 038): intent accepted (owner, 2026-12-22, PR 95; one fork change, for the
   default message timer); the spec is next. Documents only: built after the UI overhaul (steps 3a and 3b), in the
   owner's own Claude Code session (owner, 2026-12-22).

@@ -8,7 +8,7 @@ drafts in the rows (change 018). Marks: see
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [026-expressive-chat-list](../changes/026-expressive-chat-list/spec.md) | full | Heavier unread names and times, a row press, fade between tabs, rows glide to their new place, the newest chat stays in view | TR-053 | spec accepted |
+| [026-expressive-chat-list](../changes/026-expressive-chat-list/spec.md) | full | Heavier unread names and times, a row press, fade between tabs, rows glide to their new place, the newest chat stays in view | TR-053 | building |
 | [025-expressive-conversation](../changes/025-expressive-conversation/spec.md) | full | A chat slides in from the side and back; the bottom bar fades with it | TR-052 | merged (PR 83) |
 | [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | Vivid colours; an outline on the nav bar at raised contrast | TR-051 | merged (PR 61) |
 | [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | The Chats title collapses smoothly; haptics on the nav bar and pull to refresh | TR-050 | merged (PR 47) |
@@ -49,8 +49,23 @@ The Chats tab: the flat list of chats with previews, badges and live presence, f
   rows (`ChatRow`). The title's letters change smoothly as it collapses; the nav bar ticks when a tap changes the tab and
   a pull plays one threshold haptic (change 023). At raised contrast the nav bar has a thin line (change 024). A tap on
   a row opens the chat, which comes a short way from the side as the list leaves; the nav bar fades with it, takes no taps
-  meanwhile, and fades in once the owner is back (change 025). Long-press does nothing yet. [tested] `ChatsViewModelTest`, `ChatsScreenTest`,
+  meanwhile, and fades in once the owner is back (change 025). The tabs fade through each other while the bar stays
+  (change 026). Long-press does nothing yet. [tested] `ChatsViewModelTest`, `ChatsScreenTest`,
   `ChatsScreenshotTest`, `MainShellTest`
+- **A row (change 026).** An unread chat has a heavier name and time; a row shrinks slightly under a finger, 0.1 s after
+  the touch, so a scroll shows nothing. [tested] `ChatsScreenTest.unreadChatsAreHeavier`, `RowPressTest`
+- **Rows that move (change 026).** `RowMoves.kt` compares the new order with the one last drawn. The chats that changed
+  their own place glide over the others; one from out of view fades in at its place; one that goes out of view is gone
+  at once. While syncing, on the first list, under reduced motion and for whatever came while the owner was away, rows
+  are simply there. `RowMoves` lives in the view model, in memory only. [tested] `MovedRowsTest`, `RowMovesTest`
+- **Where the list stands (change 026).** At the top it stays at the top, with the whole first chat in view. Further
+  down it keeps the first row in view that did not move, and never follows a chat that goes up. While the owner scrolls
+  and the first row in view would take the list along, the old order stays until the scroll ends; previews and
+  badges change all the same. [tested]
+  `RowMovesTest`
+- **Always current (change 026).** The state is kept also while a chat, a tab or another app is in front, its rows built
+  off the main thread (`@ChatsDispatcher`), so the first frame on coming back is right. [tested] `ChatsReturnTest`,
+  `ChatsViewModelTest.theStateIsCurrentWithoutAScreen`
 - **Drafts (change 018).** `ChatsViewModel` reads the drafts and the blocklist from `ComposerRepository`; a chat
   whose owner can write and that has a stored draft shows "Draft: " in `error` and the draft's first line, unless
   someone is typing or recording. [tested] `ChatRowsTest.draftRow`, `.noDraftWhenNotWritable`,
@@ -79,6 +94,7 @@ The Chats tab: the flat list of chats with previews, badges and live presence, f
 |---|---|---|
 | 1 | One-to-one "typing…" may need a presence subscription the core makes only when a chat is opened | open: item 9 opens chats |
 | 2 | The title sat about 28 dp higher in Robolectric images than in the mock (no status bar inset in tests) | known; the phone shows it in place |
+| 3 | A message that comes while the owner scrolls at the very top can put its chat just above the edge; one pull shows it | known (spec 026) |
 
 ## Questions
 
