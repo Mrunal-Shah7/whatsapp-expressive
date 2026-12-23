@@ -291,5 +291,9 @@ arrow and gesture, change tabs. Way back: nothing is stored or sent.
   changes and kept on leaving, not followed by a `snapshotFlow`. Same behaviour, less running.
 - **`scroll-phone.ps1` guards itself** (the review): the new modes start only with the four tabs in view, `list` only on
   a list too long to reach its top, and every round stops if another window has come to the front.
+- **The shell paints the app's background** behind its screens. While two tabs are both half faded the window's grey
+  showed through (seen in the recordings; `MainShellTest.betweenTabsTheBackgroundStays` failed before).
+- **The sample host waits 0.3 s before an event.** The intent that brings it pauses the host for a moment, so the change
+  counted as "while away" and was rightly drawn at once: nothing glided in the first recordings.
 - **"typing…" is gone from the sample host's chat list,** and its rounds lie a week apart, so the times go down the list
   in order.

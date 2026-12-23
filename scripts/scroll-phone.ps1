@@ -48,7 +48,7 @@ $swipes = @"
 down() { input swipe 540 800 540 1800 250; sleep 0.3; }
 up() { input swipe 540 1800 540 800 250; sleep 0.3; }
 # Swipes and taps only ever go to ZapFast: if another window comes to the front, it stops.
-here() { dumpsys window | grep -q 'mCurrentFocus=.*com.xenostar.zapfast/' || { echo LEFT; exit 1; }; }
+here() { dumpsys window 2>/dev/null | grep -q 'mCurrentFocus=.*com.xenostar.zapfast/' || { echo LEFT; exit 1; }; }
 round() { here; down; down; up; up; }
 START
 for i in WARM; do round; done

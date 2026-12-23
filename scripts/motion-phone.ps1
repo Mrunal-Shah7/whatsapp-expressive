@@ -125,7 +125,10 @@ $motions = @(
             $code = Find-Element 'Pairing code'; $qr = Find-Element 'QR code'
             "$(Get-Press $qr); sleep 0.6; $(Get-Press $code); sleep 0.6; $(Get-Tap $qr)" } }
     @{ Name = 'nav'; Page = 'chats'; Seconds = 6; Input = {
-            ('Updates', 'Calls', 'Settings', 'Chats' | ForEach-Object { Get-Tap (Find-Tab $_) }) -join '; sleep 0.8; ' } }
+            # Once before the recording: right after an install the first visit to a screen stutters.
+            $round = ('Updates', 'Calls', 'Settings', 'Chats' | ForEach-Object { Get-Tap (Find-Tab $_) }) -join '; sleep 0.8; '
+            Invoke-Phone $round | Out-Null; Start-Sleep 1
+            $round } }
     @{ Name = 'mic-send'; Page = 'conversation'; Seconds = 8; Input = {
             $field = Find-Element 'Message'; $button = Find-Element 'Record voice message'
             # The keyboard moves the button up, so it is found once more with the field focused.
@@ -224,6 +227,7 @@ $motions = @(
             "$(Get-Event 'chat-near'); sleep 1.5; $(Get-Event 'chat-first'); sleep 1.5; $(Get-Event 'chat-near'); sleep 1" } }
     @{ Name = 'tab-back'; Page = 'chats'; Seconds = 10; Input = {
             $calls = Find-Tab 'Calls'; $chats = Find-Tab 'Chats'
+            Invoke-Phone "$(Get-Tap $calls); sleep 1; $(Get-Tap $chats)" | Out-Null; Start-Sleep 1
             "$(Get-Tap $calls); sleep 1; $(Get-Tap $chats); sleep 1; $(Get-Tap $calls); sleep 1; " +
             "$(& $back $false); sleep 0.8; $(& $back $true); sleep 1" } }
     @{ Name = 'fail'; Page = 'conversation'; Seconds = 6; Input = { "$(Get-Event 'fail'); sleep 3" } }
