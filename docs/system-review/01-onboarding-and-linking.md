@@ -48,7 +48,8 @@ First run and the link to WhatsApp: the risk acknowledgment, notification and ba
   dropped). "Get code" needs 8 to 15 digits in total and a core ready for a request. A code shows with its countdown
   (the lifetime WhatsApp sends, else 180 s) and a copy button; the clipboard entry is marked sensitive. At 0 the
   same number is asked again, at most 3 times after each request the owner makes, then "Code expired" with "Get a
-  new code". A failed request shows its error and is never retried by itself [tested: `PhoneNumberTest`,
+  new code". A failed request shows its error and is never retried by itself. A code that answers a request for a
+  number changed since is not shown, and "Get code" works again (TR-069) [tested: `PhoneNumberTest`,
   `CodeRenewalTest`, `LinkViewModelTest`, `RoutesTest.theCopiedCodeIsMarkedSensitive`].
 - **Link, QR tab:** the core's QR as black on white with a 4-module quiet zone and the bolt badge, rotating as the
   core sends new ones, with "Refreshes in 0:ss" when the lifetime is known. The screen is at full brightness while

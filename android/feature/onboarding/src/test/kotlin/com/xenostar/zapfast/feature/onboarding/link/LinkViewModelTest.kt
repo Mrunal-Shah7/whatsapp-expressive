@@ -269,6 +269,31 @@ class LinkViewModelTest {
         assertEquals("15550001112", repository.requested.last())
     }
 
+    /** TR-069: the answer for the old number is not shown, and "Get code" works again for the new one. */
+    @Test
+    fun aNumberChangedDuringARequestCanBeAskedFor() = linkTest {
+        val viewModel = ready()
+        viewModel.onGetCode()
+        viewModel.onNumber("5550001112")
+        // Not before the answer: a code that comes now is still the old number's.
+        assertFalse(viewModel.state.value.canGetCode)
+        repository.state.value = unlinked(code = "AAAA1111", codeSecs = 180)
+        runCurrent()
+        assertNull(viewModel.state.value.code)
+        assertFalse(viewModel.state.value.pending)
+        assertEquals(LinkStatusLine.Waiting, viewModel.state.value.status)
+        assertTrue(viewModel.state.value.canGetCode)
+        viewModel.onGetCode()
+        assertEquals("15550001112", repository.requested.last())
+        // The core shows the old code until the new one is there: the request still runs.
+        repository.state.value = unlinked(qr = "qr-2", code = "AAAA1111", codeSecs = 180)
+        runCurrent()
+        assertTrue(viewModel.state.value.pending)
+        repository.state.value = unlinked(qr = "qr-2", code = "BBBB2222", codeSecs = 180)
+        runCurrent()
+        assertEquals("BBBB2222", viewModel.state.value.code?.text)
+    }
+
     @Test
     fun aCodeAskedForBeforeThisScreenIsNotShown() = linkTest {
         repository.state.value = unlinked(code = "AAAA1111", codeSecs = 180)
