@@ -533,29 +533,30 @@ One fork pull request, rebased on items 13 to 21's fork changes and going in aft
 1. **Hold during a mobile call.** The core cannot put a WhatsApp call on hold. When you answer a mobile call during a
    ZapFast call, hold it on this phone only (your microphone and their sound stop, the call stays up, and resumes
    after), instead of ending it? Recommendation: hold; the other person hears silence and isn't told.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-23):** yes.
 2. **If WhatsApp won't keep a video call answered as voice.** If the plan's check finds WhatsApp drops or refuses a
    video call answered with the camera off, ring it as **"Incoming video call · answer on your phone"** with no
    Answer button (as for group calls), and log it, until item 26? Recommendation: yes, so the phone still rings and
    nothing breaks.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-23):** yes.
 3. **A "Return to call" bar.** While a call is up and you're elsewhere in ZapFast, show a bar at the top of every
    screen, "Return to call · 2:14", that brings the call back? Recommendation: yes; Android's chip and the
    notification also do it, but the bar is one tap inside the app.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-23):** yes.
 4. **Calls from locked chats.** Item 23 asks that a locked chat's name stays hidden. Ring as "Locked chat" with a lock
    icon (on the notification, the ringing screen and the call screen), keep its calls out of the Calls list, and post
    its missed calls as "Missed call · Locked chat" opening the Locked chats folder? Recommendation: yes; it matches
    item 16 and 23's rule for notifications.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-23):** yes.
 5. **Who can call you.** WhatsApp's Calls privacy (Everyone or My contacts, which the core can read and write) was
    left to this item by item 23. Add it as a row on item 23's Privacy screen, read and written as its other rows are?
    Recommendation: yes; it belongs with the other privacy settings, and item 23's thread adds it to its spec.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-23):** yes.
 6. **EGM review.** Run the EGM review on this spec before you accept it (installed for this session only)?
    Recommendation: run it, since calls reach real people and the fork's call engine changes.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-23):** yes.
 
 ## Revisions
 
-None.
+- 2026-12-23: the owner's six answers recorded ("proceed with your suggestions"; yes to each recommendation,
+  including the EGM review).
