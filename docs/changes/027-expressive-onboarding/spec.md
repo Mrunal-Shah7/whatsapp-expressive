@@ -4,7 +4,7 @@
 **Triage:** [TR-054](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-23
 **Modules:** [01 Onboarding](../../system-review/01-onboarding-and-linking.md), [10
 Platform](../../system-review/10-platform.md)
-**EGM review:** not run
+**EGM review:** spec 2026-12-23: 1 blocker, 13 major, 1 nit (15 consolidated from 94 raw); 13 fixed, 0 contested, 1 escalated and answered by the owner (TR-069, its own fix), 1 declined
 
 <!-- Status becomes: Accepted (owner, YYYY-MM-DD) | Superseded by change NNN.
      EGM review becomes the result line written by the egm-gate skill, or: skipped (role, YYYY-MM-DD): reason.
@@ -13,149 +13,181 @@ Platform](../../system-review/10-platform.md)
 
 ## Summary
 
-Welcome, Permissions, Link and "You're linked" answer a finger, move from one to the next, and confirm a finished sync,
-as the rest of ZapFast does since steps 2a to 3b. The pairing code and the QR tab can be read at every font size.
+On Welcome, Permissions, Link and "You're linked", buttons change shape under the finger, screens move from one to the
+next as chats do, and the phone confirms a finished first sync with one vibration. A fault goes too: at larger fonts the
+pairing code loses its last letters, so linking by code can fail. No function is added.
+
+### Words used here
+
+- **Fast, default, slow:** the three speeds of [DESIGN](../../design/DESIGN.md) §7. A movement may end with a slight
+  bounce unless this spec says otherwise.
+- **Confirm, Toggle on, Toggle off:** DESIGN §7's names for three short vibrations.
+- **The code card** shows the pairing code on Link, **the status card** "Waiting for your phone…" below it, and **the
+  sync card** "Syncing recent chats" on "You're linked".
+- **The user** is whoever holds the phone; **the owner** is who accepts this spec.
+- **The made-up screens** are these screens in the sample host (change 023): invented data, opened by adb only, never
+  connected to WhatsApp.
 
 ## What will change
 
 ### Buttons (DESIGN §6)
 
+Heights and corners at rest are today's. New are the pressed corners and, in the first row, the heavier words.
+
 | Button | Height | Corners at rest → pressed | Words |
 |---|---|---|---|
-| "Get started", "Continue", "Open chats"; "Use a pairing code instead" (tonal) | 64 dp | 32 → 16 dp | 18 sp, weight 700 instead of 600 |
-| "Get code" | 56 dp | full → 16 dp | as today |
-| "Allow", "Open settings", "Get a new code"; "Not now" (no fill) | 40 dp | full → 12 dp | as today |
-| The back arrow; the copy button, on its light circle | 48 dp | full → 12 dp | none |
+| "Get started", "Continue", "Open chats"; "Use a pairing code instead" (paler fill) | 64 dp | 32 → 16 dp | 18 sp, weight 700 instead of 600 |
+| "Get code" | 56 dp | round → 16 dp | as today |
+| "Allow", "Open settings", "Get a new code"; "Not now" (no fill) | 40 dp | round → 12 dp | as today |
+| The back arrow; the copy button, on its light circle | 48 dp | round → 12 dp | none |
 
-- A press springs at the fast speed and springs back on lift, or when the finger slides off. The ripple stays. A press
-  plays no haptic. A disabled button does not change.
-- The Link tabs, the country field and the text fields stay as they are.
+- A press springs at the fast speed, and back on lift or when the finger slides off. The ripple stays. The press has no
+  haptic of its own; copying still confirms, as today. A disabled button does not change.
+- The Link tabs, the country field and the text fields get no press shape.
 
 ### Going from screen to screen (DESIGN §7)
 
 | Move | How |
 |---|---|
-| Welcome → Permissions → Link; Link → "You're linked" | The new screen comes a short way from the side while the old one leaves, at the slow speed, as a chat does |
-| Back, by the arrow or Android's gesture, from Permissions and from Link when Permissions is under it | The same way back; the gesture moves the screens under the finger, and letting go early stays |
-| "Open chats" → the chat list; Link → the chat list, when the phone turns out to be linked already; the chat list → Link, when the link is lost | They fade through each other at the default speed, as tabs do |
-| The first screen when ZapFast opens; Back from it | As today: nothing moves inside ZapFast |
+| Welcome → Permissions → Link → "You're linked" | The new screen comes a short way from the side while the old one leaves, at the slow speed, as a chat does |
+| Back from Permissions, and from Link to Permissions | The same way back. The back gesture moves the screens under the finger where Android offers it, as in a chat; let go early, the screen stays |
+| "Open chats" → the chat list | The two fade through each other at the default speed, as tabs do |
+| Link → the chat list, when this phone turns out to be linked already | The same fade |
+| The main screens (the chat list, an open chat, another tab) → Link, when the link is lost | The same fade |
+| The first screen when ZapFast opens; Back from a screen with nothing under it (the first screen, "You're linked", the chat list) | As today: Back leaves ZapFast |
 
-- While screens move, only the new one takes taps. A second tap on "Get started" or "Continue" adds no second step.
+- **While screens move, neither takes a tap until the move has ended.** So a second tap on "Get started" cannot reach
+  "Continue", one on the back arrow cannot go back twice, and one on "Open chats" cannot reach the bar below. Android's
+  own Back always counts, one step each time, as today.
+- When another move starts meanwhile, the newest destination wins.
 - The background keeps its colour throughout.
 
 ### The large shapes
 
 The large shape with the bolt on Welcome and the one with the check on "You're linked" turn into a circle while a finger
-is on them, at the slow speed, and back on lift. Welcome's goes on breathing. Nothing else happens: no haptic, no
-action, and TalkBack does not mention them. A drag that starts on one scrolls the page.
+is on them, at the slow speed, and back on lift or when the page starts to scroll. Welcome's goes on breathing and the
+burst behind the check goes on turning. No haptic, no action, and TalkBack does not mention them.
 
 ### The Link screen
 
-- **Changing the tab:** the old tab's contents fade out and the new ones in, in the same place, at the default speed.
-  The heading, the tabs and the back arrow do not move. The status card at the bottom of the code tab fades with it.
-  "Use a pairing code instead" does the same. Quick taps end on the last tab chosen.
-- **The code's card** opens from the place of "Get code": it grows and fades in while the steps below make room, without
-  a bounce. When it goes (the number was changed, or the core dropped the code), it folds back the same way. A new code
-  in an open card, "Code expired" and a code that comes back after it are simply there; the card's height follows
-  without a bounce.
-- **The refresh icon** beside "Refreshes in 0:14" makes one full turn each time a new QR code is shown (question 1).
+- **Changing the tab:** the old tab's contents fade out while the new ones fade in, in the same place, at the default
+  speed. The status card belongs to the code tab and fades with it. "Use a pairing code instead" does the same. With the
+  page at its top, the heading, the tabs and the back arrow do not move. A scrolled page stays where it is, as today; if
+  the new tab is shorter, it stands at its end. Quick taps end on the last tab chosen.
+- **The code card opens.** When a code takes the place of "Get code", the button is gone at once, and the card grows and
+  fades in there at the default speed, without a bounce, while the steps below make room. Every other change of the card
+  is at once, as today: "Code expired", a changed number, the pairing session's end. A renewal takes the card away for a
+  moment, as today, so it opens again with the new code.
+- **The refresh icon** beside "Refreshes in 0:14" makes one full turn, at the slow speed and without a bounce, when the
+  QR code shown is replaced by another while the QR tab is open. Not for the first code, not after a pause, and not on
+  coming back to the tab (question 1).
 
 ### Every word readable at every font size
 
-- **The pairing code is always shown whole, on one line.** When it does not fit, its letters are made smaller until it
-  does. Today its last letter is lost from 115 % font, its last two at 200 %, and at 100 % it fits with 2 dp to spare,
-  so a code with wide letters may be cut there too (measured in a test, 2026-12-23).
-- **The two pieces of information under the QR code** go under each other when they do not fit side by side. Neither is
-  squeezed: words stay whole.
+- **The pairing code is always shown whole, on one line:** eight characters and the hyphen, "K7QX-29MD". When it does
+  not fit, its letters are made smaller until it does. Today, on a screen 390 dp wide, its last letter is lost from 115
+  % font and its last two at 200 %; at 100 % it fits with 2 dp to spare, so a code with wide letters may be cut there
+  too (measured in a test, 2026-12-23).
+- **The two pieces of information under the QR code** go under each other when they do not fit side by side; no word is
+  broken. The countdown gets digits of equal width (DESIGN §4), so the pieces do not change places while it runs.
 - **"Country"** stays one word: its field grows with it, from today's 96 dp.
 
 ### Haptics (DESIGN §7)
 
-- **The first sync completes** (the card changes to "Recent chats synced") while "You're linked" is on screen: Confirm,
-  once. Not when it was complete before the screen opened, nor when it completes while the owner is in another app, in
-  the chats or at the lock screen; then nothing is made up for later. Not again after rotation.
-- **"I understand the risk":** a tap plays Toggle on or Toggle off.
-- Linking, copying the code and changing the tab play what they play today.
+- **The first sync completes:** Confirm once, when a sync that was seen running ends while "You're linked" is on screen.
+  Nothing when it had ended before the screen opened, when the sync card changes only because nothing arrived for 20
+  seconds, or when ZapFast is not on screen or the chats are open by then. It is not played later, and rotation does not
+  repeat it.
+- **"I understand the risk"** on Welcome: a tap plays Toggle on or Toggle off.
+
+### The made-up screens
+
+The sample host shows Welcome, Permissions, Link and "You're linked", in one run from the first to a made-up chat list,
+with the app's own moves and not a copy of them. By adb a code can arrive, expire and be renewed, a QR code can be
+replaced, and linking, the sync's progress and its end can happen. The recordings are made from it with the phone
+offline, and the owner tries it on the OnePlus.
 
 ## What will not change
 
 - **What the screens ask, say and do:** every word, the order of the steps, what is stored, when ZapFast first contacts
   WhatsApp, and which buttons are enabled.
-- **Linking:** requests, codes, countdowns, renewals, the QR code itself (black on white, always at its full size) and
-  its brightness. The 0.7 s with the check before "You're linked" stay.
-- **The heading's letters:** already DESIGN's heavy, wide ones.
-- **The progress bar's own movement, the permission cards, and the badge that turns into a check.**
-- **Layouts at normal size,** but for the weight of the main buttons' words.
+- **Linking:** requests, codes, countdowns, renewals, the QR code itself (black on white, always at its full size), the
+  screen's brightness, and what is logged. The 0.7 s with the check on Link before "You're linked" stay, with their
+  haptic.
+- **The headings' letters:** already DESIGN's heavy, wide ones.
+- **The progress bar's own movement, the permission cards and their badges.**
+- **Layouts at normal font size,** but for the main buttons' heavier words and a pairing code too wide for its line.
 - **"Device unlinked", unlinking and linking again:** build-order item 28.
 
 ## Rules and edge cases
 
-- **Reduced motion:** buttons, shapes and the icon stay still; screens, tabs and the card change at once. Haptics stay.
-- **Switched on while something moves:** it ends at its place.
-- **The code arrives while the QR tab is open:** the card is there, open, when the owner comes back to the code tab.
-- **The code arrives, expires or is dropped while the card still opens or folds:** it goes on from where it is and ends
-  at the newest state. A folding card shows no code of another number and cannot be copied from.
-- **Linking succeeds while the tab changes or the card opens:** the check and the next screen come as today.
-- **A tap on copy** copies the code shown, also while the card grows.
-- **ZapFast is left during a move and opened again:** the screen that was chosen is there.
-- **Rotation, dark mode or a new font size** during a move: the screen that was chosen is there; the tick, the tab, the
-  number and the code stay.
+- **Reduced motion:** buttons, shapes, the breathing and the refresh icon stay still; screens, tabs and the code card
+  change at once. Haptics stay. Switched on during a move, the move's end shows at once.
+- **A code arrives while the QR tab is open:** its card is there, open, when the user comes back to the code tab.
+- **ZapFast left, rotation, dark mode or a new font size during a move:** the screen chosen last is there; the risk
+  tick, the tab, the number and the code stay.
 - **Right-to-left languages:** the side the screens come from is mirrored.
-- **TalkBack:** buttons read as today; the code is read as today, whatever its size on screen; nothing that fades out is
-  read.
-- **A narrow phone (360 dp):** the same rules; the code gets smaller sooner.
+- **What fades out** can be neither tapped nor read by TalkBack.
 
 ## Alternatives considered
 
-- **Break a long pairing code over two lines** ("K7QX-" and "29MD"): larger letters at 200 % font, but the owner types
-  it as one code, and the card would jump in height with the letters of each code. On one line it is as large at 200 %
-  as today at 100 %.
-- **Let the refresh icon turn all the time:** as DESIGN §11 can be read. It would say nothing, next to a countdown, and
-  keep the screen drawing while the brightness is at its highest.
+- **Let the code card fold away as well,** as the composer's cards do: it would fold and open at every renewal, and
+  a card folding because the number changed would show another number's code or none. The intent asked for the opening.
+- **Break a long pairing code over two lines,** narrow its letters or move the copy button: more changes for the same
+  result. On one line it is as large at 200 % as today at 100 % (on a screen 390 dp wide).
+- **Let the refresh icon turn all the time:** it would say nothing next to a countdown (question 1).
 - **Slide the two Link tabs sideways:** tabs elsewhere fade; the side is for going a step further.
-- **Catch up on the sync's haptic later:** a buzz without a visible reason.
-- **Check on the phone by unlinking:** the owner said no (intent, question 3).
+- **Play the sync's haptic later, on return,** as linking does when it succeeds in the background: the sync ends long
+  after, and a buzz would come without a visible reason.
+- **Check on the phone by unlinking:** the owner chose the made-up screens (intent, question 3).
 
 ## Risks and limits
 
-- **Linking breaks and nobody notices,** because the real screens are not opened in this change. The parts that link are
-  not touched, their tests stay, and the screens are shown the states they would get. The next real linking is the
-  proof; if it fails, the previous release still links.
-- **The QR code cannot be scanned while it fades in,** for about a third of a second.
-- **The owner tries made-up screens.** They must run as fast as a release build, or the motion looks worse than it is
-  (TR-064); the ordinary debug build drops frames. The build for this never leaves the owner's phone and is replaced by
-  the release build afterwards.
-- **A code made smaller** is harder to read at large fonts than its neighbours, but whole.
+- **Linking breaks and nobody notices.** Real linking is not tried in this change. The code that links is not touched,
+  and AC-16 walks the whole way on a made-up connection. The first real test is the next time a phone is linked. If it
+  fails, the build before this change still links; going back to it needs an uninstall, which costs an unlinked phone
+  nothing.
+- **The QR code cannot be scanned while it fades in.**
+- **The made-up screens may stutter where the real ones do not,** so the motion is judged too harshly; see Concerns.
+- **Back in the moment linking succeeds** can end on Permissions, or outside ZapFast, as today. The next step or the
+  next opening leads to the chats.
 
 ## Acceptance criteria
 
 | ID | When | Then | Checked by |
 |---|---|---|---|
-| AC-1 | Each button in the table is held, slid off and let go; a disabled one is held | Its corners as in the table, at the fast speed, and back; no haptic; the disabled one does not change | Test; recording |
-| AC-2 | The snapshots of all five screens, dark, light, AMOLED and 200 % | Only the main buttons' words differ from today at normal size; at 200 % also the code, the QR tab's two pieces and "Country" | Snapshots; the owner looks at the changed ones |
-| AC-3 | Welcome → Permissions → Link → "You're linked"; back by the arrow; the back gesture let go early and completed | The moves in the table, at the slow speed; the gesture is followed; the end is right each time | Test; recording |
-| AC-4 | "Open chats"; an install found linked on Link; the link lost on the chat list | The two fade through each other; the background keeps its colour | Test |
-| AC-5 | "Get started", "Continue" or back tapped twice quickly; a tap on the screen that leaves | One step only; nothing else happens | Test |
+| AC-1 | Each button in the table is held, slid off and let go; a disabled one is held | Its corners as in the table, at the fast speed, and back; no haptic from the press; the disabled one does not change | Test; recording |
+| AC-2 | The snapshots of Welcome, Permissions, Link (code tab, QR tab) and "You're linked": dark, light, AMOLED, 200 % font, raised contrast | At normal size only the main buttons' words differ from today; at 200 % also the code, the pieces under the QR code and "Country" | Snapshots; the owner looks at the changed ones |
+| AC-3 | Every move in the table, forward and back, by the arrow and by the gesture, let go early and completed; right to left; rotation during a move | The moves as in the table, at their speed; the end is right each time; the background keeps its colour | Test; recording |
+| AC-4 | The link is lost on the chat list and in an open chat; an install found linked right after "Continue" | Link, or the chat list, by the fade; no screen in between stays | Test |
+| AC-5 | The same place on the screen tapped twice quickly: at "Get started", "Continue", the back arrow on Link, "Open chats"; a tap as "You're linked" comes by itself | One step only; nothing on either screen reacts before the move has ended, everything after it | Test |
 | AC-6 | A finger on the large shapes, held, let go, and dragged | Circle and back at the slow speed; the page scrolls; no haptic; TalkBack finds nothing new | Test; recording |
-| AC-7 | The tab changed by the tabs and by "Use a pairing code instead"; three quick taps | The contents fade in place; the heading, tabs and arrow do not move by a pixel; the last tab chosen stays | Test; recording |
-| AC-8 | A code arrives; the number changes; the code is dropped; expires; a new one comes; one arrives on the QR tab | The card opens, folds or stays as described, without a bounce or a jump; never another number's code | Test; recording |
-| AC-9 | A new QR code comes; the countdown runs | One turn of the icon per new code; still otherwise | Test |
-| AC-10 | A code of eight W; "K7QX29MD"; at 100, 115, 130 and 200 % font; 360, 390 and 411 dp wide | All nine characters on one line, inside the card and clear of the copy button | Test |
-| AC-11 | The QR tab at 100, 130 and 200 % font; 360 and 390 dp wide; the code tab the same | No word broken, squeezed or cut in the two pieces and in "Country" | Test; snapshots |
-| AC-12 | The sync completes: on screen; before the screen opened; in another app; after "Open chats"; then rotation | Confirm once in the first case, nothing in the others | Test |
+| AC-7 | The tab changed by the tabs and by "Use a pairing code instead", with the page at its top and scrolled down at 200 %; three quick taps | The contents fade in place; at the top nothing above them moves; scrolled, the page stands as described; what fades out can be neither tapped nor read; the last tab chosen stays | Test; recording |
+| AC-8 | A code arrives; the number changes; the code expires; "Get a new code"; a renewal; a code arrives on the QR tab | The card opens as described, and only opens; never another number's code; no second request from a late tap on "Get code" | Test; recording |
+| AC-9 | The QR code is replaced on screen; the first one comes; one comes on the other tab or after a pause; the countdown runs | One turn in the first case, none in the others | Test |
+| AC-10 | "K7QX-29MD" and "WWWW-WWWW"; at 100, 115, 130 and 200 % font; 360, 390 and 411 dp wide | All eight letters and the hyphen on one line, inside the card and clear of the copy button | Test |
+| AC-11 | The QR tab and the code tab, each at 100, 130 and 200 % font, 360 and 390 dp wide; the countdown from 1:00 to 0:00 | No word broken or cut in the two pieces and in "Country"; the pieces never change places; side by side at 390 dp and 100 % | Test; snapshots |
+| AC-12 | A sync seen running ends (a) on screen, then rotation; (b) before the screen opened; (c) with ZapFast not on screen (another app, the lock screen); (d) after "Open chats"; and (e) 20 seconds pass with no sync | (a) Confirm once; (b) to (e) nothing | Test |
 | AC-13 | The risk is ticked and unticked | Toggle on, Toggle off; one haptic each | Test |
 | AC-14 | Reduced motion, from the start and switched on during a move | Everything at once, haptics as with motion | Test; recording |
-| AC-15 | The recordings on made-up data, at normal speed and with reduced motion; the owner tries the made-up screens on the OnePlus | The owner accepts them | The owner's word |
-| AC-16 | The real app, updated on the OnePlus, still linked | It opens on the chat list, as before; nothing was unlinked | Run on the phone |
+| AC-15 | The recordings, at normal speed and with reduced motion; the owner tries the made-up screens on the OnePlus | The owner accepts them | The owner's word |
+| AC-16 | The real screens and view models with the app's own moves, on a made-up connection, from Welcome to the chat list: once by code with one renewal, once with the QR tab open | Every step, request, brightness and haptic as before this change | Test |
+| AC-17 | The real app, updated on the OnePlus | It opens on the chat list, still linked | Run on the phone |
 
 ## Concerns
 
-- **DESIGN §7** gets four lines: the Link tabs' contents, the pairing code's card, the checkbox's haptic, and
-  onboarding's moves, with "Open chats" as a fade. **DESIGN §11** gets three: the refresh icon's one turn, the pairing
-  code that always fits, and the QR tab's two pieces going under each other. They go into a documents pull request once
-  the spec is accepted, as in step 3b.
-- **The pairing code cut at larger fonts** is a fault of change 007, found while writing this spec. The intent only
-  named the QR tab (question 2).
+- **The trial on the OnePlus breaks a written rule for once.** The sample host may be in debug builds only ([review
+  10](../../system-review/10-platform.md)), but a debug build drops frames (TR-064). So the owner tries the made-up
+  screens in a release build that also holds the sample host: made once, from a build change that is never committed,
+  signed with the key already on the phone, installed over the app and replaced by the real release build afterwards.
+  The rule, and CI's check that no release holds the sample host, stay.
+- **DESIGN §7** gets lines for the Link tabs' contents, the code card, the checkbox's haptic, and onboarding's moves
+  with their three fades at the default speed; its "reduced motion … fades only" is corrected to what is built since
+  change 023: changes at once. **DESIGN §11** gets the refresh icon's one turn, the pairing code that always fits, and
+  the pieces under the QR code. They go into a documents pull request once the spec is accepted, as in step 3b.
+- **The pairing code cut at larger fonts** is a fault of change 007, found while writing this spec (question 2).
+- **"Get code" can stay blocked** when the number is changed during a request: found in this spec's review, fixed on its
+  own first (TR-069; owner, 2026-12-23).
 - **The PRD** needs no change: F-ONB-1 to F-ONB-7 keep their meaning.
 
 ## Questions for the owner
