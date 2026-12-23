@@ -9,8 +9,6 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `feature/expressive-chat-list` (TR-053, change 026): step 3b is built, reviewed and checked on the phone; left: the
-  owner's word on the pictures, the film and the release build, one real message in the chat list, the pull request.
 - `docs/039-updates-intent` (TR-067, change 039): intent accepted (owner, 2026-12-23, PR 93; yes to all twelve, one fork change); the spec is next.
   Documents only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/040-voice-calls-intent` (TR-068, change 040): intent accepted (owner, 2026-12-22, PR 94; one fork change, the call audio seam); the spec is next. Documents
@@ -48,6 +46,26 @@ removed after it merges._
   bridge, upload queue, preparation, save and share) agreed (owner, 2026-12-22, PR 58);
   part 2 (the screens) is written after step 3a merges. Nothing is built until the UI overhaul is done, in the
   owner's own session (owner, 2026-12-22). Needs one fork PR, from the owner's computer.
+
+## 2026-12-23 - overhaul step 3b merged: the expressive chat list and tabs (TR-053, change 026, PR 100)
+
+- **Done** (merged as PR 100, `c62fe69`): unread chats have heavier names and times, a row gives under the finger, a chat
+  with a new message glides to its place while the list stays where it should, tabs fade through each other, and the
+  list is right in the first frame on coming back ([build note](changes/026-expressive-chat-list/build.md)). The owner
+  accepted all. Documents: PR 88, 90 and 91.
+- **Left for the owner:** nothing. If the glide feels restless in busy groups, it can go and the rest stays (spec).
+- **Next:** step 3c (TR-054, change 027), the onboarding screens, the last step of the overhaul; it needs its intent. It
+  also takes the squeezed "Refreshes in" chip at 200 % font and the emphasized label of the primary buttons. Item 11
+  waits for the owner's word.
+- **Still running:** nothing. Gradle stopped.
+- **Settings changed and not put back:** none. The OnePlus has the release build of this change, signed with the debug
+  key and compiled; it has no sample host.
+- **Slowed down by:**
+  - An adb event pauses the sample host, so the first recordings showed no glide at all: the change counted as "while
+    away". The host now waits until it is on screen.
+  - Two new tests passed with the fault still there, because the made-up rows looked alike. A test for something drawn is
+    run once without the fix.
+  - Three flaws showed only in the recordings or to the verifier, not in the first tests.
 
 ## 2026-12-22 - overhaul step 3a merged: the expressive conversation (TR-052, change 025, PR 83)
 
