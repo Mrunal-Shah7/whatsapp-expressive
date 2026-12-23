@@ -1,6 +1,6 @@
 # Spec: the expressive onboarding screens (overhaul step 3c)
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-23)
 **Triage:** [TR-054](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-23
 **Modules:** [01 Onboarding](../../system-review/01-onboarding-and-linking.md), [10
 Platform](../../system-review/10-platform.md)
