@@ -11,6 +11,14 @@ removed after it merges._
 
 - `feature/expressive-chat-list` (TR-053, change 026): step 3b is built, reviewed and checked on the phone; left: the
   owner's word on the pictures, the film and the release build, one real message in the chat list, the pull request.
+- `docs/039-updates-intent` (TR-067, change 039): intent accepted (owner, 2026-12-23, PR 93; yes to all twelve, one fork change); the spec is next.
+  Documents only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
+- `docs/040-voice-calls-intent` (TR-068, change 040): intent accepted (owner, 2026-12-22, PR 94; one fork change, the call audio seam); the spec is next. Documents
+  only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
+- `docs/037-groups-intent` (TR-065, change 037): intent accepted (owner, 2026-12-22, PR 92; yes to all thirteen); the spec follows on its own branch. Documents only: built after the UI overhaul and item 21, in the owner's own Claude Code session (owner, 2026-12-22).
+- `docs/038-privacy-intent` (TR-066, change 038): intent accepted (owner, 2026-12-22, PR 95; one fork change, for the
+  default message timer); the spec is next. Documents only: built after the UI overhaul (steps 3a and 3b), in the
+  owner's own Claude Code session (owner, 2026-12-22).
 - `docs/036-contacts-plan` (TR-063, change 036): intent accepted (owner, 2026-12-22, PR 79; one fork change, for a contact's About); spec drafted, three answers recorded, EGM done; spec accepted (owner, 2026-12-22, PR 80); plan part 1 drafted, EGM review done and its fixes applied, agreed (owner, 2026-12-22, PR 89); part 2 (screens) after steps 3a and 3b. Documents
   only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/035-rich-messages-plan` (TR-062, change 035): intent and spec merged (PRs 77 and 82); plan part 1 drafted
