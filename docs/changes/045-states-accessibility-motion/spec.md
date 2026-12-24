@@ -93,7 +93,7 @@ All twelve intent questions were answered yes (owner, 2026-12-24, PR 107):
 ### 1. The empty state
 
 - **Look:** the design system's `EmptyState` as it is (spec 005, DESIGN §8): the shape cluster of the ChatsEmpty
-  mock (a large soft-burst shape in `secondaryContainer` holding the screen's icon, a small `tertiaryContainer`
+  mock (a large soft-burst shape in `primaryContainer` holding the screen's icon, a small `tertiaryContainer`
   cookie and a `primaryContainer` pill, placed as in the mock), a `titleLarge` title, a `bodyMedium` line and, where
   the screen has one thing to offer, one tonal button. Centred in the list's area, scrolling with it so pull to
   refresh still works where the screen has it. The cluster is decorative: TalkBack reads the title and the line,
@@ -416,12 +416,12 @@ Renders, the TalkBack walk and the motion moments are also checked by the `build
 | AC-9 | The phone has network and the connection is Connecting, Can't connect or syncing | no banner | screen test per status |
 | AC-10 | The banner appears with TalkBack on | its text is announced once | screen test of the semantics (live region); TalkBack walk |
 | AC-11 | The app crashes on an uncaught error | a crash file with types and frames and no error message is written; the newest five are kept | unit test with a fake number and message text in the error; instrumented test that crashes the app on purpose |
-| AC-12 | Two exits counted as crashes within 60 s, then a start | the core is not started; the notification says "ZapFast stopped. Open to restart."; the app shows the fatal page | unit test of the guard with fake exit records; instrumented test |
+| AC-12 | Two exits counted as crashes within 60 s, then a start | the core is not started; the notification says "ZapFast stopped. Open to restart."; the app shows the fatal page | unit test of the guard with fake exit records; phone script (`scripts/crash-loop-check.ps1`) |
 | AC-13 | Two crashes 61 s apart, or crashes only in the `:sample` process | the core starts as usual | unit test with fake exit records |
 | AC-14 | The bridge's start call fails | the fatal page shows (spec question 1) | screen test with the fake core |
 | AC-15 | A stop misses its deadline | no fatal page | unit test with the fake core |
 | AC-16 | Restart, or an app update, after the page showed | "cleared at" is set; one later crash alone does not show the page | unit test |
-| AC-17 | Back on the fatal page, then open again | ZapFast goes home; the page shows again | instrumented test |
+| AC-17 | Back on the fatal page, then open again | ZapFast goes home; the page shows again | phone script (`scripts/crash-loop-check.ps1`) |
 | AC-18 | Export logs before item 28 | the share sheet opens with a zip of crash files only, no database | instrumented test listing the zip's entries |
 | AC-19 | A list loaded from the network while the phone has had no network for 2 s | its offline line shows; it loads by itself once the network is back | screen test per screen with that line |
 | AC-20 | Any screen's tests run | Android's accessibility checks pass (targets, contrast, labels) | every screen test |
@@ -497,3 +497,5 @@ Each has a recommendation.
 - 2026-12-24, EGM review: crash counting moved to Android's exit records with a hold until Restart; start failure
   named as the start call failing; banner tied to the network monitor; skeleton only while the core runs; shared
   state renders once in the design system; acceptance rows added; words in questions 8 to 10.
+- 2026-12-24, plan part 1 (owner, plan questions 4 and 6): the soft burst is `primaryContainer`, as built; AC-12
+  and AC-17 are shown by a phone script, since a test cannot crash the app it runs in.
