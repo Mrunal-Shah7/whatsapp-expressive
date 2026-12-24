@@ -1,6 +1,6 @@
 # Intent: chat export
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-24)
 **Triage:** [TR-071](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-24 by Claude, with the owner
 **From:** [PRD §9.16](../../../PRD.md#916-chat-export-exp) F-EXP-1, F-EXP-2, F-EXP-3;
 [PRD §11.4](../../../PRD.md#114-chat-info-contact-or-group); TRD §7.9 (marked **[VERIFY@M7]**); DESIGN §11
@@ -134,42 +134,55 @@ For the owner, in one message. Each has a recommendation.
    to write inside ZapFast's own folders, where TRD §7.9 wants the file first. Add a fork change so the Android build
    starts an export that writes to a private export folder of ZapFast's own, from which the app then saves or shares
    it? Recommendation: yes, as this item's fork change; the desktop app keeps its dialog.
+   **Answer (owner, 2026-12-24):** yes.
 2. **What "allow export" means (F-EXP-3).** The core's switch is not a setting of each chat: it is one on and off
    switch, and the desktop app turns it off while its app lock is locked. Use it the same way here: no export can
    start, and a running one stops, while ZapFast's app lock (item 23) is locked. F-EXP-3 would then read "Exports are
    refused, and a running export stops, while the app lock is locked; locked chats are never exported." The PRD
    wording is yours to change. Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 3. **WhatsApp's "Advanced chat privacy".** In WhatsApp's own apps, anyone in a chat can turn it on, and then nobody
    can export that chat. The core does not read it. Have the spec check whether a linked device is told about it, and
    if it is, honour it: Export chat shown greyed out with "Someone in this chat turned on Advanced chat privacy"? If a
    linked device is not told, ZapFast cannot know, and the spec says so. Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 4. **Locked chats.** The core never exports a locked chat. Leave Export chat out of a locked chat's menu and info,
    so the chat has to be unlocked first? Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 5. **Where Export chat is offered.** In the conversation's menu (item 18's), in contact info (item 21) and in group
    info (item 22), for chats and groups, archived or not, but not for channels? Recommendation: yes, all three; no
    channels.
+   **Answer (owner, 2026-12-24):** yes.
 6. **How an export starts.** DESIGN has no Export button: the two cards, then the progress card, then Share and
    Save to…. The screen opens with Text only chosen and starts preparing it at once (it is quick); tapping With media
    stops that and prepares the ZIP instead, and tapping Text only goes back. Share and Save to… turn on when the
    chosen one is ready. Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 7. **Counts and sizes.** DESIGN shows how many messages are saved, each card's size, and "342 of 1,284 messages · 96
    attachments" while it runs. The core gives counts only as it goes, with no total and no size beforehand. In the
    same fork change, add a quick count before the export starts: messages saved, attachments downloaded and their
    total size. The With media card shows that size, and Text only its size once prepared. Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 8. **What the file looks like.** Keep the core's format (one line per message, `_chat.txt` and `media/` in the ZIP),
    but write times in the phone's own time zone and name it in the header, instead of UTC; and name the file
    "ZapFast chat with <chat name>.txt" or ".zip", which the owner can change in Save to…. Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 9. **Missing history and media.** Export only what is saved here, never fetching history or media for it, as the
    core does now. The note "Only media already downloaded is included." stays, and when a ZIP finishes with gaps, a
    line says how many attachments were not downloaded. Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 10. **The temporary file and leaving the screen.** The export is written in ZapFast's private folder. It is deleted
     when the owner leaves the screen after Save to…, kept up to an hour after Share (the other app may read it
     later), and cleared at the next start in any case (TRD §7.9). Back during an export asks "Stop the export?".
     Recommendation: yes.
+    **Answer (owner, 2026-12-24):** yes.
 11. **Hands-on runs.** Recommendation: export only the chat the owner names for the run; save it only to a folder
     the owner picks and share it only to an app of the owner's (for example Files); delete every exported file after
     the run; no exported text, chat name or file in screenshots or the repository.
+    **Answer (owner, 2026-12-24):** yes.
 
 ## Revisions
 
-None.
+- 2026-12-24: the owner's answers recorded under each question (yes to every recommendation, the fork
+  change included).
+- 2026-12-24: accepted by the owner.

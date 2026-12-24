@@ -9,7 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `docs/043-export-intent` (TR-071, change 043): intent drafted, eleven questions for the owner; the spec follows on its own branch.
+- `docs/043-export-intent` (TR-071, change 043): intent accepted (owner, 2026-12-24, PR 109; yes to all eleven, one fork change); the spec follows on its own branch.
   Documents only: built after the UI overhaul, in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/027-plan` (TR-054, change 027): step 3c's intent and spec are accepted (owner, 2026-12-23, PR 102); the plan is
   next.
