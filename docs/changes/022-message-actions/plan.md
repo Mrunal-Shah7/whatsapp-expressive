@@ -373,7 +373,7 @@ Approved by the owner (question 3), made in the second pull request:
 
 ### Part 2: forward, pins, message info
 
-**Status of part 2:** Draft, not agreed. **EGM review of part 2:** 2026-12-24: 3 blocker, 36 major, 41 nit; 79 fixed, 0
+**Status of part 2:** Agreed (owner, 2026-12-24). **EGM review of part 2:** 2026-12-24: 3 blocker, 36 major, 41 nit; 79 fixed, 0
 contested, 1 escalated, 0 declined. **Branches:** `feature/android-message-actions` in the fork, from its `android-core`; then
 `feature/message-actions-2-data` and `feature/message-actions-2-screens` here, each from `main`.
 
