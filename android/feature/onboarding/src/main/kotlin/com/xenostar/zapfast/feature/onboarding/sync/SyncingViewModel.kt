@@ -12,8 +12,11 @@ import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -40,7 +43,14 @@ constructor(repository: LinkRepository, entered: EnteredCountry) : ViewModel() {
     private val moves = Channel<Navigate>(Channel.BUFFERED)
     val effects: Flow<Navigate> = moves.receiveAsFlow()
 
+    // Without a replay: a sync that ends while nobody listens is not told later (spec 027).
+    private val ended = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** A sync seen running has ended, while this screen is the user's; once. */
+    val completed: SharedFlow<Unit> = ended.asSharedFlow()
+
     private var sawRunning = false
+    private var told = false
     private var first = true
 
     init {
@@ -62,6 +72,7 @@ constructor(repository: LinkRepository, entered: EnteredCountry) : ViewModel() {
     }
 
     fun onOpenChats() {
+        told = true
         viewModelScope.launch { moves.send(Navigate(MainKey, replace = true)) }
     }
 
@@ -73,7 +84,13 @@ constructor(repository: LinkRepository, entered: EnteredCountry) : ViewModel() {
         }
         when {
             sync.running -> sawRunning = true
-            sawRunning -> finish()
+
+            sawRunning -> {
+                finish()
+                if (!told) ended.tryEmit(Unit)
+                told = true
+            }
+
             wasFirst && sync.percent != null -> finish()
         }
     }

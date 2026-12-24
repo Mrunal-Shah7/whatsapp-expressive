@@ -15,7 +15,7 @@ still plans. Marks: see
 | [025-expressive-conversation](../changes/025-expressive-conversation/spec.md) | full | Shared components: message box cards that open smoothly, a press on the send button, the reaction pop; the shell uses the shared X axis | TR-052 | merged (PR 83) |
 | [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | The app builds its own vivid scheme from the accent colour at the contrast setting; the contrast outline | TR-051 | merged (PR 61) |
 | [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | Speed tokens, haptics in components, button wrappers and group, collapsing title, transitions, the debug sample host | TR-050 | merged (PR 47) |
-| [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 1 (merged, PR 41): DESIGN.md v1.1 decides every M3 Expressive feature; step 2a (change 023) builds the foundation (speed tokens, haptics in components with the haptics rule and `HapticsTest` rewritten, M3E buttons and groups, the collapsing title, transitions, a recording host on sample data); step 2b (change 024) the vibrant scheme from the system accent and the contrast outline | TR-045, TR-050, TR-051 | step 1 merged (PR 41) |
+| [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 1 (merged, PR 41): DESIGN.md v1.1 decides every M3 Expressive feature; step 2a (change 023) builds the foundation (speed tokens, haptics in components with the haptics rule and `HapticsTest` rewritten, M3E buttons and groups, the collapsing title, transitions, a recording host on sample data); step 2b (change 024) the vibrant scheme from the system accent and the contrast outline | TR-045, TR-050, TR-051 | done: every step merged (PR 41 to PR 125) |
 | [018-composer](../changes/018-composer/spec.md) (build order #10) | full | The bridge carries send, edit, draft, typing and link-preview commands; refusals, drafts, preview answers, writability and the blocklist | TR-042 | merged (PR 35) |
 | Build order #1 | light | Scaffold: repository layout, Gradle modules, Rust workspace, lint and test commands, CI skeleton | TR-002 | merged (PR 2) |
 | Build order #2 | full | Core fork `android-core`: feature `core`, builds for aarch64-linux-android (TRD §4) | TR-024 | merged (PR 5) |
@@ -30,7 +30,7 @@ still plans. Marks: see
 | Build order #8 | full | Release pipeline: a release tag builds, start-up checks and publishes a signed arm64 APK with `SHA256SUMS` as a GitHub (pre-)release for Obtainium; version from the tag; CI reports the release size ([change 008](../changes/008-release-pipeline/spec.md), TRD §11.2) | TR-031 | merged (PR 16) |
 | [030-share-and-links](../changes/030-share-and-links/spec.md) (build order #15) | full | The bridge carries chat-link parsing, the number check, opening a chat, and invite preview and join; the manifest takes shares and links; launcher and sharing shortcuts | TR-057 | spec accepted; plan part 1 agreed (PR 60) |
 | [033-search-and-starred](../changes/033-search-and-starred/spec.md) (build order #18) | full | The bridge carries global and in-chat search, the starred list, star and unstar, and loading history from a message; one fork change adds scopes, locked-chat exclusion and a cut flag to the global search | TR-060 | plan part 1 agreed |
-| [045-states-accessibility-motion](../changes/045-states-accessibility-motion/spec.md) (build order #29) | full | Empty, loading, error and offline states, the crash-loop guard and fatal page, accessibility audit, motion review (PRD §10.5, §10.8, §10.9; TRD §14) | TR-073 | spec accepted |
+| [045-states-accessibility-motion](../changes/045-states-accessibility-motion/spec.md) (build order #29) | full | Empty, loading, error and offline states, the crash-loop guard and fatal page, accessibility audit, motion review (PRD §10.5, §10.8, §10.9; TRD §14) | TR-073 | plan |
 | [046-hardening](../changes/046-hardening/plan.md) (build order #30) | full | Hardening: Baseline Profile, Macrobenchmarks, 7-day soak, size check (NFR-1–8), v1.1.0 prepared | TR-074 | plan |
 | TR-022 | light | detekt 1.23.8 → 2.x before Gradle 10 | TR-022 | open |
 | [031-message-notifications](../changes/031-message-notifications/spec.md) (build order #16) | full | The bridge passes live incoming messages, a chat's unread messages for the notification and "read up to this message" (one fork pull request, two commands); a `:core:notifications` module, and mute, archive and lock state on item 15's known chats; Chats and Groups channels; conversation shortcuts for notified chats; a `<queries>` entry for the official app | TR-058 | spec accepted (PR 67); plan part 1 agreed |
@@ -145,11 +145,14 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   neighbour's label allows. The large title's letters change in 64 steps with its size; under reduced motion they switch at
   the end. `rememberZapScreenTransitions` gives fade-through and the shared X axis to `NavDisplay`; a chat uses the axis
   (change 025), the four tabs the fade-through at the default speed (change 026). `ZapSmallFab` is the jump button.
+  `ZapHero` is a screen's large shape, which turns into a circle under a finger; `zapStill` keeps content on its way from
+  being tapped or read (change 027).
   [tested; observed on the OnePlus]
 - **The sample host (change 023):** `SampleHostActivity` in `app`'s debug sources shows Chats, a conversation, Link, the
   viewer, the player and a motion page on `core:samples`, in the process `:sample`. It has no Hilt injection and starts
   neither the service nor the core. Its Chats page is the app's own shell, and with `--es do <event>` messages, reactions,
-  a preview or a failure come to the open chat (change 025). `scripts/motion-phone.ps1` records it with the phone offline.
+  a preview or a failure come to the open chat (change 025). Its page `onboarding` runs from Welcome to those chats
+  (change 027). `scripts/motion-phone.ps1` records it with the phone offline.
   [tested: SampleHostTest;
   observed on the OnePlus]
 - **Screenshot tests:** every module with the Compose convention gets Roborazzi on Robolectric (native graphics,

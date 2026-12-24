@@ -8,25 +8,24 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.xenostar.zapfast.core.designsystem.component.ZapGrantBadge
+import com.xenostar.zapfast.core.designsystem.expressive.ZapButton
+import com.xenostar.zapfast.core.designsystem.expressive.ZapButtonStyle
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
@@ -185,9 +184,9 @@ private fun Actions(allowLabel: String, onAllow: () -> Unit, onNotNow: (() -> Un
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onNotNow != null) {
-            TextButton(onNotNow) { Text(stringResource(R.string.permissions_not_now)) }
+            ZapButton(onNotNow, style = ZapButtonStyle.Text) { Text(stringResource(R.string.permissions_not_now)) }
         }
-        Button(onAllow, Modifier.heightIn(min = 40.dp)) { Text(allowLabel) }
+        ZapButton(onAllow) { Text(allowLabel) }
     }
 }
 
