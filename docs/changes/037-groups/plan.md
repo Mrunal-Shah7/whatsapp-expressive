@@ -1,6 +1,6 @@
 # Plan: groups
 
-**Status:** Draft
+**Status:** Agreed (owner, 2026-12-24)
 **Triage:** [TR-065](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/groups-data` from `main`;
 part 2 on `feature/groups-screens` (see "Two parts")
 **EGM review:** plan 2026-12-24: 6 blocker, 19 major, 32 nit; 55 fixed, 0 contested, 0 escalated, 2 declined
