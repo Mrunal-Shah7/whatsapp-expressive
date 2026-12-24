@@ -1,6 +1,6 @@
 # Plan: privacy and security
 
-**Status:** Draft
+**Status:** Agreed (owner, 2026-12-24)
 **Triage:** [TR-066](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/privacy-data` from
 `main`; part 2 on `feature/privacy-screens` (see "Two parts")
 **EGM review:** plan 2026-12-24: 1 blocker, 35 major, 21 nit; 56 fixed, 1 contested, 0 escalated, 0 declined
