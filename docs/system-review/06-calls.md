@@ -9,7 +9,7 @@ _2026-11-29. Made from the product documents; **nothing is built yet**, so no st
 |---|---|---|---|---|
 | [040-voice-calls](../changes/040-voice-calls/intent.md) (build order #25) | full | Voice calls: Telecom, call state machine, incoming UI, call log, proximity, missed calls, which app rings (F-CAL-1–5/7/8/10–13, F-NOT-11 calls) | TR-068 | spec accepted |
 | Build order #26 | full | Video calls: CameraX, GL renderer, PiP, thermal limits (F-CAL-6) | — | not started |
-| Build order #31 | full | Group calls, experimental (F-CAL-9, P2) | — | not started |
+| [047-group-calls-and-tile](../changes/047-group-calls-and-tile/intent.md) (build order #31) | full | Group calls, experimental: ringing, joining, starting, call links, group video tiles, the switch (F-CAL-9, P2) | TR-075 | intent accepted |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
 
