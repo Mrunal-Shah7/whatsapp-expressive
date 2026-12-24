@@ -1,6 +1,6 @@
 # Plan: empty, loading, error and offline states; accessibility; motion polish
 
-**Status:** Draft
+**Status:** Agreed (owner, 2026-12-24)
 **Triage:** [TR-073](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/polish-foundation` from
 `main`; part 2 on `feature/polish-screens` (see "Two parts")
 **EGM review:** plan 2026-12-24: 5 blocker, 37 major, 29 nit; 68 fixed, 0 contested, 3 escalated, 0 declined
@@ -107,7 +107,7 @@ Nothing: part 1 uses only what is on `main` today. Item 28's diagnostics export 
   - the cluster alone fades in on first show: `AnimatedVisibility(visibleState = remember {
     MutableTransitionState(false) }.apply { targetState = true }, enter = fadeIn(zapEffects()))`; `zapEffects()` is
     `snap()` under reduced motion. The words show at once;
-  - the soft burst's colour follows question 4.
+  - the soft burst stays `primaryContainer`, as built (question 4).
 - **`ZapListSkeleton(kind: SkeletonKind, modifier: Modifier = Modifier, rows: Int = 8, shimmerPhase: Float? =
   null)`**, `enum class SkeletonKind { Rows, Tiles, Bubbles }`:
   - Rows: `rows` rows of 72 dp, each a 52 dp circle, a 14 dp gap (`DESIGN.md:227`), and two bars 60 % and 40 % of
@@ -321,7 +321,7 @@ Nothing: part 1 uses only what is on `main` today. Item 28's diagnostics export 
 | `android/core/designsystem/.../motion/Decorative.kt` | edited: `decorativeRunning()` made `internal` |
 | `android/core/designsystem/src/main/res/values/strings.xml` | edited: the strings above |
 | `android/core/designsystem/src/test/.../component/StatesTest.kt`, `StatesScreenshotTest.kt`, `StatesAccessibilityTest.kt`, `RefreshActionTest.kt` | new |
-| `android/core/designsystem/src/test/snapshots/EmptyState-*.png`, `States-*.png` | redrawn (the 2× cluster, and the colour if question 4 changes it); new |
+| `android/core/designsystem/src/test/snapshots/EmptyState-*.png`, `States-*.png` | redrawn (the 2× cluster); new |
 | `android/feature/chats/src/test/snapshots/ChatsEmptyList-*.png`, `android/app/src/test/snapshots/` placeholder images | redrawn where the move changes them |
 | `android/core/data/.../network/HeldOffline.kt`, `LinkRepository.kt` | new; edited (`offline`, `clearFailedStart`) |
 | `android/core/data/.../crash/CrashLoop.kt`, `CrashGuard.kt`, `AndroidCrashGuard.kt`, `DataModule.kt` | new; edited (binding) |
@@ -452,19 +452,19 @@ zip; Restart opens the chat list. Way back: Restart, or reinstall.
 4. **The empty-state soft burst's colour** (from the review): the spec says `secondaryContainer`, but the built chat
    list's empty state uses `primaryContainer`. Recommendation: keep `primaryContainer`, as built, and correct the
    spec's line, so no existing image changes colour.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-24):** yes.
 
 5. **TRD §14, "Crash handling"** (your document, from the review): it still describes a panic hook that writes a file
    and a crash counter in `filesDir`. Recommendation: rewrite that bullet to match the accepted spec (Android's exit
    records, crash files with types and frames only, the panic hook logging through the scrubber, the fatal page
    until Restart), in the build's last step.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-24):** yes.
 
 6. **Proof of the crash loop** (from the review): the spec asks for an instrumented test for AC-12 and AC-17, but a
    test cannot crash the app it runs in. Recommendation: a phone script, `scripts/crash-loop-check.ps1`, that crashes
    the app twice with `adb` and checks the page, the notification and Back; AC-11 and AC-18 keep their instrumented
    tests.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-24):** yes.
 
 ## Decided while building
 
