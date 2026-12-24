@@ -445,4 +445,6 @@ pointer (TR-036). What it adds, as a caller sees it:
 
 ## Revisions
 
-None.
+- 2026-12-24 (owner, PR 127, plan question 3): the setting in each message's context is in `MessageContextInfo`
+  fields 13 and 14 (`limit_sharing`, `limit_sharing_v2`; `waproto/src/whatsapp.proto` 5034, 5047-5048), not
+  `ContextInfo` as "Advanced chat privacy" says. Behaviour is unchanged.
