@@ -12,6 +12,7 @@ import com.xenostar.zapfast.feature.onboarding.link.EnteredCountry
 import com.xenostar.zapfast.feature.onboarding.sync.SyncingViewModel
 import com.xenostar.zapfast.feature.onboarding.welcome.WelcomeViewModel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -155,6 +156,57 @@ class SyncingViewModelTest {
         runCurrent()
         assertTrue(viewModel.state.value.finished)
         assertEquals(100, viewModel.state.value.percent)
+    }
+
+    /** AC-12 (spec 027): the end of a sync seen running is told once; nothing else is. */
+    @Test
+    fun theEndOfASyncIsToldOnce() = runTest(main.dispatcher) {
+        val viewModel = SyncingViewModel(repository, entered)
+        var told = 0
+        backgroundScope.launch { viewModel.completed.collect { told++ } }
+        runCurrent()
+        repeat(2) {
+            repository.sync.value = SyncState(running = true, percent = 40)
+            runCurrent()
+            assertEquals(if (it == 0) 0 else 1, told)
+            repository.sync.value = SyncState(running = false, percent = 40)
+            runCurrent()
+            assertEquals(1, told)
+        }
+    }
+
+    @Test
+    fun aSyncThatNeverRanIsNotTold() = runTest(main.dispatcher) {
+        val viewModel = SyncingViewModel(repository, entered)
+        var told = 0
+        backgroundScope.launch { viewModel.completed.collect { told++ } }
+        advanceTimeBy(30_000)
+        runCurrent()
+        assertTrue("20 quiet seconds show it as done", viewModel.state.value.finished)
+        assertEquals(0, told)
+    }
+
+    @Test
+    fun aSyncThatEndedBeforeIsNotTold() = runTest(main.dispatcher) {
+        repository.sync.value = SyncState(running = false, percent = 80)
+        val viewModel = SyncingViewModel(repository, entered)
+        var told = 0
+        backgroundScope.launch { viewModel.completed.collect { told++ } }
+        advanceTimeBy(30_000)
+        assertEquals(0, told)
+    }
+
+    @Test
+    fun afterOpenChatsNothingIsTold() = runTest(main.dispatcher) {
+        val viewModel = SyncingViewModel(repository, entered)
+        var told = 0
+        backgroundScope.launch { viewModel.completed.collect { told++ } }
+        repository.sync.value = SyncState(running = true, percent = 40)
+        runCurrent()
+        viewModel.onOpenChats()
+        repository.sync.value = SyncState(running = false, percent = 40)
+        runCurrent()
+        assertEquals(0, told)
     }
 
     @Test

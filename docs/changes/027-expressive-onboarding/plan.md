@@ -304,4 +304,13 @@ Way back: nothing is stored or sent.
 
 ## Decided while building
 
-None.
+- **`zapStill` is composable and listens all the time.** Added only as a move starts, it never saw the finger that was
+  already down, whose tap then went through (`StillTest.aFingerAlreadyDownDoesNotTap` failed).
+- **The QR tab has a file of its own** (`link/QrTab.kt`), and the card's opening and the icon's turn are in
+  `link/LinkMotion.kt`: `LinkScreen.kt` had too many functions for detekt.
+- **The country field is as tall as the number field** at every font size. With "Country" on one line it would have been
+  shorter at 200 %.
+- **The pairing code sits 0.5 dp lower at normal size,** a rounding of its line height in `em`. Its letters are the
+  same.
+- **The copy button's edge is smoothed a little differently** (at most 8 of 255 levels), as its circle is now drawn by
+  `ZapIconButton`.

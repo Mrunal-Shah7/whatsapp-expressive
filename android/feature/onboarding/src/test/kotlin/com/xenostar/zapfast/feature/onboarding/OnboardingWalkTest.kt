@@ -188,6 +188,8 @@ class OnboardingWalkTest {
                 "start",
                 "request 915550001111",
                 "request 915550001111",
+                // Copied, linked, synced.
+                "haptic Confirm",
                 "haptic Confirm",
                 "haptic Confirm"
             ),
@@ -203,7 +205,15 @@ class OnboardingWalkTest {
         core(unlinked("qr-2"))
         linkedToTheChats()
         assertEquals(
-            listOf("haptic ToggleOn", "start", "haptic SegmentTick", "bright", "haptic Confirm", "dim"),
+            listOf(
+                "haptic ToggleOn",
+                "start",
+                "haptic SegmentTick",
+                "bright",
+                "haptic Confirm",
+                "dim",
+                "haptic Confirm"
+            ),
             journal
         )
     }
