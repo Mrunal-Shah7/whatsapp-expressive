@@ -610,7 +610,7 @@ nothing is pinned and the messages sent for the run are deleted.
 Agreeing this part agrees these too:
 - **DESIGN §11:** ConvSelect with its six buttons; Forward (the search field, no status line for a person); MessageInfo's "Played
   by", one-to-one rows and "No receipts yet"; the Viewer's Forward; one line each for the pin sheet and the list of pins.
-- **Spec:** the answers to questions 5 to 7 as a revision line.
+- **Spec:** the answers to questions 5 to 7 are in its revisions already (2026-12-24).
 
 #### Rejected alternatives, part 2
 
@@ -648,14 +648,14 @@ Part 2:
 5. **Knowing which copies a forward made.** To say "Forwarded" or "Couldn't forward 2 messages", ZapFast must know which
    messages are the copies, and the core does not say. Add one event to the fork change, beyond the spec's list?
    Recommendation: yes; without it the count can be wrong.
-   **Answer:** open.
+   **Answer (owner, 2026-12-24):** yes, add it.
 6. **A copy that failed.** Today a tap on a "Not sent" text sends it again as the owner's own words, so a forwarded copy would
    lose its "Forwarded" label. Leave the tap off for such copies, so that they are forwarded again or deleted?
    Recommendation: yes.
-   **Answer:** open.
+   **Answer (owner, 2026-12-24):** yes, no tap to retry on them.
 7. **Archived chats in the forward list.** The spec says every writable chat that isn't locked. The app is not given archived
    chats, and item 15's agreed picker, the same one, leaves them out. Leave them out here too? Recommendation: yes.
-   **Answer:** open.
+   **Answer (owner, 2026-12-24):** yes, left out.
 
 ## Decided while building
 

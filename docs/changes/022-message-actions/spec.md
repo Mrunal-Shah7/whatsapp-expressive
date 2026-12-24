@@ -481,3 +481,6 @@ Haptics and motion are checked by the owner on the phone, as DESIGN §13 says.
   together, so each confirmation starts the 10 s again. In the Select text sheet links are underlined but do not open;
   they open from the bubble. Reply or Edit chosen while an edit is in progress leaves that edit first, as its close button
   does.
+- 2026-12-24 (owner, plan questions 5 to 7, part 2): the fork change also tells the app which copies a forward made, so that
+  what failed is counted right. A copy that failed and carries "Forwarded" is not sent again by a tap; it can be deleted, or
+  the original forwarded again. The forward list has no archived chats, as item 15's picker.
