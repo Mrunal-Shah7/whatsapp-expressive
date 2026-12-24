@@ -1,6 +1,6 @@
 # Spec: group calls and the Quick Settings tile
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-24)
 **EGM review:** spec 2026-12-24: 0 blocker, 27 major, 42 nit; 55 fixed, 0 contested, 8 escalated, 6 declined
 **Triage:** [TR-075](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-24
 **From:** [PRD §9.13](../../../PRD.md#913-calls-cal) F-CAL-9; [PRD §9.18](../../../PRD.md#918-android-system-integration-sys)
@@ -487,8 +487,8 @@ One fork pull request, rebased on items 25 and 26's and going in after them. Wha
   §11 lines only if the owner asks (spec question 11).
 - **PRD F-CAL-9** says "join and receive"; this spec also starts calls (intent question 3). The PRD stays as the
   record of what was asked; the difference is recorded here (spec question 11).
-- **Item 26** must let a video call run with the camera off from its first frame (slice C). Without it, group video
-  needs a second fork change; item 26's thread has been asked to carry it.
+- **Item 26** must let a video call run with the camera off from its first frame (slice C). Item 26's spec (PR 120)
+  now carries it, so group video needs no second fork change.
 - **Item 25's spec** says a group call rings on the phone only "until item 31"; this spec is that change, and item
   25's words stay true with the group switch off.
 - **Item 28's** Settings › Notifications and Linked device screens get one row each; its documents are not edited
@@ -553,3 +553,4 @@ One fork pull request, rebased on items 25 and 26's and going in after them. Wha
 - 2026-12-24: drafted.
 - 2026-12-24: the owner's answers recorded under each question (yes to all five, the EGM review included; "Proceed with your recommended options for all of them").
 - 2026-12-24: EGM review run (stages 5 to 8); 55 fixes applied and spec questions 6 to 13 added with the owner's answers (yes to all eight; "Proceed with your recommended options for all of them").
+- 2026-12-24: accepted by the owner ("Proceed with your recommended options for all of them").
