@@ -1,6 +1,6 @@
 # Spec: voice calls
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-24)
 **EGM review:** spec 2026-12-24: 1 blocker, 42 major, 59 nit; 81 fixed, 0 contested, 21 escalated, 0 declined
 **Triage:** [TR-068](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-22
 **From:** [PRD §9.13](../../../PRD.md#913-calls-cal) F-CAL-1 to F-CAL-5, F-CAL-7, F-CAL-8, F-CAL-10 to F-CAL-13;
@@ -728,3 +728,4 @@ From the EGM review (2026-12-24):
   phone-only rule for calls ZapFast does not ring; the Calls channel split into Incoming calls and Ongoing calls; the
   Calls list's data and deletion match stated; quick replies behind an unlock; call ids masked in logs; the fork
   change split in two; wording, slices, links and ACs fixed.
+- 2026-12-24: accepted by the owner ("Accept it").
