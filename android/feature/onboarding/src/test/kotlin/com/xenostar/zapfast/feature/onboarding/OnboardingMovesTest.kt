@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
@@ -83,28 +84,29 @@ class OnboardingMovesTest {
     @Composable
     private fun Screen(name: String) = Box(Modifier.fillMaxSize().clickable { taps += name }) { Text(name) }
 
+    @Composable
+    private fun Screens() = ZapTheme(source = SchemeSource.Preview) {
+        background = MaterialTheme.colorScheme.background
+        CompositionLocalProvider(LocalLayoutDirection provides direction) {
+            Box(Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).size(size)) {
+                OnboardingScreens(
+                    stack,
+                    onBack = { stack.removeAt(stack.lastIndex) },
+                    welcome = { Screen(WELCOME) },
+                    permissions = { Screen(PERMISSIONS) },
+                    link = { Screen(LINK) },
+                    syncing = { Screen(LINKED) },
+                    main = { Screen(MAIN) }
+                )
+            }
+        }
+    }
+
     private fun show(vararg keys: OnboardingKey) {
         stack.clear()
         stack += keys
         rule.mainClock.autoAdvance = false
-        rule.setContent {
-            ZapTheme(source = SchemeSource.Preview) {
-                background = MaterialTheme.colorScheme.background
-                CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                    Box(Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).size(size)) {
-                        OnboardingScreens(
-                            stack,
-                            onBack = { stack.removeAt(stack.lastIndex) },
-                            welcome = { Screen(WELCOME) },
-                            permissions = { Screen(PERMISSIONS) },
-                            link = { Screen(LINK) },
-                            syncing = { Screen(LINKED) },
-                            main = { Screen(MAIN) }
-                        )
-                    }
-                }
-            }
-        }
+        rule.setContent { Screens() }
         frames(5) { }
     }
 
@@ -343,6 +345,27 @@ class OnboardingMovesTest {
         frames(1) { }
         assertOpensUp("rotated", PERMISSIONS)
         assertEquals(0f, x(PERMISSIONS))
+    }
+
+    /** Dark mode and a new font size make the activity, and with it the screens, anew: also in the middle of a move. */
+    @Test
+    fun madeAnewDuringAStep() {
+        val restorer = StateRestorationTester(rule)
+        rule.mainClock.autoAdvance = false
+        restorer.setContent { Screens() }
+        frames(5) { }
+        stack += PermissionsKey
+        frames(6) { }
+        restorer.emulateSavedInstanceStateRestore()
+        frames(A_SECOND) { }
+        assertEquals(0f, x(PERMISSIONS))
+        assertEquals(PERMISSIONS, tap())
+        stack.clear()
+        stack += MainKey
+        frames(6) { }
+        restorer.emulateSavedInstanceStateRestore()
+        frames(A_SECOND) { }
+        assertEquals(MAIN, tap())
     }
 
     // --- Reduced motion ---

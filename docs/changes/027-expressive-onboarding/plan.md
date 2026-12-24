@@ -140,8 +140,8 @@ The back arrow is `ZapIconButton`; copy is `ZapIconButton` with today's white at
   leaves. The page grows into its place only when it is gone. It fades only when the tab changes.
 - **The code card** (`CodeCard.kt`): "Get code" and the card are an `if`/`else`, so the button is gone in the same
   frame.
-  - `CodeTab` remembers, unsaved, the height of the button it last showed (`onSizeChanged`), and forgets it when a card
-    without a code comes.
+  - `CodeTab` remembers, unsaved, the height of the button it last showed (`onSizeChanged`); a card without a code does
+    not use it.
   - With a height and a code, the card enters: `AnimatedVisibility` on a `MutableTransitionState(false)` with target
     `true`, `expandVertically(zapEffects(), expandFrom = Alignment.Top) { height }` and `fadeIn(zapEffects())`.
   - Without a height (coming back to the tab), with "Code expired", or under reduced motion, the card is drawn plainly.

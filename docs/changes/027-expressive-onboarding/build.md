@@ -28,14 +28,15 @@ Each part waited for step 2a's buttons and transitions. The code was one line th
 ## How it was checked
 
 - **Commands:** `spotlessCheck detekt lint test verifyRoborazziDebug :app:assembleDebug :app:assembleRelease`: `BUILD
-  SUCCESSFUL`; 947 tests in 130 classes, 0 failures; 234 images, none added.
+  SUCCESSFUL`; 950 tests in 130 classes, 0 failures; 234 images, none added.
 - **Linking is unchanged:** `OnboardingWalkTest` walks from Welcome to the chats with the real screens and view models,
   by code with a renewal and by QR code. It was written first, on the old behaviour, and compares every request,
   brightness change and haptic. Only the two new haptics were added to its list.
 - **The tests can fail:** the tap guard written in the two obvious wrong ways locks the user out, and
   `OnboardingMovesTest` caught each; so did the Link page's test of its length before its fix.
-- **Fresh looks:** the branch's review (1 important, 5 small), all fixed but one question, which the spec answers.
-  VERIFIER
+- **Fresh looks:** the branch's review (1 important, 5 small), all fixed but one question, which the spec answers. The
+  verifier: every check run again, no broken criterion, and no locked screen in 1,178 random orders of steps, gestures,
+  pauses and lost links. Its points are fixed; the rare crash it found is TR-077.
 - **Hands-on** (OnePlus, wireless): [run record](../../runs/2026-12-24-027-expressive-onboarding.md).
 - **The owner's word, 2026-12-24:** "Accept", on pictures from the phone, the movements step by step and a film
   rendered on the computer (AC-2, AC-15).
@@ -55,6 +56,10 @@ lower, and the copy button's edge smoothed differently. At 200 %: the code, "Cou
 - **A finger already down** when a move starts would still have tapped. Fixed.
 - **The scrolled Link page jumped** 141 dp after the fade to the shorter tab, at 200 %. Fixed.
 - **Android cannot read Welcome while it breathes,** so the recording script finds its elements with animations off.
+
+- **Navigation crashes when the back stack changes in the very frame a move ends** (`NoSuchElementException` in
+  `NavDisplay` 1.2.0). Older than this change, and in every `NavDisplay` of the app; one frame of 16 ms has to be hit.
+  TR-077, open.
 
 ## Not checked
 

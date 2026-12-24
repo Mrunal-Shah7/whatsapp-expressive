@@ -2,10 +2,12 @@ package com.xenostar.zapfast.feature.onboarding
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
@@ -63,7 +65,10 @@ class ButtonsUsedTest {
         frames(5)
     }
 
-    private fun frames(count: Int) = repeat(count) { rule.mainClock.advanceTimeByFrame() }
+    private fun frames(count: Int) = repeat(count) {
+        Snapshot.sendApplyNotifications()
+        rule.mainClock.advanceTimeByFrame()
+    }
 
     private fun button(name: String) = rule.onNode(hasClickAction() and (hasText(name) or hasContentDescription(name)))
 
@@ -95,6 +100,35 @@ class ButtonsUsedTest {
     fun welcome() {
         show { WelcomeScreen(checked = true, {}, {}) }
         answers("Get started", height = 64)
+    }
+
+    /** AC-6: the screen's large shape, by how far it is on the way to a circle, which `core:designsystem` notes. */
+    private fun largeShape(): Float {
+        val noted = SemanticsMatcher("a hero shape") { node -> node.config.any { it.key.name == "ZapMorphProgress" } }
+        return rule.onNode(noted).fetchSemanticsNode().config.first { it.key.name == "ZapMorphProgress" }.value as Float
+    }
+
+    private fun shapeAnswers(dpFromTop: Int) {
+        assertEquals(0f, largeShape(), 0f)
+        rule.onRoot().performTouchInput { down(Offset(centerX, dpFromTop * DENSITY)) }
+        frames(60)
+        assertEquals("a circle", 1f, largeShape(), 0.01f)
+        rule.onRoot().performTouchInput { up() }
+        frames(90)
+        assertEquals(0f, largeShape(), 0f)
+        assertTrue("no haptic", haptics.played.isEmpty())
+    }
+
+    @Test
+    fun theLargeShapeOnWelcome() {
+        show { WelcomeScreen(checked = true, {}, {}) }
+        shapeAnswers(dpFromTop = 169)
+    }
+
+    @Test
+    fun theLargeShapeOnYoureLinked() {
+        show { SyncingScreen(SyncUiState(percent = 62), {}) }
+        shapeAnswers(dpFromTop = 196)
     }
 
     @Test
