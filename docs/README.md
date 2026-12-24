@@ -64,7 +64,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 | 8 | Release pipeline: signed arm64 APK on tag, checksums, GitHub pre-release, Obtainium | PRD D-13, §13; TRD §9.3, §11.2, §11.3 | 10 | 1 | TR-031 | merged (PR 16) |
 | 9 | Conversation reading: bubbles, formatting, quotes, history paging, date pills, system messages, receipts, presence | PRD F-CNV-1–9/12/14, §11.3; DESIGN Conv, ConvGroup | 03 | 7 | TR-039 | merged (PR 33) |
 | 10 | Composer and text sending: pill, mic↔send morph, reply, edit, drafts, composing presence, pending and failed, link preview | PRD F-CMP-1–4/6/9–11, F-CNV-5; DESIGN Conv, ComposerReply | 03 | 9 | TR-042 | merged (PR 35) |
-| 11 | Message actions: reactions, selection, copy, forward, star, pin, delete, message info | PRD F-ACT-1–3, F-CNV-3/4/10; DESIGN ConvSelect, Forward, MessageInfo | 03 | 10 | TR-049 | plan |
+| 11 | Message actions: reactions, selection, copy, forward, star, pin, delete, message info | PRD F-ACT-1–3, F-CNV-3/4/10; DESIGN ConvSelect, Forward, MessageInfo | 03 | 10 | TR-049 | building |
 | 12 | Media receive and viewer: inline images and video, documents, auto-download, viewer, video player, GIF-MP4, progress | PRD F-MED-1–7/11, §11.8; DESIGN Viewer, VideoPlayer | 04 | 9 | TR-043 | merged (PR 38) |
 | 13 | Media send: attach sheet, photo picker, documents, camera, send preview, clipboard and keyboard images, save and share | PRD F-CMP-7/8/12, F-ACT-4; DESIGN AttachSheet, SendPreview | 04 | 10, 12 | TR-055 | building |
 | 14 | Voice notes: hold to record, lock, preview, playback with waveform and speed, autoplay, proximity, mini player | PRD §9.7 F-VOI-*; DESIGN VoiceRec, Conv | 04 | 10, 12 | TR-056 | building |

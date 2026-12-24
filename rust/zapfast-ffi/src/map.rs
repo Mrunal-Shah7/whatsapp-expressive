@@ -79,13 +79,43 @@ pub(crate) fn command(command: FfiCommand) -> Command {
         FfiCommand::SaveDraft { chat, text } => Command::SaveDraft { chat, text },
         FfiCommand::Composing { chat, composing } => Command::Composing { chat, composing },
         FfiCommand::FetchLinkPreview { url } => Command::FetchLinkPreview { url },
+        FfiCommand::React {
+            chat,
+            message,
+            emoji,
+        } => Command::React {
+            chat,
+            message,
+            emoji,
+        },
+        FfiCommand::SetStar {
+            chat,
+            message,
+            starred,
+        } => Command::SetStar {
+            chat,
+            message,
+            starred,
+        },
+        FfiCommand::Revoke { chat, message } => Command::Revoke { chat, id: message },
+        FfiCommand::DeleteForMe { chat, message } => Command::DeleteLocal { chat, id: message },
+        FfiCommand::LoadUntil {
+            chat,
+            message,
+            before_ms,
+            before_id,
+        } => Command::LoadUntil {
+            chat,
+            id: message,
+            before: (before_ms.div_euclid(1000), before_id),
+        },
     }
 }
 
 /// Whether the app may send this core command. Only `PairWithPhone` (change 004), `Reconnect` (change 006),
 /// `SetOnline` (change 015), `LoadChat`, `FetchOlder` and `MarkRead` (change 016), `SendText`, `EditText`,
 /// `SaveDraft`, `Composing` and `FetchLinkPreview` (change 018), `Download`, `LoadChatMedia` and
-/// `AttachmentMissing` (change 019).
+/// `AttachmentMissing` (change 019), `React`, `SetStar`, `Revoke`, `DeleteLocal` and `LoadUntil` (change 022).
 pub(crate) fn exposed(command: &Command) -> bool {
     match command {
         Command::PairWithPhone(..)
@@ -102,7 +132,12 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::EditText { .. }
         | Command::SaveDraft { .. }
         | Command::Composing { .. }
-        | Command::FetchLinkPreview { .. } => true,
+        | Command::FetchLinkPreview { .. }
+        | Command::React { .. }
+        | Command::SetStar { .. }
+        | Command::Revoke { .. }
+        | Command::DeleteLocal { .. }
+        | Command::LoadUntil { .. } => true,
         Command::FetchBlocklist
         | Command::SetBlocked { .. }
         | Command::BlocklistFetched { .. }
@@ -132,10 +167,8 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::SetHistoryPrefetch { .. }
         | Command::DownloadMotion { .. }
         | Command::FetchAvatar { .. }
-        | Command::LoadUntil { .. }
         | Command::SearchMessages { .. }
         | Command::SearchChatMessages { .. }
-        | Command::SetStar { .. }
         | Command::LoadStarred
         | Command::Starred { .. }
         | Command::ListChatShared { .. }
@@ -145,10 +178,8 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::GroupInfoFailed { .. }
         | Command::EditSent { .. }
         | Command::EditSettled { .. }
-        | Command::Revoke { .. }
         | Command::RevokeAccepted { .. }
         | Command::RevokeFailed { .. }
-        | Command::DeleteLocal { .. }
         | Command::MessageDeletedForMe { .. }
         | Command::SendFiles { .. }
         | Command::SendImage { .. }
@@ -231,7 +262,6 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::SearchGifs { .. }
         | Command::FetchGifAnimation { .. }
         | Command::RecentStickers
-        | Command::React { .. }
         | Command::SetArchived(..)
         | Command::Archived { .. }
         | Command::LeaveGroup { .. }
@@ -316,8 +346,9 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
         Event::PairCodeRefresh { by_hand } => Some(FfiEvent::PairCodeRefresh { by_hand }),
         Event::Syncing(running) => Some(FfiEvent::Syncing { running }),
         Event::SyncProgress(percent) => Some(FfiEvent::SyncProgress { percent }),
-        Event::Me { id, lid, .. } => Some(FfiEvent::Account {
+        Event::Me { id, lid, name, .. } => Some(FfiEvent::Account {
             number: phone_number(&id),
+            name: name.filter(|name| !name.trim().is_empty()),
             ids: std::iter::once(id)
                 .chain(lid)
                 .filter(|id| id.contains('@'))
@@ -460,20 +491,35 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
         }),
         Event::LinkPreviewsDisabled(disabled) => Some(FfiEvent::LinkPreviewsDisabled { disabled }),
         Event::Blocklist { state, .. } => Some(blocked(&state)),
+        Event::Stars { chat, ids } => shown(&chat).then_some(FfiEvent::Stars { chat, ids }),
+        Event::StarChanged {
+            chat,
+            message,
+            starred,
+            local,
+        } => shown(&chat).then_some(FfiEvent::StarChanged {
+            chat,
+            message,
+            starred,
+            local,
+        }),
+        Event::HistoryUnavailable { chat, error } => {
+            shown(&chat).then_some(FfiEvent::HistoryUnavailable {
+                missing: error == NOT_STORED,
+                chat,
+            })
+        }
         Event::InteractiveReplyState { .. }
         | Event::PollCreated { .. }
         | Event::ForwardLimit { .. }
         | Event::PollVoted { .. }
         | Event::Labels(..)
-        | Event::Stars { .. }
-        | Event::StarChanged { .. }
         | Event::StarredList(..)
         | Event::ChatHits { .. }
         | Event::ChatShared { .. }
         | Event::ChatSharedChanged(..)
         | Event::Pins { .. }
         | Event::PinChanged { .. }
-        | Event::HistoryUnavailable { .. }
         | Event::ChatExportProgress { .. }
         | Event::ChatExportFinished { .. }
         | Event::StorageStats { .. }
@@ -525,6 +571,9 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
         | Event::TimerSaving { .. } => None,
     }
 }
+
+/// What the core says when `LoadUntil`'s message is not in the archive (`load_until` in its worker).
+pub(crate) const NOT_STORED: &str = "This message is not stored on this computer";
 
 /// Why a text was not sent; the reasons the composer does not tell apart are `Other`.
 fn refusal(reason: Refusal) -> FfiRefusal {

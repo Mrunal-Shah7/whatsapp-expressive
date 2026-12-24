@@ -2,7 +2,9 @@
 //! English, as the chat list's previews are (spec 016, revision 3).
 
 use zapfast::i18n::Locale;
-use zapfast::model::{CallStatus, ComposedPreview, Contact, Content, LinkPreview, Message};
+use zapfast::model::{
+    CallStatus, ComposedPreview, Contact, Content, LinkPreview, MentionRef, Message,
+};
 
 use crate::api::{
     FfiContact, FfiContent, FfiContentKind, FfiLinkCard, FfiMediaKind, FfiMention, FfiMessage,
@@ -20,6 +22,7 @@ pub(crate) fn message(m: Message) -> FfiMessage {
         }
         _ => false,
     };
+    let marker = marker(&m.content);
     let content = match (content(&m.content, m.thumbnail.as_deref()), &m.content) {
         (
             FfiContent::Text { text, .. },
@@ -45,6 +48,7 @@ pub(crate) fn message(m: Message) -> FfiMessage {
             sender: quoted.sender,
             sender_name: quoted.sender_name,
             summary: quoted.summary,
+            mentions: quoted.mentions.into_iter().map(mention).collect(),
         }),
         reactions: m
             .reactions
@@ -55,24 +59,65 @@ pub(crate) fn message(m: Message) -> FfiMessage {
                 emoji: reaction.emoji,
             })
             .collect(),
-        mentions: m
-            .mentions
-            .into_iter()
-            .map(|mention| FfiMention {
-                user: mention.user,
-                id: mention.id,
-            })
-            .collect(),
+        mentions: m.mentions.into_iter().map(mention).collect(),
         time_ms: m.timestamp.saturating_mul(1000),
         edited: m.edited,
         forwarded: m.forwarded,
         from_me: m.from_me,
         emoji_only,
+        marker,
         id: m.id,
         chat: m.chat,
         sender: m.sender,
         sender_name: m.sender_name,
     }
+}
+
+fn mention(mention: MentionRef) -> FfiMention {
+    FfiMention {
+        user: mention.user,
+        id: mention.id,
+    }
+}
+
+/// What a message that is not text is, in copied lines (PRD F-ACT-3): the core's words in `message_copy_row`
+/// (`src/ui/conversation.rs`), which its `core` build leaves out. Compared with it at each upstream sync. Every kind
+/// is named, so a new one stops the build here.
+pub(crate) fn marker(c: &Content) -> Option<String> {
+    Some(match c {
+        Content::Image { .. } => "[photo]".to_owned(),
+        Content::Video { gif: true, .. } => "[GIF]".to_owned(),
+        Content::Video { .. } => "[video]".to_owned(),
+        Content::Audio {
+            voice_note: true,
+            seconds: Some(seconds),
+            ..
+        } => format!("[voice message, {}]", zapfast::util::duration(*seconds)),
+        Content::Audio {
+            voice_note: true, ..
+        } => "[voice message]".to_owned(),
+        Content::Audio { .. } => "[audio]".to_owned(),
+        Content::Document { file_name, .. } => format!("[document: {file_name}]"),
+        Content::Sticker { .. } => "[sticker]".to_owned(),
+        Content::Location { .. } => "[location]".to_owned(),
+        Content::LiveLocation { ended: true, .. } => "[live location ended]".to_owned(),
+        Content::LiveLocation { .. } => "[live location]".to_owned(),
+        Content::Contact { display_name, .. } => format!("[contact: {display_name}]"),
+        Content::StickerPack { name, .. } => format!("[sticker pack: {name}]"),
+        Content::Poll { question, .. } => format!("[poll: {question}]"),
+        Content::Interactive {
+            card: Some(card), ..
+        } if card.image.is_some() || card.carousel.iter().any(|card| card.image.is_some()) => {
+            "[photo]".to_owned()
+        }
+        Content::Text { .. }
+        | Content::Interactive { .. }
+        | Content::Revoked
+        | Content::DisappearingTimer { .. }
+        | Content::Call { .. }
+        | Content::PhoneOnly { .. }
+        | Content::Unsupported { .. } => return None,
+    })
 }
 
 pub(crate) fn content(c: &Content, thumbnail: Option<&[u8]>) -> FfiContent {

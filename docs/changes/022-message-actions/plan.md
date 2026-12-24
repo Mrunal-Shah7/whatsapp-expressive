@@ -1,6 +1,6 @@
 # Plan: message actions
 
-**Status:** Agreed (owner, 2026-12-24)
+**Status:** Building (agreed: owner, 2026-12-24)
 **Triage:** [TR-049](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/message-actions-data`, then
 `feature/message-actions-screens`, each from `main`
 **EGM review:** plan 2026-12-24: 1 blocker, 27 major, 33 nit; 58 fixed, 0 contested, 1 escalated, 2 declined
@@ -389,4 +389,7 @@ confirmation, and links that do not open in the Select text sheet.
 
 ## Decided while building
 
-None.
+- 2026-12-24, data step 5: `MessageActionsRepository.stars` is one `StateFlow` of every chat's stars by chat id, not a
+  function for each chat: the state is one map already, and a flow for each chat would only copy it.
+- 2026-12-24, data step 5: a cleared chat takes every delete still waiting there out of `removing`, whatever its time: the
+  repository is given ids only, and what was on screen to be deleted is older than the clearing.
