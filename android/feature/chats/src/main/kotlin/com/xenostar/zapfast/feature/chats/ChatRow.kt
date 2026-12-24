@@ -1,7 +1,9 @@
 package com.xenostar.zapfast.feature.chats
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -24,10 +26,12 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -44,11 +48,14 @@ import androidx.compose.ui.unit.dp
 import com.xenostar.zapfast.core.designsystem.component.ShapeAvatar
 import com.xenostar.zapfast.core.designsystem.component.contentIcon
 import com.xenostar.zapfast.core.designsystem.component.sharedAvatar
+import com.xenostar.zapfast.core.designsystem.expressive.zapPressScale
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.model.ContentKind
 import com.xenostar.zapfast.core.model.Receipt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private const val BADGE_MAX = 99
 private val AvatarSize = 52.dp
@@ -57,9 +64,19 @@ private val SmallIcon = 18.dp
 private val BadgeHeight = 22.dp
 private val DotSize = 10.dp
 
+/** A row while a finger is on it (DESIGN §7). */
+private const val PRESSED_SCALE = 0.98f
+
+/** Android's tap timeout: how long a touch may still turn into a scroll before the press shows. */
+private const val PRESS_WAIT_MS = 100L
+
+/** How long a tap shorter than that shows its press. */
+private const val QUICK_PRESS_MS = 80L
+
 /**
  * One chat in the list (DESIGN §6 "Chat row", spec 015): the avatar, the name and time, the preview, then the timer,
- * mute and pin icons and the unread badge. Read as one item; a tap opens the chat (change 016).
+ * mute and pin icons and the unread badge. An unread chat has a heavier name and time (change 026). Read as one item;
+ * a tap opens the chat (change 016), and the row shrinks slightly under the finger.
  */
 @Composable
 fun ChatRow(row: ChatRowUi, formats: TimeFormats, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
@@ -67,11 +84,16 @@ fun ChatRow(row: ChatRowUi, formats: TimeFormats, modifier: Modifier = Modifier,
     val res = LocalResources.current
     val timeText = remember(row.time, formats) { row.time?.let(formats::format) }
     val description = remember(row, timeText, res) { rowDescription(row, timeText, res) }
+    val source = remember { MutableInteractionSource() }
+    val type = MaterialTheme.typography
+    val unread = row.unread != null
     Row(
         modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 72.dp)
-            .tapOnly(onClick)
+            .tapOnly(source, onClick)
+            .zapPressScale(source, PRESSED_SCALE)
+            .indication(source, ripple())
             .semantics(mergeDescendants = true) { contentDescription = description }
             .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -83,7 +105,7 @@ fun ChatRow(row: ChatRowUi, formats: TimeFormats, modifier: Modifier = Modifier,
                 Text(
                     row.name,
                     Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = if (unread) type.titleMediumEmphasized else type.titleMedium,
                     color = colors.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -91,8 +113,8 @@ fun ChatRow(row: ChatRowUi, formats: TimeFormats, modifier: Modifier = Modifier,
                 if (timeText != null) {
                     Text(
                         timeText,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (row.unread != null) colors.primary else colors.onSurfaceVariant,
+                        style = if (unread) type.labelMediumEmphasized else type.labelMedium,
+                        color = if (unread) colors.primary else colors.onSurfaceVariant,
                         maxLines = 1
                     )
                 }
@@ -214,30 +236,49 @@ private fun UnreadBadge(badge: Badge, muted: Boolean) {
 }
 
 /**
- * A tap calls [onClick], with the ripple and TalkBack's click; a long press does nothing (spec 016: message and chat
- * actions are item 11's). `clickable` would call [onClick] when a long press is released.
+ * A tap opens the chat. A press shows after Android's tap timeout, so a scroll that starts on the row shows nothing;
+ * a quick tap shows a short one (spec 026). A hold as long as a long press opens nothing and is not read out as an
+ * action: item 17 gives it one. The list can still be scrolled after it.
  */
 @Composable
-private fun Modifier.tapOnly(onClick: () -> Unit): Modifier {
+private fun Modifier.tapOnly(source: MutableInteractionSource, onClick: () -> Unit): Modifier {
     val latest by rememberUpdatedState(onClick)
-    val interactions = remember { MutableInteractionSource() }
-    return indication(interactions, ripple())
-        .pointerInput(Unit) {
-            detectTapGestures(
-                onPress = { offset ->
-                    val press = PressInteraction.Press(offset)
-                    interactions.emit(press)
-                    val released = tryAwaitRelease()
-                    interactions.emit(if (released) PressInteraction.Release(press) else PressInteraction.Cancel(press))
-                },
-                onLongPress = {},
-                onTap = { latest() }
-            )
-        }.semantics {
-            role = Role.Button
-            onClick {
+    val scope = rememberCoroutineScope()
+    return pointerInput(source) {
+        awaitEachGesture {
+            val down = awaitFirstDown()
+            val press = PressInteraction.Press(down.position)
+            var quick = true
+            val up =
+                try {
+                    withTimeout(PRESS_WAIT_MS) { waitForUpOrCancellation() }
+                } catch (_: PointerEventTimeoutCancellationException) {
+                    quick = false
+                    source.tryEmit(press)
+                    waitForUpOrCancellation()
+                }
+            when {
+                quick && up != null -> scope.launch { source.showBriefly(press) }
+                !quick -> source.tryEmit(if (up != null) press.released() else PressInteraction.Cancel(press))
+            }
+            if (up != null && up.uptimeMillis - down.uptimeMillis < viewConfiguration.longPressTimeoutMillis) {
+                up.consume()
                 latest()
-                true
             }
         }
+    }.semantics {
+        role = Role.Button
+        onClick {
+            latest()
+            true
+        }
+    }
+}
+
+private fun PressInteraction.Press.released() = PressInteraction.Release(this)
+
+private suspend fun MutableInteractionSource.showBriefly(press: PressInteraction.Press) {
+    emit(press)
+    delay(QUICK_PRESS_MS)
+    emit(press.released())
 }

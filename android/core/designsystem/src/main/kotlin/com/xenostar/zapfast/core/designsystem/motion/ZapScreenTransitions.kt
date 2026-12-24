@@ -31,20 +31,24 @@ class ZapScreenTransitions(
     val back: () -> ContentTransform
 )
 
-/** The transitions at the slow speed, mirrored in right-to-left; under reduced motion the screens just change. */
+/**
+ * The transitions, mirrored in right-to-left: tabs at the default speed, sub-screens at the slow one (DESIGN §7). Under
+ * reduced motion the screens just change.
+ */
 @Composable
 fun rememberZapScreenTransitions(): ZapScreenTransitions {
     if (ZapTheme.state.reduceMotion) return remember { ZapScreenTransitions(::cut, ::cut, ::cut) }
     val move = zapSpatial<IntOffset>(ZapSpeed.Slow)
-    val scale = zapSpatial<Float>(ZapSpeed.Slow)
     val fade = zapEffects<Float>(ZapSpeed.Slow)
+    val tabScale = zapSpatial<Float>()
+    val tabFade = zapEffects<Float>()
     val toEnd = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
     val distance = with(LocalDensity.current) { AxisDistance.roundToPx() } * toEnd
-    return remember(move, scale, fade, distance) {
+    return remember(move, fade, tabScale, tabFade, distance) {
         fun axis(from: Int) = (slideInHorizontally(move) { from } + fadeIn(fade)) togetherWith
             (slideOutHorizontally(move) { -from } + fadeOut(fade))
         ZapScreenTransitions(
-            fadeThrough = { (fadeIn(fade) + scaleIn(scale, THROUGH_SCALE)) togetherWith fadeOut(fade) },
+            fadeThrough = { (fadeIn(tabFade) + scaleIn(tabScale, THROUGH_SCALE)) togetherWith fadeOut(tabFade) },
             forward = { axis(distance) },
             back = { axis(-distance) }
         )

@@ -8,11 +8,13 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -165,7 +167,13 @@ fun MainShell(
         NavDisplay.transitionSpec { moves.forward() } +
             NavDisplay.popTransitionSpec { moves.back() } +
             NavDisplay.predictivePopTransitionSpec { moves.back() }
-    Box(Modifier.fillMaxSize()) {
+    // Tabs are side by side: they fade through (DESIGN §7, change 026).
+    val throughEachOther =
+        NavDisplay.transitionSpec { moves.fadeThrough() } +
+            NavDisplay.popTransitionSpec { moves.fadeThrough() } +
+            NavDisplay.predictivePopTransitionSpec { moves.fadeThrough() }
+    // Two screens that fade through each other let what is behind them show: the app's colour, not the window's grey.
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         SharedTransitionLayout {
             val shared = this
             NavDisplay(
@@ -175,7 +183,7 @@ fun MainShell(
                     listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
                 entryProvider =
                     entryProvider {
-                        entry<ChatsKey> {
+                        entry<ChatsKey>(metadata = throughEachOther) {
                             Shared(shared) { chats(navBar.connection, bottom) { viewModel.open(it) } }
                         }
                         entry<ConversationKey>(metadata = fromTheSide) { key ->
@@ -186,21 +194,21 @@ fun MainShell(
                             }
                         }
                         entry<MediaViewerKey> { key -> Shared(shared) { viewer(key.request) { viewModel.back() } } }
-                        entry<UpdatesKey> {
+                        entry<UpdatesKey>(metadata = throughEachOther) {
                             PlaceholderDestination(
                                 stringResource(R.string.nav_updates),
                                 ZapIcons.DonutLarge,
                                 stringResource(R.string.placeholder_updates)
                             )
                         }
-                        entry<CallsKey> {
+                        entry<CallsKey>(metadata = throughEachOther) {
                             PlaceholderDestination(
                                 stringResource(R.string.nav_calls),
                                 ZapIcons.Call,
                                 stringResource(R.string.placeholder_calls)
                             )
                         }
-                        entry<SettingsKey> {
+                        entry<SettingsKey>(metadata = throughEachOther) {
                             PlaceholderDestination(
                                 stringResource(R.string.nav_settings),
                                 ZapIcons.Settings,

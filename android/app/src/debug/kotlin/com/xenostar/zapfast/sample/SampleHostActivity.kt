@@ -25,7 +25,8 @@ private data class Request(val page: String, val start: Int)
  *
  * `adb shell am start -n com.xenostar.zapfast/.sample.SampleHostActivity --es page chats`
  *
- * With `--es do message` instead of a page, something happens on the open one (change 025; [SampleConversation]).
+ * With `--es do message` instead of a page, something happens on the open one (change 025; [SampleConversation]
+ * and, for the chat list, [SampleChatList]).
  */
 class SampleHostActivity : ComponentActivity() {
     private var request by mutableStateOf(Request(PAGE_CHATS, start = 0))

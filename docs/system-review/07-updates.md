@@ -7,7 +7,7 @@ _2026-11-29. Made from the product documents; **nothing is built yet**, so no st
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| Build order #24 | full | Updates tab: channel list and read-only feed, mute (F-UPD-*) | — | not started |
+| [039-updates-and-channels](../changes/039-updates-and-channels/spec.md) (build order #24) | full | Updates tab: followed channels newest first, search, the All, Unread and Muted filters, Mute all, the empty state and the nav bar dot; the read-only feed with older posts from WhatsApp, follower, view and reaction counts, the bell, Share channel link and Unfollow (F-UPD-1, 2, 4, 5; one fork change) | TR-067 | spec accepted |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
 

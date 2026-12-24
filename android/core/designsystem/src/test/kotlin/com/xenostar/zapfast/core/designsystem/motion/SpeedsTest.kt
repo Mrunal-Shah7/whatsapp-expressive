@@ -98,6 +98,13 @@ class SpeedsTest {
         asked { ZapGrantBadge(false, HeroShape.Clover4, ZapIcons.Notifications) }
     )
 
+    /** Tabs at the default speed, sub-screens at the slow one (spec 026). */
+    @Test
+    fun tabsAreDefaultAndSubScreensSlow() = assertEquals(
+        setOf("default", "default effects", "slow", "slow effects"),
+        asked { rememberZapScreenTransitions() }
+    )
+
     @Test
     fun reducedMotionAsksForNoSpring() {
         setAnimatorScale(0f)

@@ -64,14 +64,22 @@ The script does not switch it back on; tell the owner when the run is over.
 on the design's sample chats and never touches the account: `adb shell am start -n
 com.xenostar.zapfast/.sample.SampleHostActivity --es page chats` (or `conversation`, `group`, `link`, `viewer`,
 `player`, `motion`). With `--es do <event>` instead of `--es page`, something happens in the open chat: `message`, `three`,
-`own`, `react`, `preview`, `fail`, and in `group` also `typing` (change 025). `.\scripts\motion-phone.ps1 -Out <folder>` records every motion from it, at normal speed and with animations
+`own`, `react`, `preview`, `fail`, and in `group` also `typing` (change 025); on the chat list `chat-near`,
+`chat-first`, `chat-far` (a chat gets a message), `chat-read`, `chat-gone` and `chat-ten` (change 026). `.\scripts\motion-phone.ps1 -Out <folder>` records every motion from it, at normal speed and with animations
 off, with the phone in airplane mode; it puts airplane mode, Wi-Fi, mobile data and the animation speed back. Watch
 each recording before sending it. Haptics can be counted without feeling them: `adb shell dumpsys vibrator_manager`
 lists what ZapFast played.
 
-**Scrolling, before and after** (change 025): `.\scripts\scroll-phone.ps1 -Before <apk> -After <apk> -Chat You` installs
-two debug builds in turn, scrolls the owner's own chat (found by its name, and checked once open) and compares the share of late
-frames. Single runs vary by several points, so compare its averages only. About 9 minutes; it types and sends nothing.
+**Scrolling and tabs** (changes 025 and 026): `.\scripts\scroll-phone.ps1` counts late frames in the real app. It types
+and sends nothing. Single runs vary by several points, so use its averages only.
+
+| `-What` | What it does | Builds | Time |
+|---|---|---|---|
+| `chat` (default), `-Chat You` | scrolls the owner's own chat, found by its name and checked once open | `-Before`, `-After` | about 9 minutes |
+| `list` | scrolls the chat list; at most 1 % late | `-After` | about 2 minutes |
+| `tabs` | goes through the four tabs; at most 2 points more than before | `-Before`, `-After` | about 5 minutes |
+
+Add `-Compile` for release builds: see the next paragraph.
 
 **A build the owner judges** (TR-064): the release build, never a debug one (about a fifth of its frames come late), and
 compiled, because Android runs a fresh install uncompiled until the phone has been idle and charging:

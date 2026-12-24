@@ -11,7 +11,7 @@ still plans. Marks: see
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [026-expressive-chat-list](../changes/026-expressive-chat-list/spec.md) | full | The shell fades between tabs; the emphasized type keeps the plain size | TR-053 | spec accepted |
+| [026-expressive-chat-list](../changes/026-expressive-chat-list/spec.md) | full | The shell fades between tabs; the emphasized type keeps the plain size | TR-053 | merged (PR 100) |
 | [025-expressive-conversation](../changes/025-expressive-conversation/spec.md) | full | Shared components: message box cards that open smoothly, a press on the send button, the reaction pop; the shell uses the shared X axis | TR-052 | merged (PR 83) |
 | [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | The app builds its own vivid scheme from the accent colour at the contrast setting; the contrast outline | TR-051 | merged (PR 61) |
 | [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | Speed tokens, haptics in components, button wrappers and group, collapsing title, transitions, the debug sample host | TR-050 | merged (PR 47) |
@@ -35,6 +35,7 @@ still plans. Marks: see
 | TR-022 | light | detekt 1.23.8 → 2.x before Gradle 10 | TR-022 | open |
 | [031-message-notifications](../changes/031-message-notifications/spec.md) (build order #16) | full | The bridge passes live incoming messages, a chat's unread messages for the notification and "read up to this message" (one fork pull request, two commands); a `:core:notifications` module, and mute, archive and lock state on item 15's known chats; Chats and Groups channels; conversation shortcuts for notified chats; a `<queries>` entry for the official app | TR-058 | spec accepted (PR 67); plan part 1 agreed |
 | [036-contacts-and-new-chat](../changes/036-contacts-and-new-chat/spec.md) (build order #21) | full | The bridge carries profile photos, a person's About (one fork change, with a save result), saving a contact, the block list with its state, block and unblock, and a chat's media, documents and links | TR-063 | spec accepted |
+| [039-updates-and-channels](../changes/039-updates-and-channels/spec.md) (build order #24) | full | The bridge passes followed channels to Updates and their posts to the feed (never to Chats), with mute, mark read, unfollow, page fetches, a count watch and their events; one fork change keeps channel details, server numbers and counts, fetches pages, watches counts and sends no receipts to channels; the nav bar's Updates dot | TR-067 | spec accepted |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
 
@@ -142,7 +143,7 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   `ZapTonalIconButton` spring their corners on press; `ZapButtonGroup` lets a pressed option widen as far as its
   neighbour's label allows. The large title's letters change in 64 steps with its size; under reduced motion they switch at
   the end. `rememberZapScreenTransitions` gives fade-through and the shared X axis to `NavDisplay`; a chat uses the axis
-  (change 025), nothing the fade-through yet. `ZapSmallFab` is the jump button.
+  (change 025), the four tabs the fade-through at the default speed (change 026). `ZapSmallFab` is the jump button.
   [tested; observed on the OnePlus]
 - **The sample host (change 023):** `SampleHostActivity` in `app`'s debug sources shows Chats, a conversation, Link, the
   viewer, the player and a motion page on `core:samples`, in the process `:sample`. It has no Hilt injection and starts
