@@ -11,7 +11,7 @@ still plans. Marks: see
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [026-expressive-chat-list](../changes/026-expressive-chat-list/spec.md) | full | The shell fades between tabs; the emphasized type keeps the plain size | TR-053 | spec accepted |
+| [026-expressive-chat-list](../changes/026-expressive-chat-list/spec.md) | full | The shell fades between tabs; the emphasized type keeps the plain size | TR-053 | merged (PR 100) |
 | [025-expressive-conversation](../changes/025-expressive-conversation/spec.md) | full | Shared components: message box cards that open smoothly, a press on the send button, the reaction pop; the shell uses the shared X axis | TR-052 | merged (PR 83) |
 | [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | The app builds its own vivid scheme from the accent colour at the contrast setting; the contrast outline | TR-051 | merged (PR 61) |
 | [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | Speed tokens, haptics in components, button wrappers and group, collapsing title, transitions, the debug sample host | TR-050 | merged (PR 47) |
@@ -142,7 +142,7 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   `ZapTonalIconButton` spring their corners on press; `ZapButtonGroup` lets a pressed option widen as far as its
   neighbour's label allows. The large title's letters change in 64 steps with its size; under reduced motion they switch at
   the end. `rememberZapScreenTransitions` gives fade-through and the shared X axis to `NavDisplay`; a chat uses the axis
-  (change 025), nothing the fade-through yet. `ZapSmallFab` is the jump button.
+  (change 025), the four tabs the fade-through at the default speed (change 026). `ZapSmallFab` is the jump button.
   [tested; observed on the OnePlus]
 - **The sample host (change 023):** `SampleHostActivity` in `app`'s debug sources shows Chats, a conversation, Link, the
   viewer, the player and a motion page on `core:samples`, in the process `:sample`. It has no Hilt injection and starts
