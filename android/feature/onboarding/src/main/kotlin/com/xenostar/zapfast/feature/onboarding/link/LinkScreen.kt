@@ -5,14 +5,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,7 +49,6 @@ import com.xenostar.zapfast.core.designsystem.component.ZapStatusIndicator
 import com.xenostar.zapfast.core.designsystem.expressive.ZapButton
 import com.xenostar.zapfast.core.designsystem.expressive.ZapButtonGroup
 import com.xenostar.zapfast.core.designsystem.expressive.ZapButtonSize
-import com.xenostar.zapfast.core.designsystem.expressive.ZapIconButton
 import com.xenostar.zapfast.core.designsystem.expressive.ZapLoadingIndicator
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
@@ -113,7 +117,8 @@ private fun Tabs(tab: LinkTab, onTab: (LinkTab) -> Unit) {
 
 @Composable
 private fun CodeTab(state: LinkUiState, actions: LinkActions) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // One height for both: at a large font the number's label takes two lines.
+    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         CountryField(state, actions.onCountry)
         TextField(
             value = state.number,
@@ -159,7 +164,7 @@ private fun CountryField(state: LinkUiState, onCountry: (Country) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         Surface(
-            Modifier.width(96.dp).heightIn(min = 56.dp).clickable { open = true },
+            Modifier.widthIn(min = 96.dp).heightIn(min = 56.dp).fillMaxHeight().clickable { open = true },
             shape = RoundedCornerShape(FIELD_RADIUS),
             color = MaterialTheme.colorScheme.surfaceContainerHighest
         ) {
@@ -167,7 +172,8 @@ private fun CountryField(state: LinkUiState, onCountry: (Country) -> Unit) {
                 Text(
                     stringResource(R.string.link_country),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primary,
+                    softWrap = false
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("+${state.countryCode}", style = MaterialTheme.typography.bodyLarge)
@@ -202,60 +208,6 @@ private fun GetCodeButton(state: LinkUiState, onGetCode: () -> Unit) {
             ZapLoadingIndicator(Modifier.size(32.dp))
         } else {
             Text(stringResource(R.string.link_get_code), style = MaterialTheme.typography.titleMedium)
-        }
-    }
-}
-
-@Composable
-private fun CodeCard(state: LinkUiState, actions: LinkActions) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = colors.primaryContainer,
-        border = contrastBorder()
-    ) {
-        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 18.dp)) {
-            Text(
-                stringResource(R.string.link_code_heading),
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.onPrimaryContainer
-            )
-            val code = state.code
-            if (code == null) {
-                Text(
-                    stringResource(R.string.link_code_expired),
-                    Modifier.padding(top = 8.dp),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = colors.onPrimaryContainer
-                )
-                ZapButton(actions.onGetCode, Modifier.padding(top = 12.dp), enabled = state.canGetCode) {
-                    Text(stringResource(R.string.link_get_new_code))
-                }
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        code.text.chunked(CODE_HALF).joinToString("-"),
-                        Modifier.weight(1f),
-                        style = ZapType.pairingCode,
-                        color = colors.onPrimaryContainer,
-                        maxLines = 1
-                    )
-                    ZapIconButton(
-                        ZapIcons.ContentCopy,
-                        stringResource(R.string.link_copy_code),
-                        { actions.onCopy(code.text) },
-                        tint = colors.onPrimaryContainer,
-                        container = Color.White.copy(alpha = COPY_SCRIM)
-                    )
-                }
-                Text(
-                    stringResource(R.string.link_new_code_in, countdown(code.secondsLeft)),
-                    Modifier.padding(top = 6.dp),
-                    style = MaterialTheme.typography.bodyMedium.tabular(),
-                    color = colors.onPrimaryContainer
-                )
-            }
         }
     }
 }
@@ -309,7 +261,11 @@ private fun QrTab(state: LinkUiState, actions: LinkActions) {
             }
         }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Under each other where they do not fit side by side; digits of equal width, so they never change places.
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         InfoChip(ZapIcons.BrightnessHigh, stringResource(R.string.link_brightness))
         val left = qr?.secondsLeft
         if (state.qrShown && left != null) {
@@ -348,7 +304,7 @@ private fun InfoChip(icon: ZapIcon, text: String) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(icon.painter(), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(text, style = MaterialTheme.typography.labelLarge)
+            Text(text, style = MaterialTheme.typography.labelLarge.tabular())
         }
     }
 }
@@ -363,5 +319,3 @@ private fun fieldColors() = TextFieldDefaults.colors(
 )
 
 private val FIELD_RADIUS = 16.dp
-private const val CODE_HALF = 4
-private const val COPY_SCRIM = 0.14f
