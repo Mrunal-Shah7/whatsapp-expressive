@@ -414,6 +414,11 @@ confirmation, and links that do not open in the Select text sheet.
   - Offline, a question or sheet that needs the connection closes at the tap, so that the notice can be read; a video's menu
     dims Star and Delete. A new notice takes the place of the one on screen.
   - With messages selected, no older page is asked for once it would pass the window's 2,000.
+- 2026-12-24, the run on the phone found two things, both fixed:
+  - The archive answers a far jump from the message on, so with nothing above it the message came to the top of the screen,
+    not the middle. `jumpTo` now reads one page above it first; if that does not come in the 10 s, it goes there without.
+  - The Select text sheet opened with all of it selected but without the system's Copy. The sheet now shows Copy itself.
+    The handles still come only with a press on the text: Compose has no way to show them from the start.
 - 2026-12-24, screens step 6: two of the viewer's tests no longer hang on timing. The real player's own error could come late
   and take the place of the one `PlayerPageTest.anUnplayableVideoOffersOpenWith` sets (seen in change 024 and here); it no
   longer listens for it. `ViewerScreenshotTest` decodes its pictures on the test's thread; before, an image could miss them.

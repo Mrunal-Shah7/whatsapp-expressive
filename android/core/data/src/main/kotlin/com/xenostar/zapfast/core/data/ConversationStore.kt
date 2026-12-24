@@ -100,6 +100,9 @@ class ConversationStore(private val cap: Int = WINDOW_CAP) {
 
     fun holds(id: String): Boolean = messages.any { it.id == id }
 
+    /** How many messages the window holds from before [id]. */
+    fun above(id: String): Int = messages.indexOfFirst { it.id == id }
+
     val isArchiveComplete: Boolean get() = archiveComplete
 
     val phoneState: PhoneHistory get() = phone
