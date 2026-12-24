@@ -1,6 +1,6 @@
 # Plan: settings screens
 
-**Status:** Draft
+**Status:** Agreed (owner, 2026-12-24)
 **Triage:** [TR-072](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/settings-data` from
 `main`; part 2 on `feature/settings-screens` (see "Two parts")
 **EGM review:** plan 2026-12-24: 11 blocker, 47 major, 30 nit; 82 fixed, 0 contested, 0 escalated, 6 declined
