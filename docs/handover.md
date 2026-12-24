@@ -9,6 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
+- `docs/042-video-calls-intent` (TR-076, change 042): intent accepted (owner, 2026-12-24, PR 108; yes to all ten, one fork change: the camera seam); the spec follows on its own branch. Documents only: built after item 25 and the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/046-hardening-intent` (TR-074, change 046): intent accepted (owner, 2026-12-24, PR 106; yes to all twelve); the
   spec follows on its own branch. Documents only: built after the UI overhaul, in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/047-group-calls-tile-spec` (TR-075, change 047): intent accepted and merged (owner, 2026-12-24, PR 113; yes to all eleven, one fork change); spec next. Documents only: built after items 25, 26 and 30, in the owner's own Claude Code session (owner, 2026-12-22).
@@ -16,13 +17,11 @@ removed after it merges._
 - `docs/043-export-intent` (TR-071, change 043): intent accepted (owner, 2026-12-24, PR 109; yes to all eleven, one fork change); the spec follows on its own branch.
   Documents only: built after the UI overhaul, in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/045-polish-spec` (TR-073, change 045): item 29's intent accepted (owner, 2026-12-24, PR 107; yes to all twelve); spec accepted (owner, 2026-12-24, PR 115; EGM done); plan part 1 follows on its own branch. Documents only: built after the UI overhaul and items 17 to 28, in the owner's own Claude Code session (owner, 2026-12-22).
-- `fix/get-code-after-changed-number` (TR-069, change 041): "Get code" after a changed number; pull request open, merges
-  once CI is green.
-- `docs/027-plan` (TR-054, change 027): step 3c's intent and spec are accepted (owner, 2026-12-23, PR 102); the plan is
-  next.
-- `docs/039-updates-spec` (TR-067, change 039): intent accepted and merged (owner, 2026-12-23, PR 93; yes to all twelve, one fork change); spec accepted (owner, 2026-12-24, PR 96; EGM review run, 0 blockers, three review questions answered yes); plan part 1 next.
+- `feature/expressive-onboarding` (TR-054, change 027): step 3c, the last of the overhaul; the plan is agreed (owner,
+  2026-12-24, PR 105); building.
+- `docs/039-updates-plan` (TR-067, change 039): intent accepted and merged (owner, 2026-12-23, PR 93; yes to all twelve, one fork change); spec accepted (owner, 2026-12-24, PR 96; EGM review run, 0 blockers, three review questions answered yes); plan part 1 (data and core) agreed (owner, 2026-12-24, PR 111; yes to all six answers, EGM review run, 3 blockers fixed); part 2 (screens) written after the UI overhaul. Documents only: built after the overhaul, in the owner's own Claude Code session.
   Documents only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
-- `docs/040-voice-calls-spec` (TR-068, change 040): intent accepted (owner, 2026-12-22, PR 94); spec accepted (owner, 2026-12-24, PR 98; EGM done; video calls ring on the phone only until item 26); plan part 1 next; two fork pull requests. Documents
+- `docs/040-voice-calls-plan` (TR-068, change 040): intent accepted (owner, 2026-12-22, PR 94); spec accepted (owner, 2026-12-24, PR 98; EGM done; video calls ring on the phone only until item 26); plan part 1 agreed (owner, 2026-12-24, PR 112; data and core, no screens); two fork pull requests. Documents
   only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/038-privacy-spec` (TR-066, change 038): intent accepted (owner, 2026-12-22, PR 95); spec accepted (owner,
   2026-12-24, PR 97); plan part 1 and a TRD correction next. Documents only: built after the UI overhaul (steps 3a and
