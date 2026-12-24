@@ -80,10 +80,6 @@ internal class SampleOnboarding(private val haptic: (ZapHaptic) -> Unit) {
         stack += MainKey
     }
 
-    fun numberChanged(changed: LinkUiState) {
-        link = changed.copy(code = null, codeExpired = false)
-    }
-
     suspend fun askForCode() {
         link = link.copy(pending = true, codeExpired = false, status = LinkStatusLine.Asking)
         delay(ASKING_MILLIS)
@@ -157,6 +153,9 @@ internal class SampleOnboarding(private val haptic: (ZapHaptic) -> Unit) {
     }
 }
 
+/** A code belongs to the number it was asked for, as in the app. */
+private fun LinkUiState.withoutCode() = copy(code = null, codeExpired = false)
+
 /** The run, with [chats] at its end. */
 @Composable
 internal fun SampleOnboardingPage(events: Flow<String>, onExit: () -> Unit, chats: @Composable () -> Unit) {
@@ -191,9 +190,9 @@ internal fun SampleOnboardingPage(events: Flow<String>, onExit: () -> Unit, chat
                 LinkActions(
                     onBack = { if (run.stack.size > 1) run.backFrom(LinkKey) else onExit() },
                     onTab = { run.link = run.link.copy(tab = it) },
-                    onCountry = { run.numberChanged(run.link.copy(country = it)) },
-                    onOtherCode = { run.numberChanged(run.link.copy(otherCode = it)) },
-                    onNumber = { run.numberChanged(run.link.copy(number = it)) },
+                    onCountry = { run.link = run.link.copy(country = it).withoutCode() },
+                    onOtherCode = { run.link = run.link.copy(otherCode = it).withoutCode() },
+                    onNumber = { run.link = run.link.copy(number = it).withoutCode() },
                     onGetCode = { scope.launch { run.askForCode() } },
                     onCopy = { haptics(ZapHaptic.Confirm) }
                 )
