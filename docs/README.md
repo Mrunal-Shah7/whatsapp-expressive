@@ -91,7 +91,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 _One line per change folder, newest first: number, title, triage IDs, path, status. Added when the folder is
 created._
 
-- [046-hardening](changes/046-hardening/spec.md): hardening before v1.1.0: Macrobenchmarks and a Baseline Profile, memory and battery measured, the APK size check, a 7-day soak, a bug bash and the v1.1.0 release prepared for the owner, build-order item 30. TR-074. Full. Intent accepted (owner, 2026-12-24, PR 106; yes to all twelve); spec drafted with eight questions. Documents only; built after the UI overhaul, in the owner's own session.
+- [046-hardening](changes/046-hardening/spec.md): hardening before v1.1.0: Macrobenchmarks and a Baseline Profile, memory and battery measured, the APK size check, a 7-day soak, a bug bash and the v1.1.0 release prepared for the owner, build-order item 30. TR-074. Full. Intent accepted (owner, 2026-12-24, PR 106; yes to all twelve); spec answered (yes to all thirteen, EGM review done); acceptance next. Documents only; built after the UI overhaul, in the owner's own session.
 - [047-group-calls-and-tile](changes/047-group-calls-and-tile/intent.md): group calls, marked experimental (ringing and joining, starting one in a group, call links, group video tiles, calling a group back, a switch to turn them off), and the Quick Settings tile with the connection's state, build-order item 31. TR-075. Full. Intent accepted (owner, 2026-12-24, PR 113; yes to all eleven, one fork change: group calls on in the Android build, set by the app); spec next. Documents only; built after items 25, 26 and 30, in the owner's own Claude Code session.
 - [045-states-accessibility-motion](changes/045-states-accessibility-motion/intent.md): empty, loading, error and offline states on every list screen, the offline banner, the crash-loop guard and the fatal page, the accessibility audit and the motion review, build-order item 29. TR-073. Full. Intent accepted (owner, 2026-12-24, PR 107; yes to all twelve, no fork change); spec next. Documents only; built after the UI overhaul and items 17 to 28, in the owner's own session.
 - [044-settings](changes/044-settings/intent.md): the Settings tab and its screens: profile, chats and appearance, notifications, storage and data, linked device with keep or wipe on unlink and the "Device unlinked" screen, network proxy, diagnostics and About, build-order item 28. TR-072. Full. Intent accepted (owner, 2026-12-24, PR 110; yes to all fourteen: a fork change so a logout keeps the archive and asks keep or wipe; latency and previews for received links left out); spec next. Documents only; built after the UI overhaul (steps 3b and 3c) and items 16 and 23, in the owner's own session.
@@ -158,7 +158,6 @@ write the answer into that document and remove the line here._
 
 The 18 setup questions (TR-003 to TR-020) were answered on 2026-11-29 and written into the PRD, TRD and DESIGN.md.
 
-- **Hardening (item 30):** eight spec questions, each with a recommendation: [spec 046](changes/046-hardening/spec.md#questions-for-the-owner).
 
 ## Later work (agreed, not scheduled)
 
