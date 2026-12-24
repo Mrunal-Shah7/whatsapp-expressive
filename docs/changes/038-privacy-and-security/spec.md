@@ -1,6 +1,6 @@
 # Spec: privacy and security
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-24)
 **EGM review:** spec 2026-12-24: 1 blocker, 17 major, 37 nit; 41 fixed, 2 contested, 4 escalated, 8 declined
 **Triage:** [TR-066](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-22
 **From:** [PRD §9.15](../../../PRD.md#915-privacy-and-security-sec) F-SEC-2 to F-SEC-7;
