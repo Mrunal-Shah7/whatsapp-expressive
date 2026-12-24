@@ -16,12 +16,18 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
@@ -45,7 +51,9 @@ class ComposerCallbacks(
     val onSend: () -> Boolean? = { true },
     val onSave: () -> Boolean? = { true },
     val onCancel: () -> Unit = {},
-    val onClosePreview: () -> Unit = {}
+    val onClosePreview: () -> Unit = {},
+    /** The field took the focus it was to have (change 022). */
+    val onFocusTaken: () -> Unit = {}
 )
 
 /**
@@ -63,6 +71,16 @@ fun ConversationComposer(
         NotWritableLine(state.writable, modifier)
         return
     }
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val latestTaken by rememberUpdatedState(callbacks.onFocusTaken)
+    // Here, where the field is: a wish made while it was away, during a selection, waits for it.
+    LaunchedEffect(state.wantsFocus) {
+        if (!state.wantsFocus) return@LaunchedEffect
+        runCatching { focus.requestFocus() }
+        keyboard?.show()
+        latestTaken()
+    }
     val editing = state.mode is Mode.Edit
     ComposerPill(
         value = state.value,
@@ -74,7 +92,7 @@ fun ConversationComposer(
         replyCard = modeCard(state.mode, callbacks.onCancel),
         previewCard = state.preview?.let { preview -> { PreviewCard(preview, callbacks.onClosePreview) } },
         extras = false,
-        fieldModifier = fieldModifier,
+        fieldModifier = fieldModifier.focusRequester(focus),
         // While editing the button stays Save, blank or not, so nothing turns and nothing ticks.
         ticks = !editing
     ) {
@@ -99,7 +117,7 @@ private fun modeCard(mode: Mode, onCancel: () -> Unit): (@Composable () -> Unit)
                 title =
                     mode.name?.let { stringResource(R.string.conv_replying_to, it) }
                         ?: stringResource(R.string.conv_replying_to_yourself),
-                body = mode.summary,
+                body = mode.summary.ifEmpty { mode.media?.let { mediaName(it) }.orEmpty() },
                 closeLabel = stringResource(R.string.conv_cancel_reply),
                 onClose = onCancel
             )

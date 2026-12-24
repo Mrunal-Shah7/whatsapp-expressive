@@ -187,4 +187,49 @@ class ViewerScreenTest {
         drag(Offset(200f, 60f), Offset(200f, 460f))
         assertEquals(1, backs)
     }
+
+    /** AC-14 (spec 022): the toolbar under the strip, the star in the top bar, and the question. */
+    @Test
+    fun toolbarStarAndQuestion() {
+        val done = mutableListOf<String>()
+        var shown by mutableStateOf(
+            ViewerUiState(
+                listOf(item("p1", MediaKind.Photo, 1_000L), item("p2", MediaKind.Photo, 2_000L)),
+                "p2",
+                canReply = true,
+                online = true
+            )
+        )
+        rule.setContent {
+            ZapTheme {
+                ViewerScreen(
+                    shown,
+                    startMs = 0L,
+                    onBack = {},
+                    onDownload = {},
+                    onOpenWith = {},
+                    actions = ViewerActions(
+                        onReply = { done += "reply ${it.id}" },
+                        onStar = { done += "star ${it.id}" },
+                        onDelete = { done += "delete ${it.id}" },
+                        onDeleteForMe = { done += "me" },
+                        onKeep = { done += "keep" }
+                    )
+                )
+            }
+        }
+        listOf("Reply", "Star", "Delete").forEach { rule.onNodeWithContentDescription(it).performClick() }
+        val strip = rule.onNodeWithContentDescription("Photo 2 of 2").getBoundsInRoot()
+        val toolbar = rule.onNodeWithContentDescription("Reply").getBoundsInRoot()
+        assertTrue("the toolbar is under the strip", toolbar.top >= strip.bottom)
+        shown = shown.copy(deleting = false)
+        rule.waitForIdle()
+        rule.onNodeWithText("Delete for everyone").assertDoesNotExist()
+        rule.onNodeWithText("Delete for me").performClick()
+        rule.onNodeWithText("Cancel").performClick()
+        assertEquals(listOf("reply p2", "star p2", "delete p2", "me", "keep"), done)
+        shown = shown.copy(deleting = null, canReply = false)
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Reply").assertDoesNotExist()
+    }
 }

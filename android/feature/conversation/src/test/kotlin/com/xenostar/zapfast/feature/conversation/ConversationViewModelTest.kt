@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.data.Conversation
 import com.xenostar.zapfast.core.data.PhoneHistory
+import com.xenostar.zapfast.core.data.ReplyRequests
 import com.xenostar.zapfast.core.data.VisibleChat
 import com.xenostar.zapfast.core.data.media.Handover
 import com.xenostar.zapfast.core.model.Attachment
@@ -31,6 +32,9 @@ import com.xenostar.zapfast.core.testing.FakeComposerRepository
 import com.xenostar.zapfast.core.testing.FakeConversationRepository
 import com.xenostar.zapfast.core.testing.FakeLinkRepository
 import com.xenostar.zapfast.core.testing.FakeMediaRepository
+import com.xenostar.zapfast.core.testing.FakeMessageActionsRepository
+import com.xenostar.zapfast.core.testing.FakeMessageActionsRepository.Call
+import com.xenostar.zapfast.core.testing.FakeTextClipboard
 import com.xenostar.zapfast.core.testing.MainDispatcherRule
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -64,13 +68,15 @@ class ConversationViewModelTest {
     private val opened = mutableListOf<String>()
     private var handover = Handover.Opened
 
-    private fun viewModel(chat: ChatId = maya.id) =
-        ConversationViewModel(chat.value, conversations, chats, link, visible, {
+    private fun viewModel(chat: ChatId = maya.id) = ConversationViewModel(
+        chat.value, conversations, chats, link, visible, {
             SampleChats.ZONE
-        }, context, main.dispatcher, composer, java.time.Clock.systemUTC(), media) { path, _, _ ->
-            opened += path
-            handover
-        }
+        }, context, main.dispatcher, composer, java.time.Clock.systemUTC(), media,
+        FakeMessageActionsRepository(), FakeTextClipboard(), ReplyRequests()
+    ) { path, _, _ ->
+        opened += path
+        handover
+    }
 
     private fun mediaMessage(kind: MediaKind, path: String?, id: String = "media1") =
         SampleConversations.mayaMessages[0].copy(

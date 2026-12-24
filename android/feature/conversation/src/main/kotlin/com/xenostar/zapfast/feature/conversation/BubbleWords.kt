@@ -15,7 +15,8 @@ data class BubbleWords(
     /** A message waiting in the outbox (change 018). */
     val waiting: String = "",
     /** After "Not sent" on a message that can be tried again. */
-    val retryHint: String = ""
+    val retryHint: String = "",
+    val starred: String = ""
 )
 
 /**
@@ -52,6 +53,7 @@ fun bubbleDescription(item: ConvItem.Bubble, time: String, words: BubbleWords, m
     }
     if (message.content is MessageContent.Interactive) parts += words.onPhone
     if (message.edited && message.content !is MessageContent.Deleted) parts += words.edited
+    if (item.starred) parts += words.starred
     parts += time
     when {
         !message.fromMe -> Unit

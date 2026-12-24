@@ -4,16 +4,26 @@ import android.content.Context
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.xenostar.zapfast.core.data.ActionFailure
 import com.xenostar.zapfast.core.data.ChatRepository
 import com.xenostar.zapfast.core.data.ComposerRepository
 import com.xenostar.zapfast.core.data.Conversation
 import com.xenostar.zapfast.core.data.ConversationDispatcher
 import com.xenostar.zapfast.core.data.ConversationRepository
 import com.xenostar.zapfast.core.data.ConversationStore
+import com.xenostar.zapfast.core.data.CopyResult
+import com.xenostar.zapfast.core.data.Deletable
+import com.xenostar.zapfast.core.data.JumpState
 import com.xenostar.zapfast.core.data.LinkRepository
+import com.xenostar.zapfast.core.data.MessageActionsRepository
 import com.xenostar.zapfast.core.data.Names
+import com.xenostar.zapfast.core.data.ReplyRequests
+import com.xenostar.zapfast.core.data.TextClipboard
 import com.xenostar.zapfast.core.data.VisibleChat
 import com.xenostar.zapfast.core.data.ZoneProvider
+import com.xenostar.zapfast.core.data.copiedLines
+import com.xenostar.zapfast.core.data.copiedWords
+import com.xenostar.zapfast.core.data.forEveryone
 import com.xenostar.zapfast.core.data.media.FileOpener
 import com.xenostar.zapfast.core.data.media.MediaRepository
 import com.xenostar.zapfast.core.data.writable
@@ -26,6 +36,7 @@ import com.xenostar.zapfast.core.model.Contact
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MessageContent
+import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.Presence
 import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.Writable
@@ -40,6 +51,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Clock
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -54,6 +66,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -104,6 +117,9 @@ constructor(
     private val composerRepository: ComposerRepository,
     private val clock: Clock,
     mediaRepository: MediaRepository,
+    private val actions: MessageActionsRepository,
+    private val clipboard: TextClipboard,
+    private val replies: ReplyRequests,
     opener: FileOpener
 ) : ViewModel() {
     @AssistedFactory
@@ -153,22 +169,34 @@ constructor(
 
     private val summary: Flow<ChatSummary?> = chatsRepository.chats.map { list -> list?.firstOrNull { it.id == chat } }
 
-    private val people: Flow<People> =
+    private val people: StateFlow<People> =
         combine(repository.contacts, repository.presence, repository.ownIds, chatsRepository.typists) { c, p, o, t ->
             People(c, p, o, t[chat].orEmpty())
-        }
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            People(repository.contacts.value, repository.presence.value, repository.ownIds.value, emptyMap())
+        )
 
     /** The composer (change 018), on the main thread. */
     private val composer = ComposerController(chat, viewModelScope, clock, composerRepository)
     val composerUi: StateFlow<ComposerUi> = composer.ui
     val snackbars: SharedFlow<Int> = composer.snackbars
     val scrollToBottom: SharedFlow<Unit> = composer.scrollToBottom
-    val focus: SharedFlow<Unit> = composer.focus
 
     private val notSent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
+    /** Selecting messages and what is done with them (change 022). */
+    private val selected = SelectionController()
+
+    /** The message a reply from the viewer goes to once the window holds it. */
+    private var replyAfterJump: String? = null
+    private val effectChannel = Channel<SelectionEffect>(Channel.BUFFERED)
+    val effects: Flow<SelectionEffect> = effectChannel.receiveAsFlow()
+    private val refused = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
     /** A failure to be felt, while the chat is on screen (spec 025, "A failure is felt"). */
-    val failures: Flow<Unit> = merge(composer.failures.filter { session.value != null }, notSent)
+    val failures: Flow<Unit> = merge(composer.failures.filter { session.value != null }, notSent, refused)
 
     /** The time the stuck rule reads; moved every 15 s while an own message is pending (spec 018). */
     private val now = MutableStateFlow(clock.millis())
@@ -197,9 +225,17 @@ constructor(
             Base(window, chatSummary, who, online, jumps)
         }
 
+    private val marks: Flow<Marks> =
+        combine(actions.stars, actions.removing) { stars, removing ->
+            Marks(stars[chat].orEmpty(), removing.filter { it.chat == chat }.mapTo(HashSet()) { it.id })
+        }.distinctUntilChanged()
+
     val state: StateFlow<ConversationUiState> =
-        combine(base, sends, session) { b, s, on -> build(b, s, on) }
-            .flowOn(dispatcher)
+        combine(
+            combine(base, sends, session, marks, ::build).flowOn(dispatcher),
+            selected.state,
+            people
+        ) { shown, now, who -> shown.withSelection(now, who) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ConversationUiState())
 
     init {
@@ -225,6 +261,28 @@ constructor(
                 }
         }
         viewModelScope.launch { conversation.collect(::onWindow) }
+        viewModelScope.launch {
+            conversation.map { it.jump }.distinctUntilChanged().collect { jump ->
+                when (jump?.state) {
+                    JumpState.Ready -> replyAfterJump?.takeIf { it == jump.ref.id }?.let(::replyTo)
+                    JumpState.Missing -> endJump(R.string.conv_message_missing)
+                    JumpState.Failed -> endJump(R.string.conv_message_not_loaded)
+                    JumpState.Loading, null -> return@collect
+                }
+                replyAfterJump = null
+            }
+        }
+        viewModelScope.launch {
+            combine(replies.asked, session, conversation) { ref, on, window ->
+                ref != null && on != null &&
+                    window.loaded
+            }
+                .distinctUntilChanged()
+                .collect { if (it) replies.take(chat)?.let { ref -> replyFromViewer(ref) } }
+        }
+        viewModelScope.launch {
+            actions.outcomes.collect { if (it.chat == chat && session.value != null) tell(it.failure.words()) }
+        }
         viewModelScope.launch {
             val failed = FailedSends()
             session.collectLatest { on ->
@@ -281,7 +339,7 @@ constructor(
 
     // Combines the screen's inputs into one state; each rule is one branch.
     @Suppress("CyclomaticComplexMethod", "LongMethod")
-    private fun build(base: Base, sends: SendState, session: Session?): ConversationUiState {
+    private fun build(base: Base, sends: SendState, session: Session?, marks: Marks): ConversationUiState {
         val window = base.window
         val chatSummary = base.summary
         val who = base.people
@@ -335,7 +393,8 @@ constructor(
             captionSpans = { message, caption ->
                 cached("c:${message.id}:${caption.hashCode()}") { parseMarkup(caption, mentions(message, names)) }
             },
-            sends = sends
+            sends = sends,
+            marks = marks
         )
         return ConversationUiState(
             title = chatSummary?.name.orEmpty(),
@@ -347,9 +406,44 @@ constructor(
             openAt = openAt,
             jumpCount = jumps,
             loaded = window.loaded,
-            session = session
+            session = session,
+            jump = window.jump,
+            newestTrimmed = window.newestTrimmed
         )
     }
+
+    private fun ConversationUiState.withSelection(now: Selected, who: People): ConversationUiState {
+        if (now.ids.isEmpty() && now.panel == null) return this
+        val bubbles = items.filterIsInstance<ConvItem.Bubble>()
+        val chosen = bubbles.filter { it.message.id in now.ids && it.selectable }
+        val panel = when (val open = now.panel) {
+            null -> null
+
+            is Panel.Reactions ->
+                bubbles.firstOrNull { it.message.id == open.id }?.message
+                    ?.takeIf { it.reactions.isNotEmpty() && it.content !is MessageContent.Deleted }
+                    ?.let { PanelUi.Reactions(reactors(it.reactions, names(who))) }
+
+            Panel.SelectText -> chosen.singleOrNull()?.let { one ->
+                PanelUi.SelectText(one.spans.ifEmpty { one.captionSpans })
+            }
+
+            Panel.Delete -> PanelUi.Delete(chosen.size, chosen.canGoForEveryone()).takeIf { chosen.isNotEmpty() }
+        }
+        val writable = chosen.firstOrNull()?.writableChat ?: true
+        return copy(
+            selection = selectionUi(chosen, writable, connected.value) { it.editable && composer.editable(it.message) },
+            panel = panel
+        )
+    }
+
+    private fun names(who: People, own: String = you) = Names(who.contacts, who.ownIds, own, unknown)
+
+    private fun List<ConvItem.Bubble>.canGoForEveryone(): Boolean = forEveryone(
+        map { Deletable(it.message.fromMe, it.message.settled, it.message.timeMs) },
+        if (all { it.writableChat }) Writable.Yes else Writable.Left,
+        clock.millis()
+    )
 
     private fun mentions(message: ChatMessage, names: Names) =
         message.mentions.map { MarkupMention(it.user, names.mention(it)) }
@@ -393,6 +487,8 @@ constructor(
     fun onTopReached() {
         val window = conversation.value
         if (!window.loaded) return
+        // One more page would let the newest messages go, and what is selected among them (plan 022).
+        if (selected.state.value.ids.isNotEmpty() && window.messages.size >= ConversationStore.WINDOW_CAP) return
         if (!window.archiveComplete) {
             repository.loadOlder(chat)
         } else if (historyRow(window) == null) {
@@ -418,11 +514,13 @@ constructor(
 
     fun onValueChange(value: TextFieldValue) = composer.onValueChange(value)
 
-    fun onSend(): Boolean? = composer.send()
+    /** After a jump far back the window ends before the newest message: it is read again, so what is sent shows. */
+    fun onSend(): Boolean? {
+        if (conversation.value.newestTrimmed) repository.reopenNewest(chat)
+        return composer.send()
+    }
 
     fun onReply(message: ChatMessage) = composer.reply(message)
-
-    fun onEdit(message: ChatMessage) = composer.edit(message)
 
     fun onSave(): Boolean? = composer.save()
 
@@ -433,8 +531,166 @@ constructor(
     /** Sends a failed text again, as a new message with its quote and without a card (spec 018, "Retry"). */
     fun onRetry(message: ChatMessage) = composer.retry(message)
 
-    /** Whether the menu offers Edit, decided when it opens (the 15-minute window moves on). */
-    fun canEdit(message: ChatMessage): Boolean = composer.editable(message)
+    /** The composer's field took the focus. */
+    fun onFocusTaken() = composer.focusTaken()
+
+    // Message actions (change 022).
+
+    private val present: Set<String>
+        get() = state.value.items.filterIsInstance<ConvItem.Bubble>().filter { it.selectable }
+            .mapTo(HashSet()) { it.message.id }
+
+    /** The selected messages, in the chat's order. */
+    private val chosen: List<ConvItem.Bubble>
+        get() {
+            val ids = state.value.selection?.ids.orEmpty()
+            return state.value.items.filterIsInstance<ConvItem.Bubble>().filter { it.message.id in ids }.asReversed()
+        }
+
+    /** Selects a message or takes it out; false when it would be the 101st. */
+    fun onToggle(id: String): Boolean = selected.toggle(id, present).also { if (!it) tell(R.string.conv_select_most) }
+
+    fun onSelect(message: ChatMessage) {
+        onToggle(message.id)
+    }
+
+    fun onDelete(message: ChatMessage) {
+        selected.clear()
+        onToggle(message.id)
+        whileConnected { selected.open(Panel.Delete) }
+    }
+
+    fun onEndSelection() = selected.clear()
+
+    fun onClosePanel() = selected.closePanel()
+
+    fun onReactionsTap(message: ChatMessage) = selected.open(Panel.Reactions(message.id))
+
+    fun onQuoteTap(message: ChatMessage) {
+        message.quote?.let { repository.jumpTo(MessageRef(chat, it.id)) }
+    }
+
+    /** The screen went to the message. */
+    fun onJumped() = repository.clearJump(chat)
+
+    // One branch for each button.
+    @Suppress("CyclomaticComplexMethod")
+    fun onAction(action: SelectionAction) {
+        val messages = chosen.map { it.message }
+        val one = messages.firstOrNull() ?: return
+        when (action) {
+            SelectionAction.Reply -> {
+                selected.clear()
+                composer.replyInstead(one)
+            }
+
+            SelectionAction.Edit -> {
+                selected.clear()
+                composer.edit(one)
+            }
+
+            SelectionAction.Copy -> copy(messages)
+
+            SelectionAction.Star, SelectionAction.Unstar -> whileConnected {
+                actions.star(chat, messages.map { it.id }, on = action == SelectionAction.Star)
+                selected.clear()
+            }
+
+            SelectionAction.Delete -> whileConnected { selected.open(Panel.Delete) }
+
+            SelectionAction.SelectText -> selected.open(Panel.SelectText)
+        }
+    }
+
+    /** A quick reaction: the owner's own again takes it back. */
+    fun onReact(emoji: String) = whileConnected {
+        val message = chosen.singleOrNull()?.message ?: return@whileConnected
+        val current = message.reactions.firstOrNull { it.fromMe }?.emoji
+        val same = current != null && sameEmoji(current, emoji)
+        actions.react(MessageRef(chat, message.id), if (same) null else emoji)
+        selected.clear()
+    }
+
+    /** The owner's row in the sheet of who reacted. */
+    fun onRemoveReaction() = whileConnected {
+        val open = selected.state.value.panel as? Panel.Reactions ?: return@whileConnected
+        actions.react(MessageRef(chat, open.id), null)
+        selected.closePanel()
+    }
+
+    fun onDeleteForMe() = whileConnected {
+        actions.deleteForMe(chat, chosen.map { it.message.id })
+        selected.clear()
+    }
+
+    /** The two days may have passed while the question stood there. */
+    fun onDeleteForEveryone() = whileConnected {
+        val bubbles = chosen
+        if (bubbles.canGoForEveryone()) {
+            actions.revoke(chat, bubbles.map { it.message.id })
+        } else {
+            tell(R.string.conv_delete_everyone_late)
+        }
+        selected.clear()
+    }
+
+    private fun copy(messages: List<ChatMessage>) {
+        val own = repository.ownName.value ?: you
+        val who = names(people.value, own)
+        val text =
+            messages.singleOrNull()?.let { copiedWords(it, who) } ?: copiedLines(messages, who, own, zones.zone())
+        when (clipboard.copy(text)) {
+            CopyResult.Noticed -> effectChannel.trySend(SelectionEffect.Copied)
+
+            CopyResult.Copied -> {
+                effectChannel.trySend(SelectionEffect.Copied)
+                effectChannel.trySend(SelectionEffect.CopiedNotice(messages.size))
+            }
+
+            CopyResult.TooLong -> {
+                tell(R.string.conv_copy_too_long)
+                return
+            }
+        }
+        selected.clear()
+    }
+
+    /** The viewer's album reaches further back than the chat's window: then the chat goes to the message first. */
+    private fun replyFromViewer(ref: MessageRef) {
+        selected.clear()
+        if (conversation.value.messages.any { it.id == ref.id }) {
+            replyTo(ref.id)
+        } else {
+            replyAfterJump = ref.id
+            repository.jumpTo(ref)
+        }
+    }
+
+    private fun replyTo(id: String) {
+        val message = conversation.value.messages.firstOrNull { it.id == id } ?: return
+        if (composer.ui.value.writable == Writable.Yes && message.settled) composer.replyInstead(message)
+    }
+
+    /** What needs WhatsApp's answer is not begun without a connection. */
+    private fun whileConnected(act: () -> Unit) = if (connected.value) act() else tell(R.string.conv_away)
+
+    private fun endJump(words: Int) {
+        repository.clearJump(chat)
+        tell(words)
+    }
+
+    /** A notice of something that did not work, felt once. */
+    private fun tell(words: Int) {
+        effectChannel.trySend(SelectionEffect.Failed(words))
+        refused.tryEmit(Unit)
+    }
+
+    private fun ActionFailure.words(): Int = when (this) {
+        ActionFailure.Star -> R.string.conv_star_failed
+        ActionFailure.Unstar -> R.string.conv_unstar_failed
+        ActionFailure.DeleteUnconfirmed -> R.string.conv_delete_unconfirmed
+        ActionFailure.Revoke -> R.string.conv_delete_everyone_failed
+    }
 
     /** The chat is left or ZapFast goes to the background. */
     fun leaveComposer() = composer.leave()

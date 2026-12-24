@@ -99,4 +99,51 @@
     <string name="conv_retry_hint">Double tap to try again.</string>
     <string name="conv_retry_action">Try again</string>
     <string name="conv_open_link">Open link</string>
+    <!-- Message actions (change 022). -->
+    <string name="conv_select">Select</string>
+    <string name="conv_select_close">End selection</string>
+    <string name="conv_selected_one">Selected</string>
+    <plurals name="conv_selected">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <string name="conv_more">More options</string>
+    <string name="conv_copy">Copy</string>
+    <string name="conv_star">Star</string>
+    <string name="conv_unstar">Unstar</string>
+    <string name="conv_starred">Starred</string>
+    <string name="conv_delete">Delete</string>
+    <string name="conv_select_text">Select text</string>
+    <string name="conv_react">React</string>
+    <string name="conv_react_with">React with %1$s</string>
+    <string name="conv_react_remove">Remove your %1$s reaction</string>
+    <string name="conv_reactions">Reactions</string>
+    <string name="conv_reactions_all">All</string>
+    <string name="conv_reaction_remove_hint">Tap to remove</string>
+    <string name="conv_see_reactions">See reactions</string>
+    <string name="conv_go_to_quote">Go to the quoted message</string>
+    <plurals name="conv_delete_question">
+        <item quantity="one">Delete message?</item>
+        <item quantity="other">Delete %d messages?</item>
+    </plurals>
+    <string name="conv_delete_everyone">Delete for everyone</string>
+    <string name="conv_delete_me">Delete for me</string>
+    <string name="conv_delete_cancel">Cancel</string>
+    <string name="conv_jump_loading">Loading…</string>
+    <!-- Snackbars. -->
+    <string name="conv_select_most">You can select up to 100 messages</string>
+    <string name="conv_away">You\'re offline</string>
+    <string name="conv_copied">Copied</string>
+    <plurals name="conv_copied_many">
+        <item quantity="one">%d message copied</item>
+        <item quantity="other">%d messages copied</item>
+    </plurals>
+    <string name="conv_copy_too_long">Couldn\'t copy. Try fewer messages.</string>
+    <string name="conv_star_failed">Couldn\'t star. Try again.</string>
+    <string name="conv_unstar_failed">Couldn\'t unstar. Try again.</string>
+    <string name="conv_delete_unconfirmed">Couldn\'t confirm the delete yet. ZapFast tries again after reconnecting.</string>
+    <string name="conv_delete_everyone_failed">Couldn\'t delete for everyone. Try again.</string>
+    <string name="conv_delete_everyone_late">It\'s too late to delete this for everyone</string>
+    <string name="conv_message_missing">This message isn\'t available anymore</string>
+    <string name="conv_message_not_loaded">Couldn\'t load older messages. Try again.</string>
 </resources>

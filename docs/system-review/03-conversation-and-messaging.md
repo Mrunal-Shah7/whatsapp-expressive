@@ -126,7 +126,7 @@ delete, info, copy); polls, interactive messages, view-once, location and contac
   draft, in edit mode, in the self chat or offline. [tested: `ComposerControllerTest.typingTimeline`,
   `.noTypingWhenRestoredEditSelfOrOffline`]
 - Where the owner cannot write (admins only, left, broadcast, blocked) one line replaces the composer, and bubbles
-  take no reply, edit or retry. [tested: `ConversationScreenTest.notWritableLinePerKind`, `.notWritableHasNoGestures`,
+  take no reply, edit or retry. [tested: `ConversationScreenTest.notWritableLinePerKind`, `.notWritableHasNoReply`,
   `WritableTest`]
 - Message text, names, links and ids never reach a log or a `toString`. [tested: Rust `debug_hides_message_fields`,
   `debug_hides_composer_fields`, `ConversationComposerTest.composerUiToStringHidesText`]

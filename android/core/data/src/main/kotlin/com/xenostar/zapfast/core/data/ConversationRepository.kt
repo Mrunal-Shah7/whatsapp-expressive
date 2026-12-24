@@ -61,6 +61,9 @@ interface ConversationRepository {
     val contacts: StateFlow<Map<String, Contact>>
     val presence: StateFlow<Map<String, Presence>>
     val ownIds: StateFlow<Set<String>>
+
+    /** The account's profile name, for copied lines (change 022); null until known. */
+    val ownName: StateFlow<String?>
 }
 
 /** The one-thread dispatcher the open chats' windows live on (plan 016), a test dispatcher in tests. */
@@ -81,6 +84,7 @@ constructor(
     override val contacts: StateFlow<Map<String, Contact>> = bridge.contacts
     override val presence: StateFlow<Map<String, Presence>> = bridge.presence
     override val ownIds: StateFlow<Set<String>> = bridge.ownIds
+    override val ownName: StateFlow<String?> = bridge.ownName
 
     private class Open(val store: ConversationStore, var refs: Int, var olderAskedFor: String? = null) {
         var jump: Jump? = null

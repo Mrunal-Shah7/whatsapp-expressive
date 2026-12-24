@@ -56,8 +56,15 @@ sealed interface ConvItem {
         /** The text's link card. */
         val card: LinkCard? = null,
         /** The chat can be written to. */
-        val writableChat: Boolean = true
+        val writableChat: Boolean = true,
+        /** Starred by the owner (change 022). */
+        val starred: Boolean = false,
+        /** Deleted for the owner, and WhatsApp has not confirmed it yet. */
+        val removing: Boolean = false
     ) : ConvItem {
+        /** A long press selects it: not a deleted message, nor one on its way out. */
+        val selectable: Boolean get() = !removing && message.content !is MessageContent.Deleted
+
         /** A tap tries a failed text again: only where the chat can be written to. */
         val retryable: Boolean get() = shownFailed && writableChat
 
@@ -135,6 +142,11 @@ data class SendState(
     private fun ownPending(message: ChatMessage) = message.fromMe && message.receipt == Receipt.Pending
 }
 
+/** What the owner did to messages, by id (change 022). */
+data class Marks(val starred: Set<String> = emptySet(), val removing: Set<String> = emptySet()) {
+    override fun toString(): String = "Marks(starred=${starred.size}, removing=${removing.size})"
+}
+
 fun nameColor(sender: String): NameColor = NameColor.entries[Math.floorMod(sender.hashCode(), NameColor.entries.size)]
 
 /**
@@ -153,7 +165,8 @@ fun items(
     zone: ZoneId,
     spans: (ChatMessage) -> List<Span>,
     captionSpans: (ChatMessage, String) -> List<Span>,
-    sends: SendState = SendState()
+    sends: SendState = SendState(),
+    marks: Marks = Marks()
 ): List<ConvItem> {
     val out = mutableListOf<ConvItem>()
     historyRow(conversation)?.let { out += ConvItem.History(it) }
@@ -239,7 +252,9 @@ fun items(
             editable = sends.writable == Writable.Yes && sends.editable(message),
             replyable = sends.writable == Writable.Yes && content !is MessageContent.Deleted && !unsettled,
             card = (content as? MessageContent.Text)?.preview,
-            writableChat = sends.writable == Writable.Yes
+            writableChat = sends.writable == Writable.Yes,
+            starred = message.id in marks.starred && content !is MessageContent.Deleted,
+            removing = message.id in marks.removing
         )
     }
     if (typist != null && group) out += ConvItem.Typing(typist.first, typist.second)

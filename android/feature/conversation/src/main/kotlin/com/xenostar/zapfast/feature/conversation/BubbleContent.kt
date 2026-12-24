@@ -10,10 +10,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -24,14 +22,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.xenostar.zapfast.core.designsystem.component.BubbleMeta
 import com.xenostar.zapfast.core.designsystem.component.LinkCardBlock
-import com.xenostar.zapfast.core.designsystem.component.MenuItem
 import com.xenostar.zapfast.core.designsystem.component.MessageBubble
-import com.xenostar.zapfast.core.designsystem.component.MessageMenu
 import com.xenostar.zapfast.core.designsystem.component.MessageTicks
 import com.xenostar.zapfast.core.designsystem.component.QuoteBlock
 import com.xenostar.zapfast.core.designsystem.component.ReactionPill
@@ -51,7 +48,7 @@ import com.xenostar.zapfast.core.model.markup.Span
 
 /** The three most-used emoji, most used first, and the total when above one (spec 016, "Reactions"). */
 fun reactionSummary(reactions: List<Reaction>): Pair<List<String>, String> {
-    val counts = reactions.groupingBy { it.emoji }.eachCount()
+    val counts = reactions.inOneForm().groupingBy { it.emoji }.eachCount()
     val top = counts.entries.sortedByDescending { it.value }.take(MAX_REACTIONS).map { it.key }
     return top to if (reactions.size > 1) reactions.size.toString() else ""
 }
@@ -109,9 +106,14 @@ internal fun nameColorValue(color: NameColor): Color = when (color) {
 @Suppress("LongParameterList")
 class BubbleActions(
     val onReply: (ChatMessage) -> Unit = {},
-    val onEdit: (ChatMessage) -> Unit = {},
-    /** Asked when the menu opens: whether Edit is still allowed now. */
-    val canEdit: (ChatMessage) -> Boolean = { true },
+    /** A long press (change 022). */
+    val onSelect: (ChatMessage) -> Unit = {},
+    /** TalkBack's Delete: selects the message and asks. */
+    val onDelete: (ChatMessage) -> Unit = {},
+    /** A tap on the quote: to the message it quotes. */
+    val onQuoteTap: (ChatMessage) -> Unit = {},
+    /** A tap on the reactions: who reacted. */
+    val onReactionsTap: (ChatMessage) -> Unit = {},
     val onRetry: (ChatMessage) -> Unit = {},
     val onOpenLink: (String) -> Unit = {},
     /** A tap on a photo, video, GIF or document (change 019). */
@@ -123,8 +125,9 @@ class BubbleActions(
 )
 
 /**
- * One message's bubble (plans 016 and 018, "Bubble content"): swipe or the menu to reply, the menu to edit, a tap on a
- * failed text to try it again. TalkBack reads it as one item with the same actions.
+ * One message's bubble (plans 016, 018 and 022): swipe to reply, a long press to select, a tap on a failed text to try
+ * it again, on the quote to go to its message and on the reactions to see who reacted. TalkBack reads it as one item
+ * with the same actions; while [selecting], a double tap selects it or takes it out.
  */
 // One branch per slot and per kind of content; split, the slots would be read across files.
 @Suppress("CyclomaticComplexMethod", "LongMethod")
@@ -136,56 +139,68 @@ internal fun ConvBubble(
     modifier: Modifier = Modifier,
     actions: BubbleActions = BubbleActions(),
     mediaAction: String? = null,
-    session: Session? = null
+    session: Session? = null,
+    selecting: Boolean = false,
+    selected: Boolean = false,
+    highlighted: Boolean = false,
+    onToggle: () -> Unit = {}
 ) {
     val message = item.message
     val content = message.content
     val deleted = content is MessageContent.Deleted
     val reduce = ZapTheme.state.reduceMotion
     val pops = rememberPops(message.reactions, session)
-    var menu by remember { mutableStateOf(false) }
     val replyLabel = stringResource(R.string.conv_reply)
     val retryLabel = stringResource(R.string.conv_retry_action)
     val openLinkLabel = stringResource(R.string.conv_open_link)
+    val reactLabel = stringResource(R.string.conv_react)
+    val deleteLabel = stringResource(R.string.conv_delete)
+    val quoteLabel = stringResource(R.string.conv_go_to_quote)
+    val reactionsLabel = stringResource(R.string.conv_see_reactions)
+    val selectLabel = stringResource(R.string.conv_select)
+    val latestToggle by rememberUpdatedState(onToggle)
     val latest by rememberUpdatedState(actions)
     val mediaContent = content as? MessageContent.Media
     val picture = mediaContent?.takeIf { it.kind != MediaKind.Document }
     val tapsMedia = mediaContent != null && !deleted
-    val menuItems = buildList {
-        add(MenuItem(replyLabel, ZapIcons.Reply) { latest.onReply(message) })
-        if (menu && item.editable && latest.canEdit(message)) {
-            add(MenuItem(stringResource(R.string.conv_edit), ZapIcons.Edit) { latest.onEdit(message) })
-        }
-    }
-    MessageMenu(expanded = menu, onDismiss = { menu = false }, items = menuItems)
+    val hasReactions = message.reactions.isNotEmpty() && !deleted
+    val hasQuote = message.quote != null && !deleted
+    val deletable = item.selectable && (message.settled || item.shownFailed)
     MessageBubble(
         outgoing = message.fromMe,
         position = item.position,
         modifier =
             modifier.clearAndSetSemantics {
                 contentDescription = description
+                if (selecting) {
+                    this.selected = selected
+                    if (item.selectable) {
+                        onClick {
+                            latestToggle()
+                            true
+                        }
+                    }
+                    return@clearAndSetSemantics
+                }
+                fun action(label: String, act: () -> Unit) = CustomAccessibilityAction(label) {
+                    act()
+                    true
+                }
                 val bubbleActions = buildList {
                     if (item.replyable) {
-                        add(
-                            CustomAccessibilityAction(replyLabel) {
-                                latest.onReply(message)
-                                true
-                            }
-                        )
+                        add(action(replyLabel) { latest.onReply(message) })
+                        // Selected, it shows the quick reactions.
+                        add(action(reactLabel) { latest.onSelect(message) })
                     }
-                    item.card?.let { card ->
-                        add(
-                            CustomAccessibilityAction(openLinkLabel) {
-                                latest.onOpenLink(card.url)
-                                true
-                            }
-                        )
-                    }
+                    if (deletable) add(action(deleteLabel) { latest.onDelete(message) })
+                    if (hasQuote) add(action(quoteLabel) { latest.onQuoteTap(message) })
+                    if (hasReactions) add(action(reactionsLabel) { latest.onReactionsTap(message) })
+                    item.card?.let { card -> add(action(openLinkLabel) { latest.onOpenLink(card.url) }) }
                 }
                 if (bubbleActions.isNotEmpty()) customActions = bubbleActions
-                if (item.replyable) {
-                    onLongClick {
-                        menu = true
+                if (item.selectable) {
+                    onLongClick(selectLabel) {
+                        latest.onSelect(message)
                         true
                     }
                 }
@@ -201,7 +216,11 @@ internal fun ConvBubble(
                     }
                 }
             },
-        onLongPress = { menu = true },
+        onLongPress = { latest.onSelect(message) },
+        selectable = item.selectable,
+        selected = selected,
+        dimmed = item.removing,
+        highlighted = highlighted,
         onReply = { latest.onReply(message) },
         replyable = item.replyable,
         onClick = when {
@@ -233,7 +252,14 @@ internal fun ConvBubble(
             }
         },
         quote = message.quote?.takeIf { !deleted }?.let { quote ->
-            { QuoteBlock(item.quoteName.orEmpty(), quote.summary, icon = quote.kind?.let(::contentIcon)) }
+            {
+                QuoteBlock(
+                    item.quoteName.orEmpty(),
+                    quote.summary,
+                    icon = quote.kind?.let(::contentIcon),
+                    onClick = { latest.onQuoteTap(message) }
+                )
+            }
         },
         meta = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -242,14 +268,15 @@ internal fun ConvBubble(
                 }
                 BubbleMeta(
                     time,
-                    ticks = if (item.shownFailed) MessageTicks.Failed else ticksFor(message.receipt, message.fromMe)
+                    ticks = if (item.shownFailed) MessageTicks.Failed else ticksFor(message.receipt, message.fromMe),
+                    starred = item.starred
                 )
             }
         },
         reactions = message.reactions.takeIf { it.isNotEmpty() && !deleted }?.let { reactions ->
             {
                 val (emoji, count) = remember(reactions) { reactionSummary(reactions) }
-                ReactionPill(emoji, count, pops = pops)
+                ReactionPill(emoji, count, pops = pops, onClick = { latest.onReactionsTap(message) })
             }
         }
     ) {

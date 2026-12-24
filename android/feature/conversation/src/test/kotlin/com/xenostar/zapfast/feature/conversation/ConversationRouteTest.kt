@@ -14,11 +14,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
@@ -28,6 +29,9 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.xenostar.zapfast.core.data.Jump
+import com.xenostar.zapfast.core.data.JumpState
+import com.xenostar.zapfast.core.data.ReplyRequests
 import com.xenostar.zapfast.core.data.VisibleChat
 import com.xenostar.zapfast.core.data.media.Handover
 import com.xenostar.zapfast.core.designsystem.theme.SchemeSource
@@ -36,6 +40,7 @@ import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MessageContent
+import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.Refusal
 import com.xenostar.zapfast.core.model.SendRefusal
@@ -46,6 +51,8 @@ import com.xenostar.zapfast.core.testing.FakeComposerRepository
 import com.xenostar.zapfast.core.testing.FakeConversationRepository
 import com.xenostar.zapfast.core.testing.FakeLinkRepository
 import com.xenostar.zapfast.core.testing.FakeMediaRepository
+import com.xenostar.zapfast.core.testing.FakeMessageActionsRepository
+import com.xenostar.zapfast.core.testing.FakeTextClipboard
 import com.xenostar.zapfast.core.testing.RecordingHaptics
 import com.xenostar.zapfast.core.testing.setAnimatorScale
 import java.time.Clock
@@ -71,6 +78,7 @@ class ConversationRouteTest {
     private val maya = SampleConversations.maya.copy(unread = 0)
     private val conversations = FakeConversationRepository()
     private val composer = FakeComposerRepository()
+    private val actions = FakeMessageActionsRepository()
     private val link = FakeLinkRepository().apply { state.value = CoreState.Running(LinkStatus.Connected) }
     private val sample = SampleConversations.mayaMessages.first()
     private val viewModel by lazy {
@@ -85,7 +93,10 @@ class ConversationRouteTest {
             Dispatchers.Main.immediate,
             composer,
             clock,
-            FakeMediaRepository()
+            FakeMediaRepository(),
+            actions,
+            FakeTextClipboard(),
+            ReplyRequests()
         ) { _, _, _ -> Handover.Opened }
     }
 
@@ -357,7 +368,7 @@ class ConversationRouteTest {
         }
     }
 
-    /** The menu is a window of its own and has the focus; the chat is still on screen (plan 025). */
+    /** The 15 minutes pass while the message is selected. */
     @Test
     fun editChosenTooLateIsFelt() {
         clock.now = Instant.ofEpochMilli(sample.timeMs + 60_000L)
@@ -368,7 +379,7 @@ class ConversationRouteTest {
         ).performSemanticsAction(SemanticsActions.OnLongClick)
         rule.waitForIdle()
         clock.now = clock.now.plus(Duration.ofMinutes(16))
-        rule.onNodeWithText("Edit").performClick()
+        rule.onNodeWithContentDescription("Edit").performClick()
         rule.waitForIdle()
         assertEquals(listOf(HapticFeedbackType.Reject), haptics.played.filter { it == HapticFeedbackType.Reject })
     }
@@ -382,5 +393,81 @@ class ConversationRouteTest {
         override fun withZone(zone: ZoneId?): Clock = this
 
         override fun instant(): Instant = now
+    }
+
+    private fun bubble(n: Int) = rule.onNode(hasContentDescription("msg-$n.", substring = true))
+
+    private fun select(n: Int) {
+        rule.mainClock.autoAdvance = true
+        bubble(n).performSemanticsAction(SemanticsActions.OnLongClick)
+        rule.waitForIdle()
+    }
+
+    /** AC-24: a selection and what is open over the chat outlive a turn of the phone. */
+    @Test
+    fun turningThePhoneKeepsTheSelection() {
+        show()
+        select(29)
+        rule.onNodeWithTag(SELECTION_BAR_TAG).assertExists()
+        turned++
+        rule.waitForIdle()
+        rule.onNodeWithTag(SELECTION_BAR_TAG).assertExists()
+        assertEquals(setOf("n29"), viewModel.state.value.selection!!.ids)
+    }
+
+    /** AC-2: Back ends the selection and stays in the chat. */
+    @Test
+    fun backEndsTheSelection() {
+        show()
+        select(29)
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        rule.onNodeWithTag(SELECTION_BAR_TAG).assertDoesNotExist()
+        rule.onNodeWithTag(COMPOSER_TAG).assertExists()
+    }
+
+    /** The composer is away while selecting; the keyboard still comes up for the reply. */
+    @Test
+    fun replyFromASelectionTakesTheFocus() {
+        show()
+        select(29)
+        rule.onNodeWithContentDescription("Reply").performClick()
+        rule.waitForIdle()
+        rule.onNode(hasSetTextAction()).assertIsFocused()
+        assertTrue(viewModel.composerUi.value.mode is ComposerUi.Mode.Reply)
+        assertFalse(viewModel.composerUi.value.wantsFocus)
+    }
+
+    /** AC-13: a message far back comes to the middle, and the newest are one tap away. */
+    @Test
+    fun quoteTapFarBack() {
+        show()
+        rule.mainClock.autoAdvance = true
+        val old = List(60) { message(it - 1_000) }
+        conversations.window(maya.id).value = SampleConversations.mayaConversation.copy(
+            messages = old,
+            newestTrimmed = true,
+            jump = Jump(MessageRef(maya.id, "n-980"), JumpState.Ready)
+        )
+        rule.waitForIdle()
+        val list = rule.onNodeWithTag(LIST_TAG).fetchSemanticsNode().boundsInRoot
+        val target = bubble(-980).fetchSemanticsNode().boundsInRoot
+        assertEquals(list.center.y, target.center.y, list.height / 10)
+        assertEquals(1, conversations.count("clearJump"))
+        rule.onNodeWithTag(JUMP_TAG).performClick()
+        assertEquals(1, conversations.count("reopenNewest"))
+    }
+
+    /** At the end of a window without the newest messages, the jump button stays: nothing else leads to them. */
+    @Test
+    fun theEndOfATrimmedWindowIsNotTheNewest() {
+        show()
+        rule.mainClock.autoAdvance = true
+        conversations.window(maya.id).value = SampleConversations.mayaConversation.copy(
+            messages = List(5) { message(it - 1_000) },
+            newestTrimmed = true
+        )
+        rule.waitForIdle()
+        rule.onNodeWithTag(JUMP_TAG).assertExists()
     }
 }

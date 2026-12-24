@@ -135,6 +135,40 @@ class ConversationScreenshotTest {
         SampleConversationScreen(groupState)
     }
 
+    /** AC-1 (spec 022), without part 2's buttons and the "+" of item 19. */
+    @Test
+    fun selection() = rule.captureScreen("ConvSelect", setOf(Variant.Dark, Variant.Light, Variant.DarkLargeFont)) {
+        val actions = setOf(
+            SelectionAction.Reply,
+            SelectionAction.Copy,
+            SelectionAction.Star,
+            SelectionAction.Edit,
+            SelectionAction.Delete,
+            SelectionAction.SelectText
+        )
+        val selection = SelectionUi(setOf("m3"), actions, QuickBar("m3", outgoing = true, current = "❤️"), true)
+        SampleConversationScreen(mayaState.copy(selection = selection))
+    }
+
+    /** Several selected, two of them starred and one on its way out, without a connection. */
+    @Test
+    fun selectionOfSeveral() = rule.captureScreen("ConvSelectSeveral", setOf(Variant.Dark)) {
+        val marks = Marks(starred = setOf("m3", "m6"), removing = setOf("m1"))
+        val selection =
+            SelectionUi(
+                setOf("m3", "m6"),
+                setOf(SelectionAction.Copy, SelectionAction.Unstar, SelectionAction.Delete),
+                null,
+                false
+            )
+        SampleConversationScreen(
+            mayaState.copy(
+                items = sampleItems(SampleConversations.mayaConversation, false, marks = marks),
+                selection = selection
+            )
+        )
+    }
+
     @Test
     fun history() = rule.captureScreen("ConvHistory", setOf(Variant.Dark)) {
         val conversation =

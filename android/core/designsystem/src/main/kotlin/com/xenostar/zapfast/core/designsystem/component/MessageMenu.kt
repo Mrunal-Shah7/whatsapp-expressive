@@ -20,7 +20,7 @@ import com.xenostar.zapfast.core.designsystem.theme.contrastBorder
 class MenuItem(val label: String, val icon: ZapIcon, val onClick: () -> Unit)
 
 /**
- * A message's actions after a long press (change 018: Reply, and Edit for an editable own message), as a menu on the
+ * The overflow menu of a selection bar (change 022; until then a message's long-press menu, change 018), on the
  * container colour with rounded corners. Choosing an item closes the menu first.
  */
 @Composable

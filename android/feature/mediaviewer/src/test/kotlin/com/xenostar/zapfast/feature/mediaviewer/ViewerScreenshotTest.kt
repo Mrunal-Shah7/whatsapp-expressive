@@ -132,7 +132,7 @@ class ViewerScreenshotTest {
     fun viewer() = rule.captureScreen("Viewer") {
         val items = album
         ViewerScreen(
-            ViewerUiState(items = items, current = items[ALBUM_CURRENT].id),
+            ViewerUiState(items = items, current = items[ALBUM_CURRENT].id, canReply = true, online = true),
             startMs = 0L,
             onBack = {},
             onDownload = {},

@@ -3,21 +3,38 @@ package com.xenostar.zapfast.feature.mediaviewer
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.xenostar.zapfast.core.data.ActionFailure
+import com.xenostar.zapfast.core.data.ActionOutcome
 import com.xenostar.zapfast.core.data.PictureInPicture
+import com.xenostar.zapfast.core.data.REVOKE_WINDOW_MS
+import com.xenostar.zapfast.core.data.ReplyRequests
 import com.xenostar.zapfast.core.data.VisibleChat
 import com.xenostar.zapfast.core.data.media.Handover
 import com.xenostar.zapfast.core.data.media.MediaGone
 import com.xenostar.zapfast.core.model.AlbumItem
 import com.xenostar.zapfast.core.model.Attachment
+import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.DownloadState
+import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MediaKey
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
+import com.xenostar.zapfast.core.model.MessageRef
+import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.ViewerRequest
 import com.xenostar.zapfast.core.samples.SampleConversations
+import com.xenostar.zapfast.core.testing.FakeChatRepository
+import com.xenostar.zapfast.core.testing.FakeComposerRepository
 import com.xenostar.zapfast.core.testing.FakeConversationRepository
+import com.xenostar.zapfast.core.testing.FakeLinkRepository
 import com.xenostar.zapfast.core.testing.FakeMediaRepository
+import com.xenostar.zapfast.core.testing.FakeMessageActionsRepository
+import com.xenostar.zapfast.core.testing.FakeMessageActionsRepository.Call
 import com.xenostar.zapfast.core.testing.MainDispatcherRule
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -42,6 +59,17 @@ class ViewerViewModelTest {
     private val pip = PictureInPicture()
     private val chat = SampleConversations.maya.id
     private val opened = mutableListOf<String>()
+    private val link = FakeLinkRepository()
+    private val actions = FakeMessageActionsRepository()
+    private val replies = ReplyRequests()
+    private var now = 0L
+    private val clock = object : Clock() {
+        override fun getZone(): ZoneId = ZoneOffset.UTC
+
+        override fun withZone(zone: ZoneId?): Clock = this
+
+        override fun instant(): Instant = Instant.ofEpochMilli(now)
+    }
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
     private val photo = SampleConversations.mayaMessages[0].copy(
@@ -70,6 +98,12 @@ class ViewerViewModelTest {
             media,
             visible,
             pip,
+            FakeChatRepository().apply { chats.value = listOf(SampleConversations.maya) },
+            FakeComposerRepository(),
+            link,
+            actions,
+            replies,
+            clock,
             { path, _, _ ->
                 opened += path
                 Handover.Opened
@@ -165,5 +199,93 @@ class ViewerViewModelTest {
         media.gone.emit(MediaGone.Message(MediaKey(chat, "p1")))
         runCurrent()
         assertTrue(vm.state.value.closed)
+    }
+
+    private fun TestScope.online(vm: ViewerViewModel): ViewerItem {
+        now = photo.timeMs + 60_000L
+        link.state.value = CoreState.Running(LinkStatus.Connected)
+        vm.visible(true)
+        runCurrent()
+        return vm.state.value.items.single()
+    }
+
+    /** AC-14 (spec 022): the star, the reply and the question before a delete. */
+    @Test
+    fun replyStarDelete() = test { vm ->
+        photoSent()
+        runCurrent()
+        val item = online(vm)
+        assertTrue(vm.state.value.canReply)
+        vm.star(item)
+        actions.stars.value = mapOf(chat to setOf("p1"))
+        runCurrent()
+        assertTrue(vm.state.value.items.single().starred)
+        vm.star(vm.state.value.items.single())
+        vm.reply(item)
+        assertEquals(MessageRef(chat, "p1"), replies.asked.value)
+        vm.askDelete(item)
+        runCurrent()
+        assertEquals("the owner's own, just sent", true, vm.state.value.deleting)
+        vm.keep()
+        runCurrent()
+        assertNull(vm.state.value.deleting)
+        vm.askDelete(item)
+        vm.deleteForMe()
+        assertEquals(
+            listOf(
+                Call.Star(chat, listOf("p1"), true),
+                Call.Star(chat, listOf("p1"), false),
+                Call.DeleteForMe(chat, listOf("p1"))
+            ),
+            actions.calls
+        )
+    }
+
+    private fun photoSent() {
+        val window = conversations.window(chat)
+        window.value = window.value.copy(messages = listOf(photo.copy(receipt = Receipt.Read)))
+    }
+
+    @Test
+    fun deleteForEveryoneTooLateOrOffline() = test { vm ->
+        photoSent()
+        val notices = mutableListOf<Int>()
+        backgroundScope.launch { vm.notices.collect { notices += it } }
+        val item = online(vm)
+        vm.askDelete(item)
+        now = photo.timeMs + REVOKE_WINDOW_MS
+        vm.deleteForEveryone()
+        link.state.value = CoreState.Running(LinkStatus.Connecting)
+        runCurrent()
+        vm.star(item)
+        vm.askDelete(item)
+        actions.outcomes.emit(ActionOutcome(chat, ActionFailure.Star))
+        runCurrent()
+        // Not told from under another screen.
+        vm.visible(false)
+        actions.outcomes.emit(ActionOutcome(chat, ActionFailure.Star))
+        runCurrent()
+        assertTrue(actions.calls.isEmpty())
+        assertEquals(
+            listOf(
+                R.string.viewer_delete_late,
+                R.string.viewer_away,
+                R.string.viewer_away,
+                R.string.viewer_star_failed
+            ),
+            notices
+        )
+    }
+
+    /** WhatsApp refused the delete for everyone, so the photo is there again. */
+    @Test
+    fun aRefusedDeleteComesBack() = test(mapOf("p1" to listOf(album("p0", 1L), album("p1", 2L)))) { vm ->
+        assertEquals(listOf("p0", "p1"), vm.state.value.items.map { it.id })
+        media.gone.emit(MediaGone.Message(MediaKey(chat, "p1")))
+        runCurrent()
+        assertEquals(listOf("p0"), vm.state.value.items.map { it.id })
+        media.gone.emit(MediaGone.Back(MediaKey(chat, "p1")))
+        runCurrent()
+        assertEquals(listOf("p0", "p1"), vm.state.value.items.map { it.id })
     }
 }
