@@ -13,6 +13,9 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.xenostar.zapfast.core.designsystem.theme.ThemeMode
 import com.xenostar.zapfast.core.designsystem.theme.ThemePrefs
@@ -29,6 +32,7 @@ import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import kotlin.coroutines.EmptyCoroutineContext
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -54,11 +58,26 @@ class ViewerScreenshotTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
+    /** The pictures are decoded on the test's own thread, so every image has them. */
+    @OptIn(DelicateCoilApi::class)
     @Before
-    fun still() = setAnimatorScale(0f)
+    fun still() {
+        setAnimatorScale(0f)
+        SingletonImageLoader.setUnsafe(
+            ImageLoader
+                .Builder(context)
+                .fetcherCoroutineContext(EmptyCoroutineContext)
+                .decoderCoroutineContext(EmptyCoroutineContext)
+                .build()
+        )
+    }
 
+    @OptIn(DelicateCoilApi::class)
     @After
-    fun restore() = setAnimatorScale(1f)
+    fun restore() {
+        setAnimatorScale(1f)
+        SingletonImageLoader.reset()
+    }
 
     private fun jpeg(width: Int, height: Int, from: Int, to: Int): ByteArray {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)

@@ -405,8 +405,9 @@ confirmation, and links that do not open in the Select text sheet.
   star button: DESIGN VideoPlayer has its controls at the bottom. The owner's choice; the spec says it too.
 - 2026-12-24, screens steps 2 to 5: the selection's state for the screen is part of `ConversationUiState`, and the screen's
   code is split over `Jumping.kt`, `SelectableRow.kt` and `ConversationPanels.kt`: lint's limits.
-- 2026-12-24, screens step 6: `PlayerPageTest.anUnplayableVideoOffersOpenWith` waits for the player's own error first. That
-  one arrived late at times and took the place of the test's (seen in change 024 and here).
+- 2026-12-24, screens step 6: two of the viewer's tests no longer hang on timing. The real player's own error could come late
+  and take the place of the one `PlayerPageTest.anUnplayableVideoOffersOpenWith` sets (seen in change 024 and here); it no
+  longer listens for it. `ViewerScreenshotTest` decodes its pictures on the test's thread; before, an image could miss them.
 - 2026-12-24, data step 2: `StarEvent` is in `model/StarEvent.kt`, not `Starred.kt`: lint names a file after its only class.
 - 2026-12-24, data step 5: `MessageActionsRepository.stars` is one `StateFlow` of every chat's stars by chat id, not a
   function for each chat: the state is one map already, and a flow for each chat would only copy it.
