@@ -390,4 +390,4 @@ retry or delete.
 
 ## Revisions
 
-None.
+- 2026-12-22: item 11's spec ([change 022](../022-message-actions/spec.md)) replaces the long-press message menu with a selection. A failed voice note keeps Retry on its own button, and its Delete comes from the selection bar (Delete for me only). Accepted by the owner in that spec's question 6.
