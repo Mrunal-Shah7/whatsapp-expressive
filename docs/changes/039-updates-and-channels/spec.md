@@ -92,7 +92,7 @@ unfollow. One fork change gives the core what this needs.
 
 - Updates lists the followed channels. The core keeps whether each channel is followed from the server's latest
   list, so the answer holds after a restart and offline: a channel unfollowed on the phone leaves Updates at the next
-  connection and stays gone, and one followed again comes back at the next connection (review point 3, proposed,
+  connection and stays gone, and one followed again comes back at the next connection (review point 3,
   spec question 7).
 - The chat list keeps leaving channels out (spec 015, item 17); global search keeps leaving their posts out (item
   18). Nothing in Chats changes.
@@ -281,7 +281,7 @@ One fork pull request, one move of the core's pointer. What it adds, as a caller
   from the list it already asks for at each connect, and passes them in an event.
 - **Followed:** from each list, the core keeps whether each channel is followed, and clears it for one the list
   leaves out; a channel the list names again loses its left mark, so its new posts are stored (review point 3,
-  proposed, spec question 7).
+  spec question 7).
 - **Pages:** a command to fetch a channel's newest page, or the page older than a post; the core stores the posts it
   did not have, matched to stored ones so none is stored twice, with each post's server number, first-posted time and
   counts, and answers with the result. Edited and removed posts in a page update the stored ones.
@@ -301,7 +301,7 @@ One fork pull request, one move of the core's pointer. What it adds, as a caller
   end to end; the library supports it. If the core's download does not, the fix goes in the same pull request.
 - **ZapFast desktop:** its behaviour stays as it is. The new commands and the channel read path are ones it does
   not send, and the new stored fields (followed, details, server numbers, counts) are ones it does not read. The
-  mute result is new for it too: its channel mute would put back a half that failed (review point 9, proposed,
+  mute result is new for it too: its channel mute puts back a half that failed (review point 9,
   spec question 8).
 
 ## What will not change
@@ -438,8 +438,8 @@ One fork pull request, one move of the core's pointer. What it adds, as a caller
 
 ## Review points
 
-What the EGM review (2026-12-24) changed; the full reports stay outside the repository. Points 1, 3 and 9 wait for
-the owner (spec questions 6, 7 and 8); the rest are fixed above.
+What the EGM review (2026-12-24) changed; the full reports stay outside the repository. Points 1, 3 and 9 were
+put to the owner (spec questions 6, 7 and 8) and agreed; the rest are fixed above.
 
 1. **View counts:** the library's notes say a follower's history never carried a view count, so spec question 3's
    premise ("WhatsApp shows it on every post") may not hold for most channels. The rule stays "shown when known".
@@ -491,13 +491,16 @@ From the EGM review (2026-12-24):
    so you may never see one in channels you only follow. Keep "show it on every post that has one", knowing it may
    show only in channels you run? Recommendation: keep it; it costs little, shows nothing when unknown, and the
    hands-on run records what arrives.
+   **Answer (owner, 2026-12-24):** yes.
 7. **Unfollowed on the phone, then a restart** (review point 3). Today's draft would show a channel you unfollowed
    on the phone again after each restart, until the next connection; and one you follow again would not store new
    posts. Should the core remember "followed" from each list instead? Recommendation: yes; a fork change of a few
    lines in the same pull request.
+   **Answer (owner, 2026-12-24):** yes.
 8. **ZapFast desktop's channel mute** (review point 9). Making a half-failed mute put itself back changes desktop's
    channel mute too (today it can end up muted on one side only). Accept that for desktop? Recommendation: yes;
    it only fixes a mismatch, and desktop's other behaviour stays.
+   **Answer (owner, 2026-12-24):** yes.
 
 ## Revisions
 
@@ -505,3 +508,5 @@ From the EGM review (2026-12-24):
 - 2026-12-23: the owner's answers recorded (yes to each recommendation and to the EGM review; the owner answered
   a short summary of the questions in the chat).
 - 2026-12-24: the EGM review's points applied (see "Review points"); questions 6 to 8 added.
+- 2026-12-24: the owner's answers to questions 6 to 8 recorded (yes to each, answered with items 22, 23 and 25's
+  questions in the chat).
