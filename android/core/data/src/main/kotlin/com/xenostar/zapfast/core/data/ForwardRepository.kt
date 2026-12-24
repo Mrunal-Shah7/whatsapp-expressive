@@ -3,6 +3,7 @@ package com.xenostar.zapfast.core.data
 import com.xenostar.zapfast.core.bridge.ApplicationScope
 import com.xenostar.zapfast.core.bridge.CoreBridge
 import com.xenostar.zapfast.core.model.ChatId
+import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.ConversationEvent
 import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.Receipt
@@ -51,6 +52,8 @@ interface ForwardRepository {
     fun drop(chat: ChatId)
 }
 
+// One function for each action and each kind of event that settles it.
+@Suppress("TooManyFunctions")
 @Singleton
 class DefaultForwardRepository
 @Inject
@@ -63,14 +66,20 @@ constructor(
     private class Batch(val from: ChatId, ids: List<String>, to: List<ChatId>) {
         val sources = ids.toSet()
         val unanswered = to.toMutableSet()
-        val copies = mutableMapOf<MessageRef, String>()
+        val copies = mutableMapOf<MessageRef, Copy>()
         val failed = mutableSetOf<String>()
         var silent = false
         val finished: Boolean get() = unanswered.isEmpty() && copies.isEmpty()
     }
 
+    /** A copy on its way, of the message [source]. */
+    private data class Copy(val source: String, val timeMs: Long)
+
     // Touched only on [dispatcher].
     private val batches = mutableListOf<Batch>()
+
+    /** The times of own messages that came just now: a chat's copies come right before the answer that names them. */
+    private val arrived = mutableMapOf<MessageRef, Long>()
 
     private val mutableWaiting = MutableStateFlow<Set<MessageRef>>(emptySet())
     private val mutableStarted = MutableSharedFlow<ChatId>(extraBufferCapacity = STARTED_BUFFER)
@@ -114,31 +123,44 @@ constructor(
     }
 
     override fun drop(chat: ChatId) {
-        take(chat)
-        scope.launch(dispatcher) { batches.filter { it.from == chat }.forEach { it.silent = true } }
+        scope.launch(dispatcher) {
+            batches.filter { it.from == chat }.forEach { it.silent = true }
+            take(chat)
+        }
     }
 
     private fun onConversation(event: ConversationEvent) {
         when (event) {
             is ConversationEvent.Forwarded -> onForwarded(event)
 
-            is ConversationEvent.Updated -> {
-                val ref = MessageRef(event.chat, event.message.id)
-                when (event.message.receipt) {
-                    Receipt.Failed -> finish(failed = true) { it == ref }
-                    Receipt.Sent, Receipt.Delivered, Receipt.Read -> finish { it == ref }
-                    Receipt.Pending, Receipt.None -> Unit
-                }
-            }
+            is ConversationEvent.Updated -> onUpdated(event.message)
 
             is ConversationEvent.Removed -> finish { it == MessageRef(event.chat, event.id) }
 
-            // The copies are the chat's newest messages: a clearing that comes now takes them too.
-            is ConversationEvent.Cleared -> finish { it.chat == event.chat }
+            is ConversationEvent.Cleared -> finish { it.chat == event.chat && timeOf(it) <= event.throughMs }
 
-            is ConversationEvent.Page, is ConversationEvent.Older, is ConversationEvent.FileSaved,
+            is ConversationEvent.Page -> if (!event.older) onArrived(event.messages)
+
+            is ConversationEvent.Older, is ConversationEvent.FileSaved,
             is ConversationEvent.Unavailable -> Unit
         }
+    }
+
+    private fun onUpdated(message: ChatMessage) {
+        val ref = MessageRef(message.chat, message.id)
+        // WhatsApp gives a message its own time.
+        batches.forEach { it.copies.computeIfPresent(ref) { _, copy -> copy.copy(timeMs = message.timeMs) } }
+        when (message.receipt) {
+            Receipt.Failed -> finish(failed = true) { it == ref }
+            Receipt.Sent, Receipt.Delivered, Receipt.Read -> finish { it == ref }
+            Receipt.Pending, Receipt.None -> Unit
+        }
+    }
+
+    private fun onArrived(messages: List<ChatMessage>) {
+        if (batches.none { it.unanswered.isNotEmpty() }) return
+        messages.filter { it.fromMe && it.receipt == Receipt.Pending }
+            .forEach { arrived[MessageRef(it.chat, it.id)] = it.timeMs }
     }
 
     /** The core answers forwards in order, once for each chat: this is the oldest one's that still waits for it. */
@@ -148,19 +170,26 @@ constructor(
             ?: return
         batch.unanswered -= event.to
         event.copies.forEach { copy ->
-            val id = copy.copy
-            if (id == null) batch.failed += copy.source else batch.copies[MessageRef(event.to, id)] = copy.source
+            val ref = copy.copy?.let { MessageRef(event.to, it) }
+            if (ref == null) {
+                batch.failed += copy.source
+            } else {
+                batch.copies[ref] = Copy(copy.source, arrived[ref] ?: 0L)
+            }
         }
+        arrived.clear()
         settle()
     }
+
+    private fun timeOf(ref: MessageRef): Long = batches.firstNotNullOfOrNull { it.copies[ref] }?.timeMs ?: 0L
 
     /** The copies that match are on their way no more. */
     private fun finish(failed: Boolean = false, which: (MessageRef) -> Boolean) {
         var changed = false
         batches.forEach { batch ->
             batch.copies.keys.filter(which).forEach { ref ->
-                val source = batch.copies.remove(ref) ?: return@forEach
-                if (failed) batch.failed += source
+                val copy = batch.copies.remove(ref) ?: return@forEach
+                if (failed) batch.failed += copy.source
                 changed = true
             }
         }
@@ -178,6 +207,7 @@ constructor(
 
     private fun clear() {
         batches.clear()
+        arrived.clear()
         mutableWaiting.value = emptySet()
         mutableOutcomes.value = emptyList()
     }

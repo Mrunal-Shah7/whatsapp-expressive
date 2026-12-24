@@ -50,11 +50,15 @@ class ForwardRepositoryTest {
     private fun TestScope.made(to: ChatId, vararg copies: Pair<String, String?>) =
         emit(ConversationEvent.Forwarded(from, to, copies.map { ForwardCopy(it.first, it.second) }))
 
-    private fun TestScope.settle(chat: ChatId, id: String, receipt: Receipt) = emit(
-        ConversationEvent.Updated(
-            chat,
-            ChatMessage(id, chat, "me", null, true, 1_000L, MessageContent.Text("Hey"), receipt)
-        )
+    private fun copy(chat: ChatId, id: String, receipt: Receipt, timeMs: Long) =
+        ChatMessage(id, chat, "me", null, true, timeMs, MessageContent.Text("Hey"), receipt)
+
+    private fun TestScope.settle(chat: ChatId, id: String, receipt: Receipt, timeMs: Long = 1_000L) =
+        emit(ConversationEvent.Updated(chat, copy(chat, id, receipt, timeMs)))
+
+    /** The copy as it is stored, before the core says what it is. */
+    private fun TestScope.arrives(chat: ChatId, id: String, timeMs: Long) = emit(
+        ConversationEvent.Page(chat, listOf(copy(chat, id, Receipt.Pending, timeMs)), older = false, complete = false)
     )
 
     @Test
@@ -136,6 +140,24 @@ class ForwardRepositoryTest {
         bridge.chats.value = mapOf(ann to row)
         runCurrent()
         assertEquals(0, repository.take(from)?.failed)
+    }
+
+    /** Cleared on another device up to a time before the copies: they are still on their way. */
+    @Test
+    fun aClearingThatDoesNotReachTheCopies() = runTest {
+        val repository = repository()
+        forward(repository, "1", "2")
+        arrives(ann, "a1", 10_000L)
+        arrives(ann, "a2", 10_000L)
+        made(ann, "1" to "a1", "2" to "a2")
+        emit(ConversationEvent.Cleared(ann, 9_000L))
+        assertEquals(2, repository.waiting.value.size)
+        // WhatsApp gave the first one an earlier time.
+        settle(ann, "a1", Receipt.Pending, timeMs = 8_000L)
+        emit(ConversationEvent.Cleared(ann, 9_000L))
+        assertEquals(setOf(MessageRef(ann, "a2")), repository.waiting.value)
+        settle(ann, "a2", Receipt.Failed)
+        assertEquals(1, repository.take(from)?.failed)
     }
 
     @Test

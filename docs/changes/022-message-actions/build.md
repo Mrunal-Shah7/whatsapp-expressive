@@ -41,6 +41,21 @@ Nothing changes on screen.
 - **Docs:** DESIGN and PRD (the owner approved the edits), system reviews 03, 04 and 10, checklist rows CNV-15 to CNV-23
   and MED-10.
 
+### Part 2, first pull request: the core, the bridge and the data side
+
+Branch `feature/message-actions-2-data`, from `main`. Built 2026-12-25. On screen only one thing is new: a reaction WhatsApp
+refuses goes back, and the chat or the viewer says "Couldn't react. Try again."
+
+- **Core (fork PR 9):** how long a pin lasts; a refused reaction goes back to the last one WhatsApp has, also when answers come
+  out of order; `DeleteHere` for a message that failed; `Forwarded`, which names a forward's copies in each chat and answers
+  for every chat when the forward is refused; pins with their mentions, without a message being deleted.
+- **Bridge:** those, `ForwardLimit`, `LoadPins`, `WatchReceipts`; a message's delivered and read times; a group's admin and
+  locked flags.
+- **`core:model`:** `Pin`, `PinFor`, `ForwardCopy`, `MessageReceipts.sections`, `ChatPicker`, `ChatSearch`, `forwardable`,
+  `mayPin`.
+- **`core:data`:** `ForwardRepository`, `PinRepository`, `ReceiptsRepository`, `PickerRows`; `deleteHere`.
+- **Docs:** system reviews 03, 04 and 10; plan 030, which finds the chat picker built.
+
 ## How it was checked
 
 ### First pull request
@@ -60,6 +75,9 @@ Nothing changes on screen.
 - **Branch review** (a fresh reader): 6 important, 5 small; all fixed. For nine of them a test failed before the fix and passes
   after it; the dimmed items of a video's menu have an image, and that a new notice replaces the old one has no test. The
   list is in the plan's "Decided while building".
+- **Part 2, first pull request:** the core's 1,448 tests (15 new) and the bridge's 67 (6 new) pass; `spotlessCheck detekt lint
+  test verifyRoborazziDebug`: 1115 tests in 145 classes, 0 failures, 245 images unchanged. A fresh reader's review: 2
+  important, 3 small, 1 question; all fixed, with tests. Nothing was run on the phone: the screens come next.
 - **Hands-on** (OnePlus, release build signed with the debug key and compiled, 2026-12-24, by Claude over adb, in the
   owner's own "You" chat, on messages sent for the run):
   - A long press over a link selects and opens nothing; a finger that stops a fling and rests selects nothing.

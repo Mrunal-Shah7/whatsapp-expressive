@@ -793,6 +793,16 @@ The owner also accepted all fixes of part 2's EGM review (2026-12-24).
 
 ## Decided while building
 
+- 2026-12-25, part 2, data: `PinEvent`, `Forwarded` and the receipts are mapped in `bridge/MessageEventMappers.kt`: lint's limit
+  on one file.
+- 2026-12-25, part 2, the core: who pinned a message is given by the known id, as mentions are; a reaction made on another device
+  between two of ours counts as the known one; the attempts follow a chat that moves to its phone number.
+- 2026-12-25, part 2, data, from the review:
+  - A deleted message is no pin until its message is back, whatever list comes meanwhile: the two flows have no common order.
+  - A clearing finishes only the copies it reaches. Their times come with their own pages, just before the core names them.
+- 2026-12-25, for the night the owner's word was "proceed with your suggested options all the time": what was decided on that
+  word is marked "(night)" below and told to the owner in the morning.
+
 - 2026-12-24, the first pull request's review: "Going to a message" gained rules 7 (its second half), 8 and 9. Without
   them the answer to an abandoned jump could say a message is gone that is there, move the window, or leave a hole in it.
 - 2026-12-24, the same review: `TextClipboard.copy` answers `Noticed`, `Copied` or `TooLong`. Android's clipboard takes about

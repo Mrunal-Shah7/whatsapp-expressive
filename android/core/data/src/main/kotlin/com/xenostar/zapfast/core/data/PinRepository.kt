@@ -65,7 +65,10 @@ constructor(
     // All of it is touched only on [dispatcher].
     private val asked = mutableMapOf<MessageRef, Asked>()
 
-    /** Pinned messages that were deleted: their pin comes back when WhatsApp refuses the delete. */
+    /**
+     * Pinned messages that were deleted. A list made before the delete can still come after it, so none of them is
+     * shown as a pin until its message is back, which is how WhatsApp's refusal shows.
+     */
     private val deleted = mutableSetOf<MessageRef>()
     private var expiry: Job? = null
 
@@ -108,8 +111,7 @@ constructor(
     private fun onPins(event: PinEvent) {
         when (event) {
             is PinEvent.All -> {
-                deleted.removeAll { it.chat == event.chat }
-                show(event.chat, event.pins)
+                show(event.chat, event.pins.filter { MessageRef(event.chat, it.id) !in deleted })
                 val ids = event.pins.mapTo(HashSet()) { it.id }
                 // The same change can come from another device first: what was asked for is there.
                 confirm { ref, pinning -> ref.chat == event.chat && (ref.id in ids) == pinning }
@@ -132,10 +134,10 @@ constructor(
             is ConversationEvent.Updated -> {
                 val ref = MessageRef(event.chat, event.message.id)
                 when {
-                    event.message.content is MessageContent.Deleted -> if (takeOff(ref)) deleted += ref
+                    event.message.content is MessageContent.Deleted -> takeOff(ref)
 
-                    // Edited, or back after a refused delete: the core knows its words, or its pin.
-                    ref in deleted || ref.isPinned() -> bridge.send(FfiCommand.LoadPins(ref.chat.value))
+                    // Back after a refused delete, or edited: the core knows its pin, or its words.
+                    deleted.remove(ref) || ref.isPinned() -> bridge.send(FfiCommand.LoadPins(ref.chat.value))
                 }
             }
 
@@ -151,10 +153,10 @@ constructor(
 
     private fun MessageRef.isPinned() = mutablePins.value[chat].orEmpty().any { it.id == id }
 
-    private fun takeOff(ref: MessageRef): Boolean {
-        if (!ref.isPinned()) return false
+    private fun takeOff(ref: MessageRef) {
+        if (!ref.isPinned()) return
+        deleted += ref
         show(ref.chat, mutablePins.value.getValue(ref.chat).filter { it.id != ref.id })
-        return true
     }
 
     private fun show(chat: ChatId, pins: List<Pin>) {

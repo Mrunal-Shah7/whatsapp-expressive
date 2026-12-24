@@ -324,6 +324,14 @@ class MessageActionsViewModelTest {
         assertEquals(listOf(R.string.conv_star_failed), failed())
     }
 
+    /** AC-17: the core has put the pill back by then. */
+    @Test
+    fun aRefusedReactionIsSaid() = selecting { _ ->
+        actions.outcomes.emit(ActionOutcome(maya.id, ActionFailure.React))
+        runCurrent()
+        assertEquals(listOf(R.string.conv_react_failed), failed())
+    }
+
     @Test
     fun whoReactedAndTakingItBack() = selecting { vm ->
         vm.onReactionsTap(SampleConversations.mayaMessages.first { it.id == "m3" })

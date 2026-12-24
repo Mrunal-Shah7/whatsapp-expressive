@@ -154,6 +154,23 @@ class PinRepositoryTest {
         assertEquals(listOf("2", "1"), repository.ids())
     }
 
+    /** A list that comes while the delete is on its way changes nothing, whether it was made before it or after. */
+    @Test
+    fun aListDuringADelete() = runTest {
+        for (list in listOf(listOf("2", "1"), listOf("1"))) {
+            bridge.sent.clear()
+            val repository = repository()
+            pins(pin("2"), pin("1"))
+            emit(updated("2", MessageContent.Deleted))
+            pins(*list.map { pin(it) }.toTypedArray())
+            assertEquals(listOf("1"), repository.ids())
+            emit(updated("2"))
+            assertTrue(asks() > 0)
+            pins(pin("2"), pin("1"))
+            assertEquals(listOf("2", "1"), repository.ids())
+        }
+    }
+
     @Test
     fun anEditedPinIsReadAgain() = runTest {
         repository()

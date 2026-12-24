@@ -277,6 +277,18 @@ class ViewerViewModelTest {
         )
     }
 
+    /** AC-17: a reaction sent in the chat can be refused once the viewer is open over it. */
+    @Test
+    fun aRefusedReactionIsSaid() = test { vm ->
+        photoSent()
+        val notices = mutableListOf<Int>()
+        backgroundScope.launch { vm.notices.collect { notices += it } }
+        online(vm)
+        actions.outcomes.emit(ActionOutcome(chat, ActionFailure.React))
+        runCurrent()
+        assertEquals(listOf(R.string.viewer_react_failed), notices)
+    }
+
     /** WhatsApp refused the delete for everyone, so the photo is there again. */
     @Test
     fun aRefusedDeleteComesBack() = test(mapOf("p1" to listOf(album("p0", 1L), album("p1", 2L)))) { vm ->
