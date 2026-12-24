@@ -9,39 +9,46 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `docs/040-voice-calls-intent` (TR-068, change 040): intent accepted (owner, 2026-12-22, PR 94; one fork change, the call audio seam); the spec is next. Documents
-  only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
+- `docs/040-voice-calls-intent` (TR-068, change 040): intent accepted (owner, 2026-12-22, PR 94; one fork change, the
+  call audio seam); the spec is next. Documents only: built after the UI overhaul (steps 3a and 3b), in the owner's own
+  Claude Code session (owner, 2026-12-22).
 - `docs/026-plan` (TR-053, change 026): step 3b's intent and spec are accepted (owner,
   2026-12-23, PR 88); the plan
   is agreed (PR 91); building on `feature/expressive-chat-list`.
 - `docs/038-privacy-spec` (TR-066, change 038): intent accepted (owner, 2026-12-22, PR 95); the spec is in draft, its
-  questions answered and the EGM review applied (2026-12-24). Documents only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code
-  session (owner, 2026-12-22).
-- `docs/036-contacts-plan` (TR-063, change 036): intent accepted (owner, 2026-12-22, PR 79; one fork change, for a contact's About); spec drafted, three answers recorded, EGM done; spec accepted (owner, 2026-12-22, PR 80); plan part 1 drafted, EGM review done and its fixes applied, agreed (owner, 2026-12-22, PR 89); part 2 (screens) after steps 3a and 3b. Documents
-  only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
+  questions answered and the EGM review applied (2026-12-24). Documents only: built after the UI overhaul (steps 3a and
+  3b), in the owner's own Claude Code session (owner, 2026-12-22).
+- `docs/036-contacts-plan` (TR-063, change 036): intent accepted (owner, 2026-12-22, PR 79; one fork change, for a
+  contact's About); spec drafted, three answers recorded, EGM done; spec accepted (owner, 2026-12-22, PR 80); plan part
+  1 drafted, EGM review done and its fixes applied, agreed (owner, 2026-12-22, PR 89); part 2 (screens) after steps 3a
+  and 3b. Documents only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner,
+  2026-12-22).
 - `docs/035-rich-messages-plan` (TR-062, change 035): intent and spec merged (PRs 77 and 82); plan part 1 drafted
   (the fork's send-contact and card reader, the bridge, the data side; no screens), the owner's yes to its five
   questions; EGM review done, the owner's yes to two more fork edits, fixes made; plan part 1 agreed (PR 86).
   Documents only: built after the UI overhaul, in the owner's own Claude Code session (owner, 2026-12-22).
-- `docs/034-expressions-plan` (TR-061, change 034): intent accepted (owner, 2026-12-22, PR 78); the spec is
-  accepted (PR 81); plan part 1 drafted, EGM review done and its fixes applied (owner, 2026-12-22), agreed (owner,
-  2026-12-22, PR 87); part 2 (screens) written after step 3a merges. Documents only: built after overhaul step 3a, in the
-  owner's own Claude Code session (owner, 2026-12-22).
-- `docs/031-notifications-plan` (TR-058, change 031): intent and spec accepted (owner, 2026-12-22, PRs 63 and 67);
-  plan part 1 agreed (owner, 2026-12-22, PR 76); part 2 after the overhaul. Documents only: built after the overhaul and item 15, in the owner's own Claude Code session
-  (owner, 2026-12-22).
+- `docs/034-expressions-plan` (TR-061, change 034): intent accepted (owner, 2026-12-22, PR 78); the spec is accepted (PR
+  81); plan part 1 drafted, EGM review done and its fixes applied (owner, 2026-12-22), agreed (owner, 2026-12-22, PR
+  87); part 2 (screens) written after step 3a merges. Documents only: built after overhaul step 3a, in the owner's own
+  Claude Code session (owner, 2026-12-22).
+- `docs/031-notifications-plan` (TR-058, change 031): intent and spec accepted (owner, 2026-12-22, PRs 63 and 67); plan
+  part 1 agreed (owner, 2026-12-22, PR 76); part 2 after the overhaul. Documents only: built after the overhaul and item
+  15, in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/033-search-starred-plan` (TR-060, change 033): the intent and spec are accepted (owner, 2026-12-22,
   PRs 64 and 65); plan part 1 (the non-screen work) agreed (owner, 2026-12-22, PR 71); part 2 (the screens)
   after overhaul steps 3a and 3b. Documents only: built after the UI overhaul, in the owner's own Claude Code
   session (owner, 2026-12-22).
-- `docs/032-chat-list-actions-plan` (TR-059, change 032): intent and spec accepted (owner, 2026-12-22, PRs 62 and 66; no fork change; the new-chat button moves to item 21); plan part 1 drafted, EGM review done and its fixes applied (owner, 2026-12-22), agreed (owner, 2026-12-22, PR 72); part 2 (screens) written after step 3b merges. Documents
-  only: built after the UI overhaul (step 3b), in the owner's own Claude Code session (owner, 2026-12-22).
+- `docs/032-chat-list-actions-plan` (TR-059, change 032): intent and spec accepted (owner, 2026-12-22, PRs 62 and 66; no
+  fork change; the new-chat button moves to item 21); plan part 1 drafted, EGM review done and its fixes applied (owner,
+  2026-12-22), agreed (owner, 2026-12-22, PR 72); part 2 (screens) written after step 3b merges. Documents only: built
+  after the UI overhaul (step 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/030-share-links-plan` (TR-057, change 030): the intent and spec are accepted (owner, 2026-12-22, PRs 52 and
   57); plan part 1 (the non-screen work) agreed (owner, 2026-12-22, PR 60). Documents only: built after the overhaul
   is done and item 13 merges, in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/029-voice-notes-plan` (TR-056, change 029): intent (PR 53) and spec (PR 56) accepted and merged; plan part 1
-  agreed (owner, 2026-12-22, PR 59); part 2 (the screens) is written after steps 3a and 3b merge. Documents only: nothing is built in this environment;
-  building starts after the UI overhaul (steps 2b, 3a, 3b) and item 13's part 1 (owner, 2026-12-22).
+  agreed (owner, 2026-12-22, PR 59); part 2 (the screens) is written after steps 3a and 3b merge. Documents only:
+  nothing is built in this environment; building starts after the UI overhaul (steps 2b, 3a, 3b) and item 13's part 1
+  (owner, 2026-12-22).
 - `docs/028-media-send-plan` (TR-055, change 028): intent and spec merged (PRs 50, 51); plan part 1 (fork change,
   bridge, upload queue, preparation, save and share) agreed (owner, 2026-12-22, PR 58);
   part 2 (the screens) is written after step 3a merges. Nothing is built until the UI overhaul is done, in the
@@ -49,25 +56,25 @@ removed after it merges._
 
 ## 2026-12-22 - overhaul step 3a merged: the expressive conversation (TR-052, change 025, PR 83)
 
-- **Done** (merged as PR 83, `e4d89d6`): new messages rise, reactions pop on every change, the back, jump and send buttons
-  answer a press, the message box's cards grow and fold, a chat comes from the side and follows the back gesture, and a
-  failed message is felt once ([build note](changes/025-expressive-conversation/build.md)). The owner accepted the buzz and
-  closed the step. Documents: PR 70, 73 and 75.
+- **Done** (merged as PR 83, `e4d89d6`): new messages rise, reactions pop on every change, the back, jump and send
+  buttons answer a press, the message box's cards grow and fold, a chat comes from the side and follows the back
+  gesture, and a failed message is felt once ([build note](changes/025-expressive-conversation/build.md)). The owner
+  accepted the buzz and closed the step. Documents: PR 70, 73 and 75.
 - **Left for the owner:** deleting "ZapFast test 1" and "ZapFast test 2" from "You".
-- **Next:** step 3b (TR-053, change 026), the chat list and tabs, which needs its intent. Item 11 waits for the owner's word.
-  The lag next to WhatsApp (TR-064) is explained and closed, 2026-12-23: the fresh install was not compiled; compiled, the
-  owner finds it smooth. Compile after every install ([testing.md](testing.md)).
+- **Next:** step 3b (TR-053, change 026), the chat list and tabs, which needs its intent. Item 11 waits for the owner's
+  word. The lag next to WhatsApp (TR-064) is explained and closed, 2026-12-23: the fresh install was not compiled;
+  compiled, the owner finds it smooth. Compile after every install ([testing.md](testing.md)).
 - **Still running:** nothing. Gradle stopped.
-- **Settings changed and not put back:** the phone's three animation speeds are written as 1, at the owner's request (one was
-  unset before). The OnePlus has the release build of this change, signed with the debug key and compiled; it has
-  no sample host.
+- **Settings changed and not put back:** the phone's three animation speeds are written as 1, at the owner's request
+  (one was unset before). The OnePlus has the release build of this change, signed with the debug key and compiled; it
+  has no sample host.
 - **Slowed down by:**
-  - The owner judged smoothness on a debug build, which drops a fifth of its frames; the release build drops none in the chat
-    list. Builds given to the owner to judge motion should be release builds.
+  - The owner judged smoothness on a debug build, which drops a fifth of its frames; the release build drops none in the
+    chat list. Builds given to the owner to judge motion should be release builds.
   - The recording script deleted the animation setting instead of writing 1, and probably left other apps without
     animations. A setting is put back as a value, never deleted.
-  - The scroll script tapped a fixed place on the real chat list; the branch's review stopped it. Scripts find their target by
-    name and check what opened.
+  - The scroll script tapped a fixed place on the real chat list; the branch's review stopped it. Scripts find their
+    target by name and check what opened.
   - Recordings showed what tests had not: messages sliding over each other for a moment.
   - The session that watched CI is gone; its results are now read by hand.
 
@@ -75,17 +82,18 @@ removed after it merges._
 
 - **Done** (merged as PR 61, `74a13af`): ZapFast builds its own vivid colours from the phone's accent, and outlines its
   floating surfaces at raised contrast; a stronger time line, and read ticks that stand out in own bubbles ([build
-  note](changes/024-scheme-and-contrast/build.md)). The owner accepted the colours from pictures. Documents: PR 49, 54, 55.
+  note](changes/024-scheme-and-contrast/build.md)). The owner accepted the colours from pictures. Documents: PR 49, 54,
+  55.
 - **Left for the owner:** trying the colours in daily use; the calm style is a small change if they are too strong.
-- **Next:** step 3a (TR-052, change 025), on the owner's word. Item 11, message actions, is on hold (owner, 2026-12-22): its
-  draft intent waits in PR 69. The OnePlus has the merged build.
+- **Next:** step 3a (TR-052, change 025), on the owner's word. Item 11, message actions, is on hold (owner, 2026-12-22):
+  its draft intent waits in PR 69. The OnePlus has the merged build.
 - **Still running:** nothing. Gradle stopped.
 - **Settings changed and not put back:** none; contrast, dark mode and the accent were read back.
 - **Slowed down by:**
   - The two ticks came to look alike through a value the spec itself set; only the verifier compared them. A spec that
     changes one of two colours told apart by eye needs a criterion on the pair.
-  - Documents merged to main four times while the pull request was open; each conflicted in the same two status lines, and
-    GitHub runs no checks on a conflict. A build branch now leaves those lines to its records pull request.
+  - Documents merged to main four times while the pull request was open; each conflicted in the same two status lines,
+    and GitHub runs no checks on a conflict. A build branch now leaves those lines to its records pull request.
   - `PlayerPageTest.anUnplayableVideoOffersOpenWith` failed once and never again.
 
 ## 2026-12-22 - overhaul step 2a merged: the M3 Expressive foundation (TR-050, change 023, PR 47)
