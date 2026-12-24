@@ -11,7 +11,7 @@ removed after it merges._
 
 - `docs/027-plan` (TR-054, change 027): step 3c's intent and spec are accepted (owner, 2026-12-23, PR 102); the plan is
   next.
-- `docs/039-updates-spec` (TR-067, change 039): intent accepted and merged (owner, 2026-12-23, PR 93; yes to all twelve, one fork change); spec accepted (owner, 2026-12-24, PR 96; EGM review run, 0 blockers, three review questions answered yes); plan part 1 next.
+- `docs/039-updates-plan` (TR-067, change 039): intent accepted and merged (owner, 2026-12-23, PR 93; yes to all twelve, one fork change); spec accepted (owner, 2026-12-24, PR 96; EGM review run, 0 blockers, three review questions answered yes); plan part 1 (data and core) in review, five owner questions.
   Documents only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/040-voice-calls-spec` (TR-068, change 040): intent accepted (owner, 2026-12-22, PR 94); spec accepted (owner, 2026-12-24, PR 98; EGM done; video calls ring on the phone only until item 26); plan part 1 next; two fork pull requests. Documents
   only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
