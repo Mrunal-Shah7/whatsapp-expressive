@@ -6,10 +6,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
-import androidx.navigation3.ui.NavDisplay
 import com.xenostar.zapfast.feature.onboarding.link.LinkRoute
 import com.xenostar.zapfast.feature.onboarding.permissions.PermissionsRoute
 import com.xenostar.zapfast.feature.onboarding.sync.SyncingRoute
@@ -28,18 +24,13 @@ fun OnboardingHost(onExit: () -> Unit, main: @Composable () -> Unit, viewModel: 
         return
     }
     val navigate = viewModel::navigate
-    NavDisplay(
-        backStack = stack,
+    OnboardingScreens(
+        stack,
         onBack = { if (!viewModel.back()) onExit() },
-        entryDecorators =
-            listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
-        entryProvider =
-            entryProvider {
-                entry<WelcomeKey> { WelcomeRoute(navigate) }
-                entry<PermissionsKey> { PermissionsRoute(navigate, onBack = { viewModel.back() }) }
-                entry<LinkKey> { LinkRoute(navigate, onBack = { if (!viewModel.back()) onExit() }) }
-                entry<SyncKey> { SyncingRoute(navigate) }
-                entry<MainKey> { main() }
-            }
+        welcome = { WelcomeRoute(navigate) },
+        permissions = { PermissionsRoute(navigate, onBack = { viewModel.back() }) },
+        link = { LinkRoute(navigate, onBack = { if (!viewModel.back()) onExit() }) },
+        syncing = { SyncingRoute(navigate) },
+        main = main
     )
 }
