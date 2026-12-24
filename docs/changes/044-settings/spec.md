@@ -437,14 +437,22 @@ On the owner's phones, in the owner's own Claude Code session, as the intent's q
 1. **Reading kept chats.** DESIGN's "Device unlinked" has only Link again and Export diagnostics. Add **View chats**
    (with Keep chats), opening the chat list read-only with a "This device is unlinked." banner, as above?
    Recommendation: yes; it is what keeping them is for.
+   **Answer (owner, 2026-12-24):** Yes.
+
 2. **Link previews you type** (spec 018 question 6, accepted "until item 28"): the core's preview fetch names
    "ZapFast" to the linked site and runs on mobile data too. With the proxy now available, keep it as it is?
    Recommendation: keep it; a proxy hides where it comes from, and naming the app is honest.
+   **Answer (owner, 2026-12-24):** Yes.
+
 3. **Search keywords.** Match a few extra words for each row (as listed under "The Settings tab"), not only what the
    row says? Recommendation: yes.
+   **Answer (owner, 2026-12-24):** Yes.
+
 4. **EGM review.** Run the repository's EGM review on this spec before you accept it (installed for this session
    only)? Recommendation: yes.
+   **Answer (owner, 2026-12-24):** Yes.
 
 ## Revisions
 
 - 2026-12-24: drafted.
+- 2026-12-24: the owner said yes to all four questions (PR 117).
