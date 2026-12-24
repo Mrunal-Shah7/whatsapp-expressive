@@ -29,7 +29,7 @@ private const val SAMPLE_CAP = 5
 @Composable
 internal fun SampleForwardPage(messages: Int, onDone: () -> Unit) {
     val rows = remember {
-        SampleChats.chats.map { chat -> PickerRow(chat.id, chat.name, chat.members.size.takeIf { it > 0 }) }
+        SampleConversations.chats.map { chat -> PickerRow(chat.id, chat.name, chat.members.size.takeIf { it > 0 }) }
     }
     var picker by remember { mutableStateOf(ChatPicker(rows, cap = SAMPLE_CAP)) }
     var searching by remember { mutableStateOf(false) }

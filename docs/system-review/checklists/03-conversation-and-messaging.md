@@ -38,6 +38,10 @@ the run made. A "You deleted this message" row can only be removed in WhatsApp i
 | CNV-22 | P | TalkBack and 200 % on message actions: repeat CNV-15 and CNV-16 with each; with TalkBack also explore by touch while selecting | Every action is reachable and named; nothing is cut off | How it works: selecting |
 | CNV-24 | P | Fling the chat, stop it with a finger and hold; then tap a near quote and touch the list while it scrolls | Nothing is selected; the list stops where the finger is, and the same quote can be tapped again | How it works: selecting, going to a message |
 | CNV-23 | P | Log check after message actions: read ZapFast's log of the run | No message text, name, number or id | Rules |
+| CNV-25 | P | Select one or more messages, Forward; tick chats, search, turn the phone, send | The bar names the chats; the copies arrive, marked "Forwarded" where they should be; the chat says how it ended | How it works: forwarding |
+| CNV-26 | P | Pin a message for 24 hours, tap the banner, open the list with the chevron, then unpin | The notice and the banner appear; a tap goes to the message; unpinned, both are gone, in official WhatsApp too | How it works: pins |
+| CNV-27 | P | Select one of your messages, Info: with one person, and in a group | Read and delivered with their times; the group's people under Read by, Delivered to and Waiting | How it works: message info |
+| CNV-28 | P | With the network off, delete a message that failed ("Not sent" with a known refusal, not one without an answer) | It goes at once, and stays gone after a restart | Rules: reactions, stars and deletes |
 
 ## YOU
 

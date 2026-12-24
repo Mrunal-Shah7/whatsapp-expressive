@@ -800,6 +800,15 @@ The owner also accepted all fixes of part 2's EGM review (2026-12-24).
 - 2026-12-25, part 2, data, from the review:
   - A deleted message is no pin until its message is back, whatever list comes meanwhile: the two flows have no common order.
   - A clearing finishes only the copies it reaches. Their times come with their own pages, just before the core names them.
+- 2026-12-25, part 2, screens: tests that got other names than under "Proof": `ForwardRouteTest` is `ForwardScreenTest`,
+  `PinnedBannerTest` is `PinAndPickerTest`, `ChatSearchTest` is in `ChatPickerTest`, `ForwardScreenshotTest` and
+  `MessageInfoScreenshotTest` are `PartTwoScreenshotTest`; the viewer's Forward is in `toolbarStarAndQuestion` and
+  `aVideosActionsAreInTheMenu`; the six buttons on a narrow screen are `SelectionComponentsTest.aNarrowToolbarScrolls`.
+- 2026-12-25, part 2, screens (night): words the documents did not give: "No chats to forward to", "Pinned messages" and what
+  TalkBack says.
+- 2026-12-25, part 2, screens (night): the pins list says who pinned a message, not who sent it: a pin does not carry its sender.
+- 2026-12-25, part 2, screens (night): the segmented lists of message info take Material's segmented shapes on a plain
+  `ListItem`, because Material's own segmented item is always a button.
 - 2026-12-25, for the night the owner's word was "proceed with your suggested options all the time": what was decided on that
   word is marked "(night)" below and told to the owner in the morning.
 

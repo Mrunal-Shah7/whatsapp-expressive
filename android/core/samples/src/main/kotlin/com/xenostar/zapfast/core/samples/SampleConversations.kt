@@ -51,6 +51,9 @@ object SampleConversations {
     val hikingCrew: ChatSummary =
         SampleChats.byId.getValue(SampleChats.hikingCrew).copy(members = listOf(JONAS, MAYA, NINA, SAM, OWN_ID))
 
+    /** The chat list with the group that has its members here. */
+    val chats: List<ChatSummary> = SampleChats.chats.map { if (it.id == hikingCrew.id) hikingCrew else it }
+
     val contacts: Map<String, Contact> =
         listOf(
             Contact(MAYA, "Maya Rodriguez", "Maya", null),

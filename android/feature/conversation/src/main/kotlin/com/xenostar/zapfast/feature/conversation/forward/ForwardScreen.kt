@@ -129,7 +129,10 @@ fun ForwardScreen(
         Column(Modifier.fillMaxSize()) {
             Header(state, callbacks)
             if (chosen.isNotEmpty()) {
-                LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     items(chosen, key = { it.id.value }) { row ->
                         ChosenChat(
                             row.id.value,

@@ -43,7 +43,7 @@ class PartTwoScreenshotTest {
     private fun capture(name: String, variants: Set<Variant>, content: @Composable () -> Unit) =
         rule.captureZap(name, variants, heightDp = HEIGHT, content = content)
 
-    private val rows = SampleChats.chats.map { chat ->
+    private val rows = SampleConversations.chats.map { chat ->
         PickerRow(chat.id, chat.name, chat.members.size.takeIf { it > 0 })
     }
     private val two = ChatPicker(rows, ticked = rows.take(3).map { it.id }.filterIndexed { i, _ -> i != 1 }, cap = 5)
