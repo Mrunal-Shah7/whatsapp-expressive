@@ -631,7 +631,7 @@ fun ZapTheme(prefs: ThemePrefs, content: @Composable () -> Unit) {
 
 ### 8.8 Screenshot baselines
 
-Roborazzi golden images for each `XxxScreen` in light, dark and AMOLED × font scale 1.0 and 2.0. They're stored in `android/**/src/test/snapshots` and reviewed in PRs (D-26).
+Roborazzi golden images for each `XxxScreen` in light and dark at font scale 1.0, and dark at 2.0; AMOLED for the four top-level tabs and the conversation only (owner, 2026-12-24, change 045). They're stored in `android/**/src/test/snapshots` and reviewed in PRs (D-26).
 
 ## 9. Build system and developer environment (Windows + WSL2)
 

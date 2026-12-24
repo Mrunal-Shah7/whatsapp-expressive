@@ -1,6 +1,6 @@
 # Spec: settings screens
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-24)
 **EGM review:** spec 2026-12-24: 0 blocker, 40 major, 53 nit; 71 fixed, 3 contested, 1 escalated, 18 declined
 **Triage:** [TR-072](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-24
 **From:** [PRD §9.17](../../../PRD.md#917-settings-set) F-SET-1, F-SET-3 to F-SET-5, F-SET-7 to F-SET-13;
@@ -530,3 +530,4 @@ On the owner's phones, in the owner's own Claude Code session, as the intent's q
   editor, proxy coverage checked, diagnostics lines and zip rule, five auto-download rows, slices and acceptance
   criteria); question 5 added.
 - 2026-12-24: the owner accepted the review's fixes and said yes to question 5 (the lock before View chats).
+- 2026-12-24: spec accepted by the owner (PR 117).

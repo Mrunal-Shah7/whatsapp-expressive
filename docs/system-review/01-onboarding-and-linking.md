@@ -13,7 +13,7 @@ Marks: see [README.md](README.md)._
 | [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 3c, change 027 (after step 2a): M3E buttons with press shapes, Link tabs as a button group, haptics on linking and sync, emphasized title | TR-045, TR-054 | step 1 merged (PR 41) |
 | Build order #6 | full | Onboarding and linking (pairing code, QR, link status, sync progress) | TR-030 | building ([007](../changes/007-onboarding/intent.md)) |
 | Build order #7 | full | A linked install and Syncing's "Open chats" open Chats; the placeholder Home is removed ([change 015](../changes/015-chat-list/build.md)) | TR-038 | merged (PR 28) |
-| [044-settings](../changes/044-settings/spec.md) (build order #28) | full | Linked device with Link again and Unlink; keep or wipe the chats, never wiped unasked; "Device unlinked" state (F-ONB-8, F-SET-7, TR-029) | TR-072 | spec drafted |
+| [044-settings](../changes/044-settings/spec.md) (build order #28) | full | Linked device with Link again and Unlink; keep or wipe the chats, never wiped unasked; "Device unlinked" state (F-ONB-8, F-SET-7, TR-029) | TR-072 | spec accepted |
 | [031-message-notifications](../changes/031-message-notifications/spec.md) (build order #16) | full | After linking, the chat list asks once which app announces messages when the official app is installed (F-NOT-11, instead of an onboarding step) | TR-058 | spec accepted (PR 67); plan part 1 agreed |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
