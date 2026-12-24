@@ -1,6 +1,6 @@
 # Intent: settings screens
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-24)
 **Triage:** [TR-072](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-24 by Claude, with the owner
 **From:** [PRD §9.17](../../../PRD.md#917-settings-set) F-SET-1, F-SET-3 to F-SET-5, F-SET-7 to F-SET-13;
 [PRD §9.1](../../../PRD.md#91-onboarding-and-linking-onb) F-ONB-8; [PRD §11.7](../../../PRD.md#117-settings),
@@ -199,18 +199,21 @@ For the owner, in one message. Each has a recommendation.
    "Connecting…"); then the three groups [Privacy, Chats & appearance, Notifications], [Storage & data, App lock,
    Linked device, Network], [Starred, Labels, Diagnostics, About]. A row whose screen is not built yet when this item
    is built is left out, not shown dead. Recommendation: yes.
+    **Answer (owner, 2026-12-24):** Yes.
 
 2. **Profile.** Name and About edited in place and sent to WhatsApp, each showing an error and going back if WhatsApp
    refuses; the number shown, not editable; the photo picked with Android's photo picker, cropped square and set. The
    core cannot remove the owner's own photo: add Remove photo to this item's fork change if the WhatsApp library can
    do it (the spec checks), and leave it out otherwise. The "You" chat's header (item 21) and the chat list's
    own-avatar chip (item 18) open Profile and Settings. Recommendation: yes.
+    **Answer (owner, 2026-12-24):** Yes.
 
 3. **Chats & appearance.** Three theme tiles (Light, Dark, System) and an AMOLED black switch that applies whenever
    the theme is dark; "Colors follow your wallpaper", with no colour choice. Then: Doodle background (on), Enter key
    sends (off), Text size (opens Android's font settings), Keep chats archived shown as the phone has it with "Change
    it on your phone" (your answer to intent 032, question 4), and a "GIF search" row with Change key and Remove key,
    which leave the GIFs tab's menu (your answer to spec 034, question 16). Recommendation: yes.
+    **Answer (owner, 2026-12-24):** Yes.
 
 4. **Notifications.** A status card: "Background connection is active", or, when Android restricts ZapFast's battery,
    a warning with a button to allow it (item 6's warning chip lives here, and as a line under the profile card). Then
@@ -218,20 +221,24 @@ For the owner, in one message. Each has a recommendation.
    Chats, Groups, Incoming calls and Missed calls, each opening Android's page for that channel, sound and vibration
    included; and "Which app announces", with the same choice and buttons as items 16 and 25's one-time sheets. Muted
    groups stay silent, with no mention override (your answer to spec 031, question 3). Recommendation: yes.
+    **Answer (owner, 2026-12-24):** Yes.
 
 5. **Decline with a message.** Item 25's four preset replies "can be changed in item 28". Add a "Quick replies" row
    under Notifications › Calls that edits the four texts, with Reset to put them back? Recommendation: yes.
+    **Answer (owner, 2026-12-24):** Yes.
 
 6. **Storage & data.** A usage card with the media cache's total and its parts (photos, videos, stickers, other, as the
    core measures them) and the chats themselves shown apart and never cleared; Clear cache asks first and says files
    download again when opened. "Auto-download media": Photos, Audio, Videos and Documents, each Wi-Fi only, Wi-Fi and
    mobile data, or Never, starting from item 12's rules as they are now. "Fetch older history": the core's
    background fetch, off as today. Recommendation: yes.
+    **Answer (owner, 2026-12-24):** Yes.
 
 7. **Linked device.** The link's state, "ZapFast (Android)", and the primary phone and linked-since date only where the
    core knows them (the spec checks); the 14-day note; **Link again** (a fresh connection, nothing lost) and **Unlink**
    (asks keep or wipe, question 8). The latency of F-SET-12 ("Connected · 38 ms"): nothing in the core measures it.
    Leave it out and show "Connected"? Recommendation: leave it out.
+    **Answer (owner, 2026-12-24):** Yes, leave the latency out; Linked device shows "Connected".
 
 8. **Keep or wipe (TR-029, F-ONB-8).** Today the core wipes the archive on every logout. Make this item's one fork
    change so a logout leaves the archive alone and ZapFast asks: **Keep chats** (the default: the chats stay readable
@@ -239,28 +246,34 @@ For the owner, in one message. Each has a recommendation.
    another number asks to wipe first) or **Wipe local data**. It applies to Unlink here and to the phone removing
    ZapFast, which shows DESIGN's full-screen "Device unlinked" with the same two choices, Link again and Export
    diagnostics, and fixes system review 08's problem 2. Recommendation: yes; nothing is wiped unattended any more.
+    **Answer (owner, 2026-12-24):** Yes; a logout no longer wipes the archive, Keep chats is the default.
 
 9. **The fork change.** One fork pull request with the logout change of question 8, Remove photo if question 2 keeps
    it, and anything else the spec finds missing, cut after the fork pull requests of earlier items. Recommendation:
    yes.
+    **Answer (owner, 2026-12-24):** Yes.
 
 10. **Network.** A proxy (F-SET-8, P1): HTTP, SOCKS5 or SOCKS5h with an optional user and password (the password kept
     encrypted on the phone); off by default; applied to everything the core sends and to item 19's GIF previews; a
     wrong address shows the core's own message ("Enter a proxy address like socks5://127.0.0.1:1080"); Linked device
     and About open the same screen (DESIGN §14). Recommendation: yes, in this item.
+    **Answer (owner, 2026-12-24):** Yes, in this item.
 
 11. **Previews for received links.** Spec 018 postponed, to this item, fetching a preview for a received link that came
     without one, because each fetch reaches the linked site from this phone. Keep only the previews senders attach, as
     now, and leave this out of item 28 as later work? Recommendation: leave it out; most links arrive with a preview.
+    **Answer (owner, 2026-12-24):** Yes, leave it out; later work.
 
 12. **Diagnostics.** A Diagnostics screen with the connection details (state, since when, reconnects, proxy on or
     off) and **Export diagnostics**: a zip of ZapFast's and the core's redacted logs, device and app information and
     the revisions, shared through the share sheet, never holding chats, numbers or keys (TRD §14), checked by a test.
     Recommendation: yes, in this item (F-SET-10, P1).
+    **Answer (owner, 2026-12-24):** Yes, in this item.
 
 13. **About.** "ZapFast", the version, build and ABI; chips with the core's commit and the WhatsApp library's revision;
     Export diagnostics, Proxy and Open-source licences (the Android and the Rust libraries, listed when the app is
     built); and the disclaimer card, worded as the PRD's unofficial-client note. Recommendation: yes.
+    **Answer (owner, 2026-12-24):** Yes.
 
 14. **Hands-on runs.** Recommendation: appearance, notification and storage settings freely (they are ZapFast's own;
     Clear cache only makes media download again); the name, About and photo only with your go-ahead in that run, set
@@ -268,7 +281,9 @@ For the owner, in one message. Each has a recommendation.
     Wipe only on a phone you name for it; a proxy only one you name for the run; the diagnostics bundle opened and read
     for numbers and text before it is shared, and shared only with you; the test contact's name and number never in
     the repository.
+    **Answer (owner, 2026-12-24):** Yes.
 
 ## Revisions
 
 - 2026-12-24: drafted.
+- 2026-12-24: the owner answered all fourteen questions with the recommendations (PR 110); accepted.
