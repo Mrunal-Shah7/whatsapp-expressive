@@ -64,6 +64,11 @@ Photos, videos, documents and GIFs in and out: inline rendering, auto-download p
 - **Files** stay in the core's cache folder (`MediaFolder.kt`); documents go to other apps through the app's
   `FileProvider` (`media_paths.xml`), read only (`FileHandover.kt`). [tested: `FileHandoverTest`]
 
+- **Reply, star and Delete (change 022):** on a photo or GIF the star is in the top bar and Reply and Delete in a toolbar
+  under the strip; on a video all three are in the top bar's menu, its controls being at the bottom. Reply goes back to the
+  chat with the reply open (`ReplyRequests`); after a delete the viewer goes to the next item, or closes. [tested:
+  `ViewerScreenTest`, `ViewerViewModelTest`]
+
 ## Rules it enforces
 
 - **Automatic downloads** only while the chat is visible and connected, for bubbles on screen: on unmetered

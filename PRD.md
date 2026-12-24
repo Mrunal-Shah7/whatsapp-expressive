@@ -302,10 +302,10 @@ Message actions come from a long-press. Long-press enters selection mode, and a 
 
 | ID | Pri | Requirement |
 |---|---|---|
-| F-ACT-1 | P0 | React with the quick bar (6 defaults plus a "+" that opens the full emoji picker). |
-| F-ACT-2 | P0 | Reply, Copy (with text selection inside a bubble), Forward (multi-chat picker, honoring the forward limit), Star, Pin (duration options), Delete for me, Delete for everyone (within the window), Edit, Info (receipts per member, core `WatchReceipts`). |
+| F-ACT-1 | P0 | React with the quick bar (6 defaults plus a "+" that opens the full emoji picker; the "+" comes with build-order item 19). |
+| F-ACT-2 | P0 | Reply, Copy (part of a text is copied from the "Select text" sheet), Forward (multi-chat picker, honoring the forward limit), Star, Pin (duration options), Delete for me, Delete for everyone (within the window), Edit, Info (receipts per member, core `WatchReceipts`). |
 | F-ACT-3 | P0 | Multi-select across messages: copy combined text with sender and time, matching ZapFast desktop's format: one line per message, in chat order (not selection order), joined by newlines: `[H:MM, M/D/YYYY] Name: text`, 24-hour time without a leading zero on the hour, the date month first, unpadded (`[9:05, 8/18/2026] Ada: hello`). The name is as F-CON-1 gives it; our own messages carry our profile name, or `You` without one. Before the text, where they apply: a reply as `(replying to Name: "…")` (its first 48 characters, then `…`) and a marker such as `[photo]`, `[video]`, `[GIF]`, `[voice message, 0:12]`, `[audio]`, `[document: name.pdf]`, `[sticker]`, `[location]`, `[contact: Name]`, `[poll: question]`; after it, reactions as ` (❤️ Name, 👍 Name)`. Mentions read as `@Name`; formatting marks are dropped (upstream `src/ui/conversation.rs` `selected_text`, `src/util.rs` `copy_stamp`; read for change 004). |
-| F-ACT-4 | P1 | "Save to device" for media (MediaStore, Pictures/ZapFast, Movies/ZapFast or Downloads/ZapFast) and Share via the system share sheet. |
+| F-ACT-4 | P1 | "Save to device" for media (MediaStore, Pictures/ZapFast, Movies/ZapFast or Downloads/ZapFast) and Share via the system share sheet. Both are in the selection's overflow menu. |
 | F-ACT-5 | P1 | Report/block from an unknown-number chat banner. |
 
 ### 9.6 Media: photos, videos, documents (MED)
@@ -699,6 +699,7 @@ Pre-releases are tagged `v0.<milestone>.<n>`, for example `v0.3.2` during M3, an
 | 2026-12-07 | 1.0.5 | Releases (change 008, TR-031; owner approved the wording in PR 16, 2026-12-07): D-06 the repository is public; §13 `v0.x` pre-releases, the first full release is `v1.1.0`, M8 exit `v1.1.0`; §14 heading v1 (`1.1.0`); P0 definition and M8 name say v1.1.0 (owner, 2026-12-07) |
 | 2026-12-22 | 1.0.6 | §8 navigation: a share from another app sends from a sheet and stays in that app; links and shortcuts still open a Conversation (change 030, TR-057; owner accepted spec 030, 2026-12-22) |
 | 2026-12-22 | 1.0.7 | Locations without map tiles (change 035, TR-062; owner's answers to intent 035 questions 1 and 4 and spec 035 question 3): principle 2 drops OpenStreetMap tiles; F-CNV-13 says view-once reaches only the primary phone; F-CNV-15 and F-CMP-13 use the sender's map picture or ZapFast's drawn map card, and F-CMP-13 sends nothing without precise location; F-SEC-7 drops view-once viewing (spec 035 EGM review) |
+| 2026-12-24 | 1.0.8 | Message actions (change 022, TR-049; owner approved the three edits, 2026-12-24): F-ACT-1 the quick bar's "+" comes with build-order item 19; F-ACT-2 part of a text is copied from the "Select text" sheet; F-ACT-4 Save and Share are in the selection's overflow menu |
 
 ## 18. Glossary
 

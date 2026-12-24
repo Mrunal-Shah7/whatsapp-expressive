@@ -1,7 +1,7 @@
 # Build note: message actions (TR-049)
 
-Part 1 in two pull requests. **First:** branch `feature/message-actions-data`, from `main`, built 2026-12-24. The second, the
-screens, adds its own section here.
+Part 1 in two pull requests, built 2026-12-24. **First:** branch `feature/message-actions-data`, from `main`. **Second:**
+`feature/message-actions-screens`, on top of it.
 
 ## Problem
 
@@ -28,6 +28,18 @@ Nothing changes on screen.
   - `CopyText`, `DeleteRules`, `TextClipboard`: the rules the screens will use.
   - `MediaRepository`: `MediaGone.Back` when a refused delete brings a message back.
 - **Docs:** system reviews 03, 04 and 10; the plan's "Decided while building"; a note in plan 033, which shares the jump.
+
+### Second pull request: the screens
+
+- **Selecting:** a long press anywhere on a message, over links, quotes and reactions too, in place of the Reply and Edit
+  menu; the bar, the quick reactions and the toolbar; at most 100.
+- **Over the chat:** who reacted, Select text, the delete question.
+- **Quotes:** a tap goes to the message, however old, and it pulses once.
+- **Viewer:** Reply, star and Delete; on a video in a menu at the top (owner, 2026-12-24).
+- **Composer:** Reply and Edit from the selection and the viewer open the keyboard; during an edit that edit is left first.
+- **Sample host:** the same actions on made-up messages.
+- **Docs:** DESIGN and PRD (the owner approved the edits), system reviews 03, 04 and 10, checklist rows CNV-15 to CNV-23
+  and MED-10.
 
 ## How it was checked
 

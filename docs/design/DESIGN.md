@@ -310,12 +310,13 @@ Narrow and wide icon-button widths are not used.
 | Swipe-to-reply threshold; pull-to-refresh threshold | `GESTURE_THRESHOLD_ACTIVATE` |
 | Swipe-to-archive and mark-read thresholds (item 17) | `GESTURE_THRESHOLD_ACTIVATE` |
 | Voice note: recording starts, locks, cancels (item 14) | `CONFIRM`, `SEGMENT_TICK`, `REJECT` |
+| A message added to or taken out of a selection (change 022) | `SEGMENT_TICK` |
 | Scrubbing | `SEGMENT_TICK` |
 | A failure: a send or an edit that failed or was refused (in place of `CONFIRM` when known at the tap), wrong unlock | `REJECT` |
 | Nav bar selection changes | `SEGMENT_TICK` |
 | Selection changes in a button group (Link tabs, filters, media tabs) | `SEGMENT_TICK` |
 | A standalone switch, toggle button or checkbox turned on / off | `TOGGLE_ON` / `TOGGLE_OFF` |
-| Linking succeeds; a sync seen running completes on screen; pairing code copied | `CONFIRM` |
+| Linking succeeds; a sync seen running completes on screen; pairing code copied; a message copied (change 022) | `CONFIRM` |
 
 Before Android 14, the constants Android 14 added fall back as today (`TOGGLE_*` to `CLOCK_TICK`). Every haptic follows the phone's touch-feedback setting and stays with reduced motion.
 - **Reduced motion** (`ANIMATOR_DURATION_SCALE == 0`): use `MotionScheme.standard()`, no morphs, no rotation or breathing; screens, rows and cards change at once (built so since change 023).
@@ -344,7 +345,7 @@ M3E = use the library component; Custom = build it in `core:designsystem`.
 | Typing bubble | Custom | Three 8 dp dots at stepped opacity, animated | ConvGroup |
 | Date / system chips | Custom | §6 | Conversations |
 | Reaction pill | Custom `ReactionPill` | §6 | Conversations, Channel |
-| Quick reaction bar | Custom popup | Pill on `surfaceContainerHigh`, 40 dp emoji cells, the current reaction gets a `secondaryContainer` circle, "+" opens the picker | ConvSelect |
+| Quick reaction bar | Custom, drawn in the list with its bubble (not a popup) | Pill on `surfaceContainerHigh`, 40 dp emoji cells, the current reaction gets a `secondaryContainer` circle, "+" opens the picker (with item 19) | ConvSelect |
 | Composer | Custom `ComposerPill` + `MorphingActionButton` | §6 | Conversations |
 | Mention popup | Custom popup above the composer | Rows 48, radius 16; highlighted row `secondaryContainer` | ComposerReply |
 | Expression panel | Custom (replaces the IME at the same height) | Search, category row, grid; bottom connected tabs Emoji/GIFs/Stickers | Emoji/Sticker/GifPanel |
@@ -478,7 +479,10 @@ Layouts are listed top → bottom. "Top inset" means the system-bar inset (§1.3
 ### Conversation
 - **Conv** — Doodle background → top bar (bottom radius 28) with back, avatar (online dot), name, "online", video, call, overflow → messages anchored to the bottom → date pill "Today" → incoming text → link-preview bubble → outgoing with a quote → reaction pill (end-aligned) → outgoing photo with caption → incoming voice note (speed chip 1.5×) → incoming last → floating composer (emoji, "Message", attach rotated −45°, camera) + Cookie4 mic. **Interaction:** typing morphs mic → send and hides attach and camera.
 - **ConvGroup** — Top bar with members subtitle → pinned banner card (`surfaceContainerHigh`, radius 18, "PINNED · 1 OF 2", expand chevron) → system chip → 32 dp sender avatars on the last bubble of a run → sender names colored (stable per member) → poll bubble → mention `@You` (`primary`, 600) → reaction under an incoming bubble → typing bubble.
-- **ConvSelect** — The top bar turns `secondaryContainer`: close, count, edit, delete, overflow → quick reaction bar above the selected bubble → selected row tinted `primary` 18% across the full width, bubble outlined 2 dp `primary` → floating toolbar: Reply (highlighted) · Forward · Copy · Star · Pin · Info.
+- **ConvSelect** — The top bar turns `secondaryContainer`: close, count, edit, delete, overflow → quick reaction bar above the selected bubble → selected row tinted `primary` 18% across the full width, bubble outlined 2 dp `primary` → floating toolbar: Reply (highlighted) · Forward · Copy · Star · Pin · Info. The overflow has Select text; Save and Share join it with item 13. A button that does not fit every selected message is left out. As built in change 022, part 1: no "+" (item 19), and Forward, Pin and Info come with its part 2.
+- **Reactions sheet** (change 022, no mock) — "Reactions" → filter chips: All and one per emoji with counts → a row per person: avatar, name, emoji; the owner first, with "Tap to remove".
+- **Select text sheet** (change 022, no mock) — "Select text" → the message's text, all of it selected. Links are underlined and do not open here.
+- **Delete dialog** (change 022, no mock) — "Delete message?" or "Delete 3 messages?" → stacked text buttons: Delete for everyone (when it applies), Delete for me, Cancel.
 - **ComposerReply** — IME open: the keyboard in the mock is system UI (§12) → composer sits on the IME inset → reply card docked on the pill ("Replying to Nina", close) → pill top corners 8 → text "Sure! @Ma" with the mention chip text in `primary` → **send** state button → mention popup above (up to 4 rows visible, then scrolling; first highlighted; change 037) → top bar presence "Jonas is typing…" in `primary`.
 - **VoiceRec** — Locked recording panel replaces the composer: `surfaceContainerHigh`, radius 32 → pulsing `error` dot + timer `titleLarge` tnum + "Hands-free" chip (filled lock) → live waveform 56 dp tall (4 dp bars, `primary`) → row: discard (`errorContainer` 56) · connected group [preview play | pause (`primaryContainer`, radius 18)] · send 64 `primary` circle → hint text.
 - **AttachSheet** — Conversation with the attach button selected (`secondaryContainer`) → scrim → sheet "Share" → 4-column grid: Gallery (Cookie9 pc), Camera (Clover tc), Document (rounded 24 sc), Location (Sunny primary), Contact (circle tertiary), Poll (Cookie6 highest), Sticker (SoftBurst pc); labels `labelMedium` → "Send photos in HD" switch row.
@@ -493,8 +497,8 @@ Layouts are listed top → bottom. "Top inset" means the system-bar inset (§1.3
 - **SendLocation** — Sheet: "Send location" → 250 dp map card (radius 24; ZapFast's own drawn card per TRD §7.11, change 035, also used in a location bubble at the bubble's radius when the sender sent no picture: `surfaceContainerHigh` fill, four soft straight roads in `surfaceContainerHighest` at fixed angles, two rounded blocks in `tertiaryContainer` and `secondaryContainer` at low opacity, the same pattern for every place, no map data and no attribution; marker in `primaryContainer` with the icon in `onPrimaryContainer`, `location_on` in a bubble) with a Cookie9 `person_pin` marker → current-location row (`primaryContainer` `my_location`) → CTA "Send location".
 
 ### Media
-- **Viewer** — Always black. A top gradient scrim (black 60% → 0) holds back, sender, timestamp, star and overflow → image full width → caption → thumbnail strip (current 56 wide with a white 2 dp ring) → floating toolbar: Reply (highlighted), Forward, Share, Save, Delete. Bars auto-hide on tap.
-- **VideoPlayer** — Always black → centered 88 dp `primaryContainer` pause (radius 28; morphs to a circle when paused) → caption → wavy seek bar with a thumb + times (tnum) → controls: speed chip, replay_10 / forward_10 (white 14% circles), mute, rotate. PiP in the top bar.
+- **Viewer** — Always black. A top gradient scrim (black 60% → 0) holds back, sender, timestamp, star and overflow → image full width → caption → thumbnail strip (current 56 wide with a white 2 dp ring) → floating toolbar: Reply (highlighted), Forward, Share, Save, Delete. Bars auto-hide on tap. Forward comes with change 022's part 2, Share, Save and the overflow with item 13.
+- **VideoPlayer** — Always black → centered 88 dp `primaryContainer` pause (radius 28; morphs to a circle when paused) → caption → wavy seek bar with a thumb + times (tnum) → controls: speed chip, replay_10 / forward_10 (white 14% circles), mute, rotate. PiP in the top bar, and an overflow with Reply, Star and Delete: a video has no floating toolbar (owner, 2026-12-24).
 - **MediaDocs** — Back + chat name + select → connected tabs [Media | Links | Docs] → month sections → 3-column grid, gap 4, tiles radius 6 with the outer corners of each section 20; video duration badge; starred tiles show a white `star`.
 
 ### Chat info & groups

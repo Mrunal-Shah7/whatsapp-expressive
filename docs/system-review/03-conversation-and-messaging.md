@@ -54,17 +54,23 @@ delete, info, copy); polls, interactive messages, view-once, location and contac
   sent from further up, what came while the chat was off screen. [tested: `RiseTest`, `ConversationRouteTest`]
 - **On screen (change 025):** the view model gives each stretch of time the chat is resumed, unlocked and on top a
   `Session`; only what happens within one rises, pops or buzzes. Unlike read marks it does not ask for the window's focus,
-  which the long-press menu takes. [tested: `ConversationRouteTest`]
+  which the overflow menu takes. [tested: `ConversationRouteTest`]
 - **Reactions** pop each time they change on screen, not when they are scrolled to. [tested: `ReactionCountTest`,
   `ReactionPopTest`]
 - `ConversationViewModel` opens the chat through `ConversationRepository` (the bridge's `OpenChat`, the core's
   `LoadChat`), keeps its window in memory only (`ConversationStore`, at most 2,000 messages), and closes it when
   the screen goes. [tested: `ConversationRepositoryTest`, `ConversationStoreTest`]
-- **Going to a message (change 022, not on screen yet):** `ConversationRepository.jumpTo` reads the archive from that message
+- **Going to a message (change 022):** a tap on a quote goes to its message, which pulses once (`Jumping.kt`); one that is
+  gone says so and nothing moves. `ConversationRepository.jumpTo` reads the archive from that message
   on in one step and says `Loading`, `Ready`, `Missing` or `Failed`. A page without the message is an answer to an earlier
   request and changes nothing for the jump. One such request runs at a time, since its answer does not name it; an answer
   nobody waits for is dropped. Going back to the newest messages ends a jump. From more than 2,000 messages back the newest ones leave the window.
-  [tested: `ConversationRepositoryTest.jump…`, `.aFullPageTrimsTheNewestEnd`]
+  [tested: `ConversationRepositoryTest.jump…`, `.aFullPageTrimsTheNewestEnd`, `ConversationRouteTest`]
+- **Selecting (change 022):** a long press anywhere on a message selects it, over its links, quote, card and reactions
+  too (`LongPressFirst.kt`); then a tap selects or takes out, at most 100. The state is `SelectionController`, ids only,
+  and outlives a rotation. The bar, the quick reactions and the toolbar show only what fits every selected message
+  (`selectionUi`). Who reacted, Select text and the delete question open over the chat (`ConversationPanels.kt`).
+  [tested: `SelectionUiTest`, `SelectionComponentsTest`, `BubbleTest`, `MessageActionsViewModelTest`, `PanelScreenshots`]
 - Text is drawn by a Kotlin port of the core's markup rules (`core/model/…/markup/Markup.kt`, shared with the viewer,
   core 28b0c8e), checked by the core's own cases. [tested: `MarkupTest`]
 - Kinds not built yet are a bubble with the kind's icon and the core's English label; timers and calls are
@@ -117,16 +123,25 @@ delete, info, copy); polls, interactive messages, view-once, location and contac
   refused; failures within 300 ms are one. A message counts once, also when the connection drops and returns; what had
   failed before the chat came on screen, or before ZapFast started, is silent (change 025). [tested: `FailuresTest`,
   `ComposerControllerTest`, `ConversationRouteTest`]
-- Reply (swipe or menu) only on settled, undeleted messages; Edit only on the owner's own accepted text within 15
+- Reply (swipe or selection) only on settled, undeleted messages; Edit only on the owner's own accepted text within 15
   minutes; saving needs the connection. [tested: `ConversationScreenTest.noReplyOnDeletedPendingFailedSystem`,
   `ComposerControllerTest.editOfflineAndExpired`, `.editExpiredAtMenu`]
+- Reply or Edit during an edit leaves that edit first, and the earlier draft comes back. [tested:
+  `ComposerControllerTest`]
+- **Reactions, stars and deletes** need the connection; offline their buttons are dimmed and a tap says why. A star shows at
+  once and goes back when no answer comes in 10 s, counted again from each confirmation. "Delete for me" dims the message
+  until WhatsApp confirms it, a "Not sent" one too (part 2 changes that). "Delete for everyone" only for the owner's own,
+  within the window; a refused one comes back with a notice. A reaction WhatsApp refuses is not reported yet (part 2).
+  [tested: `MessageActionsRepositoryTest`, `DeleteRulesTest`, `MessageActionsViewModelTest`]
+- **Copying:** one message copies its words, several copy PRD F-ACT-3's lines in chat order. Too much for Android's
+  clipboard says "Couldn't copy. Try fewer messages.". [tested: `CopyTextTest`, `MessageActionsViewModelTest`]
 - A draft is stored a second after the last change and on leaving; the chat list shows it as "Draft:".
   [tested: `ComposerControllerTest.draftStoredAfterOneSecondAndOnLeave`, `ChatRowsTest.draftRow`]
 - Typing presence: on, again every 10 s while typing goes on, off 4 s after the last change; never for a restored
   draft, in edit mode, in the self chat or offline. [tested: `ComposerControllerTest.typingTimeline`,
   `.noTypingWhenRestoredEditSelfOrOffline`]
 - Where the owner cannot write (admins only, left, broadcast, blocked) one line replaces the composer, and bubbles
-  take no reply, edit or retry. [tested: `ConversationScreenTest.notWritableLinePerKind`, `.notWritableHasNoReply`,
+  take no reply, reaction, edit or retry; they can still be selected to copy or star. [tested: `ConversationScreenTest.notWritableLinePerKind`, `.notWritableHasNoReply`,
   `WritableTest`]
 - Message text, names, links and ids never reach a log or a `toString`. [tested: Rust `debug_hides_message_fields`,
   `debug_hides_composer_fields`, `ConversationComposerTest.composerUiToStringHidesText`]

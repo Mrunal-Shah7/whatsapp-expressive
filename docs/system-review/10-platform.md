@@ -149,7 +149,7 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   icons from its result with no contrast scrim. Roboto Flex is bundled; `ZapTypography` sets every M3 style in it with
   DESIGN §4's values; `ZapType` holds ZapFast's own styles. `ZapShapes` is DESIGN §5.1's scale; bubble, hero and morph
   shapes follow §5.2–§5.3. Components (nav bar, bubble with swipe to reply and its meta line, composer, mic↔send,
-  waveform, reaction pill, doodle background, shape avatar, connection banner, ongoing card, empty state) draw from
+  waveform, reaction pill, doodle background, shape avatar, connection banner, ongoing card, empty state; from change 022 the quick reactions, selection toolbar, sheets and choice dialog) draw from
   their inputs only. 141 Material Symbols Rounded icons are vendored (`wifi_off` and `error` added by change 007) (`third_party/SOURCES.md`); the font, icon and
   colour files come from `tools/*.mjs`. [code; tested; observed on the OnePlus for the theme]
 - **Motion and buttons (change 023):** `zapSpatial` and `zapEffects` take a speed. `ZapButton`, `ZapIconButton` and

@@ -320,21 +320,21 @@ Screens, on `feature/message-actions-screens`:
 
 | Criterion | Shown by |
 |---|---|
-| AC-1 | `ConversationScreenshotTest.selection` (`ConvSelect`, dark and light, without part 2's buttons and "+"); `SelectionTest.longPressSelects` |
-| AC-2 | `SelectionTest.addRemoveCloseBack`, `.the101stIsRefused` |
+| AC-1 | `ConversationScreenshotTest.selection` (`ConvSelect`, dark and light, without part 2's buttons and "+"); `ConversationRouteTest.aHeldFingerSelects`; `BubbleTest.aLongPressOnAnythingInTheBubbleSelects` |
+| AC-2 | `MessageActionsViewModelTest.selectAndTakeOut`, `ConversationRouteTest.backEndsTheSelection`, `SelectionUiTest.atMostAHundred` |
 | AC-3 | `SelectionUiTest`, one case for each cell of the table that part 1 builds |
-| AC-4, AC-5 | `ConversationViewModelTest.reactAndTakeBack`, `ReactionsTest.currentOutsideTheSix`; hands-on |
-| AC-6 | `ReactionsSheetTest.tabsAndRows`, `.followsAChange`, `.tapToRemove`, `.closesWithTheLast` |
-| AC-7 | `CopyTextTest` (a mention inside a quote included), `MarkupTest.nameMentions…`, `ConversationViewModelTest.copyNotices`; Rust `marker_matches_every_kind`, `quote_mentions_cross` |
-| AC-8 | `SelectTextSheetTest.opensAllSelectedWithNames` |
-| AC-9 | `MessageActionsRepositoryTest.star…`, `.starThenUnstarReportsNothing`; `ItemsTest.starMark`; hands-on |
-| AC-10 | `DeleteRulesTest`, `ConversationViewModelTest.deleteChoices` |
-| AC-11 | `MessageActionsRepositoryTest.delete…`, `.revoke…`, `.aDroppedConnectionClearsNothing`; `ConversationViewModelTest.tooLateAtTheTap`; hands-on |
+| AC-4, AC-5 | `MessageActionsViewModelTest.reactAndTakeBack`, `SelectionUiTest.theOwnersReactionIsMarkedAndAddedWhenItIsAnother`; hands-on |
+| AC-6 | `SelectionComponentsTest.theReactionsSheet…`, `SelectionUiTest.theOwnerFirstThenByName`, `MessageActionsViewModelTest.whoReactedAndTakingItBack`; `PanelReactions` |
+| AC-7 | `CopyTextTest` (a mention inside a quote included), `MarkupTest.nameMentions…`, `MessageActionsViewModelTest.copyNotices`; Rust `marker_matches_every_kind`, `quote_mentions_cross` |
+| AC-8 | `SelectionComponentsTest.theTextSheetStartsWithAllOfItSelected`; `PanelSelectText` |
+| AC-9 | `MessageActionsRepositoryTest.star…`, `.starThenUnstarReportsNothing`; `MessageActionsViewModelTest.starAndItsMark`; hands-on |
+| AC-10 | `DeleteRulesTest`, `MessageActionsViewModelTest.deleteChoices` |
+| AC-11 | `MessageActionsRepositoryTest.delete…`, `.revoke…`, `.aDroppedConnectionClearsNothing`; `MessageActionsViewModelTest.tooLateAtTheTap`; hands-on |
 | AC-12 | `ConversationScreenTest.notSentTextIsDeletedAndRetried`: the bubble dims, then leaves on `Removed` (spec revision, 2026-12-24). Failed uploads and voice notes do not exist yet: items 13 and 14 prove their part |
-| AC-13 | `ConversationRepositoryTest.jump…`, `.aPageOnItsWayIsNotTheAnswer`; `ConversationRouteTest.quoteTapFarBack`, `.quoteTargetGone`, `.sendAfterAFarJump` |
-| AC-14 | `ViewerViewModelTest.replyStarDelete`, `.aRefusedDeleteComesBack`; `ViewerScreenTest.deleteMovesOrCloses`; `ViewerScreenshotTest`; `ConversationRouteTest.replyFromTheViewerOpensTheKeyboard` |
-| AC-15, AC-16 | `ConversationViewModelTest.offlineActions`, `.selectedMessageDeletedElsewhere`, `.selectedMessageEdited` |
-| AC-24 | `ConversationRouteTest.turningThePhoneKeepsTheSelection`, `.keepsTheReactionsSheet` |
+| AC-13 | `ConversationRepositoryTest.jump…`, `.jumpAPageOnItsWayIsNotTheAnswer`; `ConversationRouteTest.quoteTapFarBack`; `MessageActionsViewModelTest.aQuoteThatIsGone`, `.sendingAfterAFarJumpReadsTheNewestAgain` |
+| AC-14 | `ViewerViewModelTest.replyStarDelete`, `.aRefusedDeleteComesBack`; `.movesOnWhenTheShownItemGoes`, `.closesWhenTheMessageGoes`; `ViewerScreenTest.toolbarStarAndQuestion`, `.aVideosActionsAreInTheMenu`; `ViewerScreenshotTest`; `MessageActionsViewModelTest.replyFromTheViewer…` |
+| AC-15, AC-16 | `MessageActionsViewModelTest.offlineActions`, `.selectedMessageDeletedElsewhere`, `.selectedMessageEdited` |
+| AC-24 | `ConversationRouteTest.turningThePhoneKeepsTheSelection`; the open sheet is kept in the same state |
 | Reply and Edit during an edit | `ComposerControllerTest.replyLeavesTheEditFirst`, `.editLeavesTheEditFirst` |
 | AC-25, AC-26 | new checklist rows "TalkBack and 200 % on message actions" and "Log check after message actions"; `ConvSelect-dark-font200`; Rust `debug_hides_action_fields` |
 
@@ -401,6 +401,12 @@ confirmation, and links that do not open in the Select text sheet.
 - 2026-12-24, data step 4: `jumpTo` takes the `MessageRef` alone, which has the chat in it.
 - 2026-12-24, data step 5: `ViewerViewModel` handles `MediaGone.Back` in the first pull request already, because its `when`
   names every kind; the viewer's test of it comes with the viewer's delete.
+- 2026-12-24, screens step 6: a video's Reply, Star and Delete are in a menu in the top bar, not in the toolbar, and it has no
+  star button: DESIGN VideoPlayer has its controls at the bottom. The owner's choice; the spec says it too.
+- 2026-12-24, screens steps 2 to 5: the selection's state for the screen is part of `ConversationUiState`, and the screen's
+  code is split over `Jumping.kt`, `SelectableRow.kt` and `ConversationPanels.kt`: lint's limits.
+- 2026-12-24, screens step 6: `PlayerPageTest.anUnplayableVideoOffersOpenWith` waits for the player's own error first. That
+  one arrived late at times and took the place of the test's (seen in change 024 and here).
 - 2026-12-24, data step 2: `StarEvent` is in `model/StarEvent.kt`, not `Starred.kt`: lint names a file after its only class.
 - 2026-12-24, data step 5: `MessageActionsRepository.stars` is one `StateFlow` of every chat's stars by chat id, not a
   function for each chat: the state is one map already, and a flow for each chat would only copy it.
