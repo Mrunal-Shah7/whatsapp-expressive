@@ -1,6 +1,6 @@
 # Spec: the Updates tab and channel feeds
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-24)
 **Triage:** [TR-067](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-23
 **From:** [PRD §9.12](../../../PRD.md#912-updates-tab-upd) F-UPD-1, F-UPD-2, F-UPD-4, F-UPD-5;
 [PRD §11.5](../../../PRD.md#115-updates), [§8](../../../PRD.md#8-information-architecture-and-navigation);
@@ -510,3 +510,4 @@ From the EGM review (2026-12-24):
 - 2026-12-24: the EGM review's points applied (see "Review points"); questions 6 to 8 added.
 - 2026-12-24: the owner's answers to questions 6 to 8 recorded (yes to each, answered with items 22, 23 and 25's
   questions in the chat).
+- 2026-12-24: accepted by the owner.

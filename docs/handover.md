@@ -9,13 +9,17 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `docs/039-updates-spec` (TR-067, change 039): intent accepted and merged (owner, 2026-12-23, PR 93; yes to all twelve, one fork change); spec drafted (PR 96), five questions for the owner.
+<<<<<<< HEAD
+- `docs/039-updates-spec` (TR-067, change 039): intent accepted and merged (owner, 2026-12-23, PR 93; yes to all twelve, one fork change); spec accepted (owner, 2026-12-24, PR 96; EGM review run, 0 blockers, three review questions answered yes); plan part 1 next.
+=======
+- `docs/027-plan` (TR-054, change 027): step 3c's intent and spec are accepted (owner, 2026-12-23, PR 102); the plan is
+  next.
+- `docs/039-updates-intent` (TR-067, change 039): intent accepted (owner, 2026-12-23, PR 93; yes to all twelve, one fork change); the spec is next.
+>>>>>>> origin/main
   Documents only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/040-voice-calls-intent` (TR-068, change 040): intent accepted (owner, 2026-12-22, PR 94; one fork change, the call audio seam); the spec is next. Documents
   only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
-- `docs/026-plan` (TR-053, change 026): step 3b's intent and spec are accepted (owner,
-  2026-12-23, PR 88); the plan
-  is agreed (PR 91); building on `feature/expressive-chat-list`.
+- `docs/037-groups-intent` (TR-065, change 037): intent accepted (owner, 2026-12-22, PR 92; yes to all thirteen); the spec follows on its own branch. Documents only: built after the UI overhaul and item 21, in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/038-privacy-intent` (TR-066, change 038): intent accepted (owner, 2026-12-22, PR 95; one fork change, for the
   default message timer); the spec is next. Documents only: built after the UI overhaul (steps 3a and 3b), in the
   owner's own Claude Code session (owner, 2026-12-22).
@@ -48,6 +52,26 @@ removed after it merges._
   bridge, upload queue, preparation, save and share) agreed (owner, 2026-12-22, PR 58);
   part 2 (the screens) is written after step 3a merges. Nothing is built until the UI overhaul is done, in the
   owner's own session (owner, 2026-12-22). Needs one fork PR, from the owner's computer.
+
+## 2026-12-23 - overhaul step 3b merged: the expressive chat list and tabs (TR-053, change 026, PR 100)
+
+- **Done** (merged as PR 100, `c62fe69`): unread chats have heavier names and times, a row gives under the finger, a chat
+  with a new message glides to its place while the list stays where it should, tabs fade through each other, and the
+  list is right in the first frame on coming back ([build note](changes/026-expressive-chat-list/build.md)). The owner
+  accepted all. Documents: PR 88, 90 and 91.
+- **Left for the owner:** nothing. If the glide feels restless in busy groups, it can go and the rest stays (spec).
+- **Next:** step 3c (TR-054, change 027), the onboarding screens, the last step of the overhaul; it needs its intent. It
+  also takes the squeezed "Refreshes in" chip at 200 % font and the emphasized label of the primary buttons. Item 11
+  waits for the owner's word.
+- **Still running:** nothing. Gradle stopped.
+- **Settings changed and not put back:** none. The OnePlus has the release build of this change, signed with the debug
+  key and compiled; it has no sample host.
+- **Slowed down by:**
+  - An adb event pauses the sample host, so the first recordings showed no glide at all: the change counted as "while
+    away". The host now waits until it is on screen.
+  - Two new tests passed with the fault still there, because the made-up rows looked alike. A test for something drawn is
+    run once without the fix.
+  - Three flaws showed only in the recordings or to the verifier, not in the first tests.
 
 ## 2026-12-22 - overhaul step 3a merged: the expressive conversation (TR-052, change 025, PR 83)
 
@@ -130,21 +154,3 @@ removed after it merges._
   - A cancelled download went on in the core, which only the phone showed; it needed a second fork pull request.
   - A damaged file system on drive D:, which holds WSL's disk, stopped the Rust builds until the owner repaired it.
   - Maven Central answered 429 to one CI release build; a later run passed.
-
-## 2026-12-18 - change 020 step 1 merged: DESIGN.md v1.1 (TR-045, PR 40, PR 41)
-
-- **Done:** the M3 Expressive audit, intent and spec of change 020 merged as PR 40 (`0d64808`); DESIGN.md v1.1
-  and PRD §10.2, §10.5 merged as PR 41 (`a3bfd36`), the owner's `DESIGN: …` review. The spec's EGM review found
-  1 blocker, 12 major, 3 nit: 14 fixed, 2 answered by the owner (the PRD wording; the landscape rail deferred).
-  Steps 2a to 3c have triage lines: TR-050 (change 023, foundation), TR-051 (024, scheme and contrast), TR-052
-  (025, conversation and composer), TR-053 (026, chat list and shell), TR-054 (027, onboarding). TR-049 and change
-  022 are kept for item 11. TR-045 is closed.
-- **Left for the owner:** nothing.
-- **Next:** step 2a's intent (TR-050, change 023). Item 12 (media receive, TR-043) is finished first, before step 2a
-  (owner, 2026-12-18); step 2a then brings its screens up with the rest. TR-047 and TR-048 stay open.
-- **Still running:** nothing. No builds were run.
-- **Settings changed and not put back:** none.
-- **Slowed down by:**
-  - Five API reference pages returned 404; the API names were checked from the cached material3 1.5.0 classes
-    instead.
-  - Two of the spec's API names were wrong until that check.

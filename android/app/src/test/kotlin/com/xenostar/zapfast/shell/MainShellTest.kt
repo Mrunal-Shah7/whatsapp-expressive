@@ -27,6 +27,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -483,5 +484,174 @@ class MainShellTest {
         val seen = frames(40) { colour() }
         assertEquals(there, seen.last())
         assertTrue("fades: ${seen.distinct().size} shades", seen.distinct().size > 4)
+    }
+
+    // --- Change 026: tabs fade through ---
+
+    private fun tabLine(line: String) =
+        rule.onAllNodesWithText(line).fetchSemanticsNodes().firstOrNull()?.boundsInRoot?.width
+
+    /** The shell on Chats with the clock in the test's hands. */
+    private fun showTabs(): MainShellViewModel {
+        val viewModel = show()
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        return viewModel
+    }
+
+    private val updates = "Updates will live here."
+    private val calls = "Your calls will live here."
+
+    /** AC-7: the new screen grows from 92 % in its place while the bar stays where it is. */
+    @Test
+    fun aTabGrowsInAndTheBarStays() {
+        showTabs()
+        fun bar() = rule.onNodeWithTag(NAV_BAR_TAG).fetchSemanticsNode().boundsInRoot
+        val before = bar()
+        tap("Updates")
+        val seen = frames(60) { tabLine(updates) to bar() }
+        val sizes = seen.mapNotNull { it.first }
+        assertEquals("$sizes", 0.92f, sizes.first() / sizes.last(), 0.03f)
+        assertTrue("the bar stays", seen.all { it.second == before })
+        assertTrue("within a third of a second: $sizes", sizes.drop(22).all { it / sizes.last() > 0.99f })
+    }
+
+    @Test
+    fun aTabFadesInAndTheOldOneOut() {
+        showTabs()
+        fun colours() = rule.onRoot().captureToImage().toPixelMap().let { p ->
+            // The title and the first rows, where both screens draw their own.
+            (100 until 700 step 6).flatMap { y -> (0 until p.width step 4).map { p[it, y] } }
+        }
+        val chats = colours()
+        tap("Calls")
+        val seen = frames(40) { colours() }
+        val between = seen.count { it != chats && it != seen.last() }
+        assertTrue("$between frames between the two", between > 4)
+    }
+
+    /** The old screen fades too, it is not cut: a row's picture goes over to the background step by step. */
+    @Test
+    fun theOldTabFadesOut() {
+        showTabs()
+        val name = rule
+            .onAllNodesWithText("Weekend hiking crew", useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .first()
+            .boundsInRoot
+        val x = name.left.toInt() - 50
+        val y = name.bottom.toInt()
+        fun picture() = rule.onRoot().captureToImage().toPixelMap()[x, y]
+        val before = picture()
+        tap("Calls")
+        val seen = frames(40) { picture() }
+        val between = seen.filter { it != before && it != seen.last() }
+        assertTrue("$before $seen", before != seen.last() && between.distinct().size > 4)
+    }
+
+    /** While both are half faded, the app's own background is behind them, not the window's colour. */
+    @Test
+    fun betweenTabsTheBackgroundStays() {
+        showTabs()
+        fun edge() = rule.onRoot().captureToImage().toPixelMap().let { it[1, it.height / 2] }
+        val background = edge()
+        tap("Calls")
+        val seen = frames(30) { edge() }
+        assertTrue("$background $seen", seen.all { it == background })
+    }
+
+    @Test
+    fun quickTapsEndOnTheLastTab() {
+        val viewModel = showTabs()
+        tap("Updates")
+        frames(3) { }
+        tap("Calls")
+        frames(3) { }
+        tap("Settings")
+        settle()
+        assertEquals(listOf(ChatsKey, SettingsKey), viewModel.stack.toList())
+        rule.onNodeWithText("Settings will live here.").assertIsDisplayed()
+        assertNull(tabLine(updates))
+        assertNull(tabLine(calls))
+    }
+
+    /** AC-7: from a tab the back gesture shows Chats behind; let go early, the tab stays. */
+    @Test
+    fun theBackGestureFromATab() {
+        val viewModel = showTabs()
+        tap("Calls")
+        settle()
+        back { it.dispatchOnBackStarted(event(0f)) }
+        back { it.dispatchOnBackProgressed(event(0.6f)) }
+        rule.onAllNodesWithText("Maya Rodriguez", useUnmergedTree = true).onFirst().assertExists()
+        assertTrue(tabLine(calls) != null)
+        back { it.dispatchOnBackCancelled() }
+        settle()
+        assertEquals(CallsKey, viewModel.top)
+        rule.onAllNodesWithText("Maya Rodriguez", useUnmergedTree = true).assertCountEquals(0)
+        back { it.dispatchOnBackStarted(event(0f)) }
+        back { it.dispatchOnBackProgressed(event(0.6f)) }
+        back { it.onBackPressed() }
+        settle()
+        assertEquals(ChatsKey, viewModel.top)
+        assertNull(tabLine(calls))
+    }
+
+    /** How large the Chats screen is drawn; 1 is full. */
+    private fun chatsSize(full: Float): Float? = rule
+        .onAllNodesWithText("Weekend hiking crew", useUnmergedTree = true)
+        .fetchSemanticsNodes()
+        .firstOrNull()
+        ?.let { it.boundsInRoot.width / full }
+
+    /** AC-7: going back to Chats does the same, by the bar, by Back and under the back gesture. */
+    @Test
+    fun chatsGrowsInOnTheWayBack() {
+        val viewModel = showTabs()
+        val full = rule
+            .onAllNodesWithText("Weekend hiking crew", useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .first()
+            .boundsInRoot
+            .width
+        for (goBack in listOf({ tap("Chats") }, { rule.runOnUiThread { viewModel.back() } })) {
+            tap("Calls")
+            settle()
+            goBack()
+            val sizes = frames(60) { chatsSize(full) }.filterNotNull()
+            assertEquals("$sizes", 0.92f, sizes.first(), 0.03f)
+            assertEquals("$sizes", 1f, sizes.last(), 0.001f)
+        }
+        tap("Calls")
+        settle()
+        back { it.dispatchOnBackStarted(event(0f)) }
+        back { it.dispatchOnBackProgressed(event(0.3f)) }
+        val under = chatsSize(full)!!
+        assertTrue("$under", under in 0.915f..0.999f)
+        back { it.dispatchOnBackCancelled() }
+        settle()
+    }
+
+    @Test
+    fun withReducedMotionATabIsSimplyThere() {
+        showTabs()
+        setAnimatorScale(0f)
+        frames(3) { }
+        tap("Updates")
+        val sizes = frames(20) { tabLine(updates) }.filterNotNull()
+        assertEquals("$sizes", 1, sizes.distinct().size)
+    }
+
+    /** AC-7: with the first row partly hidden and nothing changed, Chats is where it was. */
+    @Test
+    fun chatsKeepsItsPlaceToThePixel() {
+        show()
+        rule.runOnIdle { runBlocking { listState!!.scrollToItem(0, 40) } }
+        tap("Calls")
+        rule.waitForIdle()
+        tap("Chats")
+        rule.runOnIdle {
+            assertEquals(0 to 40, listState!!.firstVisibleItemIndex to listState!!.firstVisibleItemScrollOffset)
+        }
     }
 }

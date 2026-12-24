@@ -1,5 +1,6 @@
 package com.xenostar.zapfast.feature.chats
 
+import androidx.lifecycle.viewModelScope
 import com.xenostar.zapfast.core.model.ChatActivity
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
@@ -13,7 +14,7 @@ import java.time.Instant
 import java.time.ZoneId
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -44,12 +45,27 @@ class ChatsViewModelTest {
     private val clock = TestClock(SampleChats.NOW)
     private var zone: ZoneId = SampleChats.ZONE
     private val composer = com.xenostar.zapfast.core.testing.FakeComposerRepository()
-    private val viewModel by lazy { ChatsViewModel(chats, link, composer, clock) { zone } }
+    private val viewModel by lazy { ChatsViewModel(chats, link, composer, clock, { zone }, main.dispatcher) }
 
     private fun test(block: suspend TestScope.() -> Unit) = runTest(main.dispatcher) {
-        backgroundScope.launch { viewModel.state.collect {} }
+        try {
+            viewModel
+            runCurrent()
+            block()
+        } finally {
+            // Its clock never ends by itself.
+            viewModel.viewModelScope.cancel()
+        }
+    }
+
+    /** AC-4 (spec 026): nobody looks at the list, and it is current all the same. */
+    @Test
+    fun theStateIsCurrentWithoutAScreen() = test {
+        chats.chats.value = SampleChats.chats
+        advanceTimeBy(30.seconds)
+        chats.chats.value = SampleChats.chats.reversed()
         runCurrent()
-        block()
+        assertEquals(SampleChats.chats.reversed().map { it.id }, state.rows!!.map { it.id })
     }
 
     private val state get() = viewModel.state.value

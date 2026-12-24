@@ -17,7 +17,7 @@ Marks: see [README.md](README.md)._
 | [033-search-and-starred](../changes/033-search-and-starred/spec.md) (build order #18) | full | Photo, video and document hits and starred cards drawn with item 12's thumbnails and file cards | TR-060 | plan part 1 agreed |
 | [034-emoji-stickers-gifs](../changes/034-emoji-stickers-gifs/intent.md) (build order #19) | full | Emoji, stickers and GIFs, sticker packs and maker (F-STK-*), round video, motion photos (F-MED-8/10) | TR-061 | plan part 1 agreed |
 | [036-contacts-and-new-chat](../changes/036-contacts-and-new-chat/spec.md) (build order #21) | full | Media, links and docs: the full screen with Media, Links and Docs tabs, opening item 12's viewer, links and documents | TR-063 | spec accepted |
-| [039-updates-and-channels](../changes/039-updates-and-channels/spec.md) (build order #24) | full | Photos and videos in channel posts open item 12's viewer and download by the chats' automatic rule; channel media is not end-to-end encrypted, and the build checks the core's download for it | TR-067 | spec in review |
+| [039-updates-and-channels](../changes/039-updates-and-channels/spec.md) (build order #24) | full | Photos and videos in channel posts open item 12's viewer and download by the chats' automatic rule; channel media is not end-to-end encrypted, and the build checks the core's download for it | TR-067 | spec accepted |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
 

@@ -1,6 +1,6 @@
 # Plan: the expressive chat list and tabs (overhaul step 3b)
 
-**Status:** Building (agreed: owner, 2026-12-23)
+**Status:** Merged (PR 100) (agreed: owner, 2026-12-23)
 **Triage:** [TR-053](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/expressive-chat-list` from `main`
 
 **EGM review:** plan 2026-12-23: 3 blocker, 12 major, 1 nit (16 consolidated from 55 raw); 16 fixed, 0 contested, 1
@@ -276,4 +276,24 @@ arrow and gesture, change tabs. Way back: nothing is stored or sent.
 
 ## Decided while building
 
-None.
+- **A row's press is its own gesture loop,** not `detectTapGestures` with a wait in `onPress`. That one takes the
+  finger for itself after a long press, so the row stayed small and the list could not be scrolled until the finger was
+  lifted (`RowPressTest.aScrollAfterThePressSpringsBack` failed). Now a scroll after a long hold works and springs the
+  row back. The rules are the plan's: 100 ms before the press shows, 80 ms for a quick tap, nothing on a long press.
+- **A leaving row is hidden once it is out of view.** `animateItem` keeps it for two frames just above the list's edge.
+  When the first row is partly hidden, that is on top of the first rows, where its words flashed over theirs
+  (`RowMovesTest.theRowThatLeavesDoesNotShowOverTheFirstOne`, seen to fail without the fix). It is drawn only while the
+  list counts it as in view.
+- **A chat that leaves the list has no fade-out** (`snap()`). `animateItem` draws the leaving row behind the one that
+  takes its place, and would do so also for a change that is drawn at once (the branch's review). The tests' renderer
+  does not draw such a row, so this is checked in the `chat-gone` recording, an event added for it.
+- **The fade-in is the mark's alone** (`fadeInSpec` is always null), and the keys in view are read when the order
+  changes and kept on leaving, not followed by a `snapshotFlow`. Same behaviour, less running.
+- **`scroll-phone.ps1` guards itself** (the review): the new modes start only with the four tabs in view, `list` only on
+  a list too long to reach its top, and every round stops if another window has come to the front.
+- **The shell paints the app's background** behind its screens. While two tabs are both half faded the window's grey
+  showed through (seen in the recordings; `MainShellTest.betweenTabsTheBackgroundStays` failed before).
+- **The sample host waits 0.3 s before an event.** The intent that brings it pauses the host for a moment, so the change
+  counted as "while away" and was rightly drawn at once: nothing glided in the first recordings.
+- **"typing…" is gone from the sample host's chat list,** and its rounds lie a week apart, so the times go down the list
+  in order.
