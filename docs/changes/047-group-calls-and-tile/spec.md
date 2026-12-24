@@ -426,18 +426,24 @@ One fork pull request, rebased on items 25 and 26's and going in after them:
 
 1. **No quick replies on a group ring.** Decline-with-a-message would send the text to the whole group. Leave quick
    replies off a group's ringing screen and notification, Answer and Decline only? Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 2. **Large groups.** WhatsApp's group calls ring up to 32 people (the plan confirms today's number). In a bigger
    group, show "Group calls can ring up to 32 people. Start this one on your phone, where you can pick who to ring."
    instead of calling? Recommendation: yes; the core cannot pick who to ring.
+   **Answer (owner, 2026-12-24):** yes.
 3. **The tile when ZapFast isn't running.** Show "Off" on the tile's second line when you or Android stopped ZapFast,
    with a tap opening ZapFast, which starts the connection as usual? Recommendation: yes; the notification has no word
    for it because it is gone then.
+   **Answer (owner, 2026-12-24):** yes.
 4. **Calling back a group call that is still going.** If the plan finds that Call back starts a new call rather than
    rejoining one still running, keep Call back on group rows anyway, with the question first? Recommendation: yes;
    WhatsApp rings everyone again, which the question already says.
+   **Answer (owner, 2026-12-24):** yes.
 5. **EGM review.** Run the EGM review on this spec before you accept it (installed for this session only)?
    Recommendation: run it, since group calls reach many real people and the fork changes.
+   **Answer (owner, 2026-12-24):** yes.
 
 ## Revisions
 
 - 2026-12-24: drafted.
+- 2026-12-24: the owner's answers recorded under each question (yes to all five, the EGM review included; "Proceed with your recommended options for all of them").
