@@ -2,11 +2,15 @@
 //! one in the core stops the build here until it is mapped or listed as not exposed.
 #![deny(clippy::wildcard_enum_match_arm)]
 
+use zapfast::archive::Pinned;
 use zapfast::backend::{Command, Event, LinkStatus, Refusal, Unsent};
 use zapfast::blocking::Blocklist;
-use zapfast::model::ReplyTarget;
+use zapfast::model::{PinFor, Recipient, ReplyTarget};
 
-use crate::api::{FfiCommand, FfiDraft, FfiEvent, FfiLinkStatus, FfiMessageRef, FfiRefusal};
+use crate::api::{
+    FfiCommand, FfiDraft, FfiEvent, FfiForwardCopy, FfiLinkStatus, FfiMessageRef, FfiPin,
+    FfiPinFor, FfiRecipient, FfiRefusal,
+};
 use crate::{chats, media, messages};
 
 /// The core command for a bridge command.
@@ -109,13 +113,56 @@ pub(crate) fn command(command: FfiCommand) -> Command {
             id: message,
             before: (before_ms.div_euclid(1000), before_id),
         },
+        FfiCommand::DeleteHere { chat, message } => Command::DeleteHere { chat, id: message },
+        FfiCommand::Forward {
+            from_chat,
+            messages,
+            to_chats,
+        } => Command::Forward {
+            from_chat,
+            messages,
+            to_chats,
+        },
+        FfiCommand::ForwardLimit {
+            from_chat,
+            messages,
+        } => Command::ForwardLimit {
+            from_chat,
+            messages,
+        },
+        FfiCommand::PinMessage {
+            chat,
+            message,
+            lasts,
+        } => Command::SetMessagePinned {
+            chat,
+            message,
+            pinned: true,
+            lasts: match lasts {
+                FfiPinFor::Day => PinFor::Day,
+                FfiPinFor::Week => PinFor::Week,
+                FfiPinFor::Month => PinFor::Month,
+            },
+        },
+        FfiCommand::UnpinMessage { chat, message } => Command::SetMessagePinned {
+            chat,
+            message,
+            pinned: false,
+            lasts: PinFor::default(),
+        },
+        FfiCommand::LoadPins { chat } => Command::LoadPins(chat),
+        FfiCommand::WatchReceipts { chat, message } => {
+            Command::WatchReceipts(Some((chat, message)))
+        }
+        FfiCommand::StopWatchingReceipts => Command::WatchReceipts(None),
     }
 }
 
 /// Whether the app may send this core command. Only `PairWithPhone` (change 004), `Reconnect` (change 006),
 /// `SetOnline` (change 015), `LoadChat`, `FetchOlder` and `MarkRead` (change 016), `SendText`, `EditText`,
 /// `SaveDraft`, `Composing` and `FetchLinkPreview` (change 018), `Download`, `LoadChatMedia` and
-/// `AttachmentMissing` (change 019), `React`, `SetStar`, `Revoke`, `DeleteLocal` and `LoadUntil` (change 022).
+/// `AttachmentMissing` (change 019), `React`, `SetStar`, `Revoke`, `DeleteLocal`, `LoadUntil`,
+/// `DeleteHere`, `Forward`, `ForwardLimit`, `SetMessagePinned`, `LoadPins` and `WatchReceipts` (change 022).
 pub(crate) fn exposed(command: &Command) -> bool {
     match command {
         Command::PairWithPhone(..)
@@ -137,7 +184,13 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::SetStar { .. }
         | Command::Revoke { .. }
         | Command::DeleteLocal { .. }
-        | Command::LoadUntil { .. } => true,
+        | Command::LoadUntil { .. }
+        | Command::DeleteHere { .. }
+        | Command::Forward { .. }
+        | Command::ForwardLimit { .. }
+        | Command::SetMessagePinned { .. }
+        | Command::LoadPins(..)
+        | Command::WatchReceipts(..) => true,
         Command::FetchBlocklist
         | Command::SetBlocked { .. }
         | Command::BlocklistFetched { .. }
@@ -151,18 +204,14 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::PollDecoded { .. }
         | Command::SendLocation { .. }
         | Command::ReplyInteractive { .. }
-        | Command::Forward { .. }
-        | Command::ForwardLimit { .. }
         | Command::SetChatExportAllowed(..)
         | Command::CancelChatExport
         | Command::ChatExportTarget { .. }
         | Command::ChatExportProgress { .. }
         | Command::ChatExportFinished { .. }
         | Command::MarkUnread(..)
-        | Command::WatchReceipts(..)
         | Command::ReadSyncFinished { .. }
         | Command::UnreadSyncFinished { .. }
-        | Command::LoadPins(..)
         | Command::ReloadHistory { .. }
         | Command::SetHistoryPrefetch { .. }
         | Command::DownloadMotion { .. }
@@ -270,8 +319,8 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::ClearChat(..)
         | Command::ChatCleared { .. }
         | Command::SetPinned(..)
-        | Command::SetMessagePinned { .. }
         | Command::MessagePinned { .. }
+        | Command::ReactionSent { .. }
         | Command::SetFavorite(..)
         | Command::FavoritesSent { .. }
         | Command::Unlink
@@ -509,17 +558,56 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
                 chat,
             })
         }
+        Event::ReactionFailed { chat, message } => {
+            shown(&chat).then_some(FfiEvent::ReactionFailed { chat, message })
+        }
+        Event::Forwarded {
+            from_chat,
+            to_chat,
+            copies,
+        } => shown(&from_chat).then(|| FfiEvent::Forwarded {
+            from_chat,
+            to_chat,
+            copies: copies
+                .into_iter()
+                .map(|(source, copy)| FfiForwardCopy { source, copy })
+                .collect(),
+        }),
+        Event::ForwardLimit {
+            from_chat,
+            messages,
+            limit,
+        } => shown(&from_chat).then(|| FfiEvent::ForwardLimit {
+            from_chat,
+            messages,
+            limit: u32::try_from(limit).unwrap_or(u32::MAX),
+        }),
+        Event::Pins { chat, items } => shown(&chat).then(|| FfiEvent::Pins {
+            chat,
+            pins: items.into_iter().map(pin).collect(),
+        }),
+        Event::PinChanged {
+            chat,
+            message,
+            pinned,
+        } => shown(&chat).then_some(FfiEvent::PinChanged {
+            chat,
+            message,
+            pinned,
+        }),
+        Event::Receipts(receipts) => shown(&receipts.chat).then(|| FfiEvent::Receipts {
+            chat: receipts.chat,
+            message: receipts.message,
+            recipients: receipts.recipients.into_iter().map(recipient).collect(),
+        }),
         Event::InteractiveReplyState { .. }
         | Event::PollCreated { .. }
-        | Event::ForwardLimit { .. }
         | Event::PollVoted { .. }
         | Event::Labels(..)
         | Event::StarredList(..)
         | Event::ChatHits { .. }
         | Event::ChatShared { .. }
         | Event::ChatSharedChanged(..)
-        | Event::Pins { .. }
-        | Event::PinChanged { .. }
         | Event::ChatExportProgress { .. }
         | Event::ChatExportFinished { .. }
         | Event::StorageStats { .. }
@@ -543,7 +631,6 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
         | Event::AccountPrivacySaved { .. }
         | Event::AccountPrivacyFailed { .. }
         | Event::PinLimit(..)
-        | Event::Receipts(..)
         | Event::ChatSoundPicked { .. }
         | Event::DownloadFolderPicked(..)
         | Event::WallpaperImagePicked(..)
@@ -569,6 +656,28 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
         | Event::ArchiveFailed { .. }
         | Event::GroupSaving { .. }
         | Event::TimerSaving { .. } => None,
+    }
+}
+
+fn pin(pin: Pinned) -> FfiPin {
+    FfiPin {
+        pinned_at_ms: chats::millis(pin.pinned_at),
+        expires_at_ms: chats::millis(pin.expires_at),
+        mentions: pin.mentions.into_iter().map(messages::mention).collect(),
+        by_me: pin.pinner.by_me,
+        by: Some(pin.pinner.sender).filter(|by| !pin.pinner.by_me && !by.is_empty()),
+        id: pin.id,
+        text: pin.text,
+    }
+}
+
+fn recipient(recipient: Recipient) -> FfiRecipient {
+    FfiRecipient {
+        id: recipient.id,
+        expected: recipient.expected,
+        delivered_ms: recipient.delivered_at.map(chats::millis),
+        read_ms: recipient.read_at.map(chats::millis),
+        played_ms: recipient.played_at.map(chats::millis),
     }
 }
 

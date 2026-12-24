@@ -66,6 +66,8 @@ pub(crate) fn message(m: Message) -> FfiMessage {
         from_me: m.from_me,
         emoji_only,
         marker,
+        delivered_ms: m.delivered_at.map(chats::millis),
+        read_ms: m.read_at.map(chats::millis),
         id: m.id,
         chat: m.chat,
         sender: m.sender,
@@ -73,7 +75,7 @@ pub(crate) fn message(m: Message) -> FfiMessage {
     }
 }
 
-fn mention(mention: MentionRef) -> FfiMention {
+pub(crate) fn mention(mention: MentionRef) -> FfiMention {
     FfiMention {
         user: mention.user,
         id: mention.id,
