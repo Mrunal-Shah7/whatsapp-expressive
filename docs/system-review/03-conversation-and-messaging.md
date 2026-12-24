@@ -17,7 +17,7 @@ _2026-11-29; reading a conversation added 2026-12-13 (change 016), writing text 
 | [018-composer](../changes/018-composer/spec.md) (build order #10) | full | Composer and text sending: send, retry, reply, edit, drafts, typing presence, link previews typed and received (F-CMP-1–4/6/9–11, F-CNV-5); a line in place of the composer where the owner cannot send | TR-042 | merged (PR 35) |
 | [021-conversation-name-and-pills](../changes/021-conversation-name-and-pills/build.md) | light | The top bar's chat name and back arrow in `onSurface` (they were black on the phone); the pinned date pill is pushed out by the next day's pill instead of overlapping it | TR-046 | merged (PR 37) |
 | [030-share-and-links](../changes/030-share-and-links/spec.md) (build order #15) | full | A chat link opens its conversation with the link's text in the field, an existing draft kept; shared text is sent through the outbox | TR-057 | spec accepted; plan part 1 agreed (PR 60) |
-| [022-message-actions](../changes/022-message-actions/spec.md) (build order #11) | full | Message actions: reactions, selection, forward, star, pin, delete, info (F-ACT-1–3, F-CNV-3/4/10) | TR-049 | spec accepted |
+| [022-message-actions](../changes/022-message-actions/spec.md) (build order #11) | full | Message actions: reactions, selection, forward, star, pin, delete, info (F-ACT-1–3, F-CNV-3/4/10) | TR-049 | building part 1 |
 | [033-search-and-starred](../changes/033-search-and-starred/spec.md) (build order #18) | full | In-chat search with up and down through hits and a day picker; the overflow menu (Search, Starred messages); opening a chat at a message, highlighted | TR-060 | plan part 1 agreed |
 | [019-media-receive](../changes/019-media-receive/spec.md) (build order #12) | full | Photo, video, GIF and document bubbles replace item 9's labelled placeholders for those kinds | TR-043 | merged (PR 38) |
 | [035-polls-and-rich-messages](../changes/035-polls-and-rich-messages/intent.md) (build order #20) | full | Polls, interactive messages, view-once, location, contact cards (F-POL-*, F-CNV-11/13/15/16, F-CMP-13) | TR-062 | spec merged (PR 82); plan part 1 agreed (PR 86) |
@@ -60,6 +60,11 @@ delete, info, copy); polls, interactive messages, view-once, location and contac
 - `ConversationViewModel` opens the chat through `ConversationRepository` (the bridge's `OpenChat`, the core's
   `LoadChat`), keeps its window in memory only (`ConversationStore`, at most 2,000 messages), and closes it when
   the screen goes. [tested: `ConversationRepositoryTest`, `ConversationStoreTest`]
+- **Going to a message (change 022, not on screen yet):** `ConversationRepository.jumpTo` reads the archive from that message
+  on in one step and says `Loading`, `Ready`, `Missing` or `Failed`. A page without the message is an answer to an earlier
+  request and changes nothing for the jump. One such request runs at a time, since its answer does not name it; an answer
+  nobody waits for is dropped. Going back to the newest messages ends a jump. From more than 2,000 messages back the newest ones leave the window.
+  [tested: `ConversationRepositoryTest.jump…`, `.aFullPageTrimsTheNewestEnd`]
 - Text is drawn by a Kotlin port of the core's markup rules (`core/model/…/markup/Markup.kt`, shared with the viewer,
   core 28b0c8e), checked by the core's own cases. [tested: `MarkupTest`]
 - Kinds not built yet are a bubble with the kind's icon and the core's English label; timers and calls are

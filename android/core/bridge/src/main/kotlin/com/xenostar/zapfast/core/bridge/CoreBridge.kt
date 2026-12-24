@@ -12,6 +12,7 @@ import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.Presence
 import com.xenostar.zapfast.core.model.PreviewAnswer
 import com.xenostar.zapfast.core.model.SendRefusal
+import com.xenostar.zapfast.core.model.StarEvent
 import com.xenostar.zapfast.core.model.SyncState
 import com.xenostar.zapfast.core.model.TypingEvent
 import kotlin.time.Duration
@@ -66,6 +67,12 @@ interface CoreBridge {
 
     /** The account's own ids (its phone id and, when known, its privacy id); empty until the core knows them. */
     val ownIds: StateFlow<Set<String>>
+
+    /** The account's profile name (change 022); null until the core knows it, and once it stops or the link is lost. */
+    val ownName: StateFlow<String?>
+
+    /** Stars, in order (change 022). Not replayed, like [conversation]. */
+    val stars: SharedFlow<StarEvent>
 
     /** Stored drafts by chat (change 018); empty once the core stops or the link is lost. */
     val drafts: StateFlow<Map<ChatId, String>>

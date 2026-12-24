@@ -132,6 +132,8 @@ constructor(
                 when (event) {
                     is MediaGone.Message -> if (event.key.chat == request.chat) gone.value += event.key.id
 
+                    is MediaGone.Back -> if (event.key.chat == request.chat) gone.value -= event.key.id
+
                     is MediaGone.Cleared ->
                         if (event.chat ==
                             request.chat

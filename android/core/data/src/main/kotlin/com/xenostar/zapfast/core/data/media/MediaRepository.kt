@@ -51,6 +51,11 @@ sealed interface MediaGone {
     }
 
     data class Cleared(override val chat: ChatId, val throughMs: Long) : MediaGone
+
+    /** A message seen deleted is back: WhatsApp refused the delete (change 022). */
+    data class Back(val key: MediaKey) : MediaGone {
+        override val chat: ChatId get() = key.chat
+    }
 }
 
 /**
@@ -64,7 +69,7 @@ interface MediaRepository {
     /** Files saved, for the viewer, whose items do not come from the conversation's window. */
     val saved: SharedFlow<Pair<MediaKey, String>>
 
-    /** Messages deleted, removed or cleared, for the viewer. */
+    /** Messages deleted, removed or cleared, or back again, for the viewer. */
     val gone: SharedFlow<MediaGone>
 
     /** Starts a download; [manual] when the owner asked for it. */
@@ -122,6 +127,9 @@ constructor(
     private val triedOnce = mutableMapOf<ChatId, MutableSet<String>>()
     private val retried = mutableSetOf<MediaKey>()
     private val lastShown = mutableMapOf<ChatId, List<ChatMessage>>()
+
+    /** Messages seen deleted for everyone, which come back when WhatsApp refuses that. */
+    private val seenDeleted = mutableSetOf<MediaKey>()
     private var pausedForStorage = false
     private var networkKind = network.currentSnapshot().kind
 
@@ -264,18 +272,23 @@ constructor(
 
     private fun onConversation(event: ConversationEvent) {
         val gone = when (event) {
-            is ConversationEvent.Updated ->
+            is ConversationEvent.Updated -> {
+                val key = MediaKey(event.chat, event.message.id)
                 if (event.message.content is MessageContent.Deleted) {
-                    MediaGone.Message(MediaKey(event.chat, event.message.id))
+                    seenDeleted += key
+                    MediaGone.Message(key)
                 } else {
+                    if (seenDeleted.remove(key)) mutableGone.tryEmit(MediaGone.Back(key))
                     null
                 }
+            }
 
             is ConversationEvent.Removed -> MediaGone.Message(MediaKey(event.chat, event.id))
 
             is ConversationEvent.Cleared -> MediaGone.Cleared(event.chat, event.throughMs)
 
-            is ConversationEvent.Page, is ConversationEvent.Older, is ConversationEvent.FileSaved -> null
+            is ConversationEvent.Page, is ConversationEvent.Older, is ConversationEvent.FileSaved,
+            is ConversationEvent.Unavailable -> null
         } ?: return
         mutableGone.tryEmit(gone)
         val running = mutableStates.value.keys.filter { key ->

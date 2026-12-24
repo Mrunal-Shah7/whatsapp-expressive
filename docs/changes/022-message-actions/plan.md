@@ -1,6 +1,6 @@
 # Plan: message actions
 
-**Status:** Agreed (owner, 2026-12-24)
+**Status:** Building (agreed: owner, 2026-12-24)
 **Triage:** [TR-049](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/message-actions-data`, then
 `feature/message-actions-screens`, each from `main`
 **EGM review:** plan 2026-12-24: 1 blocker, 27 major, 33 nit; 58 fixed, 0 contested, 1 escalated, 2 declined
@@ -81,7 +81,7 @@ Migrations: none. No new library, permission or setting, and no core change.
 | File | Change | What |
 |---|---|---|
 | `ffi/api.rs`, `ffi/map.rs`, `ffi/messages.rs`, `ffi/tests.rs` | Modify | "Bridge contract" |
-| `model/Starred.kt` | Create | `StarEvent`: `Ids(chat, ids: Set<String>)`, `Changed(chat, id, starred, local)`. Item 18 adds `List` |
+| `model/StarEvent.kt` | Create | `StarEvent`: `Ids(chat, ids: Set<String>)`, `Changed(chat, id, starred, local)`. Item 18 adds `List` |
 | `model/Message.kt` | Modify | `ChatMessage.marker: String? = null`; `Quote.mentions`; `ChatMessage.settled` (received, or `Sent`, `Delivered` or `Read`); `ConversationEvent.Unavailable(chat, missing)` |
 | `model/markup/Markup.kt` | Modify | `nameMentions(text, mentions)`: the text with each mention's token (`mentionAt`, where the parser would look for one: not after a letter or digit, nor in code or a link) replaced by `@Name`, all else kept |
 | `bridge/CoreBridge.kt`, `bridge/RealCoreBridge.kt`, `bridge/ConversationMappers.kt` | Modify | `stars: SharedFlow<StarEvent>` (buffer and overflow as `conversation`); `ownName: StateFlow<String?>`, cleared with `ownIds`; the new fields and `Unavailable` |
@@ -160,7 +160,10 @@ need: `jumpTo(chat, ref)`, `clearJump(chat)`, and `Conversation.jump: Jump?` wit
 5. **An older page without it: still `Loading`.** It answers an earlier request. Plan 033's rule 5 calls this `Missing`,
    which would tell the owner a message is gone when it is not; plan 033 gets a line saying so.
 6. `Unavailable`: `Missing`, or `Failed` when `missing` is false. No answer within 10 s: `Failed`.
-7. A second `jumpTo` replaces the target and sends its own request.
+7. A second `jumpTo` replaces the target. Its request is sent only after the first one's answer, because an answer names no
+   request; that answer then changes nothing.
+8. An answer nobody waits for any more (another target, 10 s over, `clearJump`, the chat closed) is dropped whole.
+9. While the newest page is on its way, a jump waits for it. `reopenNewest` ends a running jump.
 
 The merged window keeps the oldest 2,000 messages, so it holds the target with no gap. A new test,
 `ConversationRepositoryTest.aFullPageTrimsTheNewestEnd`, asserts that the core's page and `WINDOW_CAP` agree.
@@ -181,8 +184,9 @@ the viewer use it for album items. Asked as the dialog opens and again at the ta
 - **The stamp** is `H:MM, M/D/YYYY` in the phone's zone from `ZoneProvider`, with `Locale.ROOT` digits.
 - **Names** are `Names.display` (F-CON-1's full name), from a `Names` built with `you = ownName ?: "You"`, so the owner is
   named alike as sender, in quotes, in reactions and in mentions.
-- **The clipboard:** `TextClipboard.copy(text): Boolean` sets an ordinary plain-text clip labelled "Message" and says
-  whether Android shows its own notice (13 and later). When it does not, the screen shows "Copied" or "3 messages copied".
+- **The clipboard:** `TextClipboard.copy(text): CopyResult` sets an ordinary plain-text clip labelled "Message" and says
+  whether Android shows its own notice (13 and later), whether ZapFast does ("Copied" or "3 messages copied"), or that the
+  text was too long for Android.
   Onboarding's `copyCode` stays apart: it marks its clip sensitive.
 
 ### New components
@@ -389,4 +393,16 @@ confirmation, and links that do not open in the Select text sheet.
 
 ## Decided while building
 
-None.
+- 2026-12-24, the first pull request's review: "Going to a message" gained rules 7 (its second half), 8 and 9. Without
+  them the answer to an abandoned jump could say a message is gone that is there, move the window, or leave a hole in it.
+- 2026-12-24, the same review: `TextClipboard.copy` answers `Noticed`, `Copied` or `TooLong`. Android's clipboard takes about
+  a megabyte, which a few of the longest messages pass, and going over it crashed. The screen then says "Couldn't copy. Try
+  fewer messages.", words the spec does not have (told to the owner).
+- 2026-12-24, data step 4: `jumpTo` takes the `MessageRef` alone, which has the chat in it.
+- 2026-12-24, data step 5: `ViewerViewModel` handles `MediaGone.Back` in the first pull request already, because its `when`
+  names every kind; the viewer's test of it comes with the viewer's delete.
+- 2026-12-24, data step 2: `StarEvent` is in `model/StarEvent.kt`, not `Starred.kt`: lint names a file after its only class.
+- 2026-12-24, data step 5: `MessageActionsRepository.stars` is one `StateFlow` of every chat's stars by chat id, not a
+  function for each chat: the state is one map already, and a flow for each chat would only copy it.
+- 2026-12-24, data step 5: a cleared chat takes every delete still waiting there out of `removing`, whatever its time: the
+  repository is given ids only, and what was on screen to be deleted is older than the clearing.

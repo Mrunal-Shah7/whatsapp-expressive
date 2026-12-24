@@ -25,6 +25,7 @@ import com.xenostar.zapfast.core.model.Presence
 import com.xenostar.zapfast.core.model.PreviewAnswer
 import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.SendRefusal
+import com.xenostar.zapfast.core.model.StarEvent
 import com.xenostar.zapfast.core.model.SyncState
 import com.xenostar.zapfast.core.model.TypingEvent
 import javax.inject.Inject
@@ -104,6 +105,14 @@ constructor(
     override val contacts: StateFlow<Map<String, Contact>> = mutableContacts.asStateFlow()
     override val presence: StateFlow<Map<String, Presence>> = mutablePresence.asStateFlow()
     override val ownIds: StateFlow<Set<String>> = mutableOwnIds.asStateFlow()
+    private val mutableOwnName = MutableStateFlow<String?>(null)
+    override val ownName: StateFlow<String?> = mutableOwnName.asStateFlow()
+    private val mutableStars =
+        MutableSharedFlow<StarEvent>(
+            extraBufferCapacity = CONVERSATION_BUFFER,
+            onBufferOverflow = BufferOverflow.SUSPEND
+        )
+    override val stars: SharedFlow<StarEvent> = mutableStars.asSharedFlow()
     private val mutableDrafts = MutableStateFlow<Map<ChatId, String>>(emptyMap())
     private val mutableWaiting = MutableStateFlow<Set<MessageRef>?>(null)
     private val mutableBlocked = MutableStateFlow<Set<String>>(emptySet())
@@ -187,6 +196,7 @@ constructor(
         mutableContacts.value = emptyMap()
         mutablePresence.value = emptyMap()
         mutableOwnIds.value = emptySet()
+        mutableOwnName.value = null
         mutableDrafts.value = emptyMap()
         mutableWaiting.value = null
         mutableBlocked.value = emptySet()
@@ -229,6 +239,7 @@ constructor(
                     is FfiEvent.Account -> {
                         mutableOwnNumber.value = event.number
                         mutableOwnIds.value = event.ids.toSet()
+                        mutableOwnName.value = event.name
                     }
 
                     is FfiEvent.Error -> runBlocking { mutableErrors.emit(event.message) }
@@ -237,9 +248,12 @@ constructor(
                         onChatEvent(event)
 
                     is FfiEvent.Messages, is FfiEvent.MessageUpdated, is FfiEvent.MessageRemoved,
-                    is FfiEvent.ChatCleared, is FfiEvent.OlderFetched ->
+                    is FfiEvent.ChatCleared, is FfiEvent.OlderFetched, is FfiEvent.HistoryUnavailable ->
                         // Suspends this thread while the buffer is full: no page is dropped (TRD §5.5).
                         event.toConversationEvent()?.let { runBlocking { mutableConversation.emit(it) } }
+
+                    is FfiEvent.Stars, is FfiEvent.StarChanged ->
+                        event.toStarEvent()?.let { runBlocking { mutableStars.emit(it) } }
 
                     is FfiEvent.DownloadProgress, is FfiEvent.Downloaded -> {
                         event.toMediaEvent()?.let { runBlocking { mutableMedia.emit(it) } }

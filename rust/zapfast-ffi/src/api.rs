@@ -97,6 +97,29 @@ pub enum FfiCommand {
     Composing { chat: String, composing: bool },
     /// Asks for the card of a link typed in the composer; answered by `LinkPreview`.
     FetchLinkPreview { url: String },
+    /// Reacts to a message with an emoji (change 022); an empty one takes the owner's reaction back.
+    React {
+        chat: String,
+        message: String,
+        emoji: String,
+    },
+    /// Stars or unstars a message; answered by `StarChanged` once WhatsApp accepts it.
+    SetStar {
+        chat: String,
+        message: String,
+        starred: bool,
+    },
+    /// Deletes one of the owner's own messages for everyone.
+    Revoke { chat: String, message: String },
+    /// Deletes a message from this device and the account's other devices; answered by `MessageRemoved`.
+    DeleteForMe { chat: String, message: String },
+    /// Asks the archive for the messages from this one up to the loaded page's oldest, at most 2,000.
+    LoadUntil {
+        chat: String,
+        message: String,
+        before_ms: i64,
+        before_id: String,
+    },
 }
 
 impl std::fmt::Debug for FfiCommand {
@@ -125,6 +148,12 @@ impl std::fmt::Debug for FfiCommand {
                 composing: false, ..
             } => "Composing(false)",
             Self::FetchLinkPreview { .. } => "FetchLinkPreview",
+            Self::React { .. } => "React",
+            Self::SetStar { starred: true, .. } => "SetStar(true)",
+            Self::SetStar { starred: false, .. } => "SetStar(false)",
+            Self::Revoke { .. } => "Revoke",
+            Self::DeleteForMe { .. } => "DeleteForMe",
+            Self::LoadUntil { .. } => "LoadUntil",
         })
     }
 }
@@ -162,6 +191,8 @@ pub enum FfiEvent {
         number: Option<String>,
         /// The account's own ids (its phone id and, when known, its privacy id), to tell "You" apart.
         ids: Vec<String>,
+        /// The profile name, for copied messages (change 022); `None` until known.
+        name: Option<String>,
     },
     /// Every listed chat (change 015), sent from the archive at start and after each history batch. Chats the list
     /// leaves out (archived, locked, channels, status, people never written to) never cross the bridge.
@@ -273,6 +304,23 @@ pub enum FfiEvent {
         chat: String,
         around: Option<String>,
         items: Vec<FfiAlbumItem>,
+    },
+    /// Every starred message of a chat (change 022), sent each time its newest page is loaded.
+    Stars {
+        chat: String,
+        ids: Vec<String>,
+    },
+    /// A star that changed: `local` when it was asked for here, otherwise on the phone or another device.
+    StarChanged {
+        chat: String,
+        message: String,
+        starred: bool,
+        local: bool,
+    },
+    /// `LoadUntil` found nothing. `missing`: the message is not in the archive; otherwise it could not be read.
+    HistoryUnavailable {
+        chat: String,
+        missing: bool,
     },
 }
 
@@ -391,6 +439,8 @@ pub struct FfiMessage {
     pub mentions: Vec<FfiMention>,
     /// Text of at most three emoji, drawn large.
     pub emoji_only: bool,
+    /// What a message that is not text is, in copied lines: "[photo]", "[document: notes.pdf]" (change 022).
+    pub marker: Option<String>,
 }
 
 /// What a message holds, as far as this change draws it.
@@ -445,6 +495,8 @@ pub struct FfiQuote {
     pub sender_name: Option<String>,
     pub summary: String,
     pub kind: Option<FfiContentKind>,
+    /// The people the quoted text mentions (change 022).
+    pub mentions: Vec<FfiMention>,
 }
 
 #[derive(Clone, PartialEq, Eq, uniffi::Record)]
@@ -721,10 +773,11 @@ impl std::fmt::Debug for FfiEvent {
                 .debug_struct("SyncProgress")
                 .field("percent", percent)
                 .finish(),
-            Self::Account { number, ids } => f
+            Self::Account { number, ids, name } => f
                 .debug_struct("Account")
                 .field("number", &redacted(number))
                 .field("ids", &ids.len())
+                .field("name", &name.is_some())
                 .finish(),
             Self::Chats { chats } => f
                 .debug_struct("Chats")
@@ -811,6 +864,16 @@ impl std::fmt::Debug for FfiEvent {
                 .debug_struct("Album")
                 .field("around", &around.is_some())
                 .field("count", &items.len())
+                .finish(),
+            Self::Stars { ids, .. } => f.debug_struct("Stars").field("count", &ids.len()).finish(),
+            Self::StarChanged { starred, local, .. } => f
+                .debug_struct("StarChanged")
+                .field("starred", starred)
+                .field("local", local)
+                .finish(),
+            Self::HistoryUnavailable { missing, .. } => f
+                .debug_struct("HistoryUnavailable")
+                .field("missing", missing)
                 .finish(),
         }
     }

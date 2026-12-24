@@ -6,10 +6,12 @@ import com.xenostar.zapfast.core.model.ConversationEvent
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MessageContent
+import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.testing.FakeCoreBridge
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -141,5 +143,206 @@ class ConversationRepositoryTest {
             listOf<FfiCommand>(FfiCommand.OpenChat("a"), FfiCommand.MarkRead("a"), FfiCommand.OpenChat("a")),
             bridge.sent
         )
+    }
+
+    private fun TestScope.opened(vararg times: Long): DefaultConversationRepository {
+        connect(true)
+        val repository = repository()
+        repository.open(chat)
+        runCurrent()
+        emit(ConversationEvent.Page(chat, times.map { message("$it", it) }, older = false, complete = false))
+        return repository
+    }
+
+    private fun page(vararg times: Long) =
+        ConversationEvent.Page(chat, times.map { message("$it", it) }, older = true, complete = false)
+
+    private fun DefaultConversationRepository.messages() = conversation(chat).value.messages.map { it.timeMs }
+
+    private fun DefaultConversationRepository.jump() = conversation(chat).value.jump?.state
+
+    @Test
+    fun jumpToAMessageTheWindowHolds() = runTest {
+        val repository = opened(10, 11)
+        repository.jumpTo(MessageRef(chat, "10"))
+        runCurrent()
+        assertEquals(JumpState.Ready, repository.jump())
+        assertEquals("nothing is asked", 1, bridge.sent.size)
+        repository.clearJump(chat)
+        runCurrent()
+        assertEquals(null, repository.jump())
+    }
+
+    @Test
+    fun jumpToAnOlderMessage() = runTest {
+        val repository = opened(10, 11)
+        repository.jumpTo(MessageRef(chat, "3"))
+        runCurrent()
+        assertEquals(JumpState.Loading, repository.jump())
+        assertEquals(FfiCommand.LoadUntil("a", "3", 10L, "10"), bridge.sent.last())
+        repository.loadOlder(chat)
+        runCurrent()
+        assertEquals("no page is asked meanwhile", 2, bridge.sent.size)
+        emit(page(3, 4, 5))
+        assertEquals(JumpState.Ready, repository.jump())
+        advanceTimeBy(60_000)
+        assertEquals(JumpState.Ready, repository.jump())
+        repository.loadOlder(chat)
+        runCurrent()
+        assertEquals("paging goes on from there", FfiCommand.LoadOlder("a", 3L, "3"), bridge.sent.last())
+    }
+
+    /** A page asked for before the tap answers first; it does not mean the message is gone (plan 022). */
+    @Test
+    fun jumpAPageOnItsWayIsNotTheAnswer() = runTest {
+        val repository = opened(10, 11)
+        repository.loadOlder(chat)
+        repository.jumpTo(MessageRef(chat, "3"))
+        runCurrent()
+        emit(page(8, 9))
+        assertEquals(JumpState.Loading, repository.jump())
+        emit(page(3, 4, 5, 6, 7, 8, 9))
+        assertEquals(JumpState.Ready, repository.jump())
+        assertEquals((3L..11L).toList(), repository.conversation(chat).value.messages.map { it.timeMs })
+    }
+
+    private fun until() = bridge.sent.filterIsInstance<FfiCommand.LoadUntil>().map { it.message }
+
+    /** The answers name no request: the second waits for the first's, which then changes nothing. */
+    @Test
+    fun jumpASecondOneWaitsForTheFirstsAnswer() = runTest {
+        val repository = opened(3_000, 3_001)
+        repository.jumpTo(MessageRef(chat, "1"))
+        repository.jumpTo(MessageRef(chat, "2900"))
+        runCurrent()
+        assertEquals(listOf("1"), until())
+        emit(page(*(1L..2_000L).toList().toLongArray()))
+        assertEquals("the first one's messages do not move the window", 2, repository.messages().size)
+        assertEquals(listOf("1", "2900"), until())
+        emit(page(*(2_900L..2_999L).toList().toLongArray()))
+        assertEquals(Jump(MessageRef(chat, "2900"), JumpState.Ready), repository.conversation(chat).value.jump)
+        assertEquals((2_900L..3_001L).toList(), repository.messages())
+    }
+
+    @Test
+    fun jumpTheFirstBeingGoneSaysNothingOfTheSecond() = runTest {
+        val repository = opened(10, 11)
+        repository.jumpTo(MessageRef(chat, "gone"))
+        repository.jumpTo(MessageRef(chat, "3"))
+        runCurrent()
+        emit(ConversationEvent.Unavailable(chat, missing = true))
+        assertEquals(JumpState.Loading, repository.jump())
+        emit(page(3, 4, 5, 6, 7, 8, 9))
+        assertEquals(JumpState.Ready, repository.jump())
+    }
+
+    @Test
+    fun jumpToWhatIsThereKeepsItWhenTheFirstsAnswerComes() = runTest {
+        val repository = opened(3_000, 3_001)
+        repository.jumpTo(MessageRef(chat, "1"))
+        repository.jumpTo(MessageRef(chat, "3000"))
+        runCurrent()
+        assertEquals(JumpState.Ready, repository.jump())
+        emit(page(*(1L..2_000L).toList().toLongArray()))
+        assertEquals(listOf(3_000L, 3_001L), repository.messages())
+    }
+
+    @Test
+    fun jumpAnsweredTooLateMovesNothing() = runTest {
+        val repository = opened(3_000, 3_001)
+        repository.jumpTo(MessageRef(chat, "1"))
+        advanceTimeBy(10_001)
+        assertEquals(JumpState.Failed, repository.jump())
+        emit(page(*(1L..2_000L).toList().toLongArray()))
+        assertEquals(JumpState.Failed, repository.jump())
+        assertEquals(listOf(3_000L, 3_001L), repository.messages())
+    }
+
+    @Test
+    fun jumpWaitsForTheNewestPage() = runTest {
+        val repository = opened(10, 11)
+        repository.reopenNewest(chat)
+        repository.jumpTo(MessageRef(chat, "10"))
+        runCurrent()
+        assertEquals("the window it is in is about to go", JumpState.Loading, repository.jump())
+        assertTrue(until().isEmpty())
+        emit(ConversationEvent.Page(chat, listOf(message("50", 50)), older = false, complete = false))
+        assertEquals(FfiCommand.LoadUntil("a", "10", 50L, "50"), bridge.sent.last())
+        emit(page(10, 11, 12))
+        assertEquals(JumpState.Ready, repository.jump())
+    }
+
+    @Test
+    fun jumpEndsWhenTheOwnerGoesToTheNewest() = runTest {
+        val repository = opened(10, 11)
+        repository.jumpTo(MessageRef(chat, "3"))
+        repository.reopenNewest(chat)
+        runCurrent()
+        assertEquals(null, repository.jump())
+        emit(page(3, 4, 5))
+        emit(ConversationEvent.Page(chat, listOf(message("50", 50)), older = false, complete = false))
+        assertEquals(listOf(50L), repository.messages())
+        assertEquals(null, repository.jump())
+    }
+
+    @Test
+    fun jumpAnAnswerFromBeforeTheChatClosedIsNotForTheNextOne() = runTest {
+        val repository = opened(10, 11)
+        repository.jumpTo(MessageRef(chat, "gone"))
+        repository.close(chat)
+        repository.open(chat)
+        runCurrent()
+        emit(ConversationEvent.Page(chat, listOf(message("10", 10)), older = false, complete = false))
+        repository.jumpTo(MessageRef(chat, "3"))
+        runCurrent()
+        emit(ConversationEvent.Unavailable(chat, missing = true))
+        assertEquals(JumpState.Loading, repository.jump())
+        assertEquals(listOf("gone", "3"), until())
+    }
+
+    @Test
+    fun jumpAfterTheCoreStoppedAsksAgain() = runTest {
+        val repository = opened(10, 11)
+        repository.jumpTo(MessageRef(chat, "3"))
+        runCurrent()
+        bridge.state.value = CoreState.Stopped
+        runCurrent()
+        connect(true)
+        repository.jumpTo(MessageRef(chat, "4"))
+        runCurrent()
+        assertEquals(listOf("3", "4"), until())
+    }
+
+    @Test
+    fun jumpToWhatIsNotThere() = runTest {
+        val repository = opened(10, 11)
+        repository.jumpTo(MessageRef(chat, "3"))
+        runCurrent()
+        emit(ConversationEvent.Unavailable(chat, missing = true))
+        assertEquals(JumpState.Missing, repository.jump())
+        repository.jumpTo(MessageRef(chat, "3"))
+        runCurrent()
+        emit(ConversationEvent.Unavailable(chat, missing = false))
+        assertEquals(JumpState.Failed, repository.jump())
+        repository.jumpTo(MessageRef(chat, "3"))
+        advanceTimeBy(10_001)
+        assertEquals("no answer", JumpState.Failed, repository.jump())
+        assertEquals(2, repository.conversation(chat).value.messages.size)
+    }
+
+    /**
+     * The core answers with at most 2,000 messages from the target on. A full page may not reach the window: the window
+     * then keeps that page alone, so no gap is left.
+     */
+    @Test
+    fun aFullPageTrimsTheNewestEnd() = runTest {
+        val repository = opened(9_000, 9_001)
+        repository.jumpTo(MessageRef(chat, "1"))
+        runCurrent()
+        emit(page(*(1L..ConversationStore.WINDOW_CAP).toList().toLongArray()))
+        val window = repository.conversation(chat).value
+        assertEquals(JumpState.Ready, window.jump?.state)
+        assertEquals((1L..2_000L).toList(), window.messages.map { it.timeMs })
+        assertTrue(window.newestTrimmed)
     }
 }

@@ -553,6 +553,6 @@ From the EGM review of this plan:
 ## Decided while building
 
 - 2026-12-24, before building (change 022's plan, "Going to a message"): item 11 is built first and brings `jumpTo`,
-  `clearJump`, `Jump`, `LoadUntil`, `HistoryUnavailable`, `SetStar` and `StarChanged`. It corrects "Opening a chat at a
+  `clearJump`, `Jump`, `LoadUntil`, `HistoryUnavailable`, `SetStar`, `StarChanged` and `StarEvent`. It corrects "Opening a chat at a
   message", rule 5: an older page without the target may answer an earlier request, so the jump stays `Loading`; only
   `Unavailable` or the 10 s end it.

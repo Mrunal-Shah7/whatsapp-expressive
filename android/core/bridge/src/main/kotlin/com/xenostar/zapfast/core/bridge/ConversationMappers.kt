@@ -24,6 +24,7 @@ import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.Refusal
 import com.xenostar.zapfast.core.model.SendRefusal
+import com.xenostar.zapfast.core.model.StarEvent
 import com.xenostar.zapfast.core.model.SyncState
 import com.xenostar.zapfast.core.model.TypingEvent
 import javax.inject.Inject
@@ -55,6 +56,7 @@ import uniffi.zapfast_ffi.FfiLastMessage
 import uniffi.zapfast_ffi.FfiLinkCard
 import uniffi.zapfast_ffi.FfiLinkStatus
 import uniffi.zapfast_ffi.FfiMessage
+import uniffi.zapfast_ffi.FfiQuote
 import uniffi.zapfast_ffi.FfiReceipt
 import uniffi.zapfast_ffi.FfiRefusal
 
@@ -65,6 +67,7 @@ internal fun FfiEvent.toConversationEvent(): ConversationEvent? = when (this) {
     is FfiEvent.MessageRemoved -> ConversationEvent.Removed(ChatId(chat), id)
     is FfiEvent.ChatCleared -> ConversationEvent.Cleared(ChatId(chat), throughMs)
     is FfiEvent.OlderFetched -> ConversationEvent.Older(ChatId(chat), more, silent)
+    is FfiEvent.HistoryUnavailable -> ConversationEvent.Unavailable(ChatId(chat), missing)
     is FfiEvent.Downloaded -> path?.let { ConversationEvent.FileSaved(ChatId(chat), message, it) }
     else -> null
 }
@@ -78,13 +81,24 @@ internal fun FfiMessage.toModel(): ChatMessage = ChatMessage(
     timeMs = timeMs,
     content = content.toModel(),
     receipt = receipt.toModel(),
-    quote = quote?.let { Quote(it.id, it.sender, it.senderName, it.summary, it.kind?.toModel()) },
+    quote = quote?.let { it.toModel() },
     reactions = reactions.map { Reaction(it.sender, it.fromMe, it.emoji) },
     edited = edited,
     forwarded = forwarded,
     mentions = mentions.map { MentionRef(it.user, it.id) },
-    emojiOnly = emojiOnly
+    emojiOnly = emojiOnly,
+    marker = marker
 )
+
+internal fun FfiQuote.toModel(): Quote =
+    Quote(id, sender, senderName, summary, kind?.toModel(), mentions.map { MentionRef(it.user, it.id) })
+
+/** A star event as the app's own type (change 022); null for any other event. */
+internal fun FfiEvent.toStarEvent(): StarEvent? = when (this) {
+    is FfiEvent.Stars -> StarEvent.Ids(ChatId(chat), ids.toSet())
+    is FfiEvent.StarChanged -> StarEvent.Changed(ChatId(chat), message, starred, local)
+    else -> null
+}
 
 internal fun FfiContent.toModel(): MessageContent = when (this) {
     is FfiContent.Text -> MessageContent.Text(text, preview?.toModel())

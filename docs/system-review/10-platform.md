@@ -28,7 +28,7 @@ still plans. Marks: see
 | [009-dev-resources](../changes/009-dev-resources/build.md) | light | Leaner disk and memory on the development machine; instrumented tests run locally on the OnePlus by USB (`scripts/phone-tests.ps1`), no local emulator; Gradle and WSL limits | TR-032 | merged (PR 14) |
 | Build order #7 | full | The bridge carries the listed chats, changes, removals and typing, applying the desktop's list rules with the core's `Chat` helpers; a chat-list repository in `core:data`; the four-destination shell; pull-to-refresh and collapsing top bar wrappers in the design system; `SetOnline` while on screen; the core's log lines masked ([change 015](../changes/015-chat-list/build.md)) | TR-038 | merged (PR 28) |
 | Build order #8 | full | Release pipeline: a release tag builds, start-up checks and publishes a signed arm64 APK with `SHA256SUMS` as a GitHub (pre-)release for Obtainium; version from the tag; CI reports the release size ([change 008](../changes/008-release-pipeline/spec.md), TRD §11.2) | TR-031 | merged (PR 16) |
-| [022-message-actions](../changes/022-message-actions/spec.md) (build order #11) | full | The bridge carries react, star, revoke, delete for me, forward and its limit, pins with a duration, receipts and message times; one fork change for pin durations and a reported reaction failure | TR-049 | spec accepted |
+| [022-message-actions](../changes/022-message-actions/spec.md) (build order #11) | full | The bridge carries react, star, revoke, delete for me, forward and its limit, pins with a duration, receipts and message times; one fork change for pin durations and a reported reaction failure | TR-049 | building part 1 |
 | [030-share-and-links](../changes/030-share-and-links/spec.md) (build order #15) | full | The bridge carries chat-link parsing, the number check, opening a chat, and invite preview and join; the manifest takes shares and links; launcher and sharing shortcuts | TR-057 | spec accepted; plan part 1 agreed (PR 60) |
 | [033-search-and-starred](../changes/033-search-and-starred/spec.md) (build order #18) | full | The bridge carries global and in-chat search, the starred list, star and unstar, and loading history from a message; one fork change adds scopes, locked-chat exclusion and a cut flag to the global search | TR-060 | plan part 1 agreed |
 | [045-states-accessibility-motion](../changes/045-states-accessibility-motion/spec.md) (build order #29) | full | Empty, loading, error and offline states, the crash-loop guard and fatal page, accessibility audit, motion review (PRD §10.5, §10.8, §10.9; TRD §14) | TR-073 | plan |
@@ -105,6 +105,11 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   streams on a blocking thread that aborting the task does not stop. Files stay in the core's cache folder.
   [code; tested: Rust `tests.rs`, fork `limited_writer_stops_once_cancelled`, `RealCoreBridgeTest`; observed on
   the phone, run 2026-12-21]
+- **Message actions (change 022, part 1):** the bridge carries `React`, `SetStar`, `Revoke`, `DeleteForMe` and
+  `LoadUntil`, and passes on a chat's starred ids, star changes and `HistoryUnavailable`, whose `missing` is read from one
+  English sentence of the core; a test looks that sentence up in the core's source. `Account` has the profile name, a
+  quote its mentions, and a message its `marker` ("[photo]"), a copy of the desktop's words that the core build leaves
+  out. [code; tested: Rust `tests.rs`, `RealCoreBridgeTest`]
 - **Lifecycle (change 006):** `RealCoreBridge` starts and stops the core on a one-at-a-time lifecycle dispatcher (IO
   threads), never the main thread; `stop` is suspending and leaves `Stopped`, or `Failed("The core did not stop in
   time")`; commands go through their own ordered dispatcher. The bridge exposes `Reconnect` too. [code; tested:
@@ -123,6 +128,12 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   confirmed yet; passes refusals to the open chat that claimed them, or appends the text to that chat's draft; notes
   when a message left the outbox; `writable(summary, blocked)` decides who can write. [code; tested:
   ComposerRepositoryTest, WritableTest]
+- **`MessageActionsRepository` (change 022):** reactions, stars and deletes, outliving their screen. A star shows at once and
+  goes back when 10 s pass with no confirmation; each confirmation starts the 10 s again. A delete for me waits in
+  `removing` until the core removes the message. A refused delete for everyone is known only by the message coming back. One
+  call reports at most one failure. A dropped connection clears nothing; unlinking does. `CopyText.kt`, `DeleteRules.kt`
+  and `TextClipboard` hold the rules the screens will use. [code; tested: `MessageActionsRepositoryTest`, `CopyTextTest`,
+  `DeleteRulesTest`, `TextClipboardTest`]
 - **Logging:** Rust logs to logcat under the tag `zapfast`; lines from the core's protocol stack are replaced by the
   core's own summaries (`zapfast::diagnostics`). [code; observed]
 - **App:** `ZapFastApplication` starts nothing; the connection service (review 08) starts and stops the core;

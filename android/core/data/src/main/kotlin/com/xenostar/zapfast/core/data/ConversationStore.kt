@@ -3,6 +3,7 @@ package com.xenostar.zapfast.core.data
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.ConversationEvent
 import com.xenostar.zapfast.core.model.MessageContent
+import com.xenostar.zapfast.core.model.MessageRef
 
 /** What asking the primary phone for older history came to (spec 016, "History paging"). */
 sealed interface PhoneHistory {
@@ -21,6 +22,23 @@ sealed interface PhoneHistory {
     data object Offline : PhoneHistory
 }
 
+/** Where going to a message stands (change 022, plan "Going to a message"). */
+enum class JumpState {
+    Loading,
+
+    /** The window holds it: the screen goes there. */
+    Ready,
+
+    /** It is not in the archive. */
+    Missing,
+
+    /** It could not be read, or no answer came. */
+    Failed
+}
+
+/** Going to one message of a chat; [ref]'s text form hides it. */
+data class Jump(val ref: MessageRef, val state: JumpState)
+
 /**
  * One open chat's window of messages and its history state, as the repository publishes it (change 016).
  * [arrivedWhileTrimmed] counts live messages kept out of a window whose newest end was trimmed; [latestIncomingId]
@@ -33,11 +51,12 @@ data class Conversation(
     val phone: PhoneHistory = PhoneHistory.Idle,
     val newestTrimmed: Boolean = false,
     val arrivedWhileTrimmed: Int = 0,
-    val latestIncomingId: String? = null
+    val latestIncomingId: String? = null,
+    val jump: Jump? = null
 ) {
     override fun toString(): String =
         "Conversation(count=${messages.size}, loaded=$loaded, archiveComplete=$archiveComplete, phone=$phone, " +
-            "newestTrimmed=$newestTrimmed)"
+            "newestTrimmed=$newestTrimmed, jump=${jump?.state})"
 }
 
 /**
@@ -76,6 +95,11 @@ class ConversationStore(private val cap: Int = WINDOW_CAP) {
 
     fun oldest(): ChatMessage? = messages.firstOrNull()
 
+    /** The newest page is on its way; what the window holds now goes when it comes. */
+    val isAwaitingNewest: Boolean get() = awaitingNewest
+
+    fun holds(id: String): Boolean = messages.any { it.id == id }
+
     val isArchiveComplete: Boolean get() = archiveComplete
 
     val phoneState: PhoneHistory get() = phone
@@ -99,6 +123,9 @@ class ConversationStore(private val cap: Int = WINDOW_CAP) {
             is ConversationEvent.Cleared -> remove { it.timeMs <= event.throughMs }
 
             is ConversationEvent.Older -> onOlder(event)
+
+            // The repository's: the window stays as it is.
+            is ConversationEvent.Unavailable -> Unit
 
             is ConversationEvent.FileSaved -> {
                 messages = messages.map { message ->

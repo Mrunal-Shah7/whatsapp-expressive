@@ -238,21 +238,24 @@ fn the_account_number_is_digits_only() {
         map::event(me("15550001111@s.whatsapp.net")),
         Some(FfiEvent::Account {
             number: Some("15550001111".to_owned()),
-            ids: vec!["15550001111@s.whatsapp.net".to_owned()]
+            ids: vec!["15550001111@s.whatsapp.net".to_owned()],
+            name: Some("Someone".to_owned())
         })
     );
     assert_eq!(
         map::event(me("123456789@lid")),
         Some(FfiEvent::Account {
             number: None,
-            ids: vec!["123456789@lid".to_owned()]
+            ids: vec!["123456789@lid".to_owned()],
+            name: Some("Someone".to_owned())
         })
     );
     assert_eq!(
         map::event(me("me")),
         Some(FfiEvent::Account {
             number: None,
-            ids: Vec::new()
+            ids: Vec::new(),
+            name: Some("Someone".to_owned())
         })
     );
 }
@@ -266,6 +269,7 @@ fn debug_hides_the_qr_the_code_and_the_number() {
     let account = FfiEvent::Account {
         number: Some("15550001111".to_owned()),
         ids: vec!["15550001111@s.whatsapp.net".to_owned()],
+        name: Some("Someone".to_owned()),
     };
     let printed = format!(
         "{status:?} {:?} {account:?}",
@@ -273,7 +277,7 @@ fn debug_hides_the_qr_the_code_and_the_number() {
             status: status.clone()
         }
     );
-    for secret in ["qr-payload", "ABCD1234", "15550001111"] {
+    for secret in ["qr-payload", "ABCD1234", "15550001111", "Someone"] {
         assert!(!printed.contains(secret), "{secret} leaked");
     }
     assert!(printed.contains("<redacted>"));
@@ -1173,7 +1177,8 @@ fn debug_hides_message_fields() {
             "{:?}",
             FfiEvent::Account {
                 number: None,
-                ids: vec![PERSON.to_owned()]
+                ids: vec![PERSON.to_owned()],
+                name: Some("Maya".to_owned())
             }
         ),
         format!(
@@ -1874,6 +1879,369 @@ fn debug_hides_composer_fields() {
             "Lunch",
             "Later",
         ] {
+            assert!(!text.contains(secret), "{text} shows {secret}");
+        }
+    }
+}
+
+/// Change 022: the five commands of message actions, as the core takes them.
+#[test]
+fn the_action_commands_are_exposed_and_map() {
+    let chat = PERSON.to_owned();
+    let message = "3EB0".to_owned();
+    let react = map::command(FfiCommand::React {
+        chat: chat.clone(),
+        message: message.clone(),
+        emoji: "👍".to_owned(),
+    });
+    assert!(
+        matches!(&react, Command::React { message, emoji, .. } if message == "3EB0" && emoji == "👍")
+    );
+    let star = map::command(FfiCommand::SetStar {
+        chat: chat.clone(),
+        message: message.clone(),
+        starred: true,
+    });
+    assert!(matches!(&star, Command::SetStar { message, starred: true, .. } if message == "3EB0"));
+    let revoke = map::command(FfiCommand::Revoke {
+        chat: chat.clone(),
+        message: message.clone(),
+    });
+    assert!(matches!(&revoke, Command::Revoke { id, .. } if id == "3EB0"));
+    let delete = map::command(FfiCommand::DeleteForMe {
+        chat: chat.clone(),
+        message: message.clone(),
+    });
+    assert!(matches!(&delete, Command::DeleteLocal { id, .. } if id == "3EB0"));
+    let until = map::command(FfiCommand::LoadUntil {
+        chat,
+        message,
+        before_ms: 1_765_000_000_999,
+        before_id: "3EB1".to_owned(),
+    });
+    assert!(matches!(
+        &until,
+        Command::LoadUntil { id, before: (1_765_000_000, before), .. } if id == "3EB0" && before == "3EB1"
+    ));
+    for command in [react, star, revoke, delete, until] {
+        assert!(map::exposed(&command), "{command:?}");
+    }
+}
+
+#[test]
+fn star_events_map_for_shown_chats() {
+    assert_eq!(
+        map::event(Event::Stars {
+            chat: GROUP.to_owned(),
+            ids: vec!["3EB0".to_owned()]
+        }),
+        Some(FfiEvent::Stars {
+            chat: GROUP.to_owned(),
+            ids: vec!["3EB0".to_owned()]
+        })
+    );
+    let changed = |chat: &str| {
+        map::event(Event::StarChanged {
+            chat: chat.to_owned(),
+            message: "3EB0".to_owned(),
+            starred: true,
+            local: false,
+        })
+    };
+    assert_eq!(
+        changed(PERSON),
+        Some(FfiEvent::StarChanged {
+            chat: PERSON.to_owned(),
+            message: "3EB0".to_owned(),
+            starred: true,
+            local: false,
+        })
+    );
+    assert_eq!(changed("120363000000000001@newsletter"), None);
+}
+
+/// The core says only in words that a message is not in the archive: its own source must still hold them.
+#[test]
+fn history_unavailable_says_missing() {
+    let event = |error: &str| {
+        map::event(Event::HistoryUnavailable {
+            chat: PERSON.to_owned(),
+            error: error.to_owned(),
+        })
+    };
+    let expected = |missing| {
+        Some(FfiEvent::HistoryUnavailable {
+            chat: PERSON.to_owned(),
+            missing,
+        })
+    };
+    assert_eq!(event(map::NOT_STORED), expected(true));
+    assert_eq!(event("Could not read the chat: disk"), expected(false));
+    let worker = include_str!("../../../core/zapfast/src/backend/worker.rs");
+    let load_until = &worker[worker.find("fn load_until").unwrap()..];
+    let end = load_until.find("\n    fn ").unwrap_or(load_until.len());
+    assert!(load_until[..end].contains(map::NOT_STORED));
+}
+
+/// PRD F-ACT-3: what each kind is in a copied line.
+#[test]
+fn marker_matches_every_kind() {
+    use zapfast::model::{Content, InteractiveCard};
+    let video = |gif, note| Content::Video {
+        caption: None,
+        media: media(),
+        seconds: Some(9),
+        gif,
+        note,
+    };
+    let audio = |voice_note, seconds| Content::Audio {
+        media: media(),
+        seconds,
+        voice_note,
+        waveform: Vec::new(),
+    };
+    let card = |image| Content::Interactive {
+        text: "Pick one".to_owned(),
+        card: Some(Box::new(InteractiveCard {
+            image,
+            ..Default::default()
+        })),
+    };
+    let live = |ended| Content::LiveLocation {
+        latitude: 0.0,
+        longitude: 0.0,
+        accuracy_m: None,
+        speed_mps: None,
+        heading_deg: None,
+        sequence: 1,
+        ended,
+        updated: 0,
+        newer_on_phone: false,
+    };
+    let carousel = Content::Interactive {
+        text: "Pick one".to_owned(),
+        card: Some(Box::new(InteractiveCard {
+            carousel: vec![InteractiveCard {
+                image: Some(media()),
+                ..Default::default()
+            }],
+            ..Default::default()
+        })),
+    };
+    let cases = [
+        (live(false), Some("[live location]")),
+        (live(true), Some("[live location ended]")),
+        (carousel, Some("[photo]")),
+        (
+            Content::Image {
+                caption: Some("The view".to_owned()),
+                media: media(),
+                motion: None,
+            },
+            Some("[photo]"),
+        ),
+        (video(false, false), Some("[video]")),
+        (video(false, true), Some("[video]")),
+        (video(true, false), Some("[GIF]")),
+        (audio(true, Some(12)), Some("[voice message, 0:12]")),
+        (audio(true, None), Some("[voice message]")),
+        (audio(false, Some(12)), Some("[audio]")),
+        (
+            Content::Document {
+                media: media(),
+                file_name: "notes.pdf".to_owned(),
+                caption: None,
+                pages: None,
+            },
+            Some("[document: notes.pdf]"),
+        ),
+        (
+            Content::Sticker {
+                media: media(),
+                animated: false,
+            },
+            Some("[sticker]"),
+        ),
+        (
+            Content::StickerPack {
+                name: "Cats".to_owned(),
+                publisher: String::new(),
+                count: 3,
+                caption: None,
+            },
+            Some("[sticker pack: Cats]"),
+        ),
+        (
+            Content::Location {
+                latitude: 0.0,
+                longitude: 0.0,
+                name: None,
+                address: None,
+            },
+            Some("[location]"),
+        ),
+        (
+            Content::Contact {
+                display_name: "Ada".to_owned(),
+                vcard: String::new(),
+            },
+            Some("[contact: Ada]"),
+        ),
+        (
+            Content::Poll {
+                question: "Saturday plan?".to_owned(),
+                options: Vec::new(),
+                state: Default::default(),
+            },
+            Some("[poll: Saturday plan?]"),
+        ),
+        (card(Some(media())), Some("[photo]")),
+        (card(None), None),
+        (text("ok"), None),
+        (Content::Revoked, None),
+        (
+            Content::PhoneOnly {
+                view_once: true,
+                live_location: false,
+                once: None,
+            },
+            None,
+        ),
+    ];
+    for (content, expected) in cases {
+        assert_eq!(
+            messages::marker(&content).as_deref(),
+            expected,
+            "{content:?}"
+        );
+        let mapped = messages::message(sample_message(content));
+        assert_eq!(mapped.marker.as_deref(), expected);
+    }
+}
+
+#[test]
+fn quote_mentions_cross() {
+    let mut message = sample_message(text("ok"));
+    message.quoted = Some(zapfast::model::Quoted {
+        chat: None,
+        id: "q".to_owned(),
+        sender: PERSON.to_owned(),
+        sender_name: None,
+        summary: "@15550002222 are you in?".to_owned(),
+        labelled: Some(false),
+        mentions: vec![zapfast::model::MentionRef {
+            user: "15550002222".to_owned(),
+            id: "15550002222@s.whatsapp.net".to_owned(),
+        }],
+    });
+    let mentions = messages::message(message).quote.unwrap().mentions;
+    assert_eq!(mentions.len(), 1);
+    assert_eq!(mentions[0].user, "15550002222");
+    assert_eq!(mentions[0].id, "15550002222@s.whatsapp.net");
+}
+
+#[test]
+fn the_account_name_crosses_unless_blank() {
+    let name = |name: Option<&str>| match map::event(Event::Me {
+        id: PERSON.to_owned(),
+        lid: None,
+        name: name.map(str::to_owned),
+        about: None,
+    }) {
+        Some(FfiEvent::Account { name, .. }) => name,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(name(Some("Ada")).as_deref(), Some("Ada"));
+    assert_eq!(name(Some("  ")), None);
+    assert_eq!(name(None), None);
+}
+
+#[test]
+fn debug_hides_action_fields() {
+    let chat = PERSON.to_owned();
+    let message = "3EB0".to_owned();
+    let mut document = sample_message(zapfast::model::Content::Document {
+        media: media(),
+        file_name: "Maya plans.pdf".to_owned(),
+        caption: None,
+        pages: None,
+    });
+    document.id = message.clone();
+    let texts = [
+        format!(
+            "{:?}",
+            FfiCommand::React {
+                chat: chat.clone(),
+                message: message.clone(),
+                emoji: "🦄".to_owned()
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiCommand::SetStar {
+                chat: chat.clone(),
+                message: message.clone(),
+                starred: true
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiCommand::Revoke {
+                chat: chat.clone(),
+                message: message.clone()
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiCommand::DeleteForMe {
+                chat: chat.clone(),
+                message: message.clone()
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiCommand::LoadUntil {
+                chat: chat.clone(),
+                message: message.clone(),
+                before_ms: 0,
+                before_id: message.clone()
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiEvent::Stars {
+                chat: chat.clone(),
+                ids: vec![message.clone()]
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiEvent::StarChanged {
+                chat: chat.clone(),
+                message: message.clone(),
+                starred: true,
+                local: true
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiEvent::HistoryUnavailable {
+                chat,
+                missing: true
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiEvent::Account {
+                number: None,
+                ids: Vec::new(),
+                name: Some("Maya".to_owned())
+            }
+        ),
+        format!("{:?}", messages::message(document)),
+    ];
+    for text in texts {
+        for secret in ["🦄", "3EB0", "15550001111", "Maya", "plans"] {
             assert!(!text.contains(secret), "{text} shows {secret}");
         }
     }

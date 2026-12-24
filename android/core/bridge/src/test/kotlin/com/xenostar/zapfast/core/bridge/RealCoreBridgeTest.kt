@@ -29,6 +29,7 @@ import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.Refusal
 import com.xenostar.zapfast.core.model.SendRefusal
+import com.xenostar.zapfast.core.model.StarEvent
 import com.xenostar.zapfast.core.model.SyncState
 import com.xenostar.zapfast.core.model.TypingEvent
 import java.util.Collections
@@ -41,10 +42,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -218,22 +222,24 @@ class RealCoreBridgeTest {
         assertEquals(SyncState(running = true, percent = 62), bridge.sync.value)
         sink.onEvent(FfiEvent.Syncing(running = false))
         assertEquals(SyncState(running = false, percent = 62), bridge.sync.value)
-        sink.onEvent(FfiEvent.Account(number = "15550001111", ids = listOf("15550001111@s.whatsapp.net")))
+        sink.onEvent(FfiEvent.Account(number = "15550001111", ids = listOf("15550001111@s.whatsapp.net"), name = "Sam"))
         assertEquals("15550001111", bridge.ownNumber.value)
         assertEquals(setOf("15550001111@s.whatsapp.net"), bridge.ownIds.value)
+        assertEquals("Sam", bridge.ownName.value)
     }
 
     @Test
     fun stoppedResetsEverything() = runBlocking {
         val sink = started()
         sink.onEvent(FfiEvent.SyncProgress(percent = 62u))
-        sink.onEvent(FfiEvent.Account(number = "15550001111", ids = listOf("15550001111@s.whatsapp.net")))
+        sink.onEvent(FfiEvent.Account(number = "15550001111", ids = listOf("15550001111@s.whatsapp.net"), name = "Sam"))
         sink.onEvent(FfiEvent.Presence(id = "p", online = true, lastSeenMs = null))
         assertTrue(bridge.stop())
         assertEquals(emptySet<String>(), bridge.ownIds.value)
         assertEquals(emptyMap<String, Presence>(), bridge.presence.value)
         assertEquals(SyncState(), bridge.sync.value)
         assertEquals(null, bridge.ownNumber.value)
+        assertEquals(null, bridge.ownName.value)
     }
 
     @Test
@@ -351,7 +357,7 @@ class RealCoreBridgeTest {
         val sink = started()
         sink.onEvent(FfiEvent.Contacts(listOf(FfiContact("a", "Maya Rodriguez", null, null))))
         sink.onEvent(FfiEvent.Presence(id = "a", online = true, lastSeenMs = null))
-        sink.onEvent(FfiEvent.Account(number = null, ids = listOf("1@lid")))
+        sink.onEvent(FfiEvent.Account(number = null, ids = listOf("1@lid"), name = null))
         sink.onEvent(FfiEvent.Link(FfiLinkStatus.Unlinked(qr = null, pairCode = null)))
         assertTrue(bridge.contacts.value.isEmpty())
         assertTrue(bridge.presence.value.isEmpty())
@@ -364,13 +370,18 @@ class RealCoreBridgeTest {
             message("1").copy(
                 content = FfiContent.Call(video = true, missed = false, length = "1 min"),
                 receipt = FfiReceipt.DELIVERED,
-                quote = FfiQuote("q", "s", null, "Photo", FfiContentKind.PHOTO),
+                quote = FfiQuote("q", "s", null, "Photo", FfiContentKind.PHOTO, listOf(FfiMention("u", "u@lid"))),
+                marker = "[photo]",
                 reactions = listOf(FfiReaction("s", false, "x")),
                 mentions = listOf(FfiMention("u", "u@s.whatsapp.net"))
             ).toModel()
         assertEquals(MessageContent.Call(video = true, missed = false, length = "1 min"), mapped.content)
         assertEquals(Receipt.Delivered, mapped.receipt)
-        assertEquals(Quote("q", "s", null, "Photo", ContentKind.Photo), mapped.quote)
+        assertEquals(
+            Quote("q", "s", null, "Photo", ContentKind.Photo, listOf(MentionRef("u", "u@lid"))),
+            mapped.quote
+        )
+        assertEquals("[photo]", mapped.marker)
         assertEquals(listOf(Reaction("s", false, "x")), mapped.reactions)
         assertEquals(listOf(MentionRef("u", "u@s.whatsapp.net")), mapped.mentions)
         assertEquals(
@@ -490,6 +501,34 @@ class RealCoreBridgeTest {
         )
     }
 
+    /** Change 022: stars and an unavailable history reach their flows, in order. */
+    @Test
+    fun starsAndUnavailableHistoryAreHeard() = runBlocking {
+        val sink = started()
+        val stars = mutableListOf<StarEvent>()
+        val conversation = mutableListOf<ConversationEvent>()
+        val jobs = listOf(
+            launch(Dispatchers.Unconfined) { bridge.stars.collect { stars += it } },
+            launch(Dispatchers.Unconfined) { bridge.conversation.collect { conversation += it } }
+        )
+        sink.onEvent(FfiEvent.Stars("a", listOf("1", "2")))
+        sink.onEvent(FfiEvent.StarChanged("a", "1", starred = false, local = true))
+        sink.onEvent(FfiEvent.HistoryUnavailable("a", missing = true))
+        withTimeout(5_000) { while (stars.size < 2 || conversation.isEmpty()) delay(10) }
+        jobs.forEach { it.cancel() }
+        assertEquals(
+            listOf(
+                StarEvent.Ids(ChatId("a"), setOf("1", "2")),
+                StarEvent.Changed(ChatId("a"), "1", starred = false, local = true)
+            ),
+            stars
+        )
+        assertEquals(
+            listOf<ConversationEvent>(ConversationEvent.Unavailable(ChatId("a"), missing = true)),
+            conversation
+        )
+    }
+
     private fun message(id: String) = FfiMessage(
         id = id,
         chat = "a",
@@ -504,7 +543,8 @@ class RealCoreBridgeTest {
         edited = false,
         forwarded = false,
         mentions = emptyList(),
-        emojiOnly = false
+        emojiOnly = false,
+        marker = null
     )
 
     private fun chat(id: String, unread: UInt = 0u) = FfiChat(

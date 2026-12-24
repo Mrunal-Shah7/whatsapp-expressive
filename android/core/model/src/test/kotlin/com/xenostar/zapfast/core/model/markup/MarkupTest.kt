@@ -447,4 +447,28 @@ class MarkupTest {
     private companion object {
         const val FIVE_SECONDS = 5_000_000_000L
     }
+
+    private val nina = listOf(MarkupMention("15550002222", "Nina"))
+
+    /** Change 022: copying one message keeps its marks and spells its mentions out. */
+    @Test
+    fun nameMentionsKeepsTheMarks() {
+        assertEquals("*Hi* @Nina, see _this_", nameMentions("*Hi* @15550002222, see _this_", nina))
+        assertEquals("_@Nina_ and\n> @Nina", nameMentions("_@15550002222_ and\n> @15550002222", nina))
+        assertEquals("@15550003333 is not one", nameMentions("@15550003333 is not one", nina))
+    }
+
+    @Test
+    fun nameMentionsLeavesCodeAndLinksAlone() {
+        for (text in listOf(
+            "`@15550002222`",
+            "```@15550002222``` x",
+            "```\n@15550002222\n```",
+            "https://x.example/@15550002222",
+            "a@15550002222"
+        )) {
+            assertEquals(text, nameMentions(text, nina))
+        }
+        assertEquals("` @Nina", nameMentions("` @15550002222", nina))
+    }
 }
