@@ -22,6 +22,7 @@ import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.theme.contrastOutline
 
 private val FilledRadius = 16.dp
+private val Lift = 6.dp
 
 /** What is dimmed is shown at this share of its colour, as a disabled button is; it may still take a tap. */
 const val DIMMED_ALPHA = 0.38f
@@ -48,7 +49,8 @@ fun ZapSelectionToolbar(items: List<ToolbarItem>, modifier: Modifier = Modifier)
         expanded = true,
         modifier = modifier.contrastOutline(FloatingToolbarDefaults.ContainerShape),
         colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
-        contentPadding = PaddingValues(8.dp)
+        contentPadding = PaddingValues(8.dp),
+        expandedShadowElevation = Lift
     ) {
         items.forEach { item ->
             TooltipBox(

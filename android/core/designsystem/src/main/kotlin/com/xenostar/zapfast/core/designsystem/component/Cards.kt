@@ -178,10 +178,11 @@ fun ReactionPill(
             .graphicsLayer {
                 scaleX = scale.value
                 scaleY = scale.value
-            }.then(onClick?.let { Modifier.clip(shape).clickable(onClick = it) } ?: Modifier)
+            }
             .border(PillRing, ringColor, shape)
             .padding(PillRing)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest, shape)
+            .then(onClick?.let { Modifier.clip(shape).clickable(onClick = it) } ?: Modifier)
             .padding(horizontal = 8.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically

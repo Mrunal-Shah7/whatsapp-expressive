@@ -175,7 +175,7 @@ class ViewerScreenshotTest {
             caption = "Tiny goat at the farm"
         )
         ViewerScreen(
-            ViewerUiState(items = listOf(video), current = video.id),
+            ViewerUiState(items = listOf(video), current = video.id, canReply = true, online = true),
             startMs = 0L,
             onBack = {},
             onDownload = {},
@@ -199,7 +199,9 @@ class ViewerScreenshotTest {
             ViewerUiState(
                 items = listOf(photo),
                 current = photo.id,
-                downloads = mapOf(photo.id to DownloadState.Running(RUNNING_PERCENT))
+                downloads = mapOf(photo.id to DownloadState.Running(RUNNING_PERCENT)),
+                canReply = true,
+                online = true
             ),
             startMs = 0L,
             onBack = {},

@@ -198,6 +198,8 @@ class PlayerPageTest {
     @Test
     fun anUnplayableVideoOffersOpenWith() {
         show()
+        // The file does not exist: the player's own error comes in its time, and would take the place of these.
+        rule.waitUntil(ERROR_MS) { playback.player.playerError != null }
         for (code in listOf(
             PlaybackException.ERROR_CODE_DECODING_FAILED,
             PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED
@@ -245,6 +247,7 @@ class PlayerPageTest {
     }
 
     private companion object {
+        const val ERROR_MS = 5_000L
         const val START = 30_000L
         const val TEN = 10_000L
         const val SOUGHT = 55_000L
