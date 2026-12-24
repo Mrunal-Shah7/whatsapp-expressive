@@ -65,6 +65,7 @@ internal fun SamplePage(page: String, files: SampleFiles, events: Flow<String>, 
     "conversation" -> SampleConversationPage(remember { SampleConversation(group = false) }, events, onExit)
     "group" -> SampleConversationPage(remember { SampleConversation(group = true) }, events, onExit)
     "link" -> LinkPage(onExit)
+    "onboarding" -> SampleOnboardingPage(events, onExit) { ChatsPage(events) }
     "viewer" -> ViewerPage(files.album, onExit)
     "player" -> ViewerPage(listOf(files.video), onExit)
     "motion" -> MotionPage()

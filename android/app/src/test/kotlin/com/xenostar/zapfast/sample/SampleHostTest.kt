@@ -270,6 +270,52 @@ class SampleHostTest {
         rule.onNodeWithText("Linked").assertExists()
     }
 
+    /** Change 027: from Welcome to the chats, by hand and by adb; without motion, as Welcome never rests. */
+    @Test
+    fun onboardingFromWelcomeToTheChats() {
+        setAnimatorScale(0f)
+        open("onboarding")
+        event("linked")
+        rule.onNodeWithText("Get started").assertExists()
+        rule.onNodeWithText("I understand the risk").performScrollTo().performClick()
+        rule.onNodeWithText("Get started").performClick()
+        rule.onAllNodesWithText("Allow").onFirst().performScrollTo().performClick()
+        rule.onNodeWithText("Continue").performClick()
+        rule.onNodeWithText("Link your account").assertExists()
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.onNodeWithText("Stay connected").assertExists()
+        rule.onNodeWithText("Continue").performClick()
+        event("code")
+        rule.onNodeWithText("K7QX-29MD").assertExists()
+        event("expire")
+        rule.onNodeWithText("Code expired").assertExists()
+        event("renew")
+        rule.mainClock.advanceTimeBy(1_500)
+        rule.onNodeWithText("ABCD-2345").assertExists()
+        event("linked")
+        rule.mainClock.advanceTimeBy(3_000)
+        rule.onNodeWithText("62%").assertExists()
+        event("synced")
+        rule.onNodeWithText("Recent chats synced").assertExists()
+        rule.onNodeWithText("Open chats").performClick()
+        rule.onAllNodesWithText("Maya Rodriguez", useUnmergedTree = true).onFirst().assertExists()
+        event("unlinked")
+        rule.onNodeWithText("Link your account").assertExists()
+    }
+
+    @Test
+    fun anAskedForCodeComes() {
+        setAnimatorScale(0f)
+        open("onboarding")
+        rule.onNodeWithText("I understand the risk").performScrollTo().performClick()
+        rule.onNodeWithText("Get started").performClick()
+        rule.onNodeWithText("Continue").performClick()
+        rule.onNodeWithText("Phone number on WhatsApp").performTextInput("5550001111")
+        rule.onNodeWithText("Get code").performScrollTo().performClick()
+        rule.mainClock.advanceTimeBy(2_000)
+        rule.onNodeWithText("K7QX-29MD").assertExists()
+    }
+
     @Test
     fun viewerAndPlayerOpen() {
         open("viewer")
