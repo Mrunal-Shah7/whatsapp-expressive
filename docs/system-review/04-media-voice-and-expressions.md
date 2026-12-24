@@ -19,6 +19,7 @@ Marks: see [README.md](README.md)._
 | [040-voice-calls](../changes/040-voice-calls/spec.md) (build order #25) | full | A call pauses voice-note playback and recording; shares item 14's proximity and earpiece handling | TR-068 | plan part 1 agreed (owner, 2026-12-24, PR 112) |
 | [036-contacts-and-new-chat](../changes/036-contacts-and-new-chat/spec.md) (build order #21) | full | Media, links and docs: the full screen with Media, Links and Docs tabs, opening item 12's viewer, links and documents | TR-063 | spec accepted |
 | [039-updates-and-channels](../changes/039-updates-and-channels/spec.md) (build order #24) | full | Photos and videos in channel posts open item 12's viewer and download by the chats' automatic rule; channel media is not end-to-end encrypted, and the build checks the core's download for it | TR-067 | spec accepted |
+| [037-groups](../changes/037-groups/spec.md) (build order #22) | full | Picking, cropping and removing a group photo (item 13's picker, camera and crop editor locked square) | TR-065 | spec accepted |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
 
