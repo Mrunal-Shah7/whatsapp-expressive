@@ -62,8 +62,10 @@ a fallback.
 - **Item 23** (change 038): `DeviceSecurity.hasScreenLock()`, `Authenticator`, `LockedChatRepository` (its
   `lockedChats` reset).
 - **Item 25** (change 040): `QuickReplies` (`presets`) and the call pieces that clear on unlink.
-- **Item 27** (change 043, spec in review): its `FileProvider` authority for shared files. If item 27 has not merged,
-  this plan adds the `FileProvider` itself, with one path, `cacheDir/export/` ("Diagnostics").
+- **Item 27** (change 043): nothing is used. Its plan empties `cacheDir/export/` at every start and per export, so
+  the diagnostics zip lives in its own folder, `cacheDir/diagnostics/` (owner, 2026-12-24, item 27's question 2).
+  The file provider is the existing one (`${applicationId}.media`, `media_paths.xml`, change 019), whichever of
+  items 27 and 28 is built first.
 - **Item 29** (change 045, spec accepted): its crash files in `filesDir/logs/`. If item 29 is not built, the zip
   simply has none.
 
@@ -325,12 +327,12 @@ default, and a read failure logged and answered with the default, as `LinkedStor
   and sends `SetProxy` with the built setting; `turnOff()` stores off, deletes the secret and sends `SetProxy("")`.
 - **Slice G, `data/diagnostics/`:**
   - `ZapLog`, `LogRing`, `Redactor`: see "Logging and the log file".
-  - `DiagnosticsExporter`: `suspend fun build(): File?` writes `cacheDir/export/zapfast-diagnostics.zip` with
+  - `DiagnosticsExporter`: `suspend fun build(): File?` writes `cacheDir/diagnostics/zapfast-diagnostics.zip` with
     `zapfast.log` (`LogRing`'s last 5,000 lines), `core.log` (the bridge's file, run through `Redactor` again),
     the newest five `crash-*.txt` from `filesDir/logs/` (item 29's, run through `Redactor`), and `device.txt`
     (Android version, model, ABI, ZapFast version name and code, core commit, library revision, the connection state
     and since when, "Proxy: on" or "off", the battery state). Nothing else is opened: the zip writer takes only those
-    four sources by path. `fun sweep()` deletes files in `cacheDir/export/` older than an hour and is called at app
+    four sources by path. `fun sweep()` deletes files in `cacheDir/diagnostics/` older than an hour and is called at app
     start and after each share.
   - `ConnectionDetails`: the state and since when, proxy on or off, battery restricted or not, the two revisions
     (from `BuildConfig` fields that the build writes from the submodule's commit and `Cargo.lock`'s library rev).
@@ -404,7 +406,7 @@ unlink" to "on a wipe, not on a logout".
 | `android/core/data/main/.../core/data/Writable.kt`, `media/AutoDownload.kt`, `MediaRepository.kt` | edited: `Unlinked`; the rules |
 | items 15, 16, 19, 23, 25's pieces in "Earlier items' code"; item 16's `MessageNotifications.kt`; item 25's `QuickReplies.kt` | edited |
 | `android/core/data/main/.../core/data/DataModule.kt` | edited: `@Binds` for each interface |
-| `android/app/main/.../ZapFastApplication.kt`, `android/app/build.gradle.kts`, `android/gradle/libs.versions.toml`, `src/main/res/xml/file_paths.xml` (if item 27 has not merged) | edited: `ZapLog`'s sink, the sweep, the licences plugin, the revisions' `BuildConfig` fields, the export path |
+| `android/app/main/.../ZapFastApplication.kt`, `android/app/build.gradle.kts`, `android/gradle/libs.versions.toml`, `src/main/res/xml/media_paths.xml` | edited: `ZapLog`'s sink, the sweep, the licences plugin, the revisions' `BuildConfig` fields, `<cache-path name="diagnostics" path="diagnostics/" />` |
 | `android/config/detekt/detekt.yml` | edited: `ForbiddenMethodCall` for `android.util.Log` |
 | every module's `android.util.Log` call | edited: `ZapLog` (mechanical) |
 | tests: `SettingsTest` (model), `AppearanceStoreTest`, `DownloadRulesStoreTest`, `ProxyStoreTest`, `QuickReplyStoreTest`, `ProfileRepositoryTest`, `ProfilePhotoTest`, `StorageRepositoryTest`, `HistoryRepositoryTest`, `LinkedDeviceRepositoryTest`, `KeptChatsGuardTest`, `ViewChatsGateTest`, `WipeCleanersTest`, `ProxyRepositoryTest`, `RedactorTest`, `LogRingTest`, `DiagnosticsExporterTest`, `LicenceRepositoryTest` | new |
@@ -503,7 +505,7 @@ again and check nothing was sent. No wipe on the owner's own account.
   the other-number dialog; the `errors` notice posted on a logout and withdrawn on a link or a wipe.
 - Change 024's theme reading `AppearanceRepository`; the conversation's doodle and Enter key; the chat list's avatar
   chip; the "You" chat's header.
-- The share sheet for the diagnostics zip through the `FileProvider`.
+- The share sheet for the diagnostics zip through the existing `FileProvider` (`FileHandover`).
 - The hands-on runs of the spec's "Hands-on checks", recorded in `build.md`.
 
 ### Rejected alternatives
@@ -530,6 +532,8 @@ again and check nothing was sent. No wipe on the owner's own account.
   a send. The core answers with the typed `Refusal::Unlinked` and `Event::NotLinked` instead; the behaviour is the
   spec's.
 - **The spec's "core's own message" for profile changes** becomes fixed words per outcome (question 4).
+- **The spec's diagnostics folder:** spec 044 names `cacheDir/export/`; this plan uses `cacheDir/diagnostics/`, because
+  item 27 empties the export folder. A revision line in the spec records it.
 - **TRD §12.4** gains the core's log file beside `ZapLog`'s; the TRD line is the owner's to change.
 
 ## Questions for the owner
@@ -537,15 +541,20 @@ again and check nothing was sent. No wipe on the owner's own account.
 1. **The app's log file:** add a small `ZapLog` wrapper that every log line goes through, writing the redacted lines
    to the file the export reads, with a check that forbids logging around it. Without it, the export could only copy
    what Android still holds, which is lost at every restart. I suggest the wrapper.
+   **Answer (owner, 2026-12-24):** yes.
 2. **The licences list:** the AboutLibraries plugin for the Android libraries and `cargo about` for the Rust crates,
    both run at build time and adding nothing to what the app does at runtime. I suggest both.
+   **Answer (owner, 2026-12-24):** yes.
 3. **Before the screens exist:** after a logout, the existing Link screen starts linking again as soon as it opens,
    with the chats kept, so linking still works between part 1 and part 2. I suggest this.
+   **Answer (owner, 2026-12-24):** yes.
 4. **Profile error words:** show "Connect to WhatsApp to change your profile." when offline and "Couldn't change your
    profile. Try again." when WhatsApp refuses, instead of the core's own message, which can carry library details. I
    suggest these words.
+   **Answer (owner, 2026-12-24):** yes.
 5. **EGM review of this plan:** I suggest running it, since the plan changes what happens to the chats at a logout
    and adds a wipe.
+   **Answer (owner, 2026-12-24):** yes.
 
 ## Decided while building
 
