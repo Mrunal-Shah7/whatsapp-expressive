@@ -1,6 +1,6 @@
 # Intent: empty, loading, error and offline states; accessibility; motion polish
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-24)
 **Triage:** [TR-073](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-24 by Claude, with the owner
 **From:** [PRD §10.5](../../../PRD.md#105-motion-and-haptics), [§10.8](../../../PRD.md#108-accessibility),
 [§10.9](../../../PRD.md#109-empty-loading-error-and-offline-states), F-CHL-9 (the offline banner), NFR-10, §14 item 4;
@@ -131,63 +131,75 @@ For the owner, in one message. Each has a recommendation.
    in two parts: part 1 (shared state components, crash handling and the fatal page, automatic accessibility checks,
    the animation-timing rule) can be built right after the overhaul; part 2 (the pass over every screen, the
    TalkBack walk, the motion review) after items 17 to 28. Recommendation: yes, as items 13 to 25 did.
+   **Answer (owner, 2026-12-24):** yes.
 
 2. **Which screens get the four states.** Every screen whose main content is a list: the chat list, Archived, the
    Updates tab and a channel's feed, the Calls tab, Starred, search results, New chat and its contact list, group
    members, Blocked contacts, a chat's Media, links and docs, and the sticker and GIF panels. Screens that are not
    lists (the conversation, settings pages, onboarding) get only the states that fit them (the conversation gets the
    offline banner and a loading skeleton). Recommendation: yes; the spec lists every screen and which states it has.
+   **Answer (owner, 2026-12-24):** yes.
 
 3. **Where the offline banner shows.** On the four top-level tabs and in the conversation, under the top app bar, in
    the mock's words ("You're offline. Messages you send will go out when you reconnect."; on Updates and Calls a
    shorter line without the sending part). It appears only after the phone has been offline for 2 seconds, so a
    quick network switch does not flash it, and the chat list's "Waiting for network…" subtitle stays alongside it,
    as the mock shows. Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 
 4. **"Connecting" is not "offline".** When the phone has network but WhatsApp is not reachable yet (connecting,
    reconnecting, syncing), show no banner, only the existing subtitle ("Connecting…", "Waiting for network…"), so
    the banner always means "your phone has no network". Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 
 5. **Loading skeleton.** Placeholder rows in the list's own shape (avatar circle, two text bars) in a tonal surface
    colour, with a slow shimmer; shown only if loading takes longer than about 300 ms, so a fast load never flashes
    them; with "Remove animations" on, the same placeholders without the shimmer. The pull-to-refresh loading
    indicator for syncing stays as it is. Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 
 6. **Which failures get an inline error with Retry.** Lists that load from the network (GIF search, sticker packs,
    a channel's older posts, a contact's About, link previews and media downloads already have their own retry) show
    "Couldn't load. Try again." with a Retry button in place of the list or at its end. Lists read from the phone's
    own archive have no error state: if the archive cannot be read, the core has failed and the fatal page shows.
    Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 
 7. **Crash handling and the fatal page (TRD §14).** A crash writes a redacted crash file; two crashes within 60
    seconds stop the automatic restarts and show a full-screen page: "ZapFast stopped working", a short line, and
    "Restart" and "Export logs" (item 28's export, or a plain share of the redacted logs if item 28 is not built
    yet). The connection notification says "ZapFast stopped. Open to restart." meanwhile. Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 
 8. **Empty-state pictures.** One shape cluster, as in the ChatsEmpty mock, with a different icon and words per
    screen, and no new mocks; the ChatsEmpty PNGs are the reference for all of them. Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 
 9. **How the accessibility audit is done.** Two parts: automatic checks in every screen's tests (Android's
    accessibility test framework: touch target size, contrast, missing labels), so a later change cannot break them;
    and a manual TalkBack walk on the OnePlus of the P0 journeys (link, read and send, reply, react, media, voice
    note, notifications, calls, settings), on the sample host, recorded in `build.md` with each problem and its fix.
    Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 
 10. **200 % font and AMOLED renders on every screen.** TRD §8.8 asks for every screen in light, dark and AMOLED at
     1.0× and 2.0×; the PRD's release check asks only for the top-level screens and the conversation. Render every
     screen, sheet and dialog in Dark at 2.0×, and AMOLED only for the top-level screens and the conversation, to
     keep the image count down (about 150 more images). Recommendation: yes.
+    **Answer (owner, 2026-12-24):** yes.
 
 11. **Swipes need a menu or TalkBack action.** Every swipe (swipe to reply, the chat list's swipe actions, swipe to
     dismiss the mini player and the viewer) also works from a long-press menu or button, and appears in TalkBack's
     actions menu. Chat rows get TalkBack actions for their swipe actions (Archive, Mark read, Pin, Mute).
     Recommendation: yes.
+    **Answer (owner, 2026-12-24):** yes.
 
 12. **Motion review.** A check (a lint rule) that no screen uses its own animation timing outside the design
     system's reduced-motion and decorative helpers; a list of every motion moment in PRD §10.5 and DESIGN §6,
     each checked on the phone; and phone recordings of the main journeys (`scripts/motion-phone.ps1`) for the owner
     to watch, with "Remove animations" on and off. The owner names what feels off, and only that is changed. No new
     motion moments beyond the PRD and DESIGN. Recommendation: yes.
+    **Answer (owner, 2026-12-24):** yes.
 
 ## Revisions
 
