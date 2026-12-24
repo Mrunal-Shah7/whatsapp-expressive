@@ -18,11 +18,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -43,7 +41,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.xenostar.zapfast.core.designsystem.component.ZapStatusIndicator
+import com.xenostar.zapfast.core.designsystem.expressive.ZapButton
 import com.xenostar.zapfast.core.designsystem.expressive.ZapButtonGroup
+import com.xenostar.zapfast.core.designsystem.expressive.ZapButtonSize
+import com.xenostar.zapfast.core.designsystem.expressive.ZapIconButton
 import com.xenostar.zapfast.core.designsystem.expressive.ZapLoadingIndicator
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
@@ -191,7 +192,12 @@ private fun CountryField(state: LinkUiState, onCountry: (Country) -> Unit) {
 
 @Composable
 private fun GetCodeButton(state: LinkUiState, onGetCode: () -> Unit) {
-    Button(onGetCode, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = state.canGetCode && !state.pending) {
+    ZapButton(
+        onGetCode,
+        Modifier.fillMaxWidth(),
+        ZapButtonSize.Medium,
+        enabled = state.canGetCode && !state.pending
+    ) {
         if (state.pending) {
             ZapLoadingIndicator(Modifier.size(32.dp))
         } else {
@@ -223,7 +229,7 @@ private fun CodeCard(state: LinkUiState, actions: LinkActions) {
                     style = MaterialTheme.typography.headlineSmall,
                     color = colors.onPrimaryContainer
                 )
-                Button(actions.onGetCode, Modifier.padding(top = 12.dp), enabled = state.canGetCode) {
+                ZapButton(actions.onGetCode, Modifier.padding(top = 12.dp), enabled = state.canGetCode) {
                     Text(stringResource(R.string.link_get_new_code))
                 }
             } else {
@@ -235,16 +241,13 @@ private fun CodeCard(state: LinkUiState, actions: LinkActions) {
                         color = colors.onPrimaryContainer,
                         maxLines = 1
                     )
-                    IconButton(
+                    ZapIconButton(
+                        ZapIcons.ContentCopy,
+                        stringResource(R.string.link_copy_code),
                         { actions.onCopy(code.text) },
-                        Modifier.size(48.dp).background(Color.White.copy(alpha = COPY_SCRIM), CircleShape)
-                    ) {
-                        Icon(
-                            ZapIcons.ContentCopy.painter(),
-                            stringResource(R.string.link_copy_code),
-                            tint = colors.onPrimaryContainer
-                        )
-                    }
+                        tint = colors.onPrimaryContainer,
+                        container = Color.White.copy(alpha = COPY_SCRIM)
+                    )
                 }
                 Text(
                     stringResource(R.string.link_new_code_in, countdown(code.secondsLeft)),

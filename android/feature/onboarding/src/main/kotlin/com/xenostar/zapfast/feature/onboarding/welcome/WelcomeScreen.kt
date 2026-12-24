@@ -31,7 +31,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.xenostar.zapfast.core.designsystem.component.ZapHero
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
+import com.xenostar.zapfast.core.designsystem.haptics.ZapHaptic
+import com.xenostar.zapfast.core.designsystem.haptics.rememberZapHaptics
 import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.motion.rememberZapBreathing
 import com.xenostar.zapfast.core.designsystem.shape.HeroShape
@@ -98,7 +101,9 @@ private fun ShapeCluster() {
                 .size(120.dp, 56.dp)
                 .background(colors.secondaryContainer, CircleShape)
         )
-        Box(
+        ZapHero(
+            HeroShape.Cookie9,
+            colors.primaryContainer,
             Modifier
                 .align(Alignment.TopCenter)
                 .offset(y = 54.dp)
@@ -106,8 +111,7 @@ private fun ShapeCluster() {
                 .graphicsLayer {
                     scaleX = breath
                     scaleY = breath
-                }.background(colors.primaryContainer, HeroShape.Cookie9.toShape()),
-            contentAlignment = Alignment.Center
+                }
         ) {
             Icon(ZapIcons.Bolt.painter(filled = true), null, Modifier.size(96.dp), tint = colors.onPrimaryContainer)
         }
@@ -130,6 +134,7 @@ private fun ShapeCluster() {
 @Composable
 private fun RiskCard(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
+    val haptics = rememberZapHaptics()
     Surface(
         modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
@@ -148,8 +153,10 @@ private fun RiskCard(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modif
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .toggleable(checked, role = Role.Checkbox, onValueChange = onCheckedChange)
-                        .padding(vertical = 4.dp),
+                        .toggleable(checked, role = Role.Checkbox) {
+                            haptics(if (it) ZapHaptic.ToggleOn else ZapHaptic.ToggleOff)
+                            onCheckedChange(it)
+                        }.padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Checkbox(checked, onCheckedChange = null, Modifier.offset(x = (-12).dp))

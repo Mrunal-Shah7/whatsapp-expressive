@@ -182,6 +182,7 @@ class OnboardingWalkTest {
         linkedToTheChats()
         assertEquals(
             listOf(
+                "haptic ToggleOn",
                 "start",
                 "request 915550001111",
                 "request 915550001111",
@@ -199,7 +200,10 @@ class OnboardingWalkTest {
         tap("QR code")
         core(unlinked("qr-2"))
         linkedToTheChats()
-        assertEquals(listOf("start", "haptic SegmentTick", "bright", "haptic Confirm", "dim"), journal)
+        assertEquals(
+            listOf("haptic ToggleOn", "start", "haptic SegmentTick", "bright", "haptic Confirm", "dim"),
+            journal
+        )
     }
 
     /**
