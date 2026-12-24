@@ -1,6 +1,6 @@
 # Spec: video calls
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-24)
 **EGM review:** spec 2026-12-24: 2 blocker, 42 major, 37 nit; 76 fixed, 1 contested, 0 escalated, 4 declined
 **Triage:** [TR-076](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-24
 **From:** [PRD §9.13](../../../PRD.md#913-calls-cal) F-CAL-6, and the video parts of F-CAL-2, F-CAL-3 and F-CAL-5;
@@ -616,3 +616,4 @@ nothing changes. What the bridge's caller sees:
     to capture, wording the seam for encoded frames, the heat forecast.
   - Added on the same yes, for item 31: a call can start (placed, answered, or a group call joined) with the owner's
     camera off (fork point 5).
+- 2026-12-24: accepted by the owner ("proceed with your recommended options for all of them").
