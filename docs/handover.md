@@ -13,7 +13,7 @@ removed after it merges._
   next.
 - `docs/039-updates-intent` (TR-067, change 039): intent accepted (owner, 2026-12-23, PR 93; yes to all twelve, one fork change); the spec is next.
   Documents only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
-- `docs/040-voice-calls-spec` (TR-068, change 040): intent accepted (owner, 2026-12-22, PR 94); spec in review with six questions (hold, video-as-voice fallback, return bar, locked chats, Calls privacy for item 23, EGM); one fork change in three parts. Documents
+- `docs/040-voice-calls-spec` (TR-068, change 040): intent accepted (owner, 2026-12-22, PR 94); spec reviewed (EGM done; owner said yes to all thirteen questions; video calls ring on the phone only until item 26); waiting on acceptance; two fork pull requests. Documents
   only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/037-groups-intent` (TR-065, change 037): intent accepted (owner, 2026-12-22, PR 92; yes to all thirteen); the spec follows on its own branch. Documents only: built after the UI overhaul and item 21, in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/038-privacy-intent` (TR-066, change 038): intent accepted (owner, 2026-12-22, PR 95; one fork change, for the

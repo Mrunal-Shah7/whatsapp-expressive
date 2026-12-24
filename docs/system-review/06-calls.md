@@ -7,7 +7,7 @@ _2026-11-29. Made from the product documents; **nothing is built yet**, so no st
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [040-voice-calls](../changes/040-voice-calls/intent.md) (build order #25) | full | Voice calls: Telecom, call state machine, incoming UI, call log, proximity, missed calls, which app rings (F-CAL-1–5/7/8/10–13, F-NOT-11 calls) | TR-068 | spec in review |
+| [040-voice-calls](../changes/040-voice-calls/intent.md) (build order #25) | full | Voice calls: Telecom, call state machine, incoming UI, call log, proximity, missed calls, which app rings (F-CAL-1–5/7/8/10–13, F-NOT-11 calls) | TR-068 | spec reviewed |
 | Build order #26 | full | Video calls: CameraX, GL renderer, PiP, thermal limits (F-CAL-6) | — | not started |
 | Build order #31 | full | Group calls, experimental (F-CAL-9, P2) | — | not started |
 
