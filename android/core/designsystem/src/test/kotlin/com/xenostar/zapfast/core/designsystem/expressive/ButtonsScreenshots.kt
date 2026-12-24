@@ -97,6 +97,17 @@ class ButtonsScreenshots {
         ZapTonalIconButton(ZapIcons.Settings, "Settings", {}, it)
     }
 
+    /** The conversation's jump button (spec 025). */
+    private fun jump(variant: Variant) = pressed("jump", variant) {
+        ZapSmallFab(ZapIcons.KeyboardArrowDown, "Jump", {}, it)
+    }
+
+    @Test
+    fun jumpPressedDark() = jump(Variant.Dark)
+
+    @Test
+    fun jumpPressedLight() = jump(Variant.Light)
+
     @Test
     fun smallPressedDark() = small(Variant.Dark)
 

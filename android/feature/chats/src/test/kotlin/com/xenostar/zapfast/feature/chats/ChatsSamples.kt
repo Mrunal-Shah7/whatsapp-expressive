@@ -1,7 +1,9 @@
 package com.xenostar.zapfast.feature.chats
 
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -25,14 +27,17 @@ internal fun SampleChatsScreen(
     state: ChatsUiState,
     titleBarState: ZapLargeTitleBarState = rememberZapLargeTitleBarState(),
     onRefresh: () -> Unit = {},
-    onOpenChat: (ChatId) -> Unit = {}
+    onOpenChat: (ChatId) -> Unit = {},
+    listState: LazyListState = rememberLazyListState(),
+    moves: RowMoves = remember { RowMoves() }
 ) = ChatsScreen(
     state = state,
     is24Hour = true,
     onRefresh = onRefresh,
     titleBarState = titleBarState,
-    listState = rememberLazyListState(),
+    listState = listState,
     navBarScroll = noScroll,
     bottomPadding = 96.dp,
-    onOpenChat = onOpenChat
+    onOpenChat = onOpenChat,
+    moves = moves
 )

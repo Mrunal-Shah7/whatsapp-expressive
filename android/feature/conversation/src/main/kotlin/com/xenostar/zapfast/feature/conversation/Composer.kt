@@ -41,8 +41,9 @@ import java.net.URI
 /** The composer's actions, from the screen to the view model. */
 class ComposerCallbacks(
     val onValueChange: (TextFieldValue) -> Unit = {},
-    val onSend: () -> Unit = {},
-    val onSave: () -> Unit = {},
+    /** What became of the tap: true sent or saved, false refused at once, null nothing to do (change 025). */
+    val onSend: () -> Boolean? = { true },
+    val onSave: () -> Boolean? = { true },
     val onCancel: () -> Unit = {},
     val onClosePreview: () -> Unit = {}
 )

@@ -65,12 +65,12 @@ val ZapTypography: Typography =
         headlineMediumEmphasized = base.headlineMediumEmphasized.flex(28f, 34f, 650, 115f, 32f),
         headlineSmallEmphasized = base.headlineSmallEmphasized.inRobotoFlex(),
         titleLargeEmphasized = base.titleLargeEmphasized.inRobotoFlex(),
-        titleMediumEmphasized = base.titleMediumEmphasized.inRobotoFlex(),
+        titleMediumEmphasized = base.titleMediumEmphasized.flex(16f, 22f, 700, NORMAL_WIDTH, 16f),
         titleSmallEmphasized = base.titleSmallEmphasized.inRobotoFlex(),
         bodyLargeEmphasized = base.bodyLargeEmphasized.inRobotoFlex(),
         bodyMediumEmphasized = base.bodyMediumEmphasized.inRobotoFlex(),
         bodySmallEmphasized = base.bodySmallEmphasized.inRobotoFlex(),
         labelLargeEmphasized = base.labelLargeEmphasized.inRobotoFlex(),
-        labelMediumEmphasized = base.labelMediumEmphasized.inRobotoFlex(),
+        labelMediumEmphasized = base.labelMediumEmphasized.flex(12f, 16f, 700, NORMAL_WIDTH, 12f, 0.3f),
         labelSmallEmphasized = base.labelSmallEmphasized.inRobotoFlex()
     )

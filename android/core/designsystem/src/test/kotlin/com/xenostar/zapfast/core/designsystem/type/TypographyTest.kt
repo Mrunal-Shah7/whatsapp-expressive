@@ -53,6 +53,9 @@ class TypographyTest {
         assertStyle(t.labelLarge, 14f, 20f, 600, 100f, 14f, 0.1f)
         assertStyle(t.labelMedium, 12f, 16f, 600, 100f, 12f, 0.3f)
         assertStyle(t.labelSmall, 11f, 14f, 600, 100f, 11f, 0.4f)
+        // Unread names and times: the plain styles, heavier (spec 026).
+        assertStyle(t.titleMediumEmphasized, 16f, 22f, 700, 100f, 16f)
+        assertStyle(t.labelMediumEmphasized, 12f, 16f, 700, 100f, 12f, 0.3f)
     }
 
     @Test

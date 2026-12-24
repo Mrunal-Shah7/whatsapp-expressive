@@ -160,8 +160,8 @@ Bundle `res/font/roboto_flex.ttf` (the variable font with all axes; OFL). Build 
 
 | Style | Used for |
 |---|---|
-| `titleMediumEmphasized` | Unread chat names in lists (`titleMedium` stays for read rows); primary CTAs |
-| `labelMediumEmphasized` | Unread times in lists |
+| `titleMediumEmphasized` | Weight 700, otherwise as `titleMedium` (16/22). Unread chat names in lists (`titleMedium` stays for read rows); primary CTAs |
+| `labelMediumEmphasized` | Weight 700, otherwise as `labelMedium` (12/16). Unread times in lists |
 | `headlineMediumEmphasized` | Sub-screen titles and hero names |
 | `headlineSmallEmphasized` | Selection counts (item 17) |
 
@@ -256,7 +256,8 @@ Any other `MaterialShapes` shape may be used for decoration and the attach grid,
 | Primary CTA | 64 (between medium, 56, and large, 96) | 32 → 16 |
 | Icon button in bars | 48, uniform width | full → 12 |
 | Tonal title icon button | 56 | full → 16 |
-| Composer mic / send | 56 | its own morph (§7) |
+| Jump-to-newest button | 40 | 12 → 8 |
+| Composer mic / send | 56 | its own morph (§7); send and save shrink to 92% while pressed |
 | Call controls | 72 | full → 16 |
 | Incoming call answer and decline | 88 | full → 16 |
 
@@ -270,9 +271,9 @@ Narrow and wide icon-button widths are not used.
 
 | Speed | Spatial / effects spec | Used for |
 |---|---|---|
-| Fast | `fastSpatialSpec` / `fastEffectsSpec` | Small controls: button and icon-button press shapes, toggles, checkboxes, the mic↔send icon crossfade, reaction pop, the nav indicator |
-| Default | `defaultSpatialSpec` / `defaultEffectsSpec` | List placement, new message slide-in, bars collapsing, the mic↔send shape morph, filter morph, sheets |
-| Slow | `slowSpatialSpec` / `slowEffectsSpec` | Hero shapes and full-screen moments: onboarding heroes, the Syncing status morph, screen transitions |
+| Fast | `fastSpatialSpec` / `fastEffectsSpec` | Small controls: button and icon-button press shapes, toggles, checkboxes, the mic↔send icon crossfade, the send button's press, reaction pop, the nav indicator |
+| Default | `defaultSpatialSpec` / `defaultEffectsSpec` | List placement, new message slide-in, the cards on the composer, bars collapsing, the mic↔send shape morph, filter morph, sheets, top-level tab switches, the Link tabs' contents, the pairing code card, the fades between onboarding and the main screens |
+| Slow | `slowSpatialSpec` / `slowEffectsSpec` | Hero shapes and full-screen moments: onboarding heroes, the Syncing status morph, the QR refresh icon's turn, screen transitions other than the fades |
 
 - **Required animations:**
 
@@ -283,7 +284,13 @@ Narrow and wide icon-button widths are not used.
 | Nav selection | Indicator width 64 → 72 with a bouncy spring; icon outlined → filled |
 | Filter selection | Selected button morphs to a full pill |
 | Row/hero press | Hero shape → circle morph; list items scale 0.98 |
-| New message | Bubble slides and fades in from the bottom; reaction pill pops (scale 0.6 → 1) |
+| Rows changing place | They glide to their new place without a bounce, the moving row over the others; one that was out of view, or is new, fades in |
+| New message | Bubble slides and fades in from the bottom; reaction pill pops (scale 0.6 → 1) each time its reactions change |
+| Messages already on screen | Whatever moves them (a new message, a card, the keyboard) ends without a bounce |
+| Reply, edit and preview cards | Grow out of the composer and fade in, and fold back the same way; the pill's top corners change with them; no bounce |
+| Link tabs | The old tab's contents fade out while the new ones fade in, in the same place |
+| Pairing code card | Grows and fades in where "Get code" was, no bounce; every other change of it is at once |
+| QR refresh icon | One full turn, no bounce, when the QR code shown is replaced by another |
 | Swipe to reply | Follows the finger with resistance; reply icon scales in; haptic `GESTURE_THRESHOLD_ACTIVATE` at 64 dp |
 | Shared elements | Chat-row avatar → conversation bar avatar; media bubble → viewer |
 | Loading | `LoadingIndicator` / `ContainedLoadingIndicator` (shape morphing) |
@@ -291,7 +298,7 @@ Narrow and wide icon-button widths are not used.
 | Breathe | Hero avatars in calls/onboarding scale 1.00 ↔ 1.06 over 2.2 s; in calls driven by remote audio RMS |
 | Wavy progress | `LinearWavyProgressIndicator` with the default amplitude and wavelength |
 | Button press | Button and icon-button press shapes (fast spring); neighbours in a button group make room while one is pressed |
-| Screen changes | Top-level tab switches fade through; pushing a sub-screen slides on the shared X axis, and predictive back follows the gesture |
+| Screen changes | Top-level tab switches fade through at the default speed; pushing a sub-screen slides on the shared X axis, and predictive back follows the gesture; the nav bar fades out as a sub-screen opens and in once it is closed. Onboarding's steps slide the same way; "Open chats", an install found linked, and a lost link fade through at the default speed; while they move, neither screen takes a tap |
 
 - **Haptics** come in two kinds. A **component's state change** (a selection, a toggle, a threshold) is played by the component as its motion starts. An **outcome** (sent, linked, copied, failed) is played once per event by the screen. Neither plays on first composition, rotation or restore. One gesture plays one haptic: library components' own haptics are turned off, and inside a single-select group only `SEGMENT_TICK` plays. A press that only changes shape plays nothing.
 
@@ -304,14 +311,14 @@ Narrow and wide icon-button widths are not used.
 | Swipe-to-archive and mark-read thresholds (item 17) | `GESTURE_THRESHOLD_ACTIVATE` |
 | Voice note: recording starts, locks, cancels (item 14) | `CONFIRM`, `SEGMENT_TICK`, `REJECT` |
 | Scrubbing | `SEGMENT_TICK` |
-| A failure: send failed, wrong unlock | `REJECT` |
+| A failure: a send or an edit that failed or was refused (in place of `CONFIRM` when known at the tap), wrong unlock | `REJECT` |
 | Nav bar selection changes | `SEGMENT_TICK` |
 | Selection changes in a button group (Link tabs, filters, media tabs) | `SEGMENT_TICK` |
-| A standalone switch or toggle button turned on / off | `TOGGLE_ON` / `TOGGLE_OFF` |
-| Linking succeeds; sync completes; pairing code copied | `CONFIRM` |
+| A standalone switch, toggle button or checkbox turned on / off | `TOGGLE_ON` / `TOGGLE_OFF` |
+| Linking succeeds; a sync seen running completes on screen; pairing code copied | `CONFIRM` |
 
 Before Android 14, the constants Android 14 added fall back as today (`TOGGLE_*` to `CLOCK_TICK`). Every haptic follows the phone's touch-feedback setting and stays with reduced motion.
-- **Reduced motion** (`ANIMATOR_DURATION_SCALE == 0`): use `MotionScheme.standard()`, no morphs, no rotation or breathing, fades only.
+- **Reduced motion** (`ANIMATOR_DURATION_SCALE == 0`): use `MotionScheme.standard()`, no morphs, no rotation or breathing; screens, rows and cards change at once (built so since change 023).
 
 ---
 
@@ -357,7 +364,7 @@ M3E = use the library component; Custom = build it in `core:designsystem`.
 | Doodle background | Custom `DoodleBackground` | §3.4; 240 dp tile drawn at 220 dp; parallax 0.5× | Conversations, Message info |
 | Dialog / sheet forms | M3E `ModalBottomSheet` | — | Labels edit, Invite, Send location |
 | Buttons and icon buttons | M3E `Button` and `IconButton` families with press shapes | §6 sizes | Everywhere |
-| Conversation top bar | M3E `TopAppBar` with title and subtitle slots, inside the 28 dp-cornered `surfaceContainer` | §6 | Conversations |
+| Conversation top bar | M3E `TopAppBar` with title and subtitle slots where it can look as §6 says, also at 200% font; otherwise a custom bar | Inside the 28 dp-cornered `surfaceContainer` (§6) | Conversations |
 | Candidates for later items | A docked toolbar (item 18 decides docked or floating for ChatSearch), `AppBarWithSearch` (items 18, 21), a split button (item 27's ExportChat; TR-015's send options), a carousel (items 13, 21), a slider (item 12's video seek; voice notes keep `WaveformSeekBar`), expressive menus with groups (items 9, 17; item 11 replaces `MessageMenu`) | Each item decides with its own mock and §11 text | — |
 
 ---
@@ -451,8 +458,8 @@ Layouts are listed top → bottom. "Top inset" means the system-bar inset (§1.3
 ### Onboarding & lock
 - **Welcome** — Shape cluster (Cookie9 230 dp `primaryContainer` with a filled `bolt` icon, breathing; Clover 104 `tertiaryContainer`; pill 120×56 `secondaryContainer`; circle 62 `primary`; Sunny 44 `tertiary`) → "ZapFast" `displayHero` → tagline `titleLarge onSurfaceVariant` → risk card (`surfaceContainerHigh`, radius 24, `info` icon in `tertiary`, checkbox "I understand the risk") → spacer → 64 dp CTA "Get started" + trailing arrow (enabled only when checked) → footnote `bodySmall`.
 - **Permissions** — Back + "STEP 1 OF 2" `labelMedium` → title "Stay connected" (`screenTitle` 40 sp, two lines) → body → granted card (Cookie6 48 `primary` check, "Allowed") → battery card (Clover 48 `tertiaryContainer`, rationale, "Not now" text + "Allow" filled 40 dp) → outlined info card (mic/camera/location asked later) → CTA "Continue".
-- **LinkCode** — "STEP 2 OF 2" → title "Link your account" → connected toggle [Pairing code | QR code] → Country field (96 dp) + phone field → code card (`primaryContainer`, label caps, code 36 sp tnum, copy `IconButton` on a white 14% circle, "New code in 0:52") → 4 numbered steps (Cookie6 32 dp numbers) → status bar card (`ContainedLoadingIndicator` 40 + "Waiting for your phone…").
-- **LinkQR** — Same header with QR selected → 300 dp white QR tile (radius 36, `primaryContainer` 6 dp ring, Cookie9 logo) → chips "Brightness boosted" and "Refreshes in 0:14" (rotating `autorenew`) → instructions → "WhatsApp is on this same phone?" + tonal CTA "Use a pairing code instead". Keep max brightness while visible.
+- **LinkCode** — "STEP 2 OF 2" → title "Link your account" → connected toggle [Pairing code | QR code] → Country field (96 dp, wider where a larger font needs it) + phone field → code card (`primaryContainer`, label caps, code 36 sp tnum, always whole on one line: smaller where it does not fit, copy `IconButton` on a white 14% circle, "New code in 0:52") → 4 numbered steps (Cookie6 32 dp numbers) → status bar card (`ContainedLoadingIndicator` 40 + "Waiting for your phone…").
+- **LinkQR** — Same header with QR selected → 300 dp white QR tile (radius 36, `primaryContainer` 6 dp ring, Cookie9 logo) → chips "Brightness boosted" and "Refreshes in 0:14" (`autorenew`, one turn per new code; digits of equal width; under each other where they do not fit side by side) → instructions → "WhatsApp is on this same phone?" + tonal CTA "Use a pairing code instead". Keep max brightness while visible.
 - **Syncing** — Rotating SoftBurst 240 (`primaryContainer`) behind a Cookie9 160 `primary` with `check` (weight 600) → "You're linked" → number + device name → card: "Syncing recent chats" + % (`primary`) + `LinearWavyProgressIndicator` + counts → CTA "Open chats".
 - **Unlinked** — Cookie9 200 `errorContainer` with `link_off` → title "Device unlinked" (2 lines) → body → segmented radios: Keep chats (default) / Wipe local data → CTA "Link again" + text button "Export diagnostics".
 - **AppLock** — Rotating Cookie9 220 `secondaryContainer` + Cookie4 120 `primary` with a filled `lock` → "Locked" → "Unlock" filled button with `fingerprint`. The system `BiometricPrompt` sheet in the mock is **system UI, not implemented** (§12); the button invokes it.
@@ -472,7 +479,7 @@ Layouts are listed top → bottom. "Top inset" means the system-bar inset (§1.3
 - **Conv** — Doodle background → top bar (bottom radius 28) with back, avatar (online dot), name, "online", video, call, overflow → messages anchored to the bottom → date pill "Today" → incoming text → link-preview bubble → outgoing with a quote → reaction pill (end-aligned) → outgoing photo with caption → incoming voice note (speed chip 1.5×) → incoming last → floating composer (emoji, "Message", attach rotated −45°, camera) + Cookie4 mic. **Interaction:** typing morphs mic → send and hides attach and camera.
 - **ConvGroup** — Top bar with members subtitle → pinned banner card (`surfaceContainerHigh`, radius 18, "PINNED · 1 OF 2", expand chevron) → system chip → 32 dp sender avatars on the last bubble of a run → sender names colored (stable per member) → poll bubble → mention `@You` (`primary`, 600) → reaction under an incoming bubble → typing bubble.
 - **ConvSelect** — The top bar turns `secondaryContainer`: close, count, edit, delete, overflow → quick reaction bar above the selected bubble → selected row tinted `primary` 18% across the full width, bubble outlined 2 dp `primary` → floating toolbar: Reply (highlighted) · Forward · Copy · Star · Pin · Info.
-- **ComposerReply** — IME open: the keyboard in the mock is system UI (§12) → composer sits on the IME inset → reply card docked on the pill ("Replying to Nina", close) → pill top corners 8 → text "Sure! @Ma" with the mention chip text in `primary` → **send** state button → mention popup above (3 rows, first highlighted) → top bar presence "Jonas is typing…" in `primary`.
+- **ComposerReply** — IME open: the keyboard in the mock is system UI (§12) → composer sits on the IME inset → reply card docked on the pill ("Replying to Nina", close) → pill top corners 8 → text "Sure! @Ma" with the mention chip text in `primary` → **send** state button → mention popup above (up to 4 rows visible, then scrolling; first highlighted; change 037) → top bar presence "Jonas is typing…" in `primary`.
 - **VoiceRec** — Locked recording panel replaces the composer: `surfaceContainerHigh`, radius 32 → pulsing `error` dot + timer `titleLarge` tnum + "Hands-free" chip (filled lock) → live waveform 56 dp tall (4 dp bars, `primary`) → row: discard (`errorContainer` 56) · connected group [preview play | pause (`primaryContainer`, radius 18)] · send 64 `primary` circle → hint text.
 - **AttachSheet** — Conversation with the attach button selected (`secondaryContainer`) → scrim → sheet "Share" → 4-column grid: Gallery (Cookie9 pc), Camera (Clover tc), Document (rounded 24 sc), Location (Sunny primary), Contact (circle tertiary), Poll (Cookie6 highest), Sticker (SoftBurst pc); labels `labelMedium` → "Send photos in HD" switch row.
 - **EmojiPanel** — Composer shows the keyboard toggle (selected) and typed text with **send** state → panel 360 dp (`surfaceContainerLow`, top radius 28): search 44, 9 category icons (selected `secondaryContainer`, radius 12), "SMILEYS & PEOPLE", 8-column grid, bottom tabs [Emoji | GIFs | Stickers].
@@ -483,7 +490,7 @@ Layouts are listed top → bottom. "Top inset" means the system-bar inset (§1.3
 - **MessageInfo** — Back + title → preview card (radius 28) with the doodle and the outgoing bubble → sections "Read by" (`done_all` `primary`), "Delivered to", "Waiting" (`schedule`), each a segmented list with avatar, name and time.
 - **ChatSearch** — Top bar replaced by a search field (`surfaceContainerHighest`, 48 dp) + date button → matches highlighted (`tertiaryContainer`); the current match uses `tertiary` + a 2 dp ring → floating toolbar "4 of 5" + up/down (down highlighted).
 - **Forward** — Close + "Forward to… / 2 of 5 selected" + search → selected avatars (56 dp, remove badge) → "Recent chats" with checkboxes → floating bottom bar (radius 28): recipients + "1 message · forwarded" + send.
-- **SendLocation** — Sheet: "Send location" → 250 dp map preview (radius 24; OSM tile or styled card per TRD §7.11) with a Cookie9 `person_pin` marker and attribution → current-location row (`primaryContainer` `my_location`) → CTA "Send location".
+- **SendLocation** — Sheet: "Send location" → 250 dp map card (radius 24; ZapFast's own drawn card per TRD §7.11, change 035, also used in a location bubble at the bubble's radius when the sender sent no picture: `surfaceContainerHigh` fill, four soft straight roads in `surfaceContainerHighest` at fixed angles, two rounded blocks in `tertiaryContainer` and `secondaryContainer` at low opacity, the same pattern for every place, no map data and no attribution; marker in `primaryContainer` with the icon in `onPrimaryContainer`, `location_on` in a bubble) with a Cookie9 `person_pin` marker → current-location row (`primaryContainer` `my_location`) → CTA "Send location".
 
 ### Media
 - **Viewer** — Always black. A top gradient scrim (black 60% → 0) holds back, sender, timestamp, star and overflow → image full width → caption → thumbnail strip (current 56 wide with a white 2 dp ring) → floating toolbar: Reply (highlighted), Forward, Share, Save, Delete. Bars auto-hide on tap.
@@ -492,10 +499,10 @@ Layouts are listed top → bottom. "Top inset" means the system-bar inset (§1.3
 
 ### Chat info & groups
 - **ContactInfo** — Back, edit, overflow → hero Cookie9 148 (breathing) with initials → name `headlineMedium` → number → 4-item connected action group (Message · Voice · Video · Search; 72 dp tall, `surfaceContainerHigh`, `primary` icons) → "Media, links and docs 214 ›" → 4-tile strip → segmented: Notifications, Disappearing, Lock chat (switch), Export chat, **Block Maya** (`error`).
-- **GroupInfo** — Clover 132 hero → name → "Group · 5 members" → description card → actions (Add · Voice · Video · Search) → "5 members" → segmented: Add members, Invite via link, member rows with an "Admin" chip.
-- **GroupPerms** — "Members can" switch rows (Edit settings, Send messages, Add members, Invite via link) → "Admins" (Approve new members) → invite link card with Copy / Share tonal buttons and an `error` "Reset".
+- **GroupInfo** — Clover 132 hero → name → "Group · 5 members" → description card with "Created by …" → actions (Add · Search; Voice and Video join with build-order item 31) → Media, links and docs → Starred messages → Notifications → Pending requests (admins, when any) → "5 members" → segmented: Add members, Invite via link, member rows with an "Admin" chip and the number under members who are not saved contacts → `error` segmented: Exit group, Exit and delete (change 037).
+- **GroupPerms** — "Members can" switch rows (Edit settings, Send messages, Add members, Invite via link) → "Admins" (Approve new members) → an "Invite link" row (`link`, `chevron_right`) opening the invite link screen, which holds the link with Copy / Share tonal buttons and an `error` "Reset link"; no QR code (change 037).
 - **NewGroupMembers** — "New group / 3 of 214 selected" → removable selected chips (avatar + name + close) → search → contacts with checkboxes → FAB 72 (radius 24) `arrow_forward`.
-- **NewGroupDetails** — Cookie9 140 "Add group photo" → name field with emoji button and a counter "14 / 100" → segmented: Disappearing, Group permissions → member avatars → CTA "Create group".
+- **NewGroupDetails** — Cookie9 140 "Add group photo", which opens a photo sheet (Take photo, Choose from gallery; change 037) → name field with emoji button and a counter "14 / 100" → segmented: Disappearing, Group permissions → member avatars → CTA "Create group".
 - **InvitePreview** — Sheet over Chats: SoftBurst 112 `tertiary` hero → name `headlineSmall` → "Group · 48 members" → description → overlapping avatars + "Tom Becker and 2 others you know" → Cancel (outlined) | Join group (filled, wider).
 - **Disappearing** — Rotating Sunny halo + Cookie6 `primary` `timer` → title → explanation → "Message timer" radio list (24 hours / 7 days / 90 days / Off) → "Default for new chats" row.
 - **ExportChat** — Title + subtitle → two selectable cards (Text only: outlined; With media: `primaryContainer` + 2 dp `primary` inner ring + `check_circle`) → note → progress card (Exporting…, Cancel, wavy linear, counts) → Share / Save to… (disabled until finished).
@@ -590,7 +597,7 @@ Decided by change 020 (2026-12-17). *Use, now*: built by the overhaul's foundati
 | 13 | Docked toolbar | Later | 18 decides docked or floating for ChatSearch |
 | 14 | Button groups | Use, now | Link tabs; later filters, media and panel tabs, call controls, ContactInfo actions |
 | 15 | Split buttons | Later | 27 (ExportChat), TR-015 (send options) |
-| 16 | FAB menu | Later | 17 (ChatsFab), 25, 22 |
+| 16 | FAB menu | Later | 21 (ChatsFab; moved from 17, owner 2026-12-22), 25, 22 |
 | 17 | Loading indicator | Use (already) | Unchanged |
 | 18 | Wavy progress | Use; circular later | Linear now (Syncing); circular in 12, 13 |
 | 19 | Button sizes and press shapes | Use, now | §6 size table; CTAs, Allow, "Use a pairing code instead" |

@@ -8,9 +8,9 @@ _2026-11-29. Made from the product documents; **nothing is built yet**, so no st
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
 | [030-share-and-links](../changes/030-share-and-links/spec.md) (build order #15) | full | Invite links show the group preview with Join group; joining opens the group | TR-057 | spec accepted |
-| Build order #21 | full | Contacts, new chat, new contact, contact info (F-CON-*, F-CHL-8 targets) | — | not started |
-| Build order #22 | full | Groups: create, info, admin, permissions, invite links, leave, mentions (F-GRP-*, F-CMP-5) | — | not started |
-| Build order #27 | full | Chat export as text or ZIP, save or share (F-EXP-*) | — | not started |
+| [036-contacts-and-new-chat](../changes/036-contacts-and-new-chat/spec.md) (build order #21) | full | Contacts, new chat, new contact, contact info with About, block, mute, clear and delete, groups in common, Media, links and docs, profile photos (F-CON-*, F-CHL-8, F-MED-9) | TR-063 | spec accepted |
+| [037-groups](../changes/037-groups/spec.md) (build order #22) | full | Groups: create, info, admin, permissions, invite links, join requests, leave, mentions (F-GRP-*, F-CMP-5) | TR-065 | spec accepted |
+| [043-chat-export](../changes/043-chat-export/spec.md) (build order #27) | full | Chat export as text or ZIP, save or share (F-EXP-*) | TR-071 | plan |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).
 

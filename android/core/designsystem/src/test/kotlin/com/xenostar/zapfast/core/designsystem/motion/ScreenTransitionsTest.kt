@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.designsystem.theme.SchemeSource
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
+import com.xenostar.zapfast.core.testing.setAnimatorScale
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -71,6 +72,13 @@ class ScreenTransitionsTest {
 
     @Test
     fun rightToLeftMirrors() = assertTrue(midway(LayoutDirection.Rtl) { it.forward } < 0f)
+
+    /** Spec 026: a tab grows from 92 % in its place, no way to the side, and is there sooner than a sub-screen. */
+    @Test
+    fun tabsGrowInTheirPlace() {
+        val start = midway { it.fadeThrough }
+        assertTrue("$start", start in 0.5f..24f)
+    }
 
     @Test
     fun reducedMotionJustChanges() {
