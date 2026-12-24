@@ -92,11 +92,13 @@ class OnboardingWalkTest {
                 welcome = {
                     WelcomeRoute(onboarding::navigate, viewModel { WelcomeViewModel(acknowledgment, starter) })
                 },
-                permissions = { PermissionsRoute(onboarding::navigate, onBack = { onboarding.back() }) },
+                permissions = {
+                    PermissionsRoute(onboarding::navigate, onBack = { onboarding.backFrom(PermissionsKey) })
+                },
                 link = {
                     LinkRoute(
                         onboarding::navigate,
-                        onBack = { onboarding.back() },
+                        onBack = { onboarding.backFrom(LinkKey) },
                         viewModel = viewModel { LinkViewModel(repository, entered) }
                     )
                 },

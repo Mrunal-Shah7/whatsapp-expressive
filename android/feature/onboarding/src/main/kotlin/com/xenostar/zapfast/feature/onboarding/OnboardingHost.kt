@@ -28,8 +28,8 @@ fun OnboardingHost(onExit: () -> Unit, main: @Composable () -> Unit, viewModel: 
         stack,
         onBack = { if (!viewModel.back()) onExit() },
         welcome = { WelcomeRoute(navigate) },
-        permissions = { PermissionsRoute(navigate, onBack = { viewModel.back() }) },
-        link = { LinkRoute(navigate, onBack = { if (!viewModel.back()) onExit() }) },
+        permissions = { PermissionsRoute(navigate, onBack = { viewModel.backFrom(PermissionsKey) }) },
+        link = { LinkRoute(navigate, onBack = { if (!viewModel.backFrom(LinkKey)) onExit() }) },
         syncing = { SyncingRoute(navigate) },
         main = main
     )

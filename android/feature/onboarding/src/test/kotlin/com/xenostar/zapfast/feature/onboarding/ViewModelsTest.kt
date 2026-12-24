@@ -85,6 +85,30 @@ class OnboardingViewModelTest {
         assertFalse(viewModel.back())
     }
 
+    /** AC-5 (spec 027): two taps before the next screen is drawn are one step, forward and back. */
+    @Test
+    fun aStepIsTakenOnce() = runTest(main.dispatcher) {
+        val viewModel = OnboardingViewModel(FakeAcknowledgmentStore(), FakeLinkedStore())
+        runCurrent()
+        viewModel.navigate(Navigate(PermissionsKey, replace = false))
+        viewModel.navigate(Navigate(PermissionsKey, replace = false))
+        viewModel.navigate(Navigate(LinkKey, replace = false))
+        viewModel.navigate(Navigate(LinkKey, replace = false))
+        assertEquals(listOf(WelcomeKey, PermissionsKey, LinkKey), viewModel.backStack?.toList())
+        assertTrue(viewModel.backFrom(LinkKey))
+        assertTrue(viewModel.backFrom(LinkKey))
+        assertEquals(listOf(WelcomeKey, PermissionsKey), viewModel.backStack?.toList())
+    }
+
+    /** With nothing under it, Link's arrow leaves the app, as Android's Back does. */
+    @Test
+    fun theArrowOfTheOnlyScreenLeaves() = runTest(main.dispatcher) {
+        val viewModel = OnboardingViewModel(FakeAcknowledgmentStore(true), FakeLinkedStore())
+        runCurrent()
+        assertFalse(viewModel.backFrom(LinkKey))
+        assertEquals(listOf(LinkKey), viewModel.backStack?.toList())
+    }
+
     @Test
     fun openChatsReplacesTheStack() = runTest(main.dispatcher) {
         val viewModel = OnboardingViewModel(FakeAcknowledgmentStore(true), FakeLinkedStore())
