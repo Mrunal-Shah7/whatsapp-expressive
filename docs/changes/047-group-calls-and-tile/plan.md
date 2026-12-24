@@ -1,6 +1,6 @@
 # Plan: group calls and the Quick Settings tile
 
-**Status:** Draft
+**Status:** Agreed (owner, 2026-12-24)
 **Triage:** [TR-075](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/qs-tile-data`,
 `feature/group-calls-bridge`, then `feature/group-calls-data`, from `main`; part 2 on `feature/group-calls-screens`
 (see "Two parts")
