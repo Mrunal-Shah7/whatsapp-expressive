@@ -1,7 +1,7 @@
 # Spec: empty, loading, error and offline states; accessibility; motion polish
 
 **Status:** Draft
-**EGM review:** not run
+**EGM review:** spec 2026-12-24: 1 blocker, 19 major, 31 nit; 47 fixed, 0 contested, 3 escalated, 0 declined
 **Triage:** [TR-073](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-24
 **From:** [PRD §10.5](../../../PRD.md#105-motion-and-haptics), [§10.6](../../../PRD.md#106-iconography),
 [§10.8](../../../PRD.md#108-accessibility), [§10.9](../../../PRD.md#109-empty-loading-error-and-offline-states),
@@ -20,10 +20,10 @@ Empty state), §10 (screen index), §11 "ChatsEmpty", §13, `screens/ChatsEmpty-
 ## Summary
 
 Every list screen in ZapFast gets the same four states: an empty state, a loading skeleton, an inline error with
-Try again, and the offline banner under the top app bar, which also shows in the conversation. A core that crashes
-twice within a minute, or cannot start, shows a full-screen page with Restart and Export logs, in place of a crash
-loop or a blank screen. Every screen is checked with TalkBack, at 200 % font and for touch targets and contrast, with
-automatic checks that keep it so, and every motion moment the PRD and DESIGN list is checked on the phone and
+Try again, and the offline banner under the top app bar of the four tabs and the conversation. Two crashes within a
+minute, or a core that cannot start, show a full-screen page with Restart and Export logs, in place of a crash loop
+or a blank screen. Every screen with a screenshot test gets automatic accessibility checks and a 200 % font render;
+the P0 journeys get a TalkBack walk; and every motion moment the PRD and DESIGN list is checked on the phone and
 reviewed by the owner from recordings.
 
 ## Words used here
@@ -31,10 +31,12 @@ reviewed by the owner from recordings.
 - **From [spec 019](../019-media-receive/spec.md#words-used-here):** the owner, the core (the Rust engine ZapFast
   runs on), the fork, the bridge, the fake core (the bridge's stand-in in tests), the primary phone, this device.
   **The local database** is the core's store of chats and messages on this device (spec 032's word).
-- **From [spec 006](../006-connection-service/spec.md):** the connection service, the connection notification and
-  the connection words ("Waiting for network", "Connecting…", "Can't connect. Tap to open", "Logged out"). **The
-  phone has no network** means the service's network monitor finds no usable network, which is when those words say
-  "Waiting for network" (`ConnectionStatus.WaitingForNetwork` today).
+- **From [spec 006](../006-connection-service/spec.md) (item 5):** the connection service, the connection
+  notification and the connection words ("Waiting for network", "Connecting…", "Can't connect. Tap to open",
+  "Logged out", "Not linked", where Not linked means no account is linked on this device yet). **The phone has no
+  network** means the service's network monitor reports no usable network (`usableNetwork` is false). This is not
+  the same as the subtitle's "Waiting for network": the subtitle ranks Connected and Can't connect above it, so the
+  two can differ for a few seconds after the network drops.
 - **A list screen** is a screen whose main content is a scrolling list of rows (chats, contacts, calls, channels,
   posts, messages found, starred messages, media tiles). **A non-list screen** is any other screen.
 - **The four states** are the empty state, the loading skeleton, the inline error and the offline banner, as defined
@@ -42,8 +44,10 @@ reviewed by the owner from recordings.
 - **Loaded from the network** means a list whose rows come from WhatsApp's servers or another service at the moment
   it opens (GIF search, sticker packs, a channel's older posts, a person's About, search for a number), as opposed to
   rows read from the local database.
-- **A crash** is the app's process ending because of an uncaught error in the app or a panic in the core.
-  **The fatal page** is the full-screen page shown in place of the app after a crash loop or a failed core start.
+- **A crash** is the app's main process ending because of an uncaught error in the app, a core panic (which ends the
+  process at once, because the library is built to abort on panic) or an app-not-responding kill, as Android's own
+  record of the app's past exits lists them. **The fatal page** is the full-screen page shown in place of the app
+  after two crashes within 60 seconds or a failed core start.
 - **Reduced motion** is Android's "Remove animations" (animator duration scale 0), as DESIGN §7 uses it.
 - **The sample host** is the debug app's process with made-up chats (CLAUDE.md "Commands", the motion recordings).
 - **Intent question N** is a question in [the intent](intent.md#open-questions); **spec question N** is one in
@@ -74,6 +78,7 @@ All twelve intent questions were answered yes (owner, 2026-12-24, PR 107):
 - A crash writes a redacted crash file; two crashes within 60 seconds show the fatal page with Restart and Export
   logs (question 7).
 - One shape-cluster empty state, a different icon and words per screen, no new mocks (question 8).
+- Spec questions 1 to 7 were also answered yes (owner, 2026-12-24); questions 8 to 10 came from the EGM review.
 - Accessibility: automatic checks in the screen tests plus a TalkBack walk of the P0 journeys on the sample host
   (question 9).
 - Every screen, sheet and dialog rendered in Dark at 2.0× font; AMOLED only for the top-level screens and the
@@ -105,14 +110,16 @@ All twelve intent questions were answered yes (owner, 2026-12-24, PR 107):
 ### 2. The loading skeleton
 
 - **When:** a list screen whose rows are not there yet shows nothing for its first 300 ms; if the rows still have not
-  come, the skeleton shows until they do. Rows that come within 300 ms appear with no skeleton at all. Once rows have
+  come, the skeleton shows until they do, but only while the core is starting or running. When the core is stopped,
+  has failed or is logged out, the list area stays blank and the subtitle, or the screen that owns that state
+  (onboarding, item 28's relink, TRD §12.2's "Archive key lost" screen), says why. Rows that come within 300 ms appear with no skeleton at all. Once rows have
   shown, the skeleton never comes back on that screen while it stays open (a reload or a refresh keeps the rows on
   screen and uses the screen's own indicator, such as pull to refresh).
 - **Look:** placeholder rows in the list's own shape, as many as fill the visible area: for chat, contact, call and
   channel rows a 52 dp circle and two bars (60 % and 40 % of the text width, the height of the row's two text
   lines); for media grids square tiles; for the conversation alternating left and right bubble shapes of three
   widths. Bars and shapes are `surfaceContainerHighest`; the row heights and paddings are the real rows', so nothing
-  jumps when rows replace them.
+  jumps when rows replace them. Plan part 1 adds a Skeleton row with these sizes to DESIGN §8.
 - **Shimmer:** a soft band of `surfaceBright` at low alpha that sweeps across all placeholders together, once every
   1.6 seconds (an infinite decorative loop, the one kind DESIGN §7 allows a fixed timing for). Under reduced motion
   there is no shimmer: the placeholders are still.
@@ -126,20 +133,22 @@ All twelve intent questions were answered yes (owner, 2026-12-24, PR 107):
 ### 3. The inline error
 
 - **When:** a list loaded from the network that fails to load. Lists read from the local database have no error state
-  (intent question 6): if the local database cannot be read, the core has failed and the fatal page shows
+  (intent question 6): when the core cannot serve them, section 2's rule applies (no skeleton; the subtitle or the
+  owning screen says why), and a core that fails to start shows the fatal page
   ([section 6](#6-crashes-and-the-fatal-page)).
 - **Look:** in place of the list when nothing has loaded, or as the list's last row when more rows failed to load
   (a channel's older posts, more search results): an `error`-coloured `error_outline` icon, the screen's line, and a
-  **Try again** text button (outlined tonal in place of the list; a text button as the last row). Touch target 48 dp.
+  **Try again** button: a tonal button in place of the list, a text button as the last row. Touch target 48 dp.
 - **Words:** each item's own where its spec set them (item 19's GIF failures, item 18's "Couldn't search. Try
   again.", item 20's "Couldn't load earlier votes. Tap to try again.", item 21's "Couldn't check this number. Try
   again."). Where none is set: **"Couldn't load. Try again."** with the button **Try again**.
 - **Try again** loads again once per press; while it loads, the button is replaced by a small contained loading
   indicator, and a second press does nothing. A failure again shows the same error; there is no automatic retry
   loop, except where an item's spec already loads again by itself once the connection is back (item 19's GIF tab).
-- **Offline:** a list loaded from the network that cannot load because the phone has no network shows the item's own
-  offline line where its spec set one, otherwise **"You're offline. This loads when you're back online."** with no
-  button, and loads by itself once the phone has network again.
+- **Offline:** a list loaded from the network that cannot load because the phone has no network (the same 2-second
+  held signal as the banner, section 4) shows the item's own offline line where its spec set one, otherwise
+  **"You're offline. This loads when you're back online."** with no button, and loads by itself once the phone has
+  network again.
 - **TalkBack:** the line is read when the error appears (a polite announcement); the button reads "Try again".
 
 ### 4. The offline banner
@@ -147,9 +156,11 @@ All twelve intent questions were answered yes (owner, 2026-12-24, PR 107):
 - **Where:** under the top app bar of the four top-level tabs (Chats, Updates, Calls, Settings) and of the
   conversation, above the list, as the ChatsEmpty mock places it (on Chats, between the title area with its subtitle
   and the search bar). It is not on sub-screens, sheets, dialogs, the viewer, the call screens or onboarding.
-- **When:** the phone has had no network for 2 seconds without a break (intent question 3). It stays while there is
-  no network and slides out as soon as there is one, even before WhatsApp is reached again; the subtitle carries on
-  from there ("Connecting…"). If the network comes back within the 2 seconds, nothing shows.
+- **When:** the network monitor has reported no usable network for 2 seconds without a break (intent question 3).
+  It stays while there is none and slides out as soon as there is one, even before WhatsApp is reached again; the
+  subtitle carries on from there ("Connecting…"). If the network comes back within the 2 seconds, nothing shows.
+  The banner uses the network monitor's signal, not the subtitle's status, so the subtitle's own order (items 5 and
+  7) stays as it is.
 - **Not when** (intent question 4): the phone has network but the connection says "Connecting…", "Can't connect",
   "Logged out" or "Not linked", or a sync is running. Those stay in the chat list's subtitle and the connection
   notification as items 5 and 7 built them. "Logged out" and "Not linked" lead to onboarding and item 28's relink.
@@ -159,23 +170,23 @@ All twelve intent questions were answered yes (owner, 2026-12-24, PR 107):
   speed; it slides out the same way. Under reduced motion it appears and goes at once.
 - **Words:**
   - Chats and the conversation: **"You're offline. Messages you send will go out when you reconnect."** (the mock's
-    words).
+    words; they rest on the core's send queue, which TRD §14 marks [VERIFY@M2]).
   - Updates: **"You're offline. New updates arrive when you reconnect."**
   - Calls: **"You're offline. You can't make or get calls until you reconnect."**
-  - Settings: **"You're offline. Changes that need WhatsApp wait until you reconnect."**
-  (spec question 2 asks about these three.)
+  - Settings: **"You're offline. Some settings can't change until you reconnect."** (spec question 8; settings that
+    need WhatsApp are greyed out offline, not queued, as spec 038 does).
 - **Touch:** the banner takes no tap and has no close button; it is information only.
 - **TalkBack:** when it appears, TalkBack announces its text once (polite); it is a single focusable node in reading
   order after the title. Its going is not announced.
-- **The chat list's subtitle** keeps saying "Waiting for network…" with its loading indicator alongside the banner,
-  as the mock shows.
+- **The chat list's subtitle** shows what the connection status says, as today. Usually that is "Waiting for
+  network…" beside the banner, as the mock shows; for a few seconds after a drop it can still say something else.
 
 ### 5. Which screen gets which state
 
-Empty (E), loading skeleton (L), inline error (R) and offline banner (O). "Own" means the item's spec already sets the
-words, which stay. Words given here are for screens with none. Screens not listed get none of the four (sheets with a
-fixed set of choices, settings pages, onboarding, the call screens, the viewer, the composer's panels other than
-stickers and GIFs).
+Empty (E), loading skeleton (L), inline error or offline line (R) and offline banner (O, the banner only). "Own"
+means the item's spec already sets the words, which stay. Words given here are for screens with none. Screens not
+listed get none of the four (sheets with a fixed set of choices, settings pages, onboarding, the call screens, the
+viewer, MessageInfo, whose lists are local receipts, and the composer's panels other than stickers and GIFs).
 
 | Screen (DESIGN §10) | Item | E | L | R | O | Empty words where none are set |
 |---|---|---|---|---|---|---|
@@ -191,7 +202,9 @@ stickers and GIFs).
 | Blocked contacts (Privacy) | 23 | yes | yes | — | — | **"No blocked contacts"** · "People you block can't call you or send you messages." |
 | Updates, Channel | 24 | own | yes | own (older posts) | yes (Updates) | — |
 | Calls | 25 | own or below | yes | — | yes | **"No calls yet"** · "Calls you make and get on WhatsApp appear here." (Missed: **"No missed calls"**) |
-| StickerPanel, GifPanel | 19 | own | yes | own | own | — |
+| StickerPanel, GifPanel | 19 | own | yes | own (failure and offline lines) | — | — |
+| ContactInfo | 21 | — | — | yes (the About line) | — | — |
+| ShareTarget | 15 | own or below | yes | — | — | Forward's words |
 | Labels | 17 | own or below | yes | — | — | **"No labels yet"** · "Labels you make help you sort your chats." |
 | Settings | 28 | — | — | — | yes | — |
 
@@ -200,32 +213,40 @@ part 2 reads each built screen and its spec, and records in `build.md` which wor
 
 ### 6. Crashes and the fatal page
 
-- **Crash file:** when the app's process is about to end on an uncaught error, ZapFast writes a crash file in its own
-  storage: the time, the app and core versions, the thread, and the error's type and stack, redacted (PRD F-SEC-8: no
-  message text, numbers, JIDs, keys or pairing payloads; the redaction is the one the logs already use). A core panic
-  writes the same from the core's side before the process ends (TRD §14). The newest five crash files are kept;
-  older ones are deleted when a new one is written. They are part of the diagnostics export (item 28's F-SET-10).
-- **Crash loop:** each crash is counted with its time in ZapFast's own storage. When the process starts and two
-  crashes happened within the last 60 seconds, ZapFast does not start the core: the connection service shows its
-  notification as **"ZapFast stopped working. Tap to open."** (silent, on the connection channel, change 006) and
-  starts nothing else, and the app shows the fatal page when it opens.
-- **A core that cannot start:** when the core reports that it failed to start (today's `CoreState.Failed`, which the
-  chat list shows as "Can't connect. Tap to open"), the app shows the fatal page too (spec question 1). A connection
-  failure after the core started (`LinkStatus.Failed`) is not this case; it stays "Can't connect" as today.
-- **The fatal page:** full screen, in place of whatever screen was showing, on the app's background. A static hero
-  shape (the soft burst in `errorContainer`, with the `error_outline` icon in `onErrorContainer`; no rotation), the
-  title **"ZapFast stopped working"** (`headlineSmall`), the line **"Something went wrong when ZapFast started. Your
-  chats on this device are safe."** (`bodyLarge`), and two buttons in a column: **Restart** (filled) and **Export
-  logs** (tonal). Back leaves ZapFast (goes home); the page is shown again next time it opens, until a Restart
-  succeeds.
-- **Restart** clears the crash count and starts the core again through the connection service; the page shows a
-  loading indicator in the Restart button until the core reports it is running, then the app opens where it would
-  on a fresh start. If the core fails or crashes again, the page comes back (the count starts again from that crash).
-- **Export logs** opens Android's share sheet with the diagnostics zip (item 28's F-SET-10). If item 28 is not built
-  yet when this item is built, it shares a zip of the redacted log and crash files only, never a database (TRD §14).
+- **Counting crashes:** each time the main process starts, before the connection service starts the core, ZapFast
+  reads Android's record of its past exits and takes the main process's crashes, native crashes and
+  app-not-responding kills (spec question 10). If the two newest of them since the stored "cleared at" time came
+  within 60 seconds of each other, the core is not started and the fatal page shows. Nothing is written when the
+  process dies, so a full disk or a core abort cannot hide a crash. The sample host's process (`:sample`) is left
+  out by its name.
+- **It holds until cleared:** the page keeps showing on every open until **Restart** or an app update sets "cleared
+  at" to now (a new version may fix the crash). After that, one more crash alone does not bring the page back; two
+  within 60 seconds do.
+- **Crash file:** for the logs, the app's handler for uncaught errors writes a crash file in ZapFast's own storage:
+  the time, the app and core versions, the thread, the error's type and its stack frames, and no error messages, so
+  it holds no message text, numbers, JIDs, keys or pairing payloads (PRD F-SEC-8). A small new panic hook in the
+  bridge writes the core's panic message to the log through the bridge's existing scrubbing before the process
+  ends. The newest five crash files are kept (spec question 5).
+- **A core that cannot start:** when the bridge's start call fails, the fatal page shows too (spec question 1). A
+  stop that misses its deadline, which today reports the same failed state, does not show it; the plan tells the
+  two apart. A connection failure after the core started stays "Can't connect" as today. Each open tries to start
+  again, so no state is stored for this case. It applies during onboarding as well.
+- **The notification:** while the page holds, the connection service posts its notification as **"ZapFast stopped.
+  Open to restart."** (the intent's words; silent, on the connection channel, change 006) and does not stay running.
+  Nothing is received from WhatsApp until Restart.
+- **The fatal page:** full screen, in place of whatever screen was showing, on the app's background. It reads no core
+  or feature-module state. A static hero shape (the soft burst in `errorContainer`, with the `error_outline` icon in
+  `onErrorContainer`; no rotation), the title **"ZapFast stopped working"** (`headlineSmall`), the line **"ZapFast
+  stopped more than once or couldn't start. Restart to try again."** (`bodyLarge`, spec question 8), and two buttons
+  in a column: **Restart** (filled) and **Export logs** (tonal). Back leaves ZapFast (goes home); the page shows
+  again on the next open, until Restart.
+- **Restart** sets "cleared at", starts the core through the connection service and shows a loading indicator in the
+  button until the core reports it is running; then the app opens where it would on a fresh start. If the start
+  fails, the page stays.
+- **Export logs** opens Android's share sheet with item 28's diagnostics zip (F-SET-10). Until item 28 is built, it
+  shares a zip of the crash files only, never a database (spec question 9).
 - **Not shown when** the core is stopped on purpose (Unlink, Logged out, Not linked): those keep their own screens
   (onboarding, item 28's relink).
-- **The sample host** is not counted: a crash there does not stop the real app's core.
 
 ### 7. Accessibility
 
@@ -264,7 +285,9 @@ part 2 reads each built screen and its spec, and records in `build.md` which wor
 - **Automatic checks** (intent question 9): every screen's tests run Android's accessibility checks (touch target
   size, text contrast, missing labels, duplicate clickable areas), and a finding fails the test. A known exception is
   written next to the test with its reason (for example, a decorative image that the check cannot tell is
-  decorative); none are expected.
+  decorative). That these checks run in the Robolectric screen tests is an assumption plan part 1 verifies on one
+  screen first; if contrast cannot be measured there, contrast is checked from the colour tokens as `ContrastTest`
+  does today.
 - **The TalkBack walk** (intent question 9): on the OnePlus, on the sample host, with TalkBack on, by swiping only (no
   touch exploration), these journeys, each there and back: open a chat from the list; read the last ten messages;
   reply to a message; react; forward; delete for me; send a photo; record and send a voice note; play one; open and
@@ -278,18 +301,21 @@ part 2 reads each built screen and its spec, and records in `build.md` which wor
 - Every screen's screenshot test adds the **Dark at 2.0× font** render (the harness's `DarkLargeFont`), for every
   screen, sheet and dialog that has a screenshot test (intent question 10).
 - **AMOLED** renders for the four top-level tabs and the conversation (Chats and the conversation have them today).
-- Each list screen adds renders of its states: empty, loading (the skeleton, with the shimmer stopped at a fixed
-  point), inline error where it has one, and the offline banner where it has one, in Dark and Light.
+- The shared state components (skeleton with the shimmer stopped at a fixed point, inline error, offline line,
+  banner) are rendered once each in `core:designsystem`, in Dark, Light and Dark at 2.0×. Each list screen adds only
+  its empty state, in Dark and Light, because its words and icon differ.
 - The fatal page gets Dark, Light and Dark at 2.0× renders.
 - New images are reviewed in the pull request as today (D-26). These renders have no reference PNG beyond ChatsEmpty
   and must simply not clip or overlap (DESIGN §13).
 
 ### 9. Motion
 
-- **The rule** (intent question 12): a lint check in the build fails on an animation with its own fixed timing
-  (`tween`, `keyframes`, a fixed `durationMillis`) anywhere but the design system's reduced-motion fallbacks and its
-  infinite decorative loops (DESIGN §7: the soft burst's rotation, breathing, the loading indicators, the typing
-  dots, and this spec's shimmer). Today only those use fixed timings, so the rule passes on `main` as it is.
+- **The rule** (intent question 12): a text check in the build, made like the existing `expressiveOptInCheck`, fails
+  on a fixed animation timing (`tween`, `keyframes`, a fixed `durationMillis`) in any module's main sources outside
+  `core:designsystem`, where the reduced-motion fallbacks and the infinite decorative loops live (DESIGN §7: the
+  soft burst's rotation, breathing, the loading indicators, the typing dots, and this spec's shimmer). `snap()` is
+  not a timing and is allowed. It passes on `main` today. Plan part 1 adds a one-line list of the allowed loops to
+  DESIGN §7 and TRD §8.7.
 - **The checklist:** every row of DESIGN §7's "Required animations" and "Haptics" tables, and every motion moment in
   PRD §10.5, is a row in `build.md`, with where it happens, whether it was seen on the phone (yes, or the item it is
   left to) and whether its reduced-motion form was seen.
@@ -314,19 +340,18 @@ part 2 reads each built screen and its spec, and records in `build.md` which wor
 - **Sends while offline:** they still wait in the core's queue and go out on reconnect (TRD §14); the banner only
   says so.
 - **Pull to refresh** and its loading indicator for syncing.
-- **No fork change** and no new bridge command or event: the banner uses the network state the service already has;
-  the crash count and files are the app's own; the core's panic hook already exists in the bridge's log (TRD §14,
-  confirmed by the plan).
+- **No fork change** and no new bridge command or event. One small bridge change: the panic hook (section 6), which
+  needs a Rust rebuild. The banner uses the network state the service already has; the crash count comes from
+  Android's exit records.
 - **The layering rules** (TRD §6.2): the state components live in `core:designsystem`; screens use them.
 
 ## Rules and edge cases
 
 - **Network flapping:** the phone loses and regains the network several times within 2 seconds: no banner. Lost for
   longer: the banner, once; it does not re-animate on each short gap while it is up.
-- **Airplane mode with Wi-Fi on:** the phone has network; no banner.
+- **Wi-Fi on with mobile data off:** the phone has network; no banner.
 - **A network Android cannot validate but that works** (spec 006's edge case): the service counts it as "Waiting for
   network", so the banner shows; the subtitle says the same today. Left as is; noted in Risks.
-- **The banner and a sync:** sync only runs with a network, so they never show together.
 - **The skeleton and offline:** a list read from the local database loads offline as fast as online; no special
   case. A list loaded from the network shows its offline line (section 3), not the skeleton, once the phone is known
   to have no network.
@@ -334,15 +359,10 @@ part 2 reads each built screen and its spec, and records in `build.md` which wor
   once (fades in), with no skeleton.
 - **A very long empty-state line at 200 %:** wraps; the cluster shrinks to 60 % so the title, line and button fit
   above the nav bar on the OnePlus; the area scrolls if they still do not fit.
-- **Crash during the fatal page itself:** counts as a crash; the page shows again next time. The page uses no core
-  data, so it cannot loop on a core fault.
-- **Crash files with no free storage:** nothing is written and the count still works (it is a few bytes); the next
-  start proceeds as usual.
+- **Crash during the fatal page itself:** counts as a crash; the page uses no core data, so it cannot loop on a core
+  fault.
+- **No free storage:** no crash file is written; the count still works, because it comes from Android's records.
 - **Two crashes more than 60 seconds apart** do not trip the guard; each restart is a new connection, as today.
-- **A crash in the sample host** neither writes the real app's count nor trips its guard.
-- **An update installs while the page is up:** the count is cleared on an app update (a new version may fix the
-  crash), and the app starts normally.
-- **TalkBack with the banner up:** the banner is read once when it appears and in reading order after the title.
 - **Right-to-left:** the skeleton's bars, the banner's icon and the empty state mirror; the `DarkRtl` render covers
   the conversation as today.
 
@@ -356,6 +376,7 @@ part 2 reads each built screen and its spec, and records in `build.md` which wor
 - **Showing the fatal page after one crash:** a single crash on a bad message is often fixed by the restart Android
   does anyway; two within a minute is TRD §14's rule.
 - **Restart the core in the background without a page:** hides a fault the owner can do nothing about without logs.
+- **A crash count written at crash time:** misses a core abort, which ends the process before any app code runs.
 - **Only manual accessibility checks:** each later change could break them unseen; the automatic checks keep the
   floor.
 - **AMOLED renders for every screen:** about 150 more images for little gain; AMOLED only changes surfaces, which the
@@ -364,10 +385,11 @@ part 2 reads each built screen and its spec, and records in `build.md` which wor
 ## Risks and limits
 
 - **A bad network check shows the banner on a working network** (spec 006's "network Android cannot validate but that
-  works"): the banner would say offline while messages still go out. Rare on the owner's networks; if it happens, a
-  triage line, and the check stays the service's.
-- **The crash guard hides a crash the owner would want to see:** the page names it and offers the logs; nothing is
-  silent.
+  works"): the banner would say offline while messages still go out. If it happens, a triage line; the check stays
+  the service's.
+- **Any two crashes within a minute stop the core until Restart,** also crashes while in use, and nothing is
+  received from WhatsApp while the page holds. A single crash is not shown; it is in the logs.
+- **Crash loops slower than 60 seconds are not caught;** the app restarts as Android does today.
 - **Crash files and personal data:** the stack is redacted with the logs' redaction; a test writes a crash with a
   fake number and message text in it and checks neither is in the file.
 - **Accessibility checks may flag the design's own choices** (for example a low-contrast decorative cluster):
@@ -379,6 +401,8 @@ part 2 reads each built screen and its spec, and records in `build.md` which wor
 
 ## Acceptance criteria
 
+Renders, the TalkBack walk and the motion moments are also checked by the `build.md` checklists.
+
 | ID | When | Then | Checked by |
 |---|---|---|---|
 | AC-1 | A list screen in the table opens with rows ready within 300 ms | no skeleton is ever drawn; the rows show | screen test with the fake core's delay at 0 |
@@ -386,32 +410,35 @@ part 2 reads each built screen and its spec, and records in `build.md` which wor
 | AC-3 | The same with reduced motion | the skeleton has no shimmer and the rows replace it at once | screen test with the reduced-motion flag |
 | AC-4 | A list screen has no rows | its empty state shows with the words in the table or the item's own | screen test per screen; Roborazzi renders |
 | AC-5 | A list loaded from the network fails | "Couldn't load. Try again." (or the item's own) with Try again; a press loads once | screen test per screen with a failing fake |
-| AC-6 | The phone has no network for 2 s | the banner slides in on Chats, Updates, Calls, Settings and the conversation, with that screen's words | screen tests driving the network state; phone run in airplane mode (`phone-tests.ps1`) |
+| AC-6 | The phone has no network for 2 s | the banner slides in on Chats, Updates, Calls, Settings and the conversation, with that screen's words, and on no sub-screen | screen tests driving the network state; phone run with Wi-Fi and data off (`phone-tests.ps1`) |
 | AC-7 | The network comes back | the banner slides out at once; "Connecting…" carries on in the subtitle | screen test; phone run |
 | AC-8 | The network drops for 1.5 s | no banner | screen test with a fake clock |
 | AC-9 | The phone has network and the connection is Connecting, Can't connect or syncing | no banner | screen test per status |
 | AC-10 | The banner appears with TalkBack on | its text is announced once | screen test of the semantics (live region); TalkBack walk |
-| AC-11 | The process crashes | a redacted crash file is written; the newest five are kept | unit test of the handler and redaction; instrumented test that crashes the app on purpose |
-| AC-12 | Two crashes within 60 s, then a start | the core is not started; the notification says "ZapFast stopped working. Tap to open."; the app shows the fatal page | instrumented test |
-| AC-13 | Two crashes 61 s apart | the core starts as usual | unit test with a fake clock |
-| AC-14 | The core reports a start failure | the fatal page shows (spec question 1) | screen test with the fake core |
-| AC-15 | Restart on the fatal page with a core that now starts | the count is cleared and the app opens as on a fresh start | instrumented test |
-| AC-16 | Export logs | the share sheet opens with a zip of redacted logs and crash files, no database | instrumented test listing the zip's entries |
-| AC-17 | Any screen's tests run | Android's accessibility checks pass (targets, contrast, labels) | every screen test |
-| AC-18 | Any screen at 2.0× font | nothing clips or overlaps | `DarkLargeFont` render per screen, reviewed |
-| AC-19 | TalkBack on a chat row | it reads name, preview, time, unread and states, and offers Archive, Mark as read, Pin, Mute | semantics test; TalkBack walk |
-| AC-20 | TalkBack on a bubble | sender (groups), summary, time, status; actions Reply and item 11's actions | semantics test; TalkBack walk |
-| AC-21 | TalkBack on a list with pull to refresh | a Refresh action is offered and starts the same refresh | semantics test |
-| AC-22 | The build runs the lint rule | a fixed animation timing outside the allowed helpers fails the build | lint rule test with a sample file |
-| AC-23 | The TalkBack walk | every journey in section 7 completes there and back by swiping only | checklist in `build.md` |
-| AC-24 | The motion checklist | every DESIGN §7 and PRD §10.5 moment is seen on the phone, with and without reduced motion, or names the item it is left to | checklist in `build.md`; recordings watched by the owner |
+| AC-11 | The app crashes on an uncaught error | a crash file with types and frames and no error message is written; the newest five are kept | unit test with a fake number and message text in the error; instrumented test that crashes the app on purpose |
+| AC-12 | Two exits counted as crashes within 60 s, then a start | the core is not started; the notification says "ZapFast stopped. Open to restart."; the app shows the fatal page | unit test of the guard with fake exit records; instrumented test |
+| AC-13 | Two crashes 61 s apart, or crashes only in the `:sample` process | the core starts as usual | unit test with fake exit records |
+| AC-14 | The bridge's start call fails | the fatal page shows (spec question 1) | screen test with the fake core |
+| AC-15 | A stop misses its deadline | no fatal page | unit test with the fake core |
+| AC-16 | Restart, or an app update, after the page showed | "cleared at" is set; one later crash alone does not show the page | unit test |
+| AC-17 | Back on the fatal page, then open again | ZapFast goes home; the page shows again | instrumented test |
+| AC-18 | Export logs before item 28 | the share sheet opens with a zip of crash files only, no database | instrumented test listing the zip's entries |
+| AC-19 | A list loaded from the network while the phone has had no network for 2 s | its offline line shows; it loads by itself once the network is back | screen test per screen with that line |
+| AC-20 | Any screen's tests run | Android's accessibility checks pass (targets, contrast, labels) | every screen test |
+| AC-21 | Any screen at 2.0× font | nothing clips or overlaps | `DarkLargeFont` render per screen, reviewed |
+| AC-22 | TalkBack on a chat row | it reads name, preview, time, unread and states, and offers Archive, Mark as read, Pin, Mute | semantics test; TalkBack walk |
+| AC-23 | TalkBack on a bubble | sender (groups), summary, time, status; actions Reply and item 11's actions | semantics test; TalkBack walk |
+| AC-24 | TalkBack on a list with pull to refresh | a Refresh action is offered and starts the same refresh | semantics test |
+| AC-28 | Any gesture in section 7 | it has its TalkBack action or another way | semantics test on each gesture's screen |
+| AC-25 | The build runs the lint rule | a fixed animation timing outside the allowed helpers fails the build | lint rule test with a sample file |
+| AC-26 | The TalkBack walk | every journey in section 7 completes there and back by swiping only | checklist in `build.md` |
+| AC-27 | The motion checklist | every DESIGN §7 and PRD §10.5 moment is seen on the phone, with and without reduced motion, or names the item it is left to | checklist in `build.md`; recordings watched by the owner |
 
 ## Concerns
 
-- **TRD §8.8 asks for AMOLED renders of every screen**; the owner chose fewer (intent question 10). The plan updates
-  TRD §8.8 to match, in the same pull request, with the owner's yes (spec question 4).
-- **The intent cites DESIGN §6 for motion;** motion and haptics are DESIGN §7. Corrected here and in the intent's
-  revisions.
+- **TRD §8.8 asked for AMOLED renders of every screen;** the owner chose fewer (intent question 10) and said yes to
+  changing TRD §8.8 in this pull request (spec question 4). Done here.
+- **TRD §14 marks the send queue [VERIFY@M2];** the Chats banner's "will go out when you reconnect" rests on it.
 
 ## Questions for the owner
 
@@ -420,33 +447,53 @@ Each has a recommendation.
 1. **A core that fails to start shows the fatal page too**, not only a crash loop (TRD §14's "fatal core start
    failure"), in place of today's "Can't connect. Tap to open" for that case. A connection failure after the core
    started stays "Can't connect". Recommendation: yes.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-24):** yes.
 
 2. **Banner words for Updates, Calls and Settings:** "You're offline. New updates arrive when you reconnect.",
    "You're offline. You can't make or get calls until you reconnect." and "You're offline. Changes that need
    WhatsApp wait until you reconnect." Chats and the conversation keep the mock's words. Recommendation: yes.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-24):** yes.
 
 3. **Pull to refresh for TalkBack:** a "Refresh" action on the Chats, Updates and Calls lists that does what pulling
    does, since pull to refresh is a gesture with no other way today. Recommendation: yes.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-24):** yes.
 
 4. **TRD §8.8:** change it to match intent question 10 (every screen in Dark at 2.0×; AMOLED only for the top-level
    screens and the conversation), in this item's spec pull request. Recommendation: yes.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-24):** yes.
 
 5. **Crash files:** keep the newest five, include them in the diagnostics export, and clear the crash count on an app
    update. Recommendation: yes.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-24):** yes.
 
 6. **Empty words for the screens that have none** (the table in section 5: Locked chats, Starred, Forward, Media,
    links and docs, members to add, Blocked contacts, Calls, Labels). Recommendation: yes, as written.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-24):** yes.
 
 7. **EGM review of this spec** before you accept it (installed for this task only, after your yes).
    Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
+
+8. **Words that claim only what ZapFast does** (from the EGM review). The fatal page's line becomes "ZapFast
+   stopped more than once or couldn't start. Restart to try again." (the old line said it happened "when ZapFast
+   started" and promised your chats are safe, which the page cannot check). The Settings banner becomes "You're
+   offline. Some settings can't change until you reconnect." (settings are greyed out offline, not queued). The
+   notification goes back to the intent's "ZapFast stopped. Open to restart." Recommendation: yes.
    **Answer (owner, date):**
+
+9. **Export logs before item 28 shares the crash files only** (from the EGM review). No redacted log file exists
+   until item 28 builds its log writer, so "a plain share of the redacted logs" (intent question 7) can only hold
+   the crash files until then. Recommendation: yes.
+   **Answer (owner, date):**
+
+10. **Count every kind of crash** (from the EGM review). The guard reads Android's own record of the app's exits and
+    counts uncaught errors, core panics and app-not-responding kills, since a core panic ends the process before
+    any app code can count it. Any two within a minute stop the core until Restart, also during use. A small panic
+    hook is added to the bridge for the logs. Recommendation: yes.
+    **Answer (owner, date):**
 
 ## Revisions
 
-None.
+- 2026-12-24, EGM review: crash counting moved to Android's exit records with a hold until Restart; start failure
+  named as the start call failing; banner tied to the network monitor; skeleton only while the core runs; shared
+  state renders once in the design system; acceptance rows added; words in questions 8 to 10.
