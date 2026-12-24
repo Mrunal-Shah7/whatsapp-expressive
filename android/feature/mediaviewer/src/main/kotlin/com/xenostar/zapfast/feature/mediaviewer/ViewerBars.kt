@@ -8,38 +8,30 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -49,10 +41,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.xenostar.zapfast.core.designsystem.component.MenuItem
+import com.xenostar.zapfast.core.designsystem.component.MessageMenu
+import com.xenostar.zapfast.core.designsystem.component.ZapSheet
 import com.xenostar.zapfast.core.designsystem.component.markupText
+import com.xenostar.zapfast.core.designsystem.expressive.ToolbarItem
+import com.xenostar.zapfast.core.designsystem.expressive.ZapIconButton
+import com.xenostar.zapfast.core.designsystem.expressive.ZapSelectionToolbar
+import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
-import com.xenostar.zapfast.core.designsystem.theme.contrastSheetEdge
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.markup.parseMarkup
 import java.io.File
@@ -64,7 +62,7 @@ private val StripSize = 44.dp
 private val StripCurrent = 56.dp
 private val StripGap = 6.dp
 
-/** Under the picture: the caption (not a video's, which the player shows) and, for an album, the strip. */
+/** Under the picture: the caption (not a video's, which the player shows), an album's strip and the [toolbar]. */
 @Composable
 internal fun BottomBars(
     item: ViewerItem,
@@ -72,6 +70,7 @@ internal fun BottomBars(
     current: Int,
     modifier: Modifier = Modifier,
     onCaption: () -> Unit = {},
+    toolbar: @Composable () -> Unit = {},
     onPick: (Int) -> Unit
 ) {
     Column(
@@ -82,7 +81,62 @@ internal fun BottomBars(
     ) {
         item.caption?.takeIf { item.kind != MediaKind.Video }?.let { Caption(it, onCaption) }
         if (items.size > 1) Strip(items, current, onPick)
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { toolbar() }
     }
+}
+
+/** What the owner does with the shown item (change 022). */
+class ViewerActions(
+    val onReply: (ViewerItem) -> Unit = {},
+    val onStar: (ViewerItem) -> Unit = {},
+    val onDelete: (ViewerItem) -> Unit = {},
+    val onDeleteForMe: () -> Unit = {},
+    val onDeleteForEveryone: () -> Unit = {},
+    val onKeep: () -> Unit = {}
+)
+
+/**
+ * A video's Reply, star and Delete: a menu in the top bar (DESIGN VideoPlayer), because its controls are at the bottom
+ * (owner, 2026-12-24).
+ */
+@Composable
+internal fun VideoMenu(item: ViewerItem, state: ViewerUiState, actions: ViewerActions) {
+    var open by remember { mutableStateOf(false) }
+    val reply = stringResource(R.string.viewer_reply)
+    val star = stringResource(if (item.starred) R.string.viewer_unstar else R.string.viewer_star)
+    val delete = stringResource(R.string.viewer_delete)
+    Box {
+        ZapIconButton(ZapIcons.MoreVert, stringResource(R.string.viewer_more), { open = true }, tint = Color.White)
+        MessageMenu(
+            open,
+            { open = false },
+            buildList {
+                if (state.canReply) add(MenuItem(reply, ZapIcons.Reply) { actions.onReply(item) })
+                add(MenuItem(star, ZapIcons.Star, dimmed = !state.online) { actions.onStar(item) })
+                add(MenuItem(delete, ZapIcons.Delete, dimmed = !state.online) { actions.onDelete(item) })
+            }
+        )
+    }
+}
+
+/**
+ * Reply and Delete for the shown photo or GIF (DESIGN Viewer; Forward, Share and Save come with later changes). A video
+ * has [VideoMenu] instead.
+ */
+@Composable
+internal fun ViewerToolbar(item: ViewerItem, state: ViewerUiState, actions: ViewerActions) {
+    val reply = stringResource(R.string.viewer_reply)
+    val delete = stringResource(R.string.viewer_delete)
+    if (item.kind == MediaKind.Video) return
+    val items = buildList {
+        if (state.canReply && item.settled) {
+            add(ToolbarItem(ZapIcons.Reply, reply, filled = true) { actions.onReply(item) })
+        }
+        if (item.settled) {
+            add(ToolbarItem(ZapIcons.Delete, delete, dimmed = !state.online) { actions.onDelete(item) })
+        }
+    }
+    if (items.isNotEmpty()) ZapSelectionToolbar(items, Modifier.padding(top = 4.dp, bottom = 24.dp))
 }
 
 @Composable
@@ -101,42 +155,18 @@ private fun Caption(text: String, onClick: () -> Unit) {
 }
 
 /** The whole caption, formatted as in its bubble (spec 019, "The viewer"). */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CaptionSheet(caption: String, onDismiss: () -> Unit) {
     val accent = MaterialTheme.colorScheme.primary
     val quoteBar = MaterialTheme.colorScheme.onSurfaceVariant
     val text = remember(caption, accent, quoteBar) { markupText(parseMarkup(caption), accent, quoteBar) }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        // The insets are the text's, below: as padding of the sheet's own they would part the line from its edge.
-        contentWindowInsets = { WindowInsets(0) },
-        dragHandle = {
-            Box(Modifier.fillMaxWidth().contrastSheetEdge(top = true), contentAlignment = Alignment.Center) {
-                BottomSheetDefaults.DragHandle()
-            }
-        }
-    ) {
-        val insets = WindowInsets.safeDrawing
+    ZapSheet(onDismiss) {
         Text(
             text,
             style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
-            modifier = Modifier
-                .fillMaxWidth()
-                .belowStatusBar(insets)
-                .contrastSheetEdge(top = false)
-                .verticalScroll(rememberScrollState())
-                .windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                .padding(start = 24.dp, end = 24.dp, bottom = 24.dp)
+            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp)
         )
     }
-}
-
-/** Keeps a sheet with a long text from growing up behind the status bar. */
-private fun Modifier.belowStatusBar(insets: WindowInsets): Modifier = layout { measurable, constraints ->
-    val room = (constraints.maxHeight - insets.getTop(this)).coerceAtLeast(0)
-    val text = measurable.measure(constraints.copy(minHeight = 0, maxHeight = room))
-    layout(text.width, text.height) { text.place(0, 0) }
 }
 
 /**

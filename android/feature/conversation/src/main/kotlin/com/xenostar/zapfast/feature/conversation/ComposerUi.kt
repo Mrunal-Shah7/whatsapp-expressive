@@ -2,6 +2,7 @@ package com.xenostar.zapfast.feature.conversation
 
 import androidx.compose.ui.text.input.TextFieldValue
 import com.xenostar.zapfast.core.model.LinkCard
+import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.Writable
 
 /**
@@ -14,7 +15,9 @@ data class ComposerUi(
     val mode: Mode = Mode.Normal,
     val preview: PreviewUi? = null,
     val writable: Writable = Writable.Yes,
-    val canSend: Boolean = false
+    val canSend: Boolean = false,
+    /** The field should take the focus, with the keyboard, once it is on screen (change 022). */
+    val wantsFocus: Boolean = false
 ) {
     /** The field has sendable text: the button shows send (or the active save). */
     val hasText: Boolean get() = value.text.isNotBlank()
@@ -25,8 +28,12 @@ data class ComposerUi(
     sealed interface Mode {
         data object Normal : Mode
 
-        /** Replying to [id]; [name] null for the owner's own message ("yourself"). */
-        data class Reply(val id: String, val name: String?, val summary: String) : Mode {
+        /**
+         * Replying to [id]; [name] null for the owner's own message ("yourself"). A [media] message without a caption
+         * has a blank [summary]: the card says what it is.
+         */
+        data class Reply(val id: String, val name: String?, val summary: String, val media: MediaKind? = null) :
+            Mode {
             override fun toString(): String = "Reply"
         }
 

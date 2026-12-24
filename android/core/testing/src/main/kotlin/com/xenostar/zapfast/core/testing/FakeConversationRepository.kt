@@ -17,6 +17,7 @@ class FakeConversationRepository : ConversationRepository {
     override val contacts = MutableStateFlow<Map<String, Contact>>(emptyMap())
     override val presence = MutableStateFlow<Map<String, Presence>>(emptyMap())
     override val ownIds = MutableStateFlow<Set<String>>(emptySet())
+    override val ownName = MutableStateFlow<String?>(null)
 
     fun window(chat: ChatId): MutableStateFlow<Conversation> = windows.getOrPut(chat) {
         MutableStateFlow(Conversation())

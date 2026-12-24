@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -200,13 +201,15 @@ fun QuoteBlock(
     text: String,
     modifier: Modifier = Modifier,
     icon: ZapIcon? = null,
-    nameColor: Color? = null
+    nameColor: Color? = null,
+    onClick: (() -> Unit)? = null
 ) {
     val overlay = quoteOverlay()
     androidx.compose.foundation.layout.Column(
         modifier
             .clip(RoundedCornerShape(QuoteRadius))
             .background(overlay)
+            .then(onClick?.let { Modifier.clickable(onClick = it) } ?: Modifier)
             .padding(horizontal = 10.dp, vertical = 6.dp)
     ) {
         Text(

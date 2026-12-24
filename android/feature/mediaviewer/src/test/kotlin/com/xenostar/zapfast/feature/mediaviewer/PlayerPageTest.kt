@@ -198,6 +198,8 @@ class PlayerPageTest {
     @Test
     fun anUnplayableVideoOffersOpenWith() {
         show()
+        // The file does not exist: the player's own error comes in its time, and would take the place of these.
+        rule.runOnIdle { playback.player.removeListener(playback) }
         for (code in listOf(
             PlaybackException.ERROR_CODE_DECODING_FAILED,
             PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED

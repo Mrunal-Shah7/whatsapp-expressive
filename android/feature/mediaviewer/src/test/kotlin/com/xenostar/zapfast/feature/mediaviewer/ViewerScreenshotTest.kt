@@ -10,10 +10,17 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.xenostar.zapfast.core.designsystem.theme.SchemeSource
 import com.xenostar.zapfast.core.designsystem.theme.ThemeMode
 import com.xenostar.zapfast.core.designsystem.theme.ThemePrefs
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
@@ -29,6 +36,7 @@ import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import kotlin.coroutines.EmptyCoroutineContext
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -54,11 +62,26 @@ class ViewerScreenshotTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
+    /** The pictures are decoded on the test's own thread, so every image has them. */
+    @OptIn(DelicateCoilApi::class)
     @Before
-    fun still() = setAnimatorScale(0f)
+    fun still() {
+        setAnimatorScale(0f)
+        SingletonImageLoader.setUnsafe(
+            ImageLoader
+                .Builder(context)
+                .fetcherCoroutineContext(EmptyCoroutineContext)
+                .decoderCoroutineContext(EmptyCoroutineContext)
+                .build()
+        )
+    }
 
+    @OptIn(DelicateCoilApi::class)
     @After
-    fun restore() = setAnimatorScale(1f)
+    fun restore() {
+        setAnimatorScale(1f)
+        SingletonImageLoader.reset()
+    }
 
     private fun jpeg(width: Int, height: Int, from: Int, to: Int): ByteArray {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
@@ -132,7 +155,7 @@ class ViewerScreenshotTest {
     fun viewer() = rule.captureScreen("Viewer") {
         val items = album
         ViewerScreen(
-            ViewerUiState(items = items, current = items[ALBUM_CURRENT].id),
+            ViewerUiState(items = items, current = items[ALBUM_CURRENT].id, canReply = true, online = true),
             startMs = 0L,
             onBack = {},
             onDownload = {},
@@ -164,8 +187,17 @@ class ViewerScreenshotTest {
         rule.onNode(isDialog()).captureRoboImage("src/test/snapshots/CaptionRaised-dark.png", zapRoborazziOptions)
     }
 
+    /** Review of change 022: offline, what needs the connection is dimmed in a video's menu too. */
+    @Test
+    fun videoMenuOffline() {
+        rule.setContent { ZapTheme(ThemePrefs(ThemeMode.Dark), SchemeSource.Preview) { Player(online = false) } }
+        rule.onNodeWithContentDescription("More options").performClick()
+        rule.waitForIdle()
+        rule.onNode(isPopup()).captureRoboImage("src/test/snapshots/VideoMenuOffline-dark.png", zapRoborazziOptions)
+    }
+
     @Composable
-    private fun Player() {
+    private fun Player(online: Boolean = true) {
         val video = item(
             "v1",
             MediaKind.Video,
@@ -175,7 +207,7 @@ class ViewerScreenshotTest {
             caption = "Tiny goat at the farm"
         )
         ViewerScreen(
-            ViewerUiState(items = listOf(video), current = video.id),
+            ViewerUiState(items = listOf(video), current = video.id, canReply = true, online = online),
             startMs = 0L,
             onBack = {},
             onDownload = {},
@@ -199,7 +231,9 @@ class ViewerScreenshotTest {
             ViewerUiState(
                 items = listOf(photo),
                 current = photo.id,
-                downloads = mapOf(photo.id to DownloadState.Running(RUNNING_PERCENT))
+                downloads = mapOf(photo.id to DownloadState.Running(RUNNING_PERCENT)),
+                canReply = true,
+                online = true
             ),
             startMs = 0L,
             onBack = {},

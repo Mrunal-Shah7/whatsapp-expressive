@@ -2,12 +2,14 @@ package com.xenostar.zapfast.feature.conversation
 
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import com.xenostar.zapfast.core.model.Attachment
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatKind
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.ChatSummary
 import com.xenostar.zapfast.core.model.EditFailure
 import com.xenostar.zapfast.core.model.LinkCard
+import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.PreviewAnswer
@@ -675,5 +677,44 @@ class ComposerControllerTest {
 
     private companion object {
         const val BASE = 1_765_000_000_000L
+    }
+
+    /** Owner, 2026-12-24: Reply or Edit from a selection leaves a running edit first, so the draft is not lost. */
+    @Test
+    fun replyLeavesTheEditFirst() = runTest {
+        val composer = controller()
+        composer.type("my draft")
+        composer.edit(message("1", "Mine"))
+        composer.type("half edited")
+        composer.replyInstead(message("2", "Hello", fromMe = false))
+        assertEquals(Mode.Reply("2", "Maya", "Hello"), composer.ui.value.mode)
+        assertEquals("my draft", composer.ui.value.value.text)
+        assertTrue(composer.ui.value.wantsFocus)
+        composer.focusTaken()
+        assertFalse(composer.ui.value.wantsFocus)
+    }
+
+    @Test
+    fun editLeavesTheEditFirst() = runTest {
+        val composer = controller()
+        composer.type("my draft")
+        composer.edit(message("1", "Mine"))
+        composer.type("half edited")
+        composer.edit(message("2", "Other"))
+        assertEquals("Other", composer.ui.value.value.text)
+        composer.cancel()
+        assertEquals("my draft", composer.ui.value.value.text)
+    }
+
+    /** A photo without a caption says what it is on the reply card, which was blank. */
+    @Test
+    fun replyToAPhoto() = runTest {
+        val composer = controller()
+        val attachment = Attachment("image/jpeg", 1L, null, null, null, null, null, null, null)
+        val photo = message("1", "", fromMe = false)
+        composer.reply(photo.copy(content = MessageContent.Media(MediaKind.Photo, attachment, null)))
+        assertEquals(Mode.Reply("1", "Maya", "", MediaKind.Photo), composer.ui.value.mode)
+        composer.reply(photo.copy(content = MessageContent.Media(MediaKind.Photo, attachment, "The view")))
+        assertEquals(Mode.Reply("1", "Maya", "The view", MediaKind.Photo), composer.ui.value.mode)
     }
 }

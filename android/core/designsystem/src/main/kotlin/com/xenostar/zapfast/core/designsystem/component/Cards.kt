@@ -10,6 +10,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
@@ -149,7 +151,8 @@ fun ReactionPill(
     countText: String,
     modifier: Modifier = Modifier,
     ringColor: Color = MaterialTheme.colorScheme.surfaceContainerLowest,
-    pops: Int = 0
+    pops: Int = 0,
+    onClick: (() -> Unit)? = null
 ) {
     val reduce = ZapTheme.state.reduceMotion
     val scale = remember { Animatable(if (pops > 0 && !reduce) POP_FROM else 1f) }
@@ -175,9 +178,11 @@ fun ReactionPill(
             .graphicsLayer {
                 scaleX = scale.value
                 scaleY = scale.value
-            }.border(PillRing, ringColor, shape)
+            }
+            .border(PillRing, ringColor, shape)
             .padding(PillRing)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest, shape)
+            .then(onClick?.let { Modifier.clip(shape).clickable(onClick = it) } ?: Modifier)
             .padding(horizontal = 8.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically

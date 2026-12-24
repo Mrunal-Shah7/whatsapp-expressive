@@ -23,6 +23,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.xenostar.zapfast.core.data.ReplyRequests
 import com.xenostar.zapfast.core.data.VisibleChat
 import com.xenostar.zapfast.core.data.media.Handover
 import com.xenostar.zapfast.core.designsystem.theme.SchemeSource
@@ -34,6 +35,8 @@ import com.xenostar.zapfast.core.testing.FakeComposerRepository
 import com.xenostar.zapfast.core.testing.FakeConversationRepository
 import com.xenostar.zapfast.core.testing.FakeLinkRepository
 import com.xenostar.zapfast.core.testing.FakeMediaRepository
+import com.xenostar.zapfast.core.testing.FakeMessageActionsRepository
+import com.xenostar.zapfast.core.testing.FakeTextClipboard
 import java.time.Clock
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -76,7 +79,10 @@ class ColourChangeTest {
                     Dispatchers.Main,
                     FakeComposerRepository(),
                     Clock.systemUTC(),
-                    FakeMediaRepository()
+                    FakeMediaRepository(),
+                    FakeMessageActionsRepository(),
+                    FakeTextClipboard(),
+                    ReplyRequests()
                 ) { _, _, _ -> Handover.Opened }
             }
         }

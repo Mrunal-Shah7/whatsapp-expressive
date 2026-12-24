@@ -213,6 +213,8 @@ Until part 2 is built, the toolbar shows only part 1's buttons.
   closes the viewer and opens reply mode on that message. Delete asks with the same dialog; once the message leaves
   (after WhatsApp confirms a delete for me, at once for delete for everyone) the viewer moves to the next newer item
   in the strip, or the older one when it was the newest, or closes when none is left.
+- **On a video** there is no floating toolbar and no star in the scrim: Reply, Star and Delete are in a three-dot menu in
+  the top bar, as DESIGN VideoPlayer draws it, because the player's controls are at the bottom (owner, 2026-12-24).
 
 ### Forward (F-ACT-2), part 2
 

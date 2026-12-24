@@ -61,6 +61,9 @@ interface ConversationRepository {
     val contacts: StateFlow<Map<String, Contact>>
     val presence: StateFlow<Map<String, Presence>>
     val ownIds: StateFlow<Set<String>>
+
+    /** The account's profile name, for copied lines (change 022); null until known. */
+    val ownName: StateFlow<String?>
 }
 
 /** The one-thread dispatcher the open chats' windows live on (plan 016), a test dispatcher in tests. */
@@ -81,6 +84,7 @@ constructor(
     override val contacts: StateFlow<Map<String, Contact>> = bridge.contacts
     override val presence: StateFlow<Map<String, Presence>> = bridge.presence
     override val ownIds: StateFlow<Set<String>> = bridge.ownIds
+    override val ownName: StateFlow<String?> = bridge.ownName
 
     private class Open(val store: ConversationStore, var refs: Int, var olderAskedFor: String? = null) {
         var jump: Jump? = null
@@ -158,10 +162,14 @@ constructor(
         scope.launch(dispatcher) { open[chat]?.let { loadOlder(chat, it) } }
     }
 
-    @Suppress("ReturnCount")
     private fun loadOlder(chat: ChatId, entry: Open) {
-        // While going to a message, its own request reads everything from there on.
-        if (entry.store.isArchiveComplete || entry.jump?.state == JumpState.Loading) return
+        // While going to a message, its own requests read what it needs.
+        if (entry.jump?.state != JumpState.Loading) askOlder(chat, entry)
+    }
+
+    @Suppress("ReturnCount")
+    private fun askOlder(chat: ChatId, entry: Open) {
+        if (entry.store.isArchiveComplete) return
         val oldest = entry.store.oldest() ?: return
         if (entry.olderAskedFor == oldest.id) return
         entry.olderAskedFor = oldest.id
@@ -219,7 +227,7 @@ constructor(
             entry.jump = Jump(ref, JumpState.Loading)
             entry.jumpTimer = scope.launch(dispatcher) {
                 delay(JUMP_TIMEOUT_MS)
-                endJump(entry, JumpState.Failed)
+                endJump(entry, if (entry.store.holds(ref.id)) JumpState.Ready else JumpState.Failed)
                 publish(ref.chat, entry)
             }
             proceed(ref.chat, entry)
@@ -234,7 +242,11 @@ constructor(
         val jump = entry.jump?.takeIf { it.state == JumpState.Loading } ?: return
         // The window there now goes when the newest page comes.
         if (entry.store.isAwaitingNewest) return
-        if (entry.store.holds(jump.ref.id)) return endJump(entry, JumpState.Ready)
+        if (entry.store.holds(jump.ref.id)) {
+            // The archive answers from the message on: without some above it, it could not come to the middle.
+            val room = entry.store.isArchiveComplete || entry.store.above(jump.ref.id) >= ROOM_ABOVE
+            return if (room) endJump(entry, JumpState.Ready) else askOlder(chat, entry)
+        }
         if (chat in asked) return
         val oldest = entry.store.oldest() ?: return endJump(entry, JumpState.Missing)
         asked[chat] = jump.ref
@@ -289,5 +301,8 @@ constructor(
 
     private companion object {
         const val JUMP_TIMEOUT_MS = 10_000L
+
+        /** More messages than half a screen shows. */
+        const val ROOM_ABOVE = 20
     }
 }

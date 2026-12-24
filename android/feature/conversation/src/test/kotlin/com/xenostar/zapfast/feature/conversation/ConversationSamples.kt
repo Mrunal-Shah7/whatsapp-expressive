@@ -35,7 +35,8 @@ internal fun sampleItems(
     typist: Pair<String, String>? = null,
     dividerId: String? = null,
     unread: Int = 0,
-    sends: SendState = SendState()
+    sends: SendState = SendState(),
+    marks: Marks = Marks()
 ) = items(
     conversation,
     dividerId,
@@ -46,7 +47,8 @@ internal fun sampleItems(
     SampleChats.ZONE,
     spans = ::spans,
     captionSpans = { _, caption -> parseMarkup(caption) },
-    sends = sends
+    sends = sends,
+    marks = marks
 )
 
 /** Conv: Maya, online (DESIGN §12). */
@@ -92,7 +94,9 @@ internal fun SampleConversationScreen(
     composerCallbacks: ComposerCallbacks = ComposerCallbacks(),
     bubbleActions: BubbleActions = BubbleActions(),
     media: MediaUi = MediaUi(),
-    rises: Rises = remember { Rises() }
+    rises: Rises = remember { Rises() },
+    selectionCallbacks: SelectionCallbacks = SelectionCallbacks(),
+    onJumped: () -> Unit = {}
 ) = ConversationScreen(
     state = state,
     chatId = state.avatarId,
@@ -110,5 +114,7 @@ internal fun SampleConversationScreen(
     composerCallbacks = composerCallbacks,
     bubbleActions = bubbleActions,
     media = media,
-    rises = rises
+    rises = rises,
+    selectionCallbacks = selectionCallbacks,
+    onJumped = onJumped
 )

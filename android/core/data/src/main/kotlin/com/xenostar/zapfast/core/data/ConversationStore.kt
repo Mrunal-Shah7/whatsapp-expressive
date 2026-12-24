@@ -100,6 +100,9 @@ class ConversationStore(private val cap: Int = WINDOW_CAP) {
 
     fun holds(id: String): Boolean = messages.any { it.id == id }
 
+    /** How many messages the window holds from before [id]. */
+    fun above(id: String): Int = messages.indexOfFirst { it.id == id }
+
     val isArchiveComplete: Boolean get() = archiveComplete
 
     val phoneState: PhoneHistory get() = phone
@@ -210,6 +213,9 @@ class ConversationStore(private val cap: Int = WINDOW_CAP) {
 
     companion object {
         const val WINDOW_CAP = 2_000
+
+        /** One older page, as the core sends it. */
+        const val PAGE = 60
 
         @Suppress("ReturnCount")
         fun unreadStart(messages: List<ChatMessage>, n: Int): String? {

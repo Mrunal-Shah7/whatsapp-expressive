@@ -304,7 +304,7 @@ Screens, on `feature/message-actions-screens`:
   `BubbleTest` covers a long press on each child, a tap on each child, and a swipe that starts slowly. `longPressFirst` reads
   its callback through `rememberUpdatedState` (CLAUDE.md, change 005).
 - **The list after a far jump:** paging, following and the rise all assume the window ends at the newest message.
-  `ConversationRouteTest` jumps far, receives a message, sends one, and comes back with the jump button. Reading down past the
+  `ConversationRouteTest` jumps far, receives a message and comes back; `MessageActionsViewModelTest` sends one from there. Reading down past the
   end of that window is not possible without the button; the core has no way to page newer messages.
 - **A false "Couldn't star":** a slow connection can answer after the 10 s. The star then appears when the answer comes.
 - **A delete waiting across a restart** is not dimmed after the restart, because the core does not list waiting deletes. It
@@ -320,21 +320,21 @@ Screens, on `feature/message-actions-screens`:
 
 | Criterion | Shown by |
 |---|---|
-| AC-1 | `ConversationScreenshotTest.selection` (`ConvSelect`, dark and light, without part 2's buttons and "+"); `SelectionTest.longPressSelects` |
-| AC-2 | `SelectionTest.addRemoveCloseBack`, `.the101stIsRefused` |
+| AC-1 | `ConversationScreenshotTest.selection` (`ConvSelect`, dark and light, without part 2's buttons and "+"); `ConversationRouteTest.aHeldFingerSelects`; `BubbleTest.aLongPressOnAnythingInTheBubbleSelects` |
+| AC-2 | `MessageActionsViewModelTest.selectAndTakeOut`, `ConversationRouteTest.backEndsTheSelection`, `SelectionUiTest.atMostAHundred` |
 | AC-3 | `SelectionUiTest`, one case for each cell of the table that part 1 builds |
-| AC-4, AC-5 | `ConversationViewModelTest.reactAndTakeBack`, `ReactionsTest.currentOutsideTheSix`; hands-on |
-| AC-6 | `ReactionsSheetTest.tabsAndRows`, `.followsAChange`, `.tapToRemove`, `.closesWithTheLast` |
-| AC-7 | `CopyTextTest` (a mention inside a quote included), `MarkupTest.nameMentions…`, `ConversationViewModelTest.copyNotices`; Rust `marker_matches_every_kind`, `quote_mentions_cross` |
-| AC-8 | `SelectTextSheetTest.opensAllSelectedWithNames` |
-| AC-9 | `MessageActionsRepositoryTest.star…`, `.starThenUnstarReportsNothing`; `ItemsTest.starMark`; hands-on |
-| AC-10 | `DeleteRulesTest`, `ConversationViewModelTest.deleteChoices` |
-| AC-11 | `MessageActionsRepositoryTest.delete…`, `.revoke…`, `.aDroppedConnectionClearsNothing`; `ConversationViewModelTest.tooLateAtTheTap`; hands-on |
-| AC-12 | `ConversationScreenTest.notSentTextIsDeletedAndRetried`: the bubble dims, then leaves on `Removed` (spec revision, 2026-12-24). Failed uploads and voice notes do not exist yet: items 13 and 14 prove their part |
-| AC-13 | `ConversationRepositoryTest.jump…`, `.aPageOnItsWayIsNotTheAnswer`; `ConversationRouteTest.quoteTapFarBack`, `.quoteTargetGone`, `.sendAfterAFarJump` |
-| AC-14 | `ViewerViewModelTest.replyStarDelete`, `.aRefusedDeleteComesBack`; `ViewerScreenTest.deleteMovesOrCloses`; `ViewerScreenshotTest`; `ConversationRouteTest.replyFromTheViewerOpensTheKeyboard` |
-| AC-15, AC-16 | `ConversationViewModelTest.offlineActions`, `.selectedMessageDeletedElsewhere`, `.selectedMessageEdited` |
-| AC-24 | `ConversationRouteTest.turningThePhoneKeepsTheSelection`, `.keepsTheReactionsSheet` |
+| AC-4, AC-5 | `MessageActionsViewModelTest.reactAndTakeBack`, `SelectionUiTest.theOwnersReactionIsMarkedAndAddedWhenItIsAnother`; hands-on |
+| AC-6 | `SelectionComponentsTest.theReactionsSheet…`, `SelectionUiTest.theOwnerFirstThenByName`, `MessageActionsViewModelTest.whoReactedAndTakingItBack`; `PanelReactions` |
+| AC-7 | `CopyTextTest` (a mention inside a quote included), `MarkupTest.nameMentions…`, `MessageActionsViewModelTest.copyNotices`; Rust `marker_matches_every_kind`, `quote_mentions_cross` |
+| AC-8 | `SelectionComponentsTest.theTextSheetStartsWithAllOfItSelected`; `PanelSelectText` |
+| AC-9 | `MessageActionsRepositoryTest.star…`, `.starThenUnstarReportsNothing`; `MessageActionsViewModelTest.starAndItsMark`; hands-on |
+| AC-10 | `DeleteRulesTest`, `MessageActionsViewModelTest.deleteChoices` |
+| AC-11 | `MessageActionsRepositoryTest.delete…`, `.revoke…`, `.aDroppedConnectionClearsNothing`; `MessageActionsViewModelTest.tooLateAtTheTap`; hands-on |
+| AC-12 | `ConversationScreenTest.notSentTextIsDeletedAndRetried` for the taps; `MessageActionsRepositoryTest.delete…` and `ConvSelectSeveral` for the bubble that dims, then leaves on `Removed` (spec revision, 2026-12-24). Failed uploads and voice notes do not exist yet: items 13 and 14 prove their part |
+| AC-13 | `ConversationRepositoryTest.jump…`, `.jumpAPageOnItsWayIsNotTheAnswer`; `ConversationRouteTest.quoteTapFarBack`, `.aFingerOnTheWayToAQuoteEndsTheJump`, `.theNewestAfterAFarJumpAreRead`; `MessageActionsViewModelTest.aQuoteThatIsGone`, `.sendingAfterAFarJumpReadsTheNewestAgain` |
+| AC-14 | `ViewerViewModelTest.replyStarDelete`, `.aRefusedDeleteComesBack`; `.movesOnWhenTheShownItemGoes`, `.closesWhenTheMessageGoes`; `ViewerScreenTest.toolbarStarAndQuestion`, `.aVideosActionsAreInTheMenu`; `ViewerScreenshotTest`; `MessageActionsViewModelTest.replyFromTheViewer…` |
+| AC-15, AC-16 | `MessageActionsViewModelTest.offlineActions`, `.selectedMessageDeletedElsewhere`, `.selectedMessageEdited` |
+| AC-24 | `ConversationRouteTest.turningThePhoneKeepsTheSelection`, `.turningThePhoneKeepsTheReactionsSheet` |
 | Reply and Edit during an edit | `ComposerControllerTest.replyLeavesTheEditFirst`, `.editLeavesTheEditFirst` |
 | AC-25, AC-26 | new checklist rows "TalkBack and 200 % on message actions" and "Log check after message actions"; `ConvSelect-dark-font200`; Rust `debug_hides_action_fields` |
 
@@ -345,7 +345,8 @@ Hands-on, on the OnePlus with a compiled release build, in "You" and the named c
 that run: select and leave; react and take it back; copy one and three and paste them; Select text; star, look at the
 primary phone, unstar; delete for me and for everyone a message sent for the run; tap a near quote and an old one, and come
 back; the viewer's Reply, star and Delete; TalkBack and 200 % text. At the end no star or reaction
-is left, and the test messages are deleted, the "You deleted this message" rows too.
+is left, and the test messages are deleted, the "You deleted this message" rows too (in WhatsApp itself:
+ZapFast cannot select them).
 
 ### Document changes
 
@@ -401,6 +402,27 @@ confirmation, and links that do not open in the Select text sheet.
 - 2026-12-24, data step 4: `jumpTo` takes the `MessageRef` alone, which has the chat in it.
 - 2026-12-24, data step 5: `ViewerViewModel` handles `MediaGone.Back` in the first pull request already, because its `when`
   names every kind; the viewer's test of it comes with the viewer's delete.
+- 2026-12-24, screens step 6: a video's Reply, Star and Delete are in a menu in the top bar, not in the toolbar, and it has no
+  star button: DESIGN VideoPlayer has its controls at the bottom. The owner's choice; the spec says it too.
+- 2026-12-24, screens steps 2 to 5: the selection's state for the screen is part of `ConversationUiState`, and the screen's
+  code is split over `Jumping.kt`, `SelectableRow.kt` and `ConversationPanels.kt`: lint's limits.
+- 2026-12-24, the second pull request's review, six important and five small points, all fixed:
+  - A finger on the list ends the scroll to a quote; the jump now ends with it. A finger that stops a moving list selects
+    nothing, however long it rests.
+  - Back at the newest messages after a far jump, the count of new ones clears.
+  - What leaves the chat's window is let go for good: neither it nor its sheet comes back by itself.
+  - While selecting, TalkBack finds no nameless buttons, and a message being deleted takes no taps, nor a reply.
+  - Offline, a question or sheet that needs the connection closes at the tap, so that the notice can be read; a video's menu
+    dims Star and Delete. A new notice takes the place of the one on screen.
+  - With messages selected, no older page is asked for once it would pass the window's 2,000.
+- 2026-12-24, the run on the phone found two things, both fixed:
+  - The archive answers a far jump from the message on, so with nothing above it the message came to the top of the screen,
+    not the middle. `jumpTo` now reads one page above it first; if that does not come in the 10 s, it goes there without.
+  - The Select text sheet opened with all of it selected but without the system's Copy. The sheet now shows Copy itself.
+    The handles still come only with a press on the text: Compose has no way to show them from the start.
+- 2026-12-24, screens step 6: two of the viewer's tests no longer hang on timing. The real player's own error could come late
+  and take the place of the one `PlayerPageTest.anUnplayableVideoOffersOpenWith` sets (seen in change 024 and here); it no
+  longer listens for it. `ViewerScreenshotTest` decodes its pictures on the test's thread; before, an image could miss them.
 - 2026-12-24, data step 2: `StarEvent` is in `model/StarEvent.kt`, not `Starred.kt`: lint names a file after its only class.
 - 2026-12-24, data step 5: `MessageActionsRepository.stars` is one `StateFlow` of every chat's stars by chat id, not a
   function for each chat: the state is one map already, and a flow for each chat would only copy it.

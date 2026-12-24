@@ -1,5 +1,7 @@
 package com.xenostar.zapfast.feature.conversation
 
+import com.xenostar.zapfast.core.data.Jump
+
 /** The top bar's status line (spec 016, "Top bar"). */
 sealed interface StatusLine {
     data object None : StatusLine
@@ -44,8 +46,16 @@ data class ConversationUiState(
     val jumpCount: Int = 0,
     val loaded: Boolean = false,
     /** Null while the chat is not on screen. */
-    val session: Session? = null
+    val session: Session? = null,
+    /** Going to a message (change 022): the screen goes there when it is ready. */
+    val jump: Jump? = null,
+    /** The window ends before the newest message, after a jump far back. */
+    val newestTrimmed: Boolean = false,
+    /** Null while nothing is selected. */
+    val selection: SelectionUi? = null,
+    val panel: PanelUi? = null
 ) {
     override fun toString(): String =
-        "ConversationUiState(group=$group, items=${items.size}, openAt=${openAt != null}, loaded=$loaded)"
+        "ConversationUiState(group=$group, items=${items.size}, openAt=${openAt != null}, loaded=$loaded, " +
+            "selection=$selection)"
 }

@@ -68,7 +68,11 @@ internal fun pressProgress(source: InteractionSource): Float {
     return progress
 }
 
-/** A 48 dp icon button for bars (DESIGN §6). [tint] fades when disabled; [container] is its background. */
+/**
+ * A 48 dp icon button for bars (DESIGN §6). [tint] fades when disabled; [container] is its background and [rest] its
+ * corners, a full circle for null.
+ */
+@Suppress("LongParameterList")
 @Composable
 fun ZapIconButton(
     icon: ZapIcon,
@@ -78,7 +82,9 @@ fun ZapIconButton(
     enabled: Boolean = true,
     tint: Color = LocalContentColor.current,
     container: Color = Color.Transparent,
-    iconModifier: Modifier = Modifier
+    iconModifier: Modifier = Modifier,
+    rest: Dp? = null,
+    filledIcon: Boolean = false
 ) {
     val source = remember { MutableInteractionSource() }
     IconButton(
@@ -93,9 +99,9 @@ fun ZapIconButton(
                 disabledContentColor = tint.copy(alpha = DISABLED_ALPHA)
             ),
         interactionSource = source,
-        shape = PressShape(pressProgress(source), rest = null, pressed = SmallPressed)
+        shape = PressShape(pressProgress(source), rest = rest, pressed = SmallPressed)
     ) {
-        Icon(icon.painter(), label, iconModifier)
+        Icon(icon.painter(filledIcon), label, iconModifier)
     }
 }
 

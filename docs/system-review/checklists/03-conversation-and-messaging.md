@@ -1,19 +1,21 @@
 # Conversation and messaging checklist
 
 _2026-12-13; writing text added 2026-12-14 (change 018). Reading and writing a conversation, about 25 minutes.
-Last run: 2026-12-14 (change 018), CNV-01, 02, 09 to 13 passed; CNV-14 not run (see its build note)._
+Last run: 2026-12-24 (change 022): CNV-11, 17, 19, 20, 21 and 23 passed; CNV-02, 15, 16, 18, 22 and 24 in part (its
+build note, "Not checked")._
 
 **Build and data.** A debug build on the OnePlus, linked to the owner's account and connected. Only chats the
 owner names for the run; send, reply and edit only there, never to or in front of other people.
 
 **Settings to put back.** None.
 
-**Clean-up.** Delete the messages the run sent, on the phone, in the named chats; clear any draft left.
+**Clean-up.** Delete the messages the run sent, on the phone, in the named chats; clear any draft left. Take back every star and reaction
+the run made. A "You deleted this message" row can only be removed in WhatsApp itself.
 
 | ID | Who | Do | Expect | Review |
 |---|---|---|---|---|
 | CNV-01 | P | On Chats, tap a named chat's row | The conversation opens at its newest message; the nav bar is gone; the composer shows "Message" and the mic | How it works |
-| CNV-02 | P | Long-press a chat row, then a bubble | The row does nothing; the bubble opens a menu with Reply (and Edit on an own recent text) | Rules: reply and edit |
+| CNV-02 | P | Long-press a chat row, then a bubble, then Back | The row does nothing; the bubble is selected, with the quick reactions and the toolbar; Back ends it | How it works: selecting |
 | CNV-03 | P | Scroll up past one screen | The jump button shows; tapping it returns to the newest message | Rules |
 | CNV-04 | P | Keep scrolling up | Older pages load without a stall; day pills read "Today", "Yesterday", weekdays, then dates | Rules |
 | CNV-05 | P | Reach the archive's start | "Loading older messages from your phone…", then older messages or "This is the beginning of the chat history on this device" | Rules: the primary phone is asked |
@@ -22,10 +24,20 @@ owner names for the run; send, reply and edit only there, never to or in front o
 | CNV-08 | P | Press Back | Chats, at the same scroll position | How it works |
 | CNV-09 | P | Type a line and tap send | The button morphed to send; the message shows at the bottom with the clock, then one tick | Rules: send |
 | CNV-10 | P | Swipe a bubble right; type; send | "Replying to …" docks; the sent message quotes it | Rules: reply |
-| CNV-11 | P | Long-press the message just sent, Edit, change it, tap the check | The text is replaced and marked edited; the earlier field text comes back | Rules: edit |
+| CNV-11 | P | Long-press the message just sent, tap the pencil, change it, tap the check | The text is replaced and marked edited; the earlier field text comes back | Rules: edit |
 | CNV-12 | P | Type part of a line; press Back | Chats shows "Draft:" with the line; reopening the chat shows it in the field | Rules: drafts |
 | CNV-13 | P | Type a web link | After half a second its card shows; sent, the card shows above the text | How it works: link previews |
 | CNV-14 | P | Turn on airplane mode, send a line, turn it off | The line waits with its clock, then sends in order when the link is back | How it works: outbox |
+| CNV-15 | P | Long-press over a link, a quote, a photo and a reaction pill, each in turn | Each selects its message and opens nothing; a tap on each still does its own thing | How it works: selecting |
+| CNV-16 | P | React to a run message, change it, tap the pill, tap your own row | The pill follows; the sheet lists you first; the reaction goes away on the other phone too | Rules: reactions, stars and deletes |
+| CNV-17 | P | Copy one message, then three, and paste both; open Select text | The words alone; then lines with time and name; all of the text is selected | Rules: copying |
+| CNV-18 | P | Star a run message, look at the primary phone, unstar it | The star shows on both and goes from both | Rules: reactions, stars and deletes |
+| CNV-19 | P | Delete one run message for me and one for everyone | The first dims, then goes; the second reads "You deleted this message" | Rules: reactions, stars and deletes |
+| CNV-20 | P | Tap a near quote, then one far back; then the jump button | Each time its message shows and pulses once; the button goes back to the newest | How it works: going to a message |
+| CNV-21 | P | Airplane mode on; select a message | The actions that need WhatsApp are dimmed and say why; copy works | Rules: reactions, stars and deletes |
+| CNV-22 | P | TalkBack and 200 % on message actions: repeat CNV-15 and CNV-16 with each; with TalkBack also explore by touch while selecting | Every action is reachable and named; nothing is cut off | How it works: selecting |
+| CNV-24 | P | Fling the chat, stop it with a finger and hold; then tap a near quote and touch the list while it scrolls | Nothing is selected; the list stops where the finger is, and the same quote can be tapped again | How it works: selecting, going to a message |
+| CNV-23 | P | Log check after message actions: read ZapFast's log of the run | No message text, name, number or id | Rules |
 
 ## YOU
 

@@ -2,7 +2,9 @@ package com.xenostar.zapfast.core.designsystem.component
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
@@ -39,7 +41,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isSpecified
@@ -63,10 +67,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.xenostar.zapfast.core.designsystem.R
+import com.xenostar.zapfast.core.designsystem.expressive.DIMMED_ALPHA
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.haptics.ZapHaptic
 import com.xenostar.zapfast.core.designsystem.haptics.rememberZapHaptics
 import com.xenostar.zapfast.core.designsystem.icons.painter
+import com.xenostar.zapfast.core.designsystem.motion.ZapSpeed
 import com.xenostar.zapfast.core.designsystem.motion.zapEffects
 import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
 import com.xenostar.zapfast.core.designsystem.shape.BubblePosition
@@ -79,6 +85,7 @@ import com.xenostar.zapfast.core.designsystem.type.ZapType
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val MAX_WIDTH = 0.78f
@@ -101,6 +108,11 @@ private val MaxTravel = 96.dp
 internal val ReplyThreshold = 64.dp
 private val ReactionOverlap = 6.dp
 private val TickSize = 15.dp
+private val StarSize = 12.dp
+private val SelectedLine = 2.dp
+
+/** How long a message that was gone to stays pointed out (specs 022 and 033). */
+const val HIGHLIGHT_MS = 1_500
 
 internal const val BUBBLE_TAG = "zap-bubble"
 
@@ -112,11 +124,16 @@ internal const val BUBBLE_TAG = "zap-bubble"
 enum class MessageTicks { None, Pending, Sent, Delivered, Read, Failed }
 
 /**
- * The meta line: the time and, for own messages, the ticks (DESIGN §6). The text is the caller's; a failed message adds
- * "Not sent" (change 018).
+ * The meta line: a star when [starred] (change 022), the time and, for own messages, the ticks (DESIGN §6). The text
+ * is the caller's; a failed message adds "Not sent" (change 018).
  */
 @Composable
-fun BubbleMeta(time: String, modifier: Modifier = Modifier, ticks: MessageTicks = MessageTicks.None) {
+fun BubbleMeta(
+    time: String,
+    modifier: Modifier = Modifier,
+    ticks: MessageTicks = MessageTicks.None,
+    starred: Boolean = false
+) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
         if (ticks == MessageTicks.Failed) {
             Text(
@@ -125,6 +142,7 @@ fun BubbleMeta(time: String, modifier: Modifier = Modifier, ticks: MessageTicks 
                 color = MaterialTheme.colorScheme.error
             )
         }
+        if (starred) Icon(ZapIcons.Star.painter(filled = true), contentDescription = null, Modifier.size(StarSize))
         Text(time, style = MaterialTheme.typography.labelSmall)
         val icon =
             when (ticks) {
@@ -156,12 +174,15 @@ fun BubbleMeta(time: String, modifier: Modifier = Modifier, ticks: MessageTicks 
  * sender, a quote, the content, the meta line and reactions. Long press and swipe to reply call the caller; the swipe
  * is also a "Reply" accessibility action (PRD §10.8). The caller builds the spoken summary of the message. With
  * [replyable] false (change 018: a deleted, pending or failed message, or a chat that cannot be written to) there is
- * no long press, no swipe and no Reply action. [onClick] is a tap, read as [onClickLabel] (change 018: try a failed
+ * no swipe and no Reply action. [onClick] is a tap, read as [onClickLabel] (change 018: try a failed
  * message again). [interactive] false turns both off.
  *
  * [mediaContent] (change 019) draws a photo, video or GIF first, inset and with its own corners (DESIGN §8 "Media
  * bubble"); [content] is then the caption. With [metaOnMedia] the meta line sits on a scrim at the media's bottom
  * end and [content] is not drawn (a media message with no caption).
+ *
+ * [selectable] (change 022) is the long press alone, wherever it lands in the bubble or its reactions; [selected]
+ * draws a line round the bubble, [dimmed] fades it while a delete waits, and [highlighted] points it out once.
  */
 // One composable keeps the swipe's state beside the bubble it moves; splitting it would only pass that state around.
 @Suppress("CyclomaticComplexMethod")
@@ -183,12 +204,18 @@ fun MessageBubble(
     onClickLabel: String? = null,
     mediaContent: (@Composable () -> Unit)? = null,
     metaOnMedia: Boolean = false,
+    selectable: Boolean = replyable,
+    selected: Boolean = false,
+    dimmed: Boolean = false,
+    highlighted: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val highlight = if (highlighted) rememberHighlight() else null
     // Taken here, not in the bubble: the line has to stand out from the chat's background.
-    val shape = bubbleShape(position, outgoing)
-    val outline = Modifier.contrastOutline(shape)
+    val shape = bubbleShape(position, outgoing, highlight?.pulse?.value ?: 0f)
+    val outline =
+        if (selected) Modifier.border(SelectedLine, colors.primary, shape) else Modifier.contrastOutline(shape)
     val metaAlpha = if (outgoing && ZapTheme.state.raisedContrast) 1f else META_ALPHA
     // The gestures outlive a composition (a list reuses the bubble): they read the latest callbacks.
     val haptics by rememberUpdatedState(rememberZapHaptics())
@@ -197,6 +224,7 @@ fun MessageBubble(
     val latestClick by rememberUpdatedState(onClick)
     val replies = interactive && replyable
     val taps = interactive && onClick != null
+    val selects = interactive && selectable
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
     val gestureInsets = WindowInsets.systemGestures
@@ -212,27 +240,23 @@ fun MessageBubble(
     // The end side is right in left-to-right layouts and left in right-to-left ones.
     val endward = if (direction == LayoutDirection.Ltr) 1f else -1f
 
-    // A tap and a long press, each only when the bubble takes it.
     val presses =
-        Modifier.pointerInput(replies, taps) {
-            detectTapGestures(
-                onTap = if (taps) ({ latestClick?.invoke() }) else null,
-                onLongPress =
-                    if (replies) {
-                        {
-                            haptics(ZapHaptic.LongPress)
-                            latestLongPress()
-                        }
-                    } else {
-                        null
-                    }
-            )
+        Modifier.pointerInput(Unit) {
+            detectTapGestures(onTap = { latestClick?.invoke() })
         }.semantics {
-            if (taps) {
-                onClick(onClickLabel) {
-                    latestClick?.invoke()
-                    true
-                }
+            onClick(onClickLabel) {
+                latestClick?.invoke()
+                true
+            }
+        }
+    val longPresses =
+        Modifier.longPressFirst {
+            haptics(ZapHaptic.LongPress)
+            latestLongPress()
+        }.semantics {
+            onLongClick {
+                latestLongPress()
+                true
             }
         }
     // Not drawn for a bubble that cannot be replied to (changes 016, 018): no swipe, long press or Reply action.
@@ -277,10 +301,6 @@ fun MessageBubble(
                     true
                 }
             )
-            onLongClick {
-                onLongPress()
-                true
-            }
         }
 
     BoxWithConstraints(modifier.fillMaxWidth()) {
@@ -304,7 +324,9 @@ fun MessageBubble(
             Column(
                 Modifier
                     .offset { IntOffset(min(RESISTANCE * travel, maxOffsetPx).roundToInt(), 0) }
-                    .widthIn(max = maxBubble),
+                    .widthIn(max = maxBubble)
+                    .then(if (dimmed) Modifier.alpha(DIMMED_ALPHA) else Modifier)
+                    .then(if (selects) longPresses else Modifier),
                 horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start
             ) {
                 BubbleColors(outgoing) { container, onContainer ->
@@ -315,7 +337,8 @@ fun MessageBubble(
                             .then(outline)
                             .clip(shape)
                             .background(container)
-                            .then(if (replies || taps) presses else Modifier)
+                            .then(highlight?.glow(colors.tertiaryContainer) ?: Modifier)
+                            .then(if (taps) presses else Modifier)
                             .then(if (replies) swipe else Modifier)
                             .then(
                                 if (mediaContent == null) {
@@ -345,6 +368,35 @@ fun MessageBubble(
             }
         }
     }
+}
+
+/** A message pointed out once: a glow that fades, and corners that round and come back. */
+private class Highlight {
+    val strength = Animatable(1f)
+    val pulse = Animatable(0f)
+
+    fun glow(color: Color): Modifier = Modifier.drawBehind { drawRect(color, alpha = strength.value.coerceIn(0f, 1f)) }
+}
+
+/** Under reduced motion the glow stays for its time and then goes at once, and the corners stay as they are. */
+@Composable
+private fun rememberHighlight(): Highlight {
+    val highlight = remember { Highlight() }
+    val reduce = ZapTheme.state.reduceMotion
+    val spring = zapSpatial<Float>(ZapSpeed.Fast)
+    LaunchedEffect(highlight) {
+        if (reduce) {
+            delay(HIGHLIGHT_MS.toLong())
+            highlight.strength.snapTo(0f)
+            return@LaunchedEffect
+        }
+        launch {
+            highlight.pulse.animateTo(1f, spring)
+            highlight.pulse.animateTo(0f, spring)
+        }
+        highlight.strength.animateTo(0f, tween(HIGHLIGHT_MS))
+    }
+    return highlight
 }
 
 /** The bubble's background and text colour; an own bubble and all in it keep the standard scheme (DESIGN §3.5). */

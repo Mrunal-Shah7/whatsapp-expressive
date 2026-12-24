@@ -157,6 +157,10 @@ class ConversationRepositoryTest {
     private fun page(vararg times: Long) =
         ConversationEvent.Page(chat, times.map { message("$it", it) }, older = true, complete = false)
 
+    /** The archive starts where the window does: a jump has no page above to wait for. */
+    private fun TestScope.nothingAbove() =
+        emit(ConversationEvent.Page(chat, emptyList(), older = true, complete = true))
+
     private fun DefaultConversationRepository.messages() = conversation(chat).value.messages.map { it.timeMs }
 
     private fun DefaultConversationRepository.jump() = conversation(chat).value.jump?.state
@@ -164,6 +168,7 @@ class ConversationRepositoryTest {
     @Test
     fun jumpToAMessageTheWindowHolds() = runTest {
         val repository = opened(10, 11)
+        nothingAbove()
         repository.jumpTo(MessageRef(chat, "10"))
         runCurrent()
         assertEquals(JumpState.Ready, repository.jump())
@@ -184,12 +189,38 @@ class ConversationRepositoryTest {
         runCurrent()
         assertEquals("no page is asked meanwhile", 2, bridge.sent.size)
         emit(page(3, 4, 5))
+        emit(page(*LongArray(20) { it - 20L }))
         assertEquals(JumpState.Ready, repository.jump())
         advanceTimeBy(60_000)
         assertEquals(JumpState.Ready, repository.jump())
         repository.loadOlder(chat)
         runCurrent()
-        assertEquals("paging goes on from there", FfiCommand.LoadOlder("a", 3L, "3"), bridge.sent.last())
+        assertEquals("paging goes on from there", FfiCommand.LoadOlder("a", -20L, "-20"), bridge.sent.last())
+    }
+
+    /** Phone run of change 022: with nothing above it, an old message could only come to the top of the screen. */
+    @Test
+    fun jumpReadsWhatIsAboveTheMessageToo() = runTest {
+        val repository = opened(100, 101)
+        repository.jumpTo(MessageRef(chat, "50"))
+        runCurrent()
+        emit(page(*LongArray(50) { 50L + it }))
+        assertEquals("not yet: it is the oldest here", JumpState.Loading, repository.jump())
+        assertEquals(FfiCommand.LoadOlder("a", 50L, "50"), bridge.sent.last())
+        emit(page(*LongArray(30) { 20L + it }))
+        assertEquals(JumpState.Ready, repository.jump())
+        assertEquals("one page is enough", 3, bridge.sent.size)
+    }
+
+    /** What is above may not come; the message is there all the same. */
+    @Test
+    fun jumpGoesThereWithoutWhatIsAbove() = runTest {
+        val repository = opened(10, 11)
+        repository.jumpTo(MessageRef(chat, "10"))
+        runCurrent()
+        assertEquals(JumpState.Loading, repository.jump())
+        advanceTimeBy(10_001)
+        assertEquals(JumpState.Ready, repository.jump())
     }
 
     /** A page asked for before the tap answers first; it does not mean the message is gone (plan 022). */
@@ -202,6 +233,7 @@ class ConversationRepositoryTest {
         emit(page(8, 9))
         assertEquals(JumpState.Loading, repository.jump())
         emit(page(3, 4, 5, 6, 7, 8, 9))
+        nothingAbove()
         assertEquals(JumpState.Ready, repository.jump())
         assertEquals((3L..11L).toList(), repository.conversation(chat).value.messages.map { it.timeMs })
     }
@@ -220,6 +252,7 @@ class ConversationRepositoryTest {
         assertEquals("the first one's messages do not move the window", 2, repository.messages().size)
         assertEquals(listOf("1", "2900"), until())
         emit(page(*(2_900L..2_999L).toList().toLongArray()))
+        nothingAbove()
         assertEquals(Jump(MessageRef(chat, "2900"), JumpState.Ready), repository.conversation(chat).value.jump)
         assertEquals((2_900L..3_001L).toList(), repository.messages())
     }
@@ -233,6 +266,7 @@ class ConversationRepositoryTest {
         emit(ConversationEvent.Unavailable(chat, missing = true))
         assertEquals(JumpState.Loading, repository.jump())
         emit(page(3, 4, 5, 6, 7, 8, 9))
+        nothingAbove()
         assertEquals(JumpState.Ready, repository.jump())
     }
 
@@ -242,6 +276,7 @@ class ConversationRepositoryTest {
         repository.jumpTo(MessageRef(chat, "1"))
         repository.jumpTo(MessageRef(chat, "3000"))
         runCurrent()
+        nothingAbove()
         assertEquals(JumpState.Ready, repository.jump())
         emit(page(*(1L..2_000L).toList().toLongArray()))
         assertEquals(listOf(3_000L, 3_001L), repository.messages())
@@ -269,6 +304,7 @@ class ConversationRepositoryTest {
         emit(ConversationEvent.Page(chat, listOf(message("50", 50)), older = false, complete = false))
         assertEquals(FfiCommand.LoadUntil("a", "10", 50L, "50"), bridge.sent.last())
         emit(page(10, 11, 12))
+        nothingAbove()
         assertEquals(JumpState.Ready, repository.jump())
     }
 
@@ -340,6 +376,7 @@ class ConversationRepositoryTest {
         repository.jumpTo(MessageRef(chat, "1"))
         runCurrent()
         emit(page(*(1L..ConversationStore.WINDOW_CAP).toList().toLongArray()))
+        nothingAbove()
         val window = repository.conversation(chat).value
         assertEquals(JumpState.Ready, window.jump?.state)
         assertEquals((1L..2_000L).toList(), window.messages.map { it.timeMs })

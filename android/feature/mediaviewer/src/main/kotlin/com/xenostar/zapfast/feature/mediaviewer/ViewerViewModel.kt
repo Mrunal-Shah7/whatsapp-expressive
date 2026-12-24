@@ -3,32 +3,51 @@ package com.xenostar.zapfast.feature.mediaviewer
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.xenostar.zapfast.core.data.ActionFailure
+import com.xenostar.zapfast.core.data.ChatRepository
+import com.xenostar.zapfast.core.data.ComposerRepository
 import com.xenostar.zapfast.core.data.ConversationRepository
+import com.xenostar.zapfast.core.data.Deletable
+import com.xenostar.zapfast.core.data.LinkRepository
+import com.xenostar.zapfast.core.data.MessageActionsRepository
 import com.xenostar.zapfast.core.data.Names
 import com.xenostar.zapfast.core.data.PictureInPicture
+import com.xenostar.zapfast.core.data.ReplyRequests
 import com.xenostar.zapfast.core.data.VisibleChat
+import com.xenostar.zapfast.core.data.forEveryone
 import com.xenostar.zapfast.core.data.media.FileOpener
 import com.xenostar.zapfast.core.data.media.Handover
 import com.xenostar.zapfast.core.data.media.MediaGone
 import com.xenostar.zapfast.core.data.media.MediaRepository
+import com.xenostar.zapfast.core.data.writable
 import com.xenostar.zapfast.core.model.AlbumItem
 import com.xenostar.zapfast.core.model.ChatMessage
+import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.DownloadState
+import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MediaKey
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
+import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.Preview
 import com.xenostar.zapfast.core.model.ViewerRequest
+import com.xenostar.zapfast.core.model.Writable
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Clock
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -45,7 +64,11 @@ data class ViewerItem(
     val timeMs: Long,
     val width: Int?,
     val height: Int?,
-    val sizeBytes: Long = 0L
+    val sizeBytes: Long = 0L,
+    val fromMe: Boolean = false,
+    /** WhatsApp has the message (change 022). */
+    val settled: Boolean = true,
+    val starred: Boolean = false
 ) {
     override fun toString(): String = "ViewerItem(kind=$kind, downloaded=${path != null})"
 }
@@ -55,13 +78,20 @@ data class ViewerUiState(
     val items: List<ViewerItem> = emptyList(),
     val current: String? = null,
     val downloads: Map<String, DownloadState> = emptyMap(),
-    val closed: Boolean = false
+    val closed: Boolean = false,
+    /** The chat can be written to (change 022). */
+    val canReply: Boolean = false,
+    val online: Boolean = false,
+    /** The question before deleting the shown item: whether it can be for everyone. Null while it is not asked. */
+    val deleting: Boolean? = null
 )
 
 /**
  * The full-screen viewer (plan 019, "Viewer view model"). A single request shows the opened item alone, from the
  * conversation's window; otherwise the chat's album around it, extended at either end as the owner nears it.
  */
+// The viewer's actions, one function each.
+@Suppress("TooManyFunctions")
 @HiltViewModel(assistedFactory = ViewerViewModel.Factory::class)
 class ViewerViewModel
 @Suppress("LongParameterList")
@@ -72,6 +102,12 @@ constructor(
     private val media: MediaRepository,
     private val visibleChat: VisibleChat,
     private val pictureInPicture: PictureInPicture,
+    chats: ChatRepository,
+    composers: ComposerRepository,
+    link: LinkRepository,
+    private val actions: MessageActionsRepository,
+    private val replies: ReplyRequests,
+    private val clock: Clock,
     private val opener: FileOpener,
     @ApplicationContext context: Context
 ) : ViewModel() {
@@ -90,8 +126,20 @@ constructor(
     private val ended = mutableSetOf<Side>()
     private val loading = mutableSetOf<Side>()
     private var lastItems: List<String> = emptyList()
+    private val asking = MutableStateFlow<String?>(null)
+    private val noticeChannel = Channel<Int>(Channel.BUFFERED)
 
-    val state: StateFlow<ViewerUiState> =
+    /** Strings to show at the bottom, each something that did not work. */
+    val notices: Flow<Int> = noticeChannel.receiveAsFlow()
+
+    private val online: Flow<Boolean> =
+        link.state.map { (it as? CoreState.Running)?.link == LinkStatus.Connected }.distinctUntilChanged()
+    private val writable: Flow<Writable> =
+        combine(chats.chats, composers.blocked) { list, blocked ->
+            writable(list?.firstOrNull { it.id == request.chat }, blocked)
+        }.distinctUntilChanged()
+
+    private val viewed: Flow<ViewerUiState> =
         combine(
             conversations.conversation(request.chat),
             conversations.contacts,
@@ -116,13 +164,30 @@ constructor(
                 downloads = downloads.filterKeys { it.chat == request.chat }.mapKeys { it.key.id },
                 closed = items.isEmpty() && (patches.removed.isNotEmpty() || (message != null && opened == null))
             )
+        }
+
+    val state: StateFlow<ViewerUiState> =
+        combine(viewed, actions.stars, writable, online, asking) { shown, stars, write, connected, asked ->
+            val starred = stars[request.chat].orEmpty()
+            shown.copy(
+                items = shown.items.map { it.copy(starred = it.id in starred) },
+                canReply = write == Writable.Yes,
+                online = connected,
+                deleting = shown.items.firstOrNull { it.id == asked }?.let { it.canGoForEveryone(write) }
+            )
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
             ViewerUiState(current = request.messageId)
         )
 
+    private fun ViewerItem.canGoForEveryone(write: Writable) =
+        forEveryone(listOf(Deletable(fromMe, settled, timeMs)), write, clock.millis())
+
     init {
+        viewModelScope.launch {
+            actions.outcomes.collect { if (it.chat == request.chat && shownOnScreen.value) tell(it.failure.words()) }
+        }
         if (!request.single) load(around = request.messageId, side = null)
         viewModelScope.launch {
             media.saved.collect { (key, path) -> if (key.chat == request.chat) paths.value += key.id to path }
@@ -214,7 +279,8 @@ constructor(
         timeMs = item.timeMs,
         width = item.width,
         height = item.height,
-        sizeBytes = item.sizeBytes
+        sizeBytes = item.sizeBytes,
+        fromMe = item.fromMe
     )
 
     private fun itemOf(message: ChatMessage, names: Names, savedPath: String?): ViewerItem? {
@@ -233,8 +299,59 @@ constructor(
             timeMs = message.timeMs,
             width = attachment.width,
             height = attachment.height,
-            sizeBytes = attachment.sizeBytes
+            sizeBytes = attachment.sizeBytes,
+            fromMe = message.fromMe,
+            settled = message.settled
         )
+    }
+
+    /** Stars the item, or takes its star. */
+    fun star(item: ViewerItem) = whileOnline { actions.star(request.chat, listOf(item.id), on = !item.starred) }
+
+    /** The chat under the viewer opens a reply to it, once the viewer is gone. */
+    fun reply(item: ViewerItem) = replies.ask(MessageRef(request.chat, item.id))
+
+    fun askDelete(item: ViewerItem) = whileOnline { asking.value = item.id }
+
+    fun keep() {
+        asking.value = null
+    }
+
+    fun deleteForMe() = delete { actions.deleteForMe(request.chat, listOf(it)) }
+
+    /** The two days may have passed while the question stood there. */
+    fun deleteForEveryone() {
+        val item = state.value.items.firstOrNull { it.id == asking.value }
+        val write = if (state.value.canReply) Writable.Yes else Writable.Left
+        if (item != null && !item.canGoForEveryone(write)) {
+            keep()
+            tell(R.string.viewer_delete_late)
+        } else {
+            delete { actions.revoke(request.chat, listOf(it)) }
+        }
+    }
+
+    private fun delete(act: (String) -> Unit) = whileOnline {
+        asking.value?.let(act)
+        keep()
+    }
+
+    /** Offline it says so, and closes the question, which would hide the words. */
+    private fun whileOnline(act: () -> Unit) {
+        if (state.value.online) return act()
+        keep()
+        tell(R.string.viewer_away)
+    }
+
+    private fun tell(words: Int) {
+        noticeChannel.trySend(words)
+    }
+
+    private fun ActionFailure.words(): Int = when (this) {
+        ActionFailure.Star -> R.string.viewer_star_failed
+        ActionFailure.Unstar -> R.string.viewer_unstar_failed
+        ActionFailure.DeleteUnconfirmed -> R.string.viewer_delete_unconfirmed
+        ActionFailure.Revoke -> R.string.viewer_delete_everyone_failed
     }
 
     /** The viewer is resumed, focused and unlocked. */

@@ -80,5 +80,12 @@ internal fun RejectEffect(failures: Flow<Unit>, rejects: RejectOnce) {
 /** The same callbacks, telling [rejects] when the send button plays "rejected" itself. */
 internal fun ComposerCallbacks.telling(rejects: RejectOnce): ComposerCallbacks {
     fun told(answer: Boolean?) = answer.also { if (it == false) rejects.played() }
-    return ComposerCallbacks(onValueChange, { told(onSend()) }, { told(onSave()) }, onCancel, onClosePreview)
+    return ComposerCallbacks(
+        onValueChange,
+        { told(onSend()) },
+        { told(onSave()) },
+        onCancel,
+        onClosePreview,
+        onFocusTaken
+    )
 }

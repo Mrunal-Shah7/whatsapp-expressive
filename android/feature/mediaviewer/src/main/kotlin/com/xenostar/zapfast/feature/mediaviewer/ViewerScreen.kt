@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -47,6 +49,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
@@ -63,14 +66,19 @@ import androidx.media3.ui.compose.PlayerSurface
 import coil3.compose.AsyncImage
 import com.xenostar.zapfast.core.data.PipParams
 import com.xenostar.zapfast.core.designsystem.component.BlurredPreview
+import com.xenostar.zapfast.core.designsystem.component.Choice
+import com.xenostar.zapfast.core.designsystem.component.ChoiceDialog
 import com.xenostar.zapfast.core.designsystem.component.MediaBadge
 import com.xenostar.zapfast.core.designsystem.component.MediaStateBadge
 import com.xenostar.zapfast.core.designsystem.component.WindowVisibleEffect
 import com.xenostar.zapfast.core.designsystem.component.sharedMedia
+import com.xenostar.zapfast.core.designsystem.expressive.DIMMED_ALPHA
 import com.xenostar.zapfast.core.designsystem.expressive.ZapButton
 import com.xenostar.zapfast.core.designsystem.expressive.ZapButtonStyle
 import com.xenostar.zapfast.core.designsystem.expressive.ZapIconButton
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
+import com.xenostar.zapfast.core.designsystem.haptics.ZapHaptic
+import com.xenostar.zapfast.core.designsystem.haptics.rememberZapHaptics
 import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
 import com.xenostar.zapfast.core.designsystem.theme.OnBlackColors
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
@@ -85,6 +93,7 @@ import java.time.format.DateTimeFormatter
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 
@@ -113,6 +122,16 @@ fun MediaViewerRoute(request: ViewerRequest, onBack: () -> Unit, hooks: ViewerHo
     val latestBack by rememberUpdatedState(onBack)
     LaunchedEffect(state.closed) { if (state.closed) latestBack() }
     WindowVisibleEffect(viewModel::visible)
+    val snackbars = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+    val haptics by rememberUpdatedState(rememberZapHaptics())
+    LaunchedEffect(viewModel) {
+        // A new one takes the place of the one on screen.
+        viewModel.notices.collectLatest {
+            haptics(ZapHaptic.Reject)
+            snackbars.showSnackbar(resources.getString(it))
+        }
+    }
     ViewerScreen(
         state = state,
         startMs = request.startMs,
@@ -121,7 +140,20 @@ fun MediaViewerRoute(request: ViewerRequest, onBack: () -> Unit, hooks: ViewerHo
         onOpenWith = { viewModel.openWith(it) },
         onPage = viewModel::pageShown,
         openedId = request.messageId,
-        hooks = hooks
+        hooks = hooks,
+        actions =
+            ViewerActions(
+                onReply = {
+                    viewModel.reply(it)
+                    onBack()
+                },
+                onStar = viewModel::star,
+                onDelete = viewModel::askDelete,
+                onDeleteForMe = viewModel::deleteForMe,
+                onDeleteForEveryone = viewModel::deleteForEveryone,
+                onKeep = viewModel::keep
+            ),
+        snackbars = snackbars
     )
 }
 
@@ -131,7 +163,7 @@ private fun ViewerRequest.toKey() = "viewer:${chat.value}:$messageId"
  * The viewer's content (spec 019): black, the album's items in a pager, oldest first, and the bars a tap shows or
  * hides: the top scrim, the caption and the strip. [openedId] is the item opened, which starts at [startMs].
  */
-@Suppress("LongParameterList", "LongMethod")
+@Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod")
 @Composable
 fun ViewerScreen(
     state: ViewerUiState,
@@ -142,7 +174,9 @@ fun ViewerScreen(
     modifier: Modifier = Modifier,
     onPage: (String) -> Unit = {},
     openedId: String? = state.current,
-    hooks: ViewerHooks = ViewerHooks()
+    hooks: ViewerHooks = ViewerHooks(),
+    actions: ViewerActions = ViewerActions(),
+    snackbars: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     val items = state.items
     val pager = rememberPagerState(items.indexOfFirst { it.id == state.current }.coerceAtLeast(0)) { items.size }
@@ -216,14 +250,17 @@ fun ViewerScreen(
                     onBack,
                     Modifier.align(Alignment.TopCenter),
                     // Picture-in-picture sits in the top bar while a downloaded video shows (DESIGN §11).
-                    onPip = hooks.onEnterPip
+                    onPip = hooks.onEnterPip,
+                    state = state,
+                    actions = actions
                 )
                 BottomBars(
                     item,
                     items,
                     pager.currentPage,
                     Modifier.align(Alignment.BottomCenter).onSizeChanged { barsHeight = it.height },
-                    onCaption = { sheet = item.id }
+                    onCaption = { sheet = item.id },
+                    toolbar = { ViewerToolbar(item, state, actions) }
                 ) { index ->
                     scope.launch {
                         if (reduce) {
@@ -234,8 +271,13 @@ fun ViewerScreen(
                     }
                 }
             }
+            SnackbarHost(
+                snackbars,
+                Modifier.align(Alignment.BottomCenter).padding(bottom = with(density) { barsHeight.toDp() })
+            )
         }
     }
+    state.deleting?.let { DeleteQuestion(it, actions) }
     // A normal light or dark sheet, so outside the colours for black.
     items.firstOrNull { it.id == sheet }?.caption?.let { CaptionSheet(it) { sheet = null } }
 }
@@ -282,7 +324,14 @@ private fun ItemPage(
 }
 
 @Composable
-private fun TopScrim(item: ViewerItem, onBack: () -> Unit, modifier: Modifier, onPip: () -> Unit) {
+private fun TopScrim(
+    item: ViewerItem,
+    onBack: () -> Unit,
+    modifier: Modifier,
+    onPip: () -> Unit,
+    state: ViewerUiState,
+    actions: ViewerActions
+) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
@@ -310,8 +359,32 @@ private fun TopScrim(item: ViewerItem, onBack: () -> Unit, modifier: Modifier, o
         if (item.kind == MediaKind.Video && item.path != null) {
             ZapIconButton(ZapIcons.PictureInPictureAlt, stringResource(R.string.player_pip), onPip, tint = Color.White)
         }
+        when {
+            !item.settled -> Unit
+
+            item.kind == MediaKind.Video -> VideoMenu(item, state, actions)
+
+            else -> ZapIconButton(
+                ZapIcons.Star,
+                stringResource(if (item.starred) R.string.viewer_unstar else R.string.viewer_star),
+                { actions.onStar(item) },
+                tint = if (state.online) Color.White else Color.White.copy(alpha = DIMMED_ALPHA),
+                filledIcon = item.starred
+            )
+        }
     }
 }
+
+@Composable
+private fun DeleteQuestion(everyone: Boolean, actions: ViewerActions) = ChoiceDialog(
+    stringResource(R.string.viewer_delete_question),
+    buildList {
+        if (everyone) add(Choice(stringResource(R.string.viewer_delete_everyone), actions.onDeleteForEveryone))
+        add(Choice(stringResource(R.string.viewer_delete_me), actions.onDeleteForMe))
+        add(Choice(stringResource(R.string.viewer_delete_cancel), actions.onKeep))
+    },
+    actions.onKeep
+)
 
 @Composable
 private fun NotDownloaded(item: ViewerItem, download: DownloadState?, onDownload: () -> Unit) {

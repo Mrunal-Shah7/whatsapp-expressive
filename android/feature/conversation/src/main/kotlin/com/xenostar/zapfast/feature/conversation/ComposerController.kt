@@ -47,13 +47,11 @@ class ComposerController(
 
     private val snackbarFlow = MutableSharedFlow<Int>(extraBufferCapacity = SIGNALS)
     private val scrollFlow = MutableSharedFlow<Unit>(extraBufferCapacity = SIGNALS)
-    private val focusFlow = MutableSharedFlow<Unit>(extraBufferCapacity = SIGNALS)
     private val failureFlow = MutableSharedFlow<Unit>(extraBufferCapacity = SIGNALS)
 
     /** String ids of the snackbars to show, in order. */
     val snackbars: SharedFlow<Int> = snackbarFlow.asSharedFlow()
     val scrollToBottom: SharedFlow<Unit> = scrollFlow.asSharedFlow()
-    val focus: SharedFlow<Unit> = focusFlow.asSharedFlow()
 
     /** A send, retry or edit was refused, other than by the answer of [send] or [save] (change 025). */
     val failures: SharedFlow<Unit> = failureFlow.asSharedFlow()
@@ -162,9 +160,17 @@ class ComposerController(
 
     fun reply(message: ChatMessage) {
         if (state.value.mode is Mode.Edit) return
-        state.update { it.copy(mode = replyTo(message)) }
-        focusFlow.tryEmit(Unit)
+        state.update { it.copy(mode = replyTo(message), wantsFocus = true) }
     }
+
+    /** Reply from a selection: an edit in progress is left first, as its close button does (owner, 2026-12-24). */
+    fun replyInstead(message: ChatMessage) {
+        if (state.value.mode is Mode.Edit) cancel()
+        reply(message)
+    }
+
+    /** The field has the focus. */
+    fun focusTaken() = state.update { it.copy(wantsFocus = false) }
 
     /** Whether [message] can be edited now: the owner's own accepted text, at most 15 minutes old. */
     fun editable(message: ChatMessage): Boolean = message.fromMe &&
@@ -179,6 +185,8 @@ class ComposerController(
             failureFlow.tryEmit(Unit)
             return
         }
+        // Another edit in progress is left first: the text put aside before it is the one to keep.
+        if (state.value.mode is Mode.Edit) cancel()
         val aside = state.value.value
         draftJob?.cancel()
         storeDraft(aside.text)
@@ -186,9 +194,8 @@ class ComposerController(
         removePreview()
         putAside = aside
         editTimeMs = message.timeMs
-        state.update { it.copy(mode = Mode.Edit(message.id, content.text)) }
+        state.update { it.copy(mode = Mode.Edit(message.id, content.text), wantsFocus = true) }
         fill(content.text)
-        focusFlow.tryEmit(Unit)
     }
 
     /** True when saved or unchanged, false when it cannot be saved now, null when there was nothing to save. */
@@ -385,8 +392,12 @@ class ComposerController(
         state.update { it.copy(preview = null) }
     }
 
-    private fun replyTo(message: ChatMessage): Mode.Reply =
-        Mode.Reply(message.id, if (message.fromMe) null else names(message), summaryOf(message))
+    private fun replyTo(message: ChatMessage): Mode.Reply = Mode.Reply(
+        message.id,
+        if (message.fromMe) null else names(message),
+        summaryOf(message),
+        (message.content as? MessageContent.Media)?.kind
+    )
 
     companion object {
         /** The most the field holds, in UTF-16 units (spec 018). */
@@ -426,6 +437,7 @@ class ComposerController(
             is MessageContent.Text -> content.text
             is MessageContent.Interactive -> content.text
             is MessageContent.Labelled -> content.caption?.let { "${content.label}: $it" } ?: content.label
+            is MessageContent.Media -> content.caption.orEmpty()
             else -> ""
         }.lineSequence().firstOrNull().orEmpty()
     }

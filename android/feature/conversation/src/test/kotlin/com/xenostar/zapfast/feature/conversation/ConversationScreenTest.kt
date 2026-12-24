@@ -7,14 +7,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertContentDescriptionContains
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -29,6 +37,7 @@ import com.xenostar.zapfast.core.samples.SampleConversations
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -130,8 +139,9 @@ class ConversationScreenTest {
         }
     }
 
+    /** Where the owner cannot write nothing is replied to; messages can still be selected (spec 022). */
     @Test
-    fun notWritableHasNoGestures() {
+    fun notWritableHasNoReply() {
         val state = mayaState.copy(
             items = sampleItems(
                 SampleConversations.mayaConversation,
@@ -144,8 +154,8 @@ class ConversationScreenTest {
         }
         val node = rule.onNodeWithContentDescription("Sounds great, see you at 7 at the trailhead, 12:48")
             .fetchSemanticsNode().config
-        assertFalse(SemanticsActions.CustomActions in node)
-        assertFalse(SemanticsActions.OnLongClick in node)
+        assertEquals(listOf("Delete"), node[SemanticsActions.CustomActions].map { it.label })
+        assertTrue(SemanticsActions.OnLongClick in node)
     }
 
     private val incomingWords = "Sounds great, see you at 7 at the trailhead, 12:48"
@@ -164,22 +174,6 @@ class ConversationScreenTest {
         assertEquals(listOf("m6"), replies)
     }
 
-    @Test
-    fun menuReply() {
-        val replies = mutableListOf<String>()
-        rule.setContent {
-            ZapTheme {
-                SampleConversationScreen(mayaState, bubbleActions = BubbleActions(onReply = { replies += it.id }))
-            }
-        }
-        val bubble = rule.onNodeWithContentDescription(incomingWords)
-        val reply = bubble.fetchSemanticsNode().config[SemanticsActions.CustomActions].single { it.label == "Reply" }
-        rule.runOnUiThread { reply.action() }
-        bubble.performSemanticsAction(SemanticsActions.OnLongClick)
-        rule.onNodeWithText("Reply").performClick()
-        assertEquals(listOf("m6", "m6"), replies)
-    }
-
     /** AC-7: no reply on a deleted message or on the owner's pending or failed ones. */
     @Test
     fun noReplyOnDeletedPendingFailedSystem() {
@@ -193,10 +187,11 @@ class ConversationScreenTest {
         for (words in listOf("On my way", "And the map")) {
             val node = rule.onNodeWithContentDescription(words, substring = true).fetchSemanticsNode().config
             assertFalse(words, node.getOrNull(SemanticsActions.CustomActions).orEmpty().any { it.label == "Reply" })
-            assertFalse(words, SemanticsActions.OnLongClick in node)
+            assertTrue("$words can still be selected", SemanticsActions.OnLongClick in node)
         }
         val gone = rule.onNodeWithContentDescription("deleted", substring = true).fetchSemanticsNode().config
         assertFalse(gone.getOrNull(SemanticsActions.CustomActions).orEmpty().any { it.label == "Reply" })
+        assertFalse(SemanticsActions.OnLongClick in gone)
     }
 
     /** AC-13: the link card opens its link, by tap and by TalkBack's action. */
@@ -236,52 +231,6 @@ class ConversationScreenTest {
         val failed = rule.onNodeWithContentDescription("And the map", substring = true)
         failed.assertContentDescriptionContains("Not sent, Double tap to try again.", substring = true)
         assertEquals("Try again", failed.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
-    }
-
-    /** Review finding: Edit is decided when the menu opens, so a message past its window shows no Edit. */
-    @Test
-    fun menuAsksEditWhenOpened() {
-        val state = mayaState.copy(
-            items = sampleItems(SampleConversations.mayaConversation, false, sends = SendState(editable = { true }))
-        )
-        rule.setContent {
-            ZapTheme { SampleConversationScreen(state, bubbleActions = BubbleActions(canEdit = { false })) }
-        }
-        rule.onNodeWithContentDescription("Yes, dry all weekend. Perfect timing", substring = true)
-            .performSemanticsAction(SemanticsActions.OnLongClick)
-        rule.onNodeWithText("Reply").assertExists()
-        rule.onNodeWithText("Edit").assertDoesNotExist()
-    }
-
-    /** AC-8: Edit only for an editable message. */
-    @Test
-    fun menuEditOnlyWhenEditable() {
-        val replies = mutableListOf<String>()
-        val edits = mutableListOf<String>()
-        val state = mayaState.copy(
-            items = sampleItems(
-                SampleConversations.mayaConversation,
-                false,
-                sends = SendState(editable = { it.id == "m3" })
-            )
-        )
-        rule.setContent {
-            ZapTheme {
-                SampleConversationScreen(
-                    state,
-                    bubbleActions = BubbleActions(onReply = { replies += it.id }, onEdit = { edits += it.id })
-                )
-            }
-        }
-        val incoming = rule.onNodeWithContentDescription("Sounds great, see you at 7 at the trailhead, 12:48")
-        incoming.performSemanticsAction(SemanticsActions.OnLongClick)
-        rule.onNodeWithText("Edit").assertDoesNotExist()
-        rule.onNodeWithText("Reply").performClick()
-        assertEquals(listOf("m6"), replies)
-        rule.onNodeWithContentDescription("Yes, dry all weekend. Perfect timing", substring = true)
-            .performSemanticsAction(SemanticsActions.OnLongClick)
-        rule.onNodeWithText("Edit").performClick()
-        assertEquals(listOf("m3"), edits)
     }
 
     /** AC-6: a tap on a failed text tries it again. */
@@ -341,5 +290,202 @@ class ConversationScreenTest {
 
     private companion object {
         const val PLACE = 12
+    }
+
+    private val selected = SelectionUi(
+        setOf("m6"),
+        setOf(
+            SelectionAction.Reply,
+            SelectionAction.Copy,
+            SelectionAction.Star,
+            SelectionAction.Delete,
+            SelectionAction.SelectText
+        ),
+        QuickBar("m6", outgoing = false, current = null),
+        connected = true
+    )
+
+    /** AC-1: the bar and the toolbar take the place of the top bar and the composer. */
+    @Test
+    fun selectingShowsItsBars() {
+        val done = mutableListOf<Any>()
+        rule.setContent {
+            ZapTheme {
+                SampleConversationScreen(
+                    mayaState.copy(selection = selected),
+                    selectionCallbacks = SelectionCallbacks(
+                        onToggle = { done.add(it) },
+                        onClose = { done += "close" },
+                        onAction = { done += it },
+                        onReact = { done += it }
+                    )
+                )
+            }
+        }
+        rule.onNodeWithTag(COMPOSER_TAG).assertDoesNotExist()
+        rule.onNodeWithTag(SELECTION_BAR_TAG).assertExists()
+        for (label in listOf("Reply", "Copy", "Star", "Delete", "React with 😂", "End selection")) {
+            rule.onNodeWithContentDescription(label).performClick()
+        }
+        rule.onNodeWithContentDescription("More options").performClick()
+        rule.onNodeWithText("Select text").performClick()
+        assertEquals(
+            listOf(
+                SelectionAction.Reply,
+                SelectionAction.Copy,
+                SelectionAction.Star,
+                SelectionAction.Delete,
+                "😂",
+                "close",
+                SelectionAction.SelectText
+            ),
+            done
+        )
+    }
+
+    /** AC-2: nothing in a bubble opens while selecting: the whole row selects. */
+    @Test
+    fun aTapSelectsWhateverIsUnderIt() {
+        val toggled = mutableListOf<String>()
+        val opened = mutableListOf<String>()
+        val conversation = SampleConversations.mayaConversation.copy(
+            messages = SampleConversations.mayaMessagesWithCard
+        )
+        rule.setContent {
+            ZapTheme {
+                SampleConversationScreen(
+                    mayaState.copy(
+                        items = sampleItems(conversation, false),
+                        selection = selected.copy(quickBar = null)
+                    ),
+                    bubbleActions = BubbleActions(
+                        onOpenLink = { opened += it },
+                        onMediaTap = { opened += it.id },
+                        onQuoteTap = { opened += it.id },
+                        onReactionsTap = { opened += it.id }
+                    ),
+                    selectionCallbacks = SelectionCallbacks(onToggle = { toggled.add(it) })
+                )
+            }
+        }
+        val card = rule.onNodeWithContentDescription("trails.example.org/eagle-ridge", substring = true)
+        card.performTouchInput { click(Offset(centerX, top + 40f)) }
+        card.performTouchInput { longClick(Offset(centerX, top + 40f)) }
+        val photo = rule.onNodeWithContentDescription("The view from last time", substring = true)
+        photo.performTouchInput { click() }
+        rule.onNodeWithContentDescription("Yes, dry all weekend", substring = true).performTouchInput {
+            click(centerRight - Offset(60f, 0f))
+        }
+        assertEquals(listOf("m2", "m2", "m4", "m3"), toggled)
+        assertEquals(emptyList<String>(), opened)
+        // TalkBack's double tap does the same.
+        photo.performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals("m4", toggled.last())
+        // And finds no button without a name over the messages (review of change 022).
+        val named = SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)
+        val inList = hasAnyAncestor(hasTestTag(LIST_TAG))
+        rule.onAllNodes(hasClickAction() and inList and named.not()).assertCountEquals(0)
+    }
+
+    /** A message on its way out takes no taps while selecting, and no reply (review of change 022). */
+    @Test
+    fun aMessageOnItsWayOutDoesNothing() {
+        val done = mutableListOf<String>()
+        val marks = Marks(removing = setOf("m4"))
+        val going = sampleItems(SampleConversations.mayaConversation, false, marks = marks)
+        assertFalse(going.filterIsInstance<ConvItem.Bubble>().first { it.message.id == "m4" }.replyable)
+        rule.setContent {
+            ZapTheme {
+                SampleConversationScreen(
+                    mayaState.copy(items = going, selection = selected.copy(quickBar = null)),
+                    bubbleActions = BubbleActions(onMediaTap = { done += it.id }, onReply = { done += it.id }),
+                    selectionCallbacks = SelectionCallbacks(onToggle = { done.add(it) })
+                )
+            }
+        }
+        val photo = rule.onNodeWithContentDescription("The view from last time", substring = true)
+        photo.performTouchInput { click() }
+        photo.performTouchInput { swipeRight() }
+        rule.waitForIdle()
+        assertEquals(emptyList<String>(), done)
+    }
+
+    /** A tap on the quote and on the reactions, and the same for TalkBack. */
+    @Test
+    fun quoteAndReactionTaps() {
+        val done = mutableListOf<String>()
+        rule.setContent {
+            ZapTheme {
+                SampleConversationScreen(
+                    mayaState,
+                    bubbleActions = BubbleActions(
+                        onQuoteTap = { done += "quote ${it.id}" },
+                        onReactionsTap = { done += "reactions ${it.id}" },
+                        onSelect = { done += "select ${it.id}" },
+                        onDelete = { done += "delete ${it.id}" }
+                    )
+                )
+            }
+        }
+        val bubble = rule.onNodeWithContentDescription("Yes, dry all weekend", substring = true)
+        val actions = bubble.fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertEquals(
+            listOf("Reply", "React", "Delete", "Go to the quoted message", "See reactions"),
+            actions.map { it.label }
+        )
+        rule.runOnUiThread { actions.drop(1).forEach { it.action() } }
+        assertEquals(listOf("select m3", "delete m3", "quote m3", "reactions m3"), done)
+        bubble.performTouchInput { longClick() }
+        assertEquals("select m3", done.last())
+    }
+
+    @Test
+    fun theDeleteQuestion() {
+        val done = mutableListOf<String>()
+        var everyone by mutableStateOf(true)
+        rule.setContent {
+            ZapTheme {
+                SampleConversationScreen(
+                    mayaState.copy(selection = selected, panel = PanelUi.Delete(3, everyone)),
+                    selectionCallbacks = SelectionCallbacks(
+                        onDeleteForMe = { done += "me" },
+                        onDeleteForEveryone = { done += "everyone" },
+                        onClosePanel = { done += "cancel" }
+                    )
+                )
+            }
+        }
+        rule.onNodeWithText("Delete 3 messages?").assertExists()
+        listOf("Delete for everyone", "Delete for me", "Cancel").forEach { rule.onNodeWithText(it).performClick() }
+        assertEquals(listOf("everyone", "me", "cancel"), done)
+        everyone = false
+        rule.waitForIdle()
+        rule.onNodeWithText("Delete for everyone").assertDoesNotExist()
+    }
+
+    /** AC-12: a text that was not sent keeps its retry, and a delete dims it until WhatsApp confirms. */
+    @Test
+    fun notSentTextIsDeletedAndRetried() {
+        val conversation = SampleConversations.mayaConversation.copy(
+            messages = SampleConversations.mayaMessages + SampleConversations.ownSends
+        )
+        val done = mutableListOf<String>()
+        rule.setContent {
+            ZapTheme {
+                SampleConversationScreen(
+                    mayaState.copy(items = sampleItems(conversation, false)),
+                    bubbleActions = BubbleActions(
+                        onRetry = { done += "retry ${it.id}" },
+                        onDelete = { done += "delete ${it.id}" }
+                    )
+                )
+            }
+        }
+        val bubble = rule.onNodeWithContentDescription("And the map", substring = true)
+        bubble.performSemanticsAction(SemanticsActions.OnClick)
+        val delete =
+            bubble.fetchSemanticsNode().config[SemanticsActions.CustomActions].single { it.label == "Delete" }
+        rule.runOnUiThread { delete.action() }
+        assertEquals(listOf("retry m9", "delete m9"), done)
     }
 }

@@ -22,35 +22,37 @@ fun opensOnTap(target: String): Boolean = OPENED.any { target.startsWith(it, ign
 
 /**
  * The spans as styled text (spec 016, "Formatted text"): bold, italic, strike, monospace, mentions in [accent]
- * semibold, links underlined in [accent] and tappable when [opensOnTap], quote bars in [quoteBar].
+ * semibold, links underlined in [accent] and tappable when [opensOnTap] (never with [tappable] off, change 022), quote
+ * bars in [quoteBar].
  */
 // One branch per look a span can have.
 @Suppress("CyclomaticComplexMethod")
-fun markupText(spans: List<Span>, accent: Color, quoteBar: Color): AnnotatedString = buildAnnotatedString {
-    val linkStyles = TextLinkStyles(SpanStyle(color = accent, textDecoration = TextDecoration.Underline))
-    for (span in spans) {
-        if (span.quote && span.text == "▎ ") {
-            withStyle(SpanStyle(color = quoteBar)) { append(span.text) }
-            continue
-        }
-        val style = SpanStyle(
-            fontWeight = when {
-                span.mention -> FontWeight.SemiBold
-                span.bold -> FontWeight.Bold
-                else -> null
-            },
-            fontStyle = if (span.italic) FontStyle.Italic else null,
-            textDecoration = if (span.strike) TextDecoration.LineThrough else null,
-            fontFamily = if (span.mono) FontFamily.Monospace else null,
-            color = if (span.mention) accent else Color.Unspecified
-        )
-        val link = span.link
-        if (link != null && opensOnTap(link)) {
-            withLink(LinkAnnotation.Url(link, linkStyles)) { withStyle(style) { append(span.text) } }
-        } else if (link != null) {
-            withStyle(style.merge(linkStyles.style ?: SpanStyle())) { append(span.text) }
-        } else {
-            withStyle(style) { append(span.text) }
+fun markupText(spans: List<Span>, accent: Color, quoteBar: Color, tappable: Boolean = true): AnnotatedString =
+    buildAnnotatedString {
+        val linkStyles = TextLinkStyles(SpanStyle(color = accent, textDecoration = TextDecoration.Underline))
+        for (span in spans) {
+            if (span.quote && span.text == "▎ ") {
+                withStyle(SpanStyle(color = quoteBar)) { append(span.text) }
+                continue
+            }
+            val style = SpanStyle(
+                fontWeight = when {
+                    span.mention -> FontWeight.SemiBold
+                    span.bold -> FontWeight.Bold
+                    else -> null
+                },
+                fontStyle = if (span.italic) FontStyle.Italic else null,
+                textDecoration = if (span.strike) TextDecoration.LineThrough else null,
+                fontFamily = if (span.mono) FontFamily.Monospace else null,
+                color = if (span.mention) accent else Color.Unspecified
+            )
+            val link = span.link
+            if (link != null && tappable && opensOnTap(link)) {
+                withLink(LinkAnnotation.Url(link, linkStyles)) { withStyle(style) { append(span.text) } }
+            } else if (link != null) {
+                withStyle(style.merge(linkStyles.style ?: SpanStyle())) { append(span.text) }
+            } else {
+                withStyle(style) { append(span.text) }
+            }
         }
     }
-}

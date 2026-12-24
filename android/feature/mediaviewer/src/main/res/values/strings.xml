@@ -21,4 +21,20 @@
     <string name="media_unavailable">No longer available</string>
     <string name="viewer_photo_of">Photo %1$d of %2$d</string>
     <string name="viewer_video_of">Video %1$d of %2$d</string>
+    <!-- Message actions (change 022); the words are the conversation's. -->
+    <string name="viewer_more">More options</string>
+    <string name="viewer_reply">Reply</string>
+    <string name="viewer_star">Star</string>
+    <string name="viewer_unstar">Unstar</string>
+    <string name="viewer_delete">Delete</string>
+    <string name="viewer_delete_question">Delete message?</string>
+    <string name="viewer_delete_everyone">Delete for everyone</string>
+    <string name="viewer_delete_me">Delete for me</string>
+    <string name="viewer_delete_cancel">Cancel</string>
+    <string name="viewer_away">You\'re offline</string>
+    <string name="viewer_star_failed">Couldn\'t star. Try again.</string>
+    <string name="viewer_unstar_failed">Couldn\'t unstar. Try again.</string>
+    <string name="viewer_delete_unconfirmed">Couldn\'t confirm the delete yet. ZapFast tries again after reconnecting.</string>
+    <string name="viewer_delete_everyone_failed">Couldn\'t delete for everyone. Try again.</string>
+    <string name="viewer_delete_late">It\'s too late to delete this for everyone</string>
 </resources>
