@@ -373,101 +373,128 @@ Approved by the owner (question 3), made in the second pull request:
 
 ### Part 2: forward, pins, message info
 
-**Status of part 2:** Draft, not agreed. **Branches:** `feature/android-message-actions` in the fork, then
+**Status of part 2:** Draft, not agreed. **EGM review of part 2:** 2026-12-24: 3 blocker, 36 major, 41 nit; 79 fixed, 0
+contested, 1 escalated, 0 declined. **Branches:** `feature/android-message-actions` in the fork, from its `android-core`; then
 `feature/message-actions-2-data` and `feature/message-actions-2-screens` here, each from `main`.
 
 Checked against `main` at `2321442`, with part 1 merged (PR 132, PR 133), and the core at `f3e6f0b`. The line numbers below are
-that core's `worker.rs` unless another file is named. The core on `main` moves to `3e08e3b` with PR 135, which touches only audio
-files. Items 13 to 18 are still not built, so this part builds the chat picker that item 15 reuses.
+that core's `worker.rs` unless another file is named. PR 135, not merged yet, moves the core to `3e08e3b`, which differs in audio
+files only. Items 13 to 18 are still not built, so this part builds the chat picker that item 15 reuses.
+
+**Words of this part:** *settled* keeps the spec's meaning, a message WhatsApp accepted. A forwarded copy is *finished* when its
+outcome is known, sent or not. *Refused reaction*: one whose send failed, for any reason. *The banner* is `PinnedBanner`, *the
+pin-time sheet* `PinTimeSheet`, *the pins list* `PinsSheet`. *The limit* is how many chats a forward may go to.
 
 #### What the core does today
 
 | Action | What comes back | What is missing for the spec |
 |---|---|---|
-| `React` (12559) | `MessageUpdated` at once; a failed send only writes a log line | Taking it back and saying so |
-| `SetMessagePinned` (12598) | `PinChanged`, then `Pins`, once WhatsApp accepts; `Error`, text only, when it refuses or 3 are pinned | A duration: always 7 days (`PIN_SECS`, 691). The WhatsApp library has all three (`PinDuration::Hours24`, `Days7`, `Days30`), so it needs no change |
-| `LoadPins` (7830), and opening a chat (10650) | `Pins`: the active ones, newest first, with their end, text and who pinned | Nothing. No `Pins` comes when a pinned message is deleted, or edited, or comes back after a refused delete |
-| `Forward` (7718) | Each copy as a new own message in its chat, waiting; then its `MessageUpdated`, sent or failed. The copies go one after another (`ForwardQueue`, 1862) | Which messages are the copies, and which could not be copied: only `Error` texts (10415) |
+| `React` (12559) | `MessageUpdated` at once; a failed send only writes a log line | Restoring the earlier reaction when the send fails, and reporting it |
+| `SetMessagePinned` (12598) | `PinChanged`, then `Pins`, once WhatsApp accepts; `Error`, text only, when it refuses or 3 are pinned | A duration: always 7 days (`PIN_SECS`, 691). The library has all three: `PinDuration::Hours24`, `Days7`, `Days30` (whatsapp-rust `719f294`, `src/send/mod.rs` 1072), so it needs no change |
+| `LoadPins` (7830), and opening a chat (10650) | `Pins`: the active ones, newest first, with their expiry time, text and who pinned | No event when a pinned message is deleted or edited, or comes back after a refused delete: the app asks again ("Pins"). A message being deleted for everyone is still listed until WhatsApp accepts |
+| `Forward` (7718) | Each copy as a new own message in its chat, waiting; then its `MessageUpdated`, sent or failed. The copies go one after another (`ForwardQueue`, 1862) | Which messages are the copies, and which could not be copied: only `Error` texts (10415). A blocked, read-only, left or locked chat refuses the whole forward before it starts (7580-7629), with an `Error` only |
 | `ForwardLimit` (7723) | `ForwardLimit` with 5 or 1 | Nothing |
 | `WatchReceipts` (7769) | `Receipts` at once and on every change, for the one group message watched; `None` stops it | Nothing |
-| `DeleteLocal` (11733) | Always asks WhatsApp | A delete that stays here |
+| `DeleteLocal` (11733) | Always asks WhatsApp | A delete that stays on this phone |
 
 #### The fork change (one pull request)
 
-1. **`PinFor`** in `src/model.rs`: `Day`, `Week`, `Month`, with `secs()` and the library's `PinDuration`. `SetMessagePinned` gains
+| File | Change |
+|---|---|
+| `src/model.rs` | `PinFor` |
+| `src/backend.rs` | `SetMessagePinned.lasts`; `Command::DeleteHere`; the internal `Command::ReactionSent`; `Event::ReactionFailed`, `Event::Forwarded` |
+| `src/backend/worker.rs`, `src/backend/worker/blocking.rs` | the five points below; `blocking.rs`'s test `a_blocked_recipient_refuses_the_whole_forward_batch` now also expects `Forwarded` |
+| `src/archive/pins.rs` | `Pinned.mentions`; `chat_pins` leaves out a message that is deleted, as `pinned_ids` does |
+| `src/app.rs` | passes `PinFor::Week` (9107); ignores the two new events (3717) |
+
+1. **Pin durations.** `PinFor` is `Day`, `Week`, `Month`, with `secs()` and the library's `PinDuration`. `SetMessagePinned` gains
    `lasts: PinFor`, which an unpin ignores. `set_pin` works out `expires_at` once, from `lasts`, for all of its `MessagePinned`
-   answers. The desktop passes `Week`. `PIN_SECS` stays for incoming pins that name no time.
-2. **A failed reaction.** `react` hands the send's result back as an internal `Command::ReactionSent { chat, id, emoji, attempt,
-   session, sent }`. `reaction_attempts: HashMap<(ChatId, String), (u64, String)>` holds, for each message with a reaction on its
-   way, the newest attempt's number and the last reaction WhatsApp is known to have ("" for none).
-   - Sent, the newest attempt: the entry goes. Sent, an older one: its emoji becomes the known reaction.
-   - Failed, an older attempt: nothing. Failed, the newest: if the archive still shows that attempt's emoji as ours, the known
-     reaction is put back and `MessageUpdated` sent; either way `Event::ReactionFailed { chat, message }`, and the entry goes. The
-     check keeps a reaction made meanwhile on another device.
-   - An answer from an earlier session is dropped, as `MessagePinned` does.
-3. **`Command::DeleteHere { chat, id }`** (owner, question 1): `delete_message_here` for one of our messages that is `Failed`, or
-   `Pending` and neither in the outbox nor in the forward queue. Anything else gives `Error` and changes nothing, so a message
-   WhatsApp has can never be hidden by it. `MessageDeleted` follows at once, offline too.
-4. **`Event::Forwarded { from_chat, to_chat, copies: Vec<(String, Option<String>)> }`**, one for each chosen chat, sent right after
-   its copies are stored and before any of them can settle: each message asked for, with its copy's id, or `None` when it could
-   not be copied. When nothing could go (not connected, over the limit) every entry is `None`. The spec did not list this
-   (question 5).
-5. The desktop's `app.rs` ignores the two new events. Tests, all in the core-only suite: `a_pin_lasts_as_asked`,
-   `a_failed_reaction_goes_back`, `a_late_failure_leaves_a_newer_reaction`, `a_failed_reaction_keeps_one_from_the_phone`,
-   `delete_here_only_takes_what_was_never_sent`, `a_forward_names_its_copies`, `a_forward_that_cannot_go_names_none`.
+   answers. `PIN_SECS` stays for incoming pins that name no time. `emit_pins` fills `Pinned.mentions` with canonical ids, as
+   `polish` does for a message.
+2. **A refused reaction.** Every reaction gets a number from one counter of the worker that never starts again. `react` hands the
+   send's result back as `ReactionSent { chat, id, number, session, sent }`. For each message with a reaction on its way
+   `reaction_attempts` holds: the numbers still without an answer, the newest number with its emoji, and the last reaction
+   WhatsApp is known to have, with its number.
+   - The entry is made with the owner's reaction in the archive before the new one is written, or "" for none, as the known one.
+   - Sent: it becomes the known one if its number is higher.
+   - When no number is left without an answer, the entry is removed. If the newest was refused, the known reaction is put back
+     and `MessageUpdated` sent, but only if the archive still shows the newest one's emoji as the owner's: that keeps a reaction
+     made meanwhile on another device. `ReactionFailed { chat, message }` follows either way.
+   - With no client, with a blocked chat, and for a message not in the archive, `ReactionFailed` comes at once and nothing changes.
+   - An answer from an earlier session is ignored. The entries are cleared where `pin_generation` is.
+3. **`DeleteHere { chat, id }`** (question 1): `delete_message_here` for one of the owner's messages that is `Failed`.
+   Anything else gives `Error` and changes nothing. `MessageDeleted` follows at once, offline too. A message without an answer is
+   `Pending`, may have reached WhatsApp, and so is not deleted this way (question 8).
+4. **`Forwarded { from_chat, to_chat, copies: Vec<(String, Option<String>)> }`** (question 5), exactly one for each chosen chat.
+   `copies` lists every message of the request, oldest first, each with the id of its copy, or `None` when it was not copied.
+   - `forward_messages` is split: the first half stores the copies and sends `Forwarded`, the second starts the queue. So the event
+     comes before any of its copies is finished, and the first half can be tested without a connection.
+   - All are `None` when the forward is refused: a blocked, read-only, left or locked chat (each chosen chat then gets its
+     `Forwarded`), privacy not known yet, no connection, over the limit, a chat id that cannot be read.
+   - A copy whose row is not in the archive after `store_message` is `None` and is not queued.
+5. **Tests,** in the core-only suite: `a_pin_lasts_as_asked`, `a_message_being_deleted_is_no_pin`, `pins_carry_their_mentions`;
+   `a_refused_reaction_goes_back`, `an_older_answer_after_the_newest_counts`, `a_third_reaction_is_not_undone_by_the_first`,
+   `a_refused_reaction_keeps_one_from_the_phone`, `a_reaction_that_cannot_go_says_so`; `delete_here_takes_only_what_failed`;
+   `a_forward_names_its_copies`, `a_refused_forward_names_none`, `a_copy_that_was_not_stored_is_not_sent`. The desktop part is
+   compiled by the fork's own CI only.
 
 #### Bridge contract, part 2 (`ffi/`)
 
 - **Commands:** `Forward { from_chat, messages, to_chats }`, `ForwardLimit { from_chat, messages }`, `PinMessage { chat, message,
   lasts: FfiPinFor }`, `UnpinMessage { chat, message }`, `LoadPins { chat }`, `WatchReceipts { chat, message }`,
-  `StopWatchingReceipts`, `DeleteHere { chat, message }`. `FfiPinFor` is `Day`, `Week`, `Month`.
+  `StopWatchingReceipts`, `DeleteHere { chat, message }`. `FfiPinFor` is `Day`, `Week`, `Month`. `exposed()` lists these;
+  `ReactionSent` goes with the internal ones.
 - **Events:** `Forwarded { from_chat, to_chat, copies: Vec<FfiForwardCopy> }` (`source: String`, `copy: Option<String>`),
   `ForwardLimit { from_chat, messages, limit: u32 }`, `Pins { chat, pins: Vec<FfiPin> }`, `PinChanged { chat, message, pinned }`,
   `ReactionFailed { chat, message }`, `Receipts { chat, message, recipients: Vec<FfiRecipient> }`.
-  - `FfiPin`: `id`, `pinned_at_ms`, `expires_at_ms`, `text` (the core's whole text or label), `by_me`, `by: Option<String>`
-    (`None` when the archive does not say).
-  - `FfiRecipient`: `id`, `expected`, `delivered_ms`, `read_ms`, `played_ms`, the three times optional.
-- **`FfiMessage`** gains `delivered_ms` and `read_ms`, both optional. **`FfiChat`** gains `admin: bool` and `info_locked: bool`, true
-  only when the core knows it is locked.
-- Seconds become milliseconds. Every event is dropped for a chat `shown()` leaves out. `Debug` prints variants, counts and
-  flags, never an id, a name or a text.
+  - `FfiPin`: `id: String`, `pinned_at_ms: i64`, `expires_at_ms: i64`, `text: String` (the core's whole text or label), `mentions:
+    Vec<FfiMention>`, `by_me: bool`, `by: Option<String>` (`None` when the archive does not say).
+  - `FfiRecipient`: `id: String`, `expected: bool` (the message was sent to this person), and `delivered_ms`, `read_ms`,
+    `played_ms`, each `Option<i64>`.
+- **`FfiMessage`** gains `delivered_ms` and `read_ms`, both `Option<i64>`. **`FfiChat`** gains `admin: bool` and `info_locked: bool`,
+  true only when the core knows that just admins edit the group's settings.
+- Seconds become milliseconds. An event is dropped for a chat `shown()` leaves out; for `Forwarded` that is `from_chat`.
+  `Debug` prints variants, counts and flags, never an id, a name or a text.
 
 #### Files that change
 
 Migrations: none. No new library, permission or setting.
 
-**The first pull request, `feature/message-actions-2-data`:** nothing changes on screen but a refused reaction going back.
+**The first pull request, `feature/message-actions-2-data`.** On screen only this changes: a refused reaction goes back to what
+it was, and the snackbar says "Couldn't react. Try again.", in the conversation and in the viewer.
 
 | File | Change | What |
 |---|---|---|
 | `core/zapfast` | Modify | the merged fork change |
 | `ffi/api.rs`, `ffi/map.rs`, `ffi/chats.rs`, `ffi/messages.rs`, `ffi/tests.rs` | Modify | "Bridge contract, part 2" |
-| `model/Pins.kt` | Create | `Pin(id, pinnedAtMs, expiresAtMs, text, byMe, by: String?)`, `PinFor { Day, Week, Month }`, `PinEvent` (`All(chat, pins)`, `Changed(chat, id, pinned)`) |
-| `model/Forwards.kt` | Create | `ForwardCopy(source, copy: String?)`, `ForwardEvent` (`Made(from, to, copies)`, `Limit(from, ids, limit)`) |
-| `model/Receipts.kt` | Create | `Recipient`, `MessageReceipts(ref, recipients)`, and `sections(playable: Boolean): List<ReceiptSection>`, "Message info" below |
-| `model/Message.kt` | Modify | `ChatMessage.deliveredMs`, `.readMs`; `ChatMessage.forwardable`: not a poll, an interactive card, a view-once or other phone-only message, nor one of no known kind |
+| `model/Pins.kt` | Create | `Pin(id, pinnedAtMs, expiresAtMs, text, mentions, byMe, by: String?)`, `PinFor { Day, Week, Month }`, `PinEvent` (`All(chat, pins)`, `Changed(chat, id, pinned)`) |
+| `model/Forwards.kt` | Create | `ForwardCopy(source, copy: String?)`, `ForwardLimit(from, ids, limit)` |
+| `model/Receipts.kt` | Create | `Recipient`, `MessageReceipts(ref, recipients)`, `ReceiptSection`, `sections()`: "Message info" |
+| `model/Message.kt` | Modify | `ChatMessage.deliveredMs`, `.readMs`; `MessageContent.forwardable`: false for a poll, an interactive card, a deleted message and anything `phoneOnly` (view-once and what ZapFast can't show are); `MessageContent.viewOnce`; `ConversationEvent.Forwarded(chat, to, copies)`, where `chat` is the one forwarded from |
 | `model/ChatSummary.kt` | Modify | `admin`, `infoLocked`; `mayPin`: not `infoLocked`, or `admin` |
-| `model/ChatPicker.kt`, `model/ChatSearch.kt` | Create | [plan 030](../030-share-and-links/plan.md)'s, word for word, with `cap: Int?` added to `ChatPicker` (null: no box can be ticked yet). Plan 030 gets a line saying they are built, and that item 15 passes 5 |
-| `bridge/CoreBridge.kt`, `bridge/RealCoreBridge.kt`, `bridge/ConversationMappers.kt` | Modify | `pins`, `forwards`, `receipts`, `reactionFailures`: `SharedFlow`s with `conversation`'s buffer and overflow; the new fields |
-| `data/PinRepository.kt`, `data/ForwardRepository.kt`, `data/ReceiptsRepository.kt`, `data/share/PickerRows.kt` | Create | below; `PickerRows` is plan 030's |
+| `model/ChatPicker.kt`, `model/ChatSearch.kt` | Create | "The chat picker"; `ChatSearch` as in [plan 030](../030-share-and-links/plan.md) |
+| `bridge/CoreBridge.kt`, `bridge/RealCoreBridge.kt`, `bridge/ConversationMappers.kt` | Modify | `pins`, `forwardLimits`, `receipts`, `reactionFailures`: `SharedFlow`s with `conversation`'s buffer and overflow. `Forwarded` comes in `conversation` itself, so it stays ahead of its copies' updates; two flows would not keep that order |
+| `data/PinRepository.kt`, `data/ForwardRepository.kt`, `data/ReceiptsRepository.kt`, `data/share/PickerRows.kt` | Create | "Pins", "Forwarding", "Message info", "The chat picker" |
 | `data/MessageActionsRepository.kt` | Modify | `ActionFailure.React`, from `reactionFailures`; `deleteHere(chat, ids)` |
+| `data/ConversationStore.kt`, `data/media/MediaRepository.kt` | Modify | `ConversationEvent.Forwarded` does nothing there |
 | `data/DataModule.kt`, `testing/FakeCoreBridge.kt`, `testing/FakeMessageActionsRepository.kt` | Modify | bindings and the new members |
 | `testing/FakePinRepository.kt`, `testing/FakeForwardRepository.kt`, `testing/FakeReceiptsRepository.kt` | Create | record calls, play answers |
-| `conv/ConversationViewModel.kt`, conv's `strings.xml` | Modify | "Couldn't react. Try again." |
+| `conv/ConversationViewModel.kt`, `viewer/ViewerViewModel.kt`, both `strings.xml` | Modify | the words for `ActionFailure.React` |
+| `docs/changes/030-share-and-links/plan.md` | Modify | a line: the picker, the search and `PickerRows` are built, with the changes named here |
 
 **The second pull request, `feature/message-actions-2-screens`.**
 
 | File | Change | What |
 |---|---|---|
-| `ds/component/PinnedBanner.kt`, `ds/component/PinsSheet.kt`, `ds/component/PinTimeSheet.kt` | Create | the card, the list of pins, "Choose how long your pin lasts"; the sheets on `ZapSheet` |
-| `ds/component/SegmentedRows.kt` | Create | rows on `surfaceContainer` with 2 dp between them, 28 dp corners outside and 4 dp inside |
+| `ds/component/PinnedBanner.kt`, `ds/component/PinsSheet.kt`, `ds/component/PinTimeSheet.kt`, `ds/component/PickerParts.kt`, `ds/expressive/SegmentedRows.kt` | Create | "New components, part 2" |
 | `ds/expressive/SelectionToolbar.kt` | Modify | scrolls sideways when six buttons do not fit |
-| `conv/Selection.kt`, `conv/SelectionBars.kt`, `conv/ConversationPanels.kt` | Modify | Forward, Pin, Unpin and Info; `Panel.PinTime`, `Panel.Pins` |
-| `conv/Items.kt`, `conv/TopBar.kt`, `conv/BubbleContent.kt`, `conv/BubbleWords.kt`, `conv/Words.kt`, `conv/ConversationUiState.kt`, `conv/ConversationViewModel.kt`, `conv/ConversationScreen.kt` | Modify | pin notices, the banner, "Not sent" copies, the words for times |
+| `conv/Selection.kt`, `conv/SelectionBars.kt`, `conv/ConversationPanels.kt` | Modify | Forward, Pin, Unpin and Info; `Panel.PinTime` (closes with the selection) and `Panel.Pins` (needs none, and closes with the last pin) |
+| `conv/Items.kt`, `conv/TopBar.kt`, `conv/BubbleContent.kt`, `conv/BubbleWords.kt`, `conv/Failures.kt`, `conv/Words.kt`, `conv/ConversationUiState.kt`, `conv/ConversationViewModel.kt`, `conv/ConversationScreen.kt` | Modify | pin notices, the banner, "Not sent" messages, the words for times; `ConversationUiState.banner: BannerUi?` (`text`, `index`, `count`) |
 | `conv/info/MessageInfoViewModel.kt`, `conv/info/MessageInfoScreen.kt` | Create | "Message info" |
 | `conv/forward/ForwardViewModel.kt`, `conv/forward/ForwardScreen.kt` | Create | "The forward screen" |
-| `viewer/ViewerViewModel.kt`, `viewer/ViewerScreen.kt`, `viewer/ViewerBars.kt` | Modify | Forward in the toolbar and in a video's menu; forward outcomes |
-| `android/app/src/main/kotlin/com/xenostar/zapfast/shell/MainShell.kt` | Modify | `ForwardKey(from: ChatId, ids: List<String>, labelled: Boolean)`, `MessageInfoKey(ref: MessageRef)` |
+| `viewer/ViewerViewModel.kt`, `viewer/ViewerScreen.kt`, `viewer/ViewerBars.kt` | Modify | Forward in the toolbar and in a video's menu; the outcome of a forward |
+| `android/app/src/main/kotlin/com/xenostar/zapfast/shell/MainShell.kt` | Modify | "Opening the two screens" |
+| both features' `res/values/strings.xml` | Modify | the words of the spec and of this part |
 | `host/SampleConversation.kt`, `host/SamplePages.kt` | Modify | the picker, two pins and message info on made-up chats |
 | `docs/design/DESIGN.md` | Modify | "Document changes, part 2" |
 
@@ -476,148 +503,249 @@ Each pull request updates system reviews 03, 04 and 10, the checklist, `CLAUDE.m
 #### Reactions and "Not sent" messages
 
 - **A refused reaction:** the pill goes back by the core's `MessageUpdated`; `ReactionFailed` becomes the outcome `React`.
-- **Delete on "Not sent" messages** goes through `deleteHere`, on settled ones through `deleteForMe`; a mixed selection uses both.
-  With only "Not sent" messages selected Delete works offline and is not dimmed.
-- **`shownFailed` covers every kind** of own message whose receipt is `Failed`, not only texts: a failed copy can be a photo. The
-  60 s rule for a stuck message stays for texts only.
-- **Copies still in the queue are not stuck.** A hundred messages to five chats go one after another and can wait for longer
-  than 60 s, and the rule would call them "Not sent" meanwhile. `SendState.forwarding`, the ids `ForwardRepository` still waits
-  for, exempts them.
-- **A failed copy that carries "Forwarded"** is not tried again by a tap, because a new send would drop the label (question 6).
+- **Which messages read "Not sent"** (`shownFailed`), from now on for every kind and not only texts, because a failed copy can be
+  a photo: one the core calls `Failed`; and one still waiting that was sent before this start, is not in the outbox and is not a
+  copy still in the queue. A text also after 60 s without an answer, as today.
+- **Copies in the queue are exempt.** They go one after another, and a hundred of them can wait longer than 60 s.
+  `SendState.forwarding` is `ForwardRepository.waiting`.
+- **Delete** (question 8): a `Failed` message goes through `deleteHere`; any other, one shown "Not sent" without a sure answer
+  included, through `deleteForMe` as in part 1. A mixed selection uses both. When every selected message is `Failed`, Delete works
+  offline: the button is not dimmed, and `onAction(Delete)`, `onDelete` and `onDeleteForMe` do not ask for a connection. Otherwise
+  it stays online only.
+- **`deleteHere(chat, ids)`** puts the ids in `removing`; `Removed` takes them out, normally at once. After 10 s without it they
+  leave `removing` and nothing is said: the core refuses only a message that has been sent meanwhile, and the bubble shows that.
+- **`retryable`** becomes `shownFailed`, in a writable chat, a text, and without "Forwarded" (question 6). A failed photo, video or
+  document keeps its own tap, which opens it. `ItemsTest.onlyTextShownFailed` asserts the old rule and is rewritten.
+
+#### The chat picker (`model/ChatPicker.kt`, `data/share/PickerRows.kt`)
+
+[Plan 030](../030-share-and-links/plan.md)'s two pieces, with a limit and a member count added:
+
+```kotlin
+data class PickerRow(val id: ChatId, val name: String, val members: Int?)      // null for a person
+enum class Toggle { Ticked, Unticked, AtCap, NotReady }
+data class ChatPicker(
+    val rows: List<PickerRow>?,          // null until the chat list is known
+    val query: String = "",
+    val ticked: List<ChatId> = emptyList(),
+    val first: ChatId? = null,
+    val cap: Int? = null                 // null: not known yet, nothing can be ticked
+) {
+    fun withRows(rows: List<PickerRow>?): ChatPicker   // drops the ticks of chats that are gone
+    fun search(query: String): ChatPicker
+    fun toggle(chat: ChatId): Pair<ChatPicker, Toggle> // unchanged for AtCap and NotReady
+    fun visible(): List<PickerRow>                     // the first one on top, then those that match
+}
+```
+
+Item 15 passes `cap = 5`. `PickerRows.rows: StateFlow<List<PickerRow>?>` is plan 030's rule: the chat list's writable chats, in its
+order. Archived chats are not among them, because the app is not given them (question 7).
 
 #### Forwarding (`data/ForwardRepository.kt`)
 
-A `@Singleton` in the application scope, on `@ConversationDispatcher`, like `MessageActionsRepository`.
+A `@Singleton` in the application scope, on `@ConversationDispatcher`, collecting from its constructor, like
+`MessageActionsRepository`.
 
-- `limit(from, ids): Int` sends `ForwardLimit` and suspends until the answer for the same chat and ids. The core reads it from
-  its archive, so it answers at once.
-- `forward(from, ids, to)` sends one `Forward`, ids oldest first, and starts a batch that waits for one `Forwarded` for each chat
-  in `to`. An answer belongs to the oldest batch with that `from`, those sources and that chat still open.
-- A copy has settled when its receipt is `Sent`, `Delivered`, `Read` or `Failed`, or when it is removed (not a failure). Until its
-  `Forwarded` comes nothing of a batch can settle, by the fork's order of events.
-- When every copy has settled: `ForwardOutcome(from, failed: Int)`, where `failed` counts the **messages** that did not reach every
-  chosen chat, the ones never copied included. `started: SharedFlow<ChatId>` tells the conversation to end its selection.
-- There is no time limit: the core settles every copy, and fails the rest of the queue when the connection goes. The batches
-  are dropped, with nothing said, when the core stops or the account goes.
-- The outcome is shown where the owner is: in the conversation or the viewer of `from`. With neither on screen nothing is said;
-  the copies show it in their chats.
+```kotlin
+data class ForwardOutcome(val from: ChatId, val failed: Int)   // messages that did not reach every chosen chat
+
+interface ForwardRepository {
+    val waiting: StateFlow<Set<MessageRef>>        // copies not finished yet
+    val started: SharedFlow<ChatId>                // sent as forward() is called; the conversation ends its selection
+    val outcomes: StateFlow<List<ForwardOutcome>>  // kept until taken
+    suspend fun limit(from: ChatId, ids: List<String>): Int
+    fun forward(from: ChatId, ids: List<String>, to: List<ChatId>)
+    fun take(chat: ChatId): ForwardOutcome?        // that chat's outcomes, added up, and forgets them
+    fun drop(chat: ChatId)
+}
+```
+
+- **`limit`** listens first, then sends `ForwardLimit`, and waits for the answer with the same chat and ids. The core reads the
+  limit from its archive, so the answer comes at once.
+- **`forward`** sends one `Forward`, ids oldest first, and starts a batch that waits for one `Forwarded` for each chat in `to`. A
+  `Forwarded` belongs to the oldest batch that has the same `from` and the same sources and still waits for that `to`.
+- **A copy is finished** when its receipt is `Sent`, `Delivered`, `Read` or `Failed`; when it is removed, its chat is cleared past
+  it, or its chat is no longer in the list. Only `Failed`, and a message that was never copied, count as failed.
+- **When every copy is finished** the batch ends with its outcome. A message that failed in two chats counts once.
+- **There is no time limit:** the core answers each chosen chat with one `Forwarded`, and finishes every copy, or fails the rest of
+  the queue when the session ends.
+- **The outcome** waits in `outcomes` until the conversation or the viewer of `from` is on screen, and is taken there. So one that
+  comes while the forward screen is still on top is not lost. It is dropped when that conversation is closed; a failed copy then
+  shows "Not sent" in its chat, and a message that could not be copied leaves no trace.
+- **Everything is dropped,** with nothing said, on the states that clear `MessageActionsRepository`: the core `Stopped` or `Failed`,
+  the link `Unlinked` or `LoggedOut`.
 
 #### The forward screen (DESIGN Forward)
 
-- **Rows:** `PickerRows`: the chat list's writable chats in its order, under "Recent chats". Archived chats are not among them,
-  because they do not reach the app (question 7). The line under a name is a group's member count ("5 members"), and nothing for
-  a person: the app knows presence only for the open chat.
-- **State:** `ForwardViewModel` holds the `ChatPicker`, so ticks and the search survive rotation. The title's second line is
+- **Rows:** `PickerRows` under "Recent chats". Under a name: a group's member count ("5 members"); nothing for a person, because the
+  app knows presence only for the open chat.
+- **State:** `ForwardViewModel` holds the `ChatPicker`, so the ticks and the search survive rotation. The title's second line is
   "2 of 5 selected"; until the limit is known it is empty and the boxes are disabled.
-- **Search:** the button turns the title into a text field; back or its close button ends the search, then the screen.
-- **A tick over the cap** shows the spec's snackbar and plays `REJECT`. A tap on a chosen avatar's badge takes it out.
-- **The bottom bar** shows while a chat is chosen: names, "3 messages", " · forwarded" when `labelled`, and Send. The caller works
-  `labelled` out: any message that is not the owner's, or was a forward. The viewer knows only the sender for a photo outside the
-  chat's window, so there the owner's own forwarded photo is shown without the suffix; the message itself is still labelled.
-- **Send:** connected, it forwards and goes back; not connected, it is dimmed and says "You're offline".
+- **While `rows` is null** a loading indicator shows. With no chat to write to: "No chats to forward to". With a search that
+  matches none: "No results for “{query}”", item 18's words.
+- **Search:** the button turns the title into a text field. Back, or the field's close button, ends the search; the next back
+  leaves the screen.
+- **A tick over the limit** shows the spec's snackbar and plays `REJECT`. A tap on a chosen avatar's badge takes the chat out.
+- **The bottom bar** shows while a chat is chosen: the names, "3 messages", " · forwarded" when `labelled`, and Send. The caller
+  works `labelled` out: any message that is not the owner's, or was a forward. For a photo outside the chat's window the viewer
+  knows only the sender, so the owner's own forwarded photo shows no suffix there; its copy still carries the label.
+- **Send:** connected, it forwards and goes back. Without a connection it is dimmed, and a tap on it says "You're offline".
 
 #### Pins (`data/PinRepository.kt`)
 
-- **`pins: StateFlow<Map<ChatId, List<Pin>>>`**, only active ones, newest first. `Pins` replaces a chat's list. A timer runs to the
-  next expiry; `refresh()` also drops what has run out, called as a chat comes on screen, because a sleeping phone's timer is late.
-- **A pinned message that goes** (removed or deleted) leaves the list at once. Any update of a message that is pinned, or was taken
-  off that way, sends `LoadPins`, so an edited text and a refused delete show.
-- **`pin(ref, lasts)`, `unpin(ref)`:** the first `PinChanged` for that message with the asked state settles it. After 10 s without
-  one: `Pin` or `Unpin` on `outcomes`. The core's refusal has no typed event, so a refusal is said after those 10 s, as for stars.
-- **The banner** is part of the top bar's surface, under its row, as DESIGN ConvGroup draws it; the selection bar takes the place
-  of both. `PINNED · 1 OF 2` counts from the newest. A tap goes to the shown message (`jumpTo`, as a quote) and then shows the
-  next, round to the first. Which one is shown is view-model state, kept by message id: when that pin goes, the newest is shown.
-  The chevron, only with two or three, opens `PinsSheet`.
-- **A tap on Pin** with 3 active pins shows the spec's snackbar and no sheet. Otherwise `PinTimeSheet`, with 7 days chosen.
-- **Pin shows** for one settled message that is not view-once, in a writable chat where `mayPin`. When the core does not know yet
-  whether a group is locked, Pin shows, and WhatsApp decides.
-- **Pin notices** are `ConvItem.System` rows with `SystemRow.Pin(who: String?, own: Boolean)`, key `s:pin:<id>`, placed by
-  `pinnedAtMs`, after a message of the same second. One older than the window's oldest message is left out until that page is
-  loaded, unless the archive has no more; one newer than a trimmed window's end is left out too. A notice ends a run of bubbles
-  and brings its day's pill, as other system rows do.
+A `@Singleton` like the two above, collecting before a chat opens, because `Pins` comes as it opens and is not sent again.
 
-#### Message info (`conv/info/`)
+```kotlin
+interface PinRepository {
+    val pins: StateFlow<Map<ChatId, List<Pin>>>    // active ones, newest first
+    val outcomes: SharedFlow<PinFailure>           // PinFailure(chat, pinning: Boolean)
+    fun pin(ref: MessageRef, lasts: PinFor)
+    fun unpin(ref: MessageRef)
+    fun refresh(chat: ChatId)
+}
+```
+
+- **`Pins`** replaces a chat's list. A timer runs to the next expiry. `refresh`, called when a chat comes on screen, also drops
+  expired pins, because a timer can fire late while the phone sleeps.
+- **A pinned message that is removed (deleted for me) or deleted (for everyone)** leaves the list at once. When a pinned message, or
+  one taken off this way, is updated and is not deleted, the repository sends `LoadPins`: the banner then shows an edited text,
+  and a pin comes back when WhatsApp refuses the delete.
+- **`pin` and `unpin`** change nothing on screen until the core confirms: by `PinChanged` with the wanted state, or by a `Pins` that
+  shows it (the same change can come from another device first). After 10 s without either there is one outcome. The core's
+  refusal has no typed event, so it too is said after those 10 s.
+- **Everything is dropped** on the same states as above.
+- **The banner** is part of the top bar's surface, under its row, as DESIGN ConvGroup draws it; the selection bar takes the place
+  of both. "PINNED · 1 OF 2" counts from the newest. A tap goes to the shown message (`jumpTo`, as a quote) and then shows the
+  next, round to the first. Which one is shown is kept in the view model by message id; when that pin ends, the newest is shown.
+  The chevron, only with two or three pins, opens the pins list.
+- **The text** goes through `nameMentions` and `plainMarkup`, with line breaks as spaces, and is cut to one line by the banner. For
+  a photo it is the core's English label, as in the chat list.
+- **A tap on Pin** with 3 active pins shows the spec's snackbar and no sheet. Otherwise the pin-time sheet opens, with 7 days chosen.
+- **Pin shows** for one settled message that is not `viewOnce`, in a writable chat where `mayPin`. When the core does not know yet
+  whether a group is locked, Pin shows, and WhatsApp decides. The icon is `Keep`, as for a pinned chat, filled for Unpin.
+- **Pin notices** are `ConvItem.System` rows with `SystemRow.Pin(who: String?, own: Boolean)`, key `s:pin:<id>`, placed by
+  `pinnedAtMs`, after a message of the same second. A notice older than the window's oldest message is left out until the
+  messages from its time are loaded, or the archive has nothing older; one newer than a trimmed window's end is left out too. A
+  notice ends a run of bubbles and brings its day's pill, as other system rows do.
+
+#### Message info (`conv/info/`, `data/ReceiptsRepository.kt`)
 
 - **Opened** for one of the owner's settled messages. The preview is that message's bubble, without taps or long press.
-- **The message** is read from the chat's window, which stays while the screen is on top of the conversation. When it is deleted
-  or removed the screen closes.
-- **In a group:** `ReceiptsRepository.receipts(ref): Flow<MessageReceipts?>` sends `WatchReceipts` when collected and
-  `StopWatchingReceipts` when not. `sections(playable)` gives "Played by" (`playable`: a voice or video note), "Read by" (read and
-  not played), "Delivered to" (neither) and "Waiting" (expected, with no receipt), as the core's `MessageReceipts` sorts them:
-  newest first, "Waiting" by name. A played time on any other kind counts as read. Each header has its icon and its count; a
-  waiting row shows "—". With no section at all: "No receipts yet".
-- **In a one-to-one chat:** "Read" and "Delivered" with the message's `readMs` and `deliveredMs`, or "—". No watching.
-- **Times:** `ConvFormats.moment(ms, now, zone)`: "9:41 PM" today, "Yesterday, 9:41 PM", "Monday, 9:41 PM" for two to six days ago,
-  then "3 Dec, 9:41 PM". The screen's "today" moves on as the conversation's does.
-- It works offline.
+- **The message** is read from the chat's window. When it is removed or deleted the screen closes. When the window lets it go for
+  another reason, the last known copy stays.
+- **In a group:** `receipts(ref): Flow<MessageReceipts?>` listens first, then sends `WatchReceipts`; the core has one place for a
+  watched message, so on leaving it sends `StopWatchingReceipts` only if that place is still its own.
+- **`sections(playable: Boolean, name: (String) -> String): List<ReceiptSection>`**, with `ReceiptSection(kind, rows)` and rows of id
+  and time. `playable` is a voice or video note.
 
-#### The rest of the conversation and the viewer
+  | Section | Icon | Who | Time | Order |
+  |---|---|---|---|---|
+  | "Played by" | `PlayArrow` | played, when `playable` | played | newest first |
+  | "Read by" | `DoneAll`, `primary` | read or played, and not above | read, else played | newest first |
+  | "Delivered to" | `DoneAll` | delivered, not read or played | delivered | newest first |
+  | "Waiting" | `Schedule` | expected, with no receipt | "—" | by name |
 
-- The toolbar's order is Reply, Forward, Copy, Star, Pin, Info. Forward, Pin and Unpin are dimmed offline; Info is not. A bubble's
-  TalkBack actions gain Forward (PRD §10.8).
-- Forward and Info open screens of the shell over the conversation, so its list and selection stay under them. Going back from
-  Forward without sending keeps the selection; opening Info ends it.
-- `ForwardKey` can lie over the viewer: sending or going back returns to it.
-- Copy, reactions, replies and all else of part 1 stay as they are.
+  Each header shows its count. With no section at all: "No receipts yet".
+- **In a one-to-one chat:** "Read" and "Delivered" with the message's `readMs` and `deliveredMs`, or "—". Nothing is watched.
+- **Times:** `ConvFormats.moment(ms, now, zone)`: "9:41 PM" today; "Yesterday, 9:41 PM"; "Monday, 9:41 PM" for two to six days ago;
+  older, the date pill's date, with its year before this one, then the time.
+- The screen works offline.
 
-#### Order of work
+#### Opening the two screens (`MainShell.kt`)
+
+- `ForwardKey(from: ChatId, ids: List<String>, labelled: Boolean)` and `MessageInfoKey(ref: MessageRef)`. The `conversation` lambda
+  gains `onForward: (ForwardKey) -> Unit` and `onInfo: (MessageRef) -> Unit`; the `viewer` lambda gains `onForward`.
+- `openForward` adds its key only when the top is that chat's conversation or a viewer; `openInfo` only over that chat's
+  conversation. `open(chat)` first takes away everything over the conversation, then does as today. `closeViewer` takes away the
+  viewer and what is over it.
+- The list and the selection stay under both screens. Going back from Forward without sending keeps the selection; opening Info
+  ends it. From the viewer, sending or going back returns to the viewer.
+
+#### New components, part 2
+
+- **`PinnedBanner(text, index, count, onClick, onExpand: (() -> Unit)?)`:** `surfaceContainerHigh`, radius 18 dp, the `Keep` icon in
+  `primary`, the label in `labelSmall` and `primary`, the text in `bodyMedium`. TalkBack: "Pinned message 1 of 2: {text}", action "Go
+  to message"; the chevron "Show all pinned messages". A change of the shown pin cross-fades.
+- **`PinsSheet(title, rows, onPick, onDismiss)`** on `ZapSheet`, titled "Pinned messages": each row the text on two lines, and under
+  it who sent it and when it was pinned ("Ada · Yesterday, 9:41 PM"). A tap closes the sheet and goes to the message.
+- **`PinTimeSheet(chosen, onChoose, onPin, onDismiss)`** on `ZapSheet`: the spec's title, three rows with a radio button and their
+  words, then Cancel and Pin. The chosen time survives rotation.
+- **`SegmentedRows(rows)`:** a wrapper over material3's `SegmentedListItem` (in the version used now; experimental, so only here), on
+  `surfaceContainer` with 2 dp between rows, 28 dp corners outside and 4 dp inside (DESIGN §6): avatar, name, trailing time.
+- **`PickerParts`:** the chosen avatar (56 dp, badge "Remove {name}"), the picker's row (avatar, two lines, a checkbox; the row is
+  one toggle for TalkBack), and the floating bar (radius 28 dp, Send "Forward to 2 chats"). Item 15 reuses them.
+- **Bubbles** gain the TalkBack action Forward (PRD §10.8). The toolbar's order is Reply, Forward, Copy, Star, Pin, Info. Forward, Pin
+  and Unpin are dimmed offline, Info is not.
+- At raised contrast the banner, the sheets and the bar get change 024's thin line.
+
+Everything else of part 1 stays as it is, except what "Reactions and "Not sent" messages" changes.
+
+#### Order of work, part 2
 
 1. **Fork:** the change with its tests; `cargo fmt`, clippy and the core-only tests; pull request, merge.
-2. **Data:** the pointer and the bridge with its Rust tests, build the core; models, mappers, fakes; `ChatPicker`, `ChatSearch`,
-   `PickerRows`; `PinRepository`; `ForwardRepository`; `ReceiptsRepository`; the refused reaction's words. Full checks, pull request.
-3. **Screens:** the design-system pieces with their images; Forward from the selection, then from the viewer; "Not sent" copies
-   and `deleteHere`; pins: the sheet, the banner, the list, the notices; message info; the sample host, the documents, the
-   screenshots for the owner, the run on the phone, pull request.
+2. **Data:** the submodule pointer and the bridge with its Rust tests, build the core; models, mappers, fakes; `ChatPicker`,
+   `ChatSearch`, `PickerRows`; `PinRepository`; `ForwardRepository`; `ReceiptsRepository`; the refused reaction's words. Full
+   checks, pull request.
+3. **Screens:** the design-system pieces with their images; Forward from the selection, then from the viewer; "Not sent" messages
+   and `deleteHere`; pins: the pin-time sheet, the banner, the pins list, the notices; message info; the sample host, the
+   documents, the screenshots for the owner, the run on the phone, pull request.
 
-#### Risks
+#### Risks, part 2
 
 - **Forwards reach other people and cannot be fully taken back.** The run forwards only between "You" and the contact chat the
   owner named, on messages sent for it.
-- **Matching a batch to its answers** (riskiest in the data half): two forwards of the same messages to the same chat, one right
-  after the other, are told apart only by order. The core answers in order, and `aSecondForwardOfTheSameMessages` covers it.
-- **The placing of notices** touches `items()`, which every chat uses. With no pins its result must be the same as today:
-  the existing `ItemsTest` cases stay unchanged.
-- **`shownFailed` for every kind** changes how an old failed photo looks: it gets the "Not sent" mark, and can be deleted.
-- **A reaction whose send is cut off by a restart** stays shown, as in part 1: the attempts are kept in memory only.
-- **`DeleteHere` on a message WhatsApp did get,** when only its answer was lost: it goes here and stays for the others. A `Failed`
-  message is the core's word that it was not sent, so this is rare and is accepted.
-- **A pin's text** is one line of the core's; for a photo it is the core's English label, as in the chat list.
+- **Matching a batch to its answers** (riskiest in the data pull request): two forwards of the same messages to the same chat,
+  one right after the other, are told apart only by order. The core answers in order; `aSecondForwardOfTheSameMessages` covers it.
+- **The placing of notices** touches `items()`, which every chat uses. With no pins its result must be the same as today: the
+  existing `ItemsTest` cases stay unchanged, but for `onlyTextShownFailed`.
+- **Old failed photos** get the "Not sent" mark, and can be deleted.
+- **A copy whose send never answers** keeps its clock, and its batch stays open, until ZapFast restarts. It then reads "Not sent".
+- **A reaction cut off by a restart** stays shown, as in part 1: the attempts are kept in memory only.
+- **A message marked `Failed` that WhatsApp did accept,** because only its answer was lost: `deleteHere` removes it from this phone
+  only, and the others still see it. Rare, and accepted.
 
 #### Proof, part 2
 
 | Criterion | Shown by |
 |---|---|
-| AC-12 | fork `delete_here_only_takes_what_was_never_sent`; `MessageActionsRepositoryTest.deleteHere…`; `MessageActionsViewModelTest.aNotSentMessageGoesAtOnceOffline`, `.aMixedDeleteGoesBothWays` |
-| AC-17 | the fork's three reaction tests; `MessageActionsRepositoryTest.aRefusedReaction`; `MessageActionsViewModelTest.aRefusedReactionIsSaid` |
-| AC-18 | fork `a_forward_names_its_copies`; `ForwardRepositoryTest` (all sent, one fails, one never copied, connection lost, a second batch, the account gone); `ForwardViewModelTest` (limit 5 and 1, the sixth tick, search keeps ticks, offline); `ItemsTest.aCopyInTheQueueIsNotStuck`; hands-on |
-| AC-19 | `ViewerScreenTest.forwardOpensThePicker`, `.aVideosMenuHasForward`; `MainShellTest.forwardOverTheViewerComesBackToIt` |
-| AC-20 | fork `a_pin_lasts_as_asked`; `PinRepositoryTest` (expiry, refused, a pinned message deleted, a refused delete); `SelectionUiTest` pin cells; `MessageActionsViewModelTest.aFourthPin`; hands-on |
-| AC-21 | `ConversationScreenshotTest.pinned` (`ConvGroup`, dark and light), `PinnedBannerTest`; `ConversationRouteTest.theBannerGoesToEachPin`, `.theListOfPins` |
+| AC-12 | fork `delete_here_takes_only_what_failed`; `MessageActionsRepositoryTest.deleteHere…` (a refusal included); `MessageActionsViewModelTest.aFailedMessageGoesAtOnceOffline`, `.anUnsureOneGoesThroughWhatsApp`, `.aMixedDeleteGoesBothWays`; `ItemsTest.whatReadsNotSent`, `.aFailedPhotoKeepsItsTap`, `.aLabelledCopyIsNotRetried` |
+| AC-17 | the fork's five reaction tests; `MessageActionsRepositoryTest.aRefusedReaction`; `MessageActionsViewModelTest.aRefusedReactionIsSaid`, `ViewerViewModelTest.aRefusedReactionIsSaid` |
+| AC-18 | the fork's three forward tests; `ForwardRepositoryTest` (all sent, one fails, one never copied, all refused, a chat cleared, a chat deleted, the session ended, `aSecondForwardOfTheSameMessages`, the account gone, an outcome kept until taken); `ChatPickerTest`, `ChatSearchTest` and `PickerRowsTest` with plan 030's cases; `ForwardViewModelTest` (limit 5 and 1, the sixth tick, search keeps ticks, loading, no chats, no match, offline); `ItemsTest.aCopyInTheQueueIsNotStuck`; hands-on |
+| AC-19 | `ViewerScreenTest.forwardOpensThePicker`, `.aVideosMenuHasForward`; `MainShellTest.forwardOverTheViewerComesBackToIt`, `.openingAChatClosesWhatIsOverTheLast` |
+| AC-20 | fork `a_pin_lasts_as_asked`; `PinRepositoryTest` (expiry, no answer, confirmed by `Pins`, a pinned message deleted, `Pins` during a delete, a refused delete, the account gone); `SelectionUiTest` pin cells; `MessageActionsViewModelTest.aFourthPin`; hands-on |
+| AC-21 | `ConversationScreenshotTest.pinned` (`ConvGroup`, dark and light), `PinnedBannerTest`; `ConversationRouteTest.theBannerGoesToEachPin`, `.thePinsList`; `MessageActionsViewModelTest.aPinsMentionIsNamed` |
 | AC-22 | `ItemsTest.pinNotices…` |
-| AC-23 | `ReceiptsTest` for the sections; `MessageInfoViewModelTest`; `MessageInfoScreenshotTest` (group, one-to-one, none yet; dark and light); hands-on in the group the owner names |
-| AC-24 | `ForwardRouteTest.turningThePhoneKeepsTheTicks` |
+| AC-23 | `ReceiptsTest` for the sections; `ReceiptsRepositoryTest.leavingOneScreenKeepsTheNext`; `MessageInfoViewModelTest`; `MessageInfoScreenshotTest` (group, one-to-one, none yet; dark and light); hands-on in the group the owner names |
+| AC-24 | `ForwardRouteTest.turningThePhoneKeepsTheTicks`, `ConversationRouteTest.turningThePhoneKeepsThePinTime` |
 | AC-25, AC-26 | `ForwardScreenshotTest` and `MessageInfoScreenshotTest` at 200 %; `ConvSelect` with six buttons at 320 dp; Rust `debug_hides_part_two_fields`; the checklist rows |
 
-Commands: the fork's first, in WSL; then those of `CLAUDE.md`, module first. The core is built once.
+Commands: the fork's first, in WSL; then those of `CLAUDE.md`, module first. The core is built once, in the data pull request.
 
 Hands-on, on the OnePlus with a compiled release build: in "You" and the contact chat, forward an own and a received message
-between the two and look at the labels; pin for 24 hours, look at the banner and the notice in both apps, unpin; delete a "Not
-sent" message offline; message info in the contact chat, and in a group the owner names for that run. At the end
-nothing is pinned and the messages sent for the run are deleted.
+between the two and look at the labels; pin for 24 hours, look at the banner and the notice in ZapFast and in official WhatsApp,
+unpin; message info in the contact chat, and in a group the owner names for that run. A "Not sent" message is deleted offline if
+one can be made; otherwise by tests only. At the end nothing is pinned and the messages sent for the run are deleted.
 
 #### Document changes, part 2
 
-Agreeing this part agrees these too:
-- **DESIGN §11:** ConvSelect with its six buttons; Forward (the search field, no status line for a person); MessageInfo's "Played
-  by", one-to-one rows and "No receipts yet"; the Viewer's Forward; one line each for the pin sheet and the list of pins.
-- **Spec:** the answers to questions 5 to 7 are in its revisions already (2026-12-24).
+Agreeing to this part also approves these:
+- **DESIGN §11, ConvSelect, Viewer:** the six buttons, and Forward in the viewer, are built.
+- **DESIGN §11, Forward:** "Search turns the title into a field. Under a name: a group's member count, nothing for a person."
+- **DESIGN §11, MessageInfo:** "A voice or video note has "Played by" first. A one-to-one chat has two rows, "Read" and
+  "Delivered". With nothing to show: "No receipts yet"."
+- **DESIGN §11, ConvGroup:** "The pin-time sheet: a title, three rows with radio buttons, Cancel and Pin. The pins list: a sheet
+  with each pin's text on two lines, its sender and when it was pinned."
+- **Spec:** the answers to questions 5 to 8 are in its revisions already (2026-12-24).
+- **TRD §4.4** stays as it is; that the core reaches the audio library earlier than it says is in build note 048.
 
 #### Rejected alternatives, part 2
 
 - **Finding the copies without the core's help:** the app could take the next own messages in the chosen chats as the copies. A
-  text sent there at the same moment would be counted too, and one that could not be copied would never be missed.
+  text sent there at the same moment would be counted too, and one that could not be copied would never be noticed.
 - **Typed failures for pins in the fork change:** they would say "Couldn't pin" at once and not after 10 s. The spec takes the
-  10 s rule for stars and pins alike, and it keeps the fork change small.
+  10 s rule for stars and pins alike, and leaving them out keeps the fork change small.
+- **Deleting every "Not sent" message on this phone only:** rejected by the owner (question 8). One that did arrive would stay in
+  WhatsApp and with the other person.
 - **The forward screen as a sheet over the chat:** DESIGN draws a screen, and it must also open over the viewer.
 - **A module of its own for message info and forward:** both need the conversation's bubble or its words, and features do not
   depend on one another.
@@ -656,6 +784,12 @@ Part 2:
 7. **Archived chats in the forward list.** The spec says every writable chat that isn't locked. The app is not given archived
    chats, and item 15's agreed picker, the same one, leaves them out. Leave them out here too? Recommendation: yes.
    **Answer (owner, 2026-12-24):** yes, left out.
+8. **Deleting a "Not sent" message that may have arrived** (from the EGM review): a text without an answer for a minute, or a
+   message cut off when ZapFast was closed. Delete it through WhatsApp, as today, and only on this phone when it surely failed?
+   Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
+
+The owner also accepted all fixes of part 2's EGM review (2026-12-24).
 
 ## Decided while building
 

@@ -484,3 +484,5 @@ Haptics and motion are checked by the owner on the phone, as DESIGN §13 says.
 - 2026-12-24 (owner, plan questions 5 to 7, part 2): the fork change also tells the app which copies a forward made, so that
   what failed is counted right. A copy that failed and carries "Forwarded" is not sent again by a tap; it can be deleted, or
   the original forwarded again. The forward list has no archived chats, as item 15's picker.
+- 2026-12-24 (owner, plan question 8, part 2): "nothing reaches WhatsApp and it leaves at once" holds for a message that surely
+  failed. One shown "Not sent" without a sure answer may have arrived, so it is deleted through WhatsApp, as in part 1.
