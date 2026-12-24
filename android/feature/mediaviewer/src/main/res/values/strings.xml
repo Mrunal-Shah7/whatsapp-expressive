@@ -34,7 +34,10 @@
     <string name="viewer_away">You\'re offline</string>
     <string name="viewer_forward">Forward</string>
     <string name="viewer_forwarded">Forwarded</string>
-    <string name="viewer_forward_failed">Couldn\'t forward 1 message. Try again.</string>
+    <plurals name="viewer_forward_failed">
+        <item quantity="one">Couldn\'t forward %d message. Try again.</item>
+        <item quantity="other">Couldn\'t forward %d messages. Try again.</item>
+    </plurals>
     <string name="viewer_react_failed">Couldn\'t react. Try again.</string>
     <string name="viewer_star_failed">Couldn\'t star. Try again.</string>
     <string name="viewer_unstar_failed">Couldn\'t unstar. Try again.</string>

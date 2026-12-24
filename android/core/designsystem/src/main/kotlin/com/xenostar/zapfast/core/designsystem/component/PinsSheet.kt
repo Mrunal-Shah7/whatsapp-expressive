@@ -18,7 +18,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-/** A pinned message in the list: its words, and under them who sent it and when it was pinned. */
+/** A pinned message in the list: its words, and under them who pinned it and when. */
 class PinRow(val id: String, val text: String, val detail: String)
 
 /** Every pinned message of a chat, newest first (change 022); a tap goes to one. */

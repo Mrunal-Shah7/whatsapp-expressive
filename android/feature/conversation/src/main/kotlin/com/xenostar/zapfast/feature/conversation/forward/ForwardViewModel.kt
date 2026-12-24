@@ -72,6 +72,9 @@ constructor(
 
     private val picker = MutableStateFlow(ChatPicker())
     private val searching = MutableStateFlow(false)
+
+    /** Send was taken: the screen takes taps until it is gone, and a second one must not send again. */
+    private var sent = false
     private val effectChannel = Channel<ForwardEffect>(Channel.BUFFERED)
     val effects: Flow<ForwardEffect> = effectChannel.receiveAsFlow()
 
@@ -110,11 +113,12 @@ constructor(
     fun onSend() {
         val to = picker.value.ticked
         when {
-            to.isEmpty() -> Unit
+            sent || to.isEmpty() -> Unit
 
             !state.value.online -> effectChannel.trySend(ForwardEffect.Offline)
 
             else -> {
+                sent = true
                 forwards.forward(request.from, request.ids, to)
                 effectChannel.trySend(ForwardEffect.Sent)
             }

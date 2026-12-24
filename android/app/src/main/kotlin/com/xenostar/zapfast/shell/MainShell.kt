@@ -76,11 +76,14 @@ data class ConversationKey(val chatId: String) : ShellKey
 /** A photo, video or GIF full screen, over its conversation (change 019). */
 data class MediaViewerKey(val request: ViewerRequest) : ShellKey
 
-/** Choosing where messages go, over their conversation or its viewer (change 022). */
-data class ForwardKey(val request: ForwardRequest) : ShellKey
+/**
+ * Choosing where messages go, over their conversation or its viewer (change 022). [opening] tells it from the last,
+ * which keeps its state until it has left the screen: as text the two are the same, since they name nobody.
+ */
+data class ForwardKey(val request: ForwardRequest, val opening: Int) : ShellKey
 
-/** Who got a message, over its conversation (change 022). */
-data class MessageInfoKey(val ref: MessageRef) : ShellKey
+/** Who got a message, over its conversation (change 022); [opening] as in [ForwardKey]. */
+data class MessageInfoKey(val ref: MessageRef, val opening: Int) : ShellKey
 
 data object ChatsKey : TopLevelKey
 
@@ -104,6 +107,7 @@ class MainShellViewModel
 @Inject
 constructor() : ViewModel() {
     val stack = mutableStateListOf<ShellKey>(ChatsKey)
+    private var openings = 0
 
     /** The top entry, for the conversation's visibility rule (spec 016, "Read receipts"). */
     val top: ShellKey get() = stack.last()
@@ -140,11 +144,11 @@ constructor() : ViewModel() {
             is MediaViewerKey -> top.request.chat.value
             else -> null
         }
-        if (from == request.from.value) stack.add(ForwardKey(request))
+        if (from == request.from.value) stack.add(ForwardKey(request, ++openings))
     }
 
     fun openInfo(ref: MessageRef) {
-        if (stack.lastOrNull() == ConversationKey(ref.chat.value)) stack.add(MessageInfoKey(ref))
+        if (stack.lastOrNull() == ConversationKey(ref.chat.value)) stack.add(MessageInfoKey(ref, ++openings))
     }
 
     fun select(key: TopLevelKey) {
@@ -152,6 +156,11 @@ constructor() : ViewModel() {
         stack.clear()
         stack.add(ChatsKey)
         if (key != ChatsKey) stack.add(key)
+    }
+
+    /** The way out of [key]'s screen. It takes taps until it is gone: a second one must not close what is under it. */
+    fun leave(key: ShellKey) {
+        if (top == key) back()
     }
 
     /** Pops the top destination; false when only Chats is left. */
@@ -229,9 +238,9 @@ fun MainShell(
                         }
                         entry<ConversationKey>(metadata = fromTheSide) { key ->
                             Shared(shared) {
-                                val exits = remember(viewModel) {
+                                val exits = remember(viewModel, key) {
                                     ConversationExits(
-                                        { viewModel.back() },
+                                        { viewModel.leave(key) },
                                         viewModel::openViewer,
                                         viewModel::openForward,
                                         viewModel::openInfo
@@ -241,13 +250,13 @@ fun MainShell(
                             }
                         }
                         entry<MediaViewerKey> { key ->
-                            Shared(shared) { viewer(key.request, { viewModel.back() }, viewModel::openForward) }
+                            Shared(shared) { viewer(key.request, { viewModel.leave(key) }, viewModel::openForward) }
                         }
-                        entry<ForwardKey>(metadata = fromTheSide) { key ->
-                            Shared(shared) { forward(key.request) { viewModel.back() } }
+                        entry<ForwardKey>({ "forward-${it.opening}" }, fromTheSide) { key ->
+                            Shared(shared) { forward(key.request) { viewModel.leave(key) } }
                         }
-                        entry<MessageInfoKey>(metadata = fromTheSide) { key ->
-                            Shared(shared) { info(key.ref) { viewModel.back() } }
+                        entry<MessageInfoKey>({ "info-${it.opening}" }, fromTheSide) { key ->
+                            Shared(shared) { info(key.ref) { viewModel.leave(key) } }
                         }
                         entry<UpdatesKey>(metadata = throughEachOther) {
                             PlaceholderDestination(

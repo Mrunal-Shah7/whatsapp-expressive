@@ -17,14 +17,15 @@ private val Blank = Regex("""\s+""")
 internal class PinsController {
     private val mutableShown = MutableStateFlow<String?>(null)
 
-    /** The pin to show, by message; one that is gone gives way to the newest. */
+    /** The pin to show, by message; null, or one that is gone, stands for the newest. */
     val shown: StateFlow<String?> = mutableShown.asStateFlow()
 
     /** The banner was tapped: gives the message to go to, and shows the next one. */
     fun step(pins: List<Pin>): String? {
         if (pins.isEmpty()) return null
         val index = pins.at(mutableShown.value)
-        mutableShown.value = pins[(index + 1) % pins.size].id
+        // Back at the newest it stays there, so that one pinned after it shows at once.
+        mutableShown.value = pins.getOrNull(index + 1)?.id
         return pins[index].id
     }
 

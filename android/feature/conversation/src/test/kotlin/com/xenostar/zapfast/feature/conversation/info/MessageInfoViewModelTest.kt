@@ -19,6 +19,7 @@ import com.xenostar.zapfast.core.testing.FakeReceiptsRepository
 import com.xenostar.zapfast.core.testing.MainDispatcherRule
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -44,6 +45,15 @@ class MessageInfoViewModelTest {
         ownIds.value = setOf(SampleConversations.OWN_ID)
     }
 
+    private fun viewModel(chat: ChatSummary, id: String) = MessageInfoViewModel(
+        MessageRef(chat.id, id),
+        conversations,
+        FakeChatRepository().apply { chats.value = listOf(chat) },
+        receipts,
+        { SampleChats.ZONE },
+        ApplicationProvider.getApplicationContext<Context>()
+    )
+
     private fun test(
         chat: ChatSummary,
         id: String,
@@ -51,14 +61,7 @@ class MessageInfoViewModelTest {
         block: suspend TestScope.(MessageInfoViewModel) -> Unit
     ) = runTest(main.dispatcher) {
         conversations.window(chat.id).value = window
-        val vm = MessageInfoViewModel(
-            MessageRef(chat.id, id),
-            conversations,
-            FakeChatRepository().apply { chats.value = listOf(chat) },
-            receipts,
-            { SampleChats.ZONE },
-            ApplicationProvider.getApplicationContext<Context>()
-        )
+        val vm = viewModel(chat, id)
         backgroundScope.launch { vm.state.collect {} }
         runCurrent()
         block(vm)
@@ -112,6 +115,37 @@ class MessageInfoViewModelTest {
                 runCurrent()
                 assertTrue(vm.state.value.closed)
             }
+        }
+    }
+
+    /** Review of change 022: nothing older is left to tell by, and the window has the chat's beginning. */
+    @Test
+    fun itClosesWithTheChatsFirstMessage() {
+        val window = SampleConversations.mayaConversation.copy(archiveComplete = true)
+        test(maya, "m1", window) { vm ->
+            conversations.window(maya.id).value = window.copy(messages = window.messages.filter { it.id != "m1" })
+            runCurrent()
+            assertTrue(vm.state.value.closed)
+        }
+    }
+
+    /** Review of change 022: after a while in the background it forgot the message, and stayed open on nothing. */
+    @Test
+    fun itClosesWithAMessageDeletedWhileAway() {
+        val window = SampleConversations.mayaConversation
+        conversations.window(maya.id).value = window
+        runTest(main.dispatcher) {
+            val vm = viewModel(maya, "m3")
+            val first = launch { vm.state.collect {} }
+            runCurrent()
+            assertNotNull(vm.state.value.bubble)
+            first.cancel()
+            advanceTimeBy(6_000L)
+            conversations.window(maya.id).value = window.copy(messages = window.messages.filter { it.id != "m3" })
+            runCurrent()
+            backgroundScope.launch { vm.state.collect {} }
+            runCurrent()
+            assertTrue(vm.state.value.closed)
         }
     }
 

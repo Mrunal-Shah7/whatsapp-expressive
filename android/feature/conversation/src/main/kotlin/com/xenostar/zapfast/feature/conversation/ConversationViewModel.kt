@@ -483,10 +483,10 @@ constructor(
             mayPin = chatsRepository.chats.value?.firstOrNull { it.id == chat }?.mayPin ?: true,
             pinned = pinned.mapTo(HashSet()) { it.id }
         )
-        return copy(
-            selection = selectionUi(chosen, rules, connected.value) { it.editable && composer.editable(it.message) },
-            panel = panel(now.panel, bubbles, chosen, who)
-        )
+        val shown = selectionUi(chosen, rules, connected.value) { it.editable && composer.editable(it.message) }
+        // The question about a pin goes when the chat stops taking pins.
+        val open = now.panel.takeIf { it != Panel.PinTime || shown?.actions.orEmpty().contains(SelectionAction.Pin) }
+        return copy(selection = shown, panel = panel(open, bubbles, chosen, who))
     }
 
     /** What is open over the chat, as long as what it is about is there. */
@@ -754,7 +754,8 @@ constructor(
 
     fun onPin(lasts: PinFor) = whileConnected {
         val message = chosen.singleOrNull()?.message ?: return@whileConnected
-        pins.pin(MessageRef(chat, message.id), lasts)
+        // Others can pin while the question stands there.
+        if (pinned.size >= MOST_PINS) tell(R.string.conv_pin_full) else pins.pin(MessageRef(chat, message.id), lasts)
         selected.clear()
     }
 

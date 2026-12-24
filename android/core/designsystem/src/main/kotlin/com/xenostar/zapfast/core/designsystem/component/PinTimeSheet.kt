@@ -1,6 +1,7 @@
 package com.xenostar.zapfast.core.designsystem.component
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -42,22 +43,23 @@ fun PinTimeSheet(
             Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp).semantics { heading() },
             style = MaterialTheme.typography.headlineSmall
         )
-        choices.forEachIndexed { index, choice ->
-            Row(
-                Modifier
-                    .selectableGroup()
-                    .fillMaxWidth()
-                    .selectable(index == chosen, role = Role.RadioButton) {
-                        if (index != chosen) haptics(ZapHaptic.SegmentTick)
-                        onChoose(index)
-                    }
-                    .heightIn(min = 56.dp)
-                    .padding(horizontal = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                RadioButton(index == chosen, onClick = null)
-                Text(choice, style = MaterialTheme.typography.bodyLarge)
+        Column(Modifier.selectableGroup()) {
+            choices.forEachIndexed { index, choice ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .selectable(index == chosen, role = Role.RadioButton) {
+                            if (index != chosen) haptics(ZapHaptic.SegmentTick)
+                            onChoose(index)
+                        }
+                        .heightIn(min = 56.dp)
+                        .padding(horizontal = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(index == chosen, onClick = null)
+                    Text(choice, style = MaterialTheme.typography.bodyLarge)
+                }
             }
         }
         Row(

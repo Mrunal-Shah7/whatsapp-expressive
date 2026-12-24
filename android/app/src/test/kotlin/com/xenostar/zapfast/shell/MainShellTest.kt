@@ -18,6 +18,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
@@ -176,6 +177,52 @@ class MainShellTest {
         rule.runOnIdle { shell.openForward(request) }
         rule.onNodeWithText("Forward [m]").performClick()
         rule.onNodeWithText("Viewer p").assertIsDisplayed()
+    }
+
+    /** Review of change 022: a second tap on a screen that is leaving closed the one under it too. */
+    @Test
+    fun aDoubleTapLeavesOneScreen() {
+        val shell = MainShellViewModel()
+        shell.open(ChatId("a"))
+        shell.openForward(request)
+        rule.setContent { Shell(shell) }
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        val forward = rule.onNodeWithText("Forward [m]")
+        forward.performClick()
+        rule.mainClock.advanceTimeBy(80)
+        forward.performClick()
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertEquals(listOf(ChatsKey, ConversationKey("a")), shell.stack.toList())
+    }
+
+    /** Review of change 022: opened again before the last one is gone, it must not find that one's state. */
+    @Test
+    fun eachOpeningIsItsOwnScreen() {
+        val shell = MainShellViewModel()
+        shell.open(ChatId("a"))
+        var made = 0
+        rule.setContent {
+            ZapTheme {
+                MainShell(
+                    shell,
+                    chats = { _, _, _ -> },
+                    conversation = { _, _, _ -> },
+                    forward = { _, _ -> Text("Forward ${rememberSaveable { ++made }}") },
+                    pictureInPictureClosed = { emptyFlow() }
+                )
+            }
+        }
+        rule.runOnIdle { shell.openForward(request) }
+        rule.onNodeWithText("Forward 1").assertIsDisplayed()
+        rule.mainClock.autoAdvance = false
+        rule.runOnUiThread { shell.back() }
+        rule.mainClock.advanceTimeBy(80)
+        rule.runOnUiThread { shell.openForward(request) }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        rule.onNodeWithText("Forward 2").assertIsDisplayed()
     }
 
     @Test

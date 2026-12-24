@@ -107,6 +107,8 @@ class ForwardViewModelTest {
         vm.onSend()
         assertTrue("nobody chosen", forwards.calls.isEmpty())
         tick(vm, 3, 1)
+        // The screen takes taps until it is gone: the second sends nothing.
+        vm.onSend()
         vm.onSend()
         runCurrent()
         val to = listOf(ChatId("3"), ChatId("1"))

@@ -287,11 +287,9 @@ class ViewerViewModelTest {
     fun forwardsTheShownItem() = test { vm ->
         photoSent()
         val asked = mutableListOf<ForwardRequest>()
-        val notices = mutableListOf<Int>()
-        var told = 0
+        val told = mutableListOf<Int>()
         backgroundScope.launch { vm.forwarding.collect { asked += it } }
-        backgroundScope.launch { vm.notices.collect { notices += it } }
-        backgroundScope.launch { vm.forwarded.collect { told++ } }
+        backgroundScope.launch { vm.forwarded.collect { told += it } }
         val item = online(vm)
         vm.forward(item)
         runCurrent()
@@ -299,13 +297,14 @@ class ViewerViewModelTest {
         vm.visible(false)
         forwards.outcomes.value = listOf(ForwardOutcome(chat, 0))
         runCurrent()
-        assertEquals(0, told)
+        assertTrue(told.isEmpty())
         vm.visible(true)
         runCurrent()
-        assertEquals(1, told)
-        forwards.outcomes.value = listOf(ForwardOutcome(chat, 1))
+        assertEquals(listOf(0), told)
+        // One of the chat's own, of several messages, can end while the viewer is open.
+        forwards.outcomes.value = listOf(ForwardOutcome(chat, 3))
         runCurrent()
-        assertEquals(listOf(R.string.viewer_forward_failed), notices)
+        assertEquals(listOf(0, 3), told)
     }
 
     /** AC-17: a reaction sent in the chat can be refused once the viewer is open over it. */

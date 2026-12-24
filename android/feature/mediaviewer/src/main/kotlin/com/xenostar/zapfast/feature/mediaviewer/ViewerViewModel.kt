@@ -140,10 +140,10 @@ constructor(
 
     /** What the owner chose to forward: the picker opens for it. */
     val forwarding: Flow<ForwardRequest> = forwardChannel.receiveAsFlow()
-    private val sentChannel = Channel<Unit>(Channel.BUFFERED)
+    private val sentChannel = Channel<Int>(Channel.BUFFERED)
 
-    /** A forward from this chat reached every chat it was meant for. */
-    val forwarded: Flow<Unit> = sentChannel.receiveAsFlow()
+    /** A forward from this chat ended, the chat's own ones too: how many messages did not go. */
+    val forwarded: Flow<Int> = sentChannel.receiveAsFlow()
 
     private val online: Flow<Boolean> =
         link.state.map { (it as? CoreState.Running)?.link == LinkStatus.Connected }.distinctUntilChanged()
@@ -204,12 +204,7 @@ constructor(
         viewModelScope.launch {
             // One that ended under the picker is told once the viewer is on screen again.
             combine(forwards.outcomes, shownOnScreen) { _, on -> on }.collect { on ->
-                val outcome = if (on) forwards.take(request.chat) else null
-                when {
-                    outcome == null -> Unit
-                    outcome.failed == 0 -> sentChannel.trySend(Unit)
-                    else -> tell(R.string.viewer_forward_failed)
-                }
+                if (on) forwards.take(request.chat)?.let { sentChannel.trySend(it.failed) }
             }
         }
         if (!request.single) load(around = request.messageId, side = null)

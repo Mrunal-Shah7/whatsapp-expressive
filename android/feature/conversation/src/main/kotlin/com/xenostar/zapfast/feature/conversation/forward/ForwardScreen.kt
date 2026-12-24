@@ -40,7 +40,6 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -218,7 +217,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, modifier: Modi
     BasicTextField(
         query,
         onQuery,
-        modifier.focusRequester(focus).testTag(FORWARD_SEARCH_TAG).semantics { contentDescription = hint },
+        modifier.focusRequester(focus).testTag(FORWARD_SEARCH_TAG),
         textStyle = style,
         singleLine = true,
         cursorBrush = SolidColor(colors.primary),

@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -137,9 +138,16 @@ fun MediaViewerRoute(
     LaunchedEffect(viewModel) {
         launch { viewModel.forwarding.collect { latestForward(it) } }
         // A new one takes the place of the one on screen; only what did not work is felt.
-        merge(viewModel.notices, viewModel.forwarded.map { null }).collectLatest { failure ->
-            if (failure != null) haptics(ZapHaptic.Reject)
-            snackbars.showSnackbar(resources.getString(failure ?: R.string.viewer_forwarded))
+        val failures = viewModel.notices.map { resources.getString(it) to true }
+        val forwards = viewModel.forwarded.map { failed ->
+            when (failed) {
+                0 -> resources.getString(R.string.viewer_forwarded) to false
+                else -> resources.getQuantityString(R.plurals.viewer_forward_failed, failed, failed) to true
+            }
+        }
+        merge(failures, forwards).collectLatest { (words, failure) ->
+            if (failure) haptics(ZapHaptic.Reject)
+            snackbars.showSnackbar(words)
         }
     }
     ViewerScreen(
@@ -197,7 +205,8 @@ fun ViewerScreen(
     var zoomed by remember { mutableStateOf(false) }
     // The item the pager rests on, by id: items added before it move its index.
     var restingOn by remember { mutableStateOf(state.current) }
-    var started by remember { mutableStateOf(false) }
+    // Kept while another screen is over the viewer (change 022): the opened video starts by itself once.
+    var started by rememberSaveable(openedId) { mutableStateOf(false) }
     var sheet by remember { mutableStateOf<String?>(null) }
     // The caption and strip's height, so the player's controls sit above them (hands-on run, change 019).
     var barsHeight by remember { mutableIntStateOf(0) }

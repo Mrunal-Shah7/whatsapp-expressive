@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
@@ -171,6 +172,40 @@ class ViewerScreenTest {
         assertEquals(false, made.last().player.playWhenReady)
     }
 
+    /** Review of change 022: back from the forward screen it started again by itself, from the beginning. */
+    @Test
+    fun aVideoWaitsWhereItWasUnderAnotherScreen() {
+        var covered by mutableStateOf(false)
+        rule.setContent {
+            val kept = rememberSaveableStateHolder()
+            CompositionLocalProvider(LocalOnPlayback provides { made += it }) {
+                ZapTheme {
+                    if (!covered) {
+                        kept.SaveableStateProvider("viewer") {
+                            ViewerScreen(
+                                ViewerUiState(items = listOf(item("v1", MediaKind.Video, 2_000L)), current = "v1"),
+                                startMs = 0L,
+                                onBack = {},
+                                onDownload = {},
+                                onOpenWith = {},
+                                openedId = "v1"
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        rule.runOnIdle { made.single().player.seekTo(80_000L) }
+        rule.mainClock.advanceTimeBy(300)
+        rule.runOnIdle { covered = true }
+        rule.runOnIdle { covered = false }
+        rule.runOnIdle {
+            assertEquals(2, made.size)
+            assertEquals(80_000L, made.last().player.currentPosition)
+            assertEquals(false, made.last().player.playWhenReady)
+        }
+    }
+
     /** While zoomed, a drag moves the picture and does not close the viewer; a second double tap fits it again. */
     @Test
     fun aZoomedPhotoPansInsteadOfClosing() {
@@ -188,7 +223,7 @@ class ViewerScreenTest {
         assertEquals(1, backs)
     }
 
-    /** A video keeps its controls at the bottom: Reply, Star and Delete are in a menu (owner, 2026-12-24). */
+    /** A video keeps its controls at the bottom: Reply, Forward, Star and Delete are in a menu (owner, 2026-12-24). */
     @Test
     fun aVideosActionsAreInTheMenu() {
         val done = mutableListOf<String>()
@@ -203,17 +238,18 @@ class ViewerScreenTest {
                     actions = ViewerActions(
                         onReply = { done += "reply" },
                         onStar = { done += "star" },
+                        onForward = { done += "forward" },
                         onDelete = { done += "delete" }
                     )
                 )
             }
         }
         rule.onNodeWithContentDescription("Reply").assertDoesNotExist()
-        for (label in listOf("Reply", "Star", "Delete")) {
+        for (label in listOf("Reply", "Forward", "Star", "Delete")) {
             rule.onNodeWithContentDescription("More options").performClick()
             rule.onNodeWithText(label).performClick()
         }
-        assertEquals(listOf("reply", "star", "delete"), done)
+        assertEquals(listOf("reply", "forward", "star", "delete"), done)
     }
 
     /** AC-14 (spec 022): the toolbar under the strip, the star in the top bar, and the question. */
@@ -239,6 +275,7 @@ class ViewerScreenTest {
                     actions = ViewerActions(
                         onReply = { done += "reply ${it.id}" },
                         onStar = { done += "star ${it.id}" },
+                        onForward = { done += "forward ${it.id}" },
                         onDelete = { done += "delete ${it.id}" },
                         onDeleteForMe = { done += "me" },
                         onKeep = { done += "keep" }
@@ -246,7 +283,7 @@ class ViewerScreenTest {
                 )
             }
         }
-        listOf("Reply", "Star", "Delete").forEach { rule.onNodeWithContentDescription(it).performClick() }
+        listOf("Reply", "Forward", "Star", "Delete").forEach { rule.onNodeWithContentDescription(it).performClick() }
         val strip = rule.onNodeWithContentDescription("Photo 2 of 2").getBoundsInRoot()
         val toolbar = rule.onNodeWithContentDescription("Reply").getBoundsInRoot()
         assertTrue("the toolbar is under the strip", toolbar.top >= strip.bottom)
@@ -255,7 +292,7 @@ class ViewerScreenTest {
         rule.onNodeWithText("Delete for everyone").assertDoesNotExist()
         rule.onNodeWithText("Delete for me").performClick()
         rule.onNodeWithText("Cancel").performClick()
-        assertEquals(listOf("reply p2", "star p2", "delete p2", "me", "keep"), done)
+        assertEquals(listOf("reply p2", "forward p2", "star p2", "delete p2", "me", "keep"), done)
         shown = shown.copy(deleting = null, canReply = false)
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Reply").assertDoesNotExist()

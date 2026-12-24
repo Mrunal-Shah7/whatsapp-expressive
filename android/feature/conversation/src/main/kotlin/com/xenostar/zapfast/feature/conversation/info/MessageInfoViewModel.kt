@@ -84,6 +84,7 @@ constructor(
     /** The last copy seen, and whether the message is gone: a window can also let go of one that is still there. */
     private data class Seen(val message: ChatMessage? = null, val gone: Boolean = false)
 
+    /** Kept for as long as the screen is open, in the background too: what was seen is not in the window again. */
     private val seen: Flow<Seen> = conversations.conversation(ref.chat).scan(Seen()) { before, window ->
         val now = window.messages.firstOrNull { it.id == ref.id }
         when {
@@ -92,13 +93,13 @@ constructor(
             before.message != null && window.covers(before.message) -> before.copy(gone = true)
             else -> before
         }
-    }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, Seen())
 
     /** Whether the window reaches over the message's time, so that it would be there. */
     private fun Conversation.covers(message: ChatMessage): Boolean {
         val oldest = messages.firstOrNull()?.timeMs ?: return loaded
         val newest = messages.last().timeMs
-        return message.timeMs > oldest && (!newestTrimmed || message.timeMs < newest)
+        return (archiveComplete || message.timeMs > oldest) && (!newestTrimmed || message.timeMs < newest)
     }
 
     val state: StateFlow<InfoUiState> =

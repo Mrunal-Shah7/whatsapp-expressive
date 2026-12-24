@@ -455,6 +455,19 @@ class MessageActionsViewModelTest {
         assertEquals(listOf(R.string.conv_pin_full), failed())
     }
 
+    /** Review of change 022: another's third pin arrives while the question stands there. */
+    @Test
+    fun aPinWhileTheQuestionStands() = selecting { vm ->
+        pinned(pin("m2"), pin("m3"))
+        pick(vm, "m1")
+        vm.onAction(SelectionAction.Pin)
+        pinned(pin("m2"), pin("m3"), pin("m4"))
+        vm.onPin(PinFor.Day)
+        runCurrent()
+        assertTrue(pins.calls.isEmpty())
+        assertEquals(listOf(R.string.conv_pin_full), failed())
+    }
+
     @Test
     fun unpinAndWhatFails() = selecting { vm ->
         pinned(pin("m2"))
@@ -488,6 +501,10 @@ class MessageActionsViewModelTest {
         // Its pin ends: the newest shows again.
         pinned(pin("m3"))
         assertEquals(BannerUi("m3", "text m3", 1, 1), vm.state.value.banner)
+        // Tapped, and then something newer is pinned: that one shows.
+        vm.onBanner()
+        pinned(pin("m4"), pin("m3"))
+        assertEquals(BannerUi("m4", "text m4", 1, 2), vm.state.value.banner)
     }
 
     @Test
