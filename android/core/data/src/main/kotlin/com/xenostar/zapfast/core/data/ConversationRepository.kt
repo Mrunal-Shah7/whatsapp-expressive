@@ -90,6 +90,12 @@ constructor(
     /** Touched only on [dispatcher]. */
     private val open = mutableMapOf<ChatId, Open>()
 
+    /**
+     * The message of the one `LoadUntil` each chat waits on. The answer names no request, so a second one is sent only
+     * after it, and it is kept when the chat closes: the answer comes all the same.
+     */
+    private val asked = mutableMapOf<ChatId, MessageRef>()
+
     /** Published windows; read from any thread. */
     private val flows = ConcurrentHashMap<ChatId, MutableStateFlow<Conversation>>()
 
@@ -101,9 +107,11 @@ constructor(
         // chats that are not open are dropped: the archive holds them, and the next open reads them.
         scope.launch(dispatcher) {
             bridge.conversation.collect { event ->
+                val answered = asked[event.chat]?.takeIf { event.answers(it) }
+                if (answered != null) asked -= event.chat
                 val entry = open[event.chat] ?: return@collect
-                entry.store.apply(event)
-                onJumpEvent(entry, event)
+                if (answered == null) entry.store.apply(event) else onAnswer(entry, answered, event)
+                proceed(event.chat, entry)
                 publish(event.chat, entry)
             }
         }
@@ -112,6 +120,10 @@ constructor(
                 .map { (it as? CoreState.Running)?.link == LinkStatus.Connected }
                 .distinctUntilChanged()
                 .collect { now -> if (now) onConnected() }
+        }
+        scope.launch(dispatcher) {
+            // A core that stopped answers nothing any more.
+            bridge.state.map { it is CoreState.Running }.distinctUntilChanged().collect { if (!it) asked.clear() }
         }
     }
 
@@ -192,6 +204,10 @@ constructor(
             val entry = open[chat] ?: return@launch
             entry.store.awaitNewest()
             entry.olderAskedFor = null
+            // The owner goes to the newest messages instead.
+            entry.jumpTimer?.cancel()
+            entry.jump = null
+            publish(chat, entry)
             bridge.send(FfiCommand.OpenChat(chat.value))
         }
     }
@@ -200,24 +216,29 @@ constructor(
         scope.launch(dispatcher) {
             val entry = open[ref.chat] ?: return@launch
             entry.jumpTimer?.cancel()
-            val oldest = entry.store.oldest()
-            when {
-                entry.store.holds(ref.id) -> entry.jump = Jump(ref, JumpState.Ready)
-
-                oldest == null -> entry.jump = Jump(ref, JumpState.Failed)
-
-                else -> {
-                    entry.jump = Jump(ref, JumpState.Loading)
-                    bridge.send(FfiCommand.LoadUntil(ref.chat.value, ref.id, oldest.timeMs, oldest.id))
-                    entry.jumpTimer = scope.launch(dispatcher) {
-                        delay(JUMP_TIMEOUT_MS)
-                        endJump(entry, JumpState.Failed)
-                        publish(ref.chat, entry)
-                    }
-                }
+            entry.jump = Jump(ref, JumpState.Loading)
+            entry.jumpTimer = scope.launch(dispatcher) {
+                delay(JUMP_TIMEOUT_MS)
+                endJump(entry, JumpState.Failed)
+                publish(ref.chat, entry)
             }
+            proceed(ref.chat, entry)
             publish(ref.chat, entry)
         }
+    }
+
+    /** Takes a running jump as far as it goes now: to its end, or to asking the archive once nothing else is asked. */
+    // The returns are what it has to wait for, in order.
+    @Suppress("ReturnCount")
+    private fun proceed(chat: ChatId, entry: Open) {
+        val jump = entry.jump?.takeIf { it.state == JumpState.Loading } ?: return
+        // The window there now goes when the newest page comes.
+        if (entry.store.isAwaitingNewest) return
+        if (entry.store.holds(jump.ref.id)) return endJump(entry, JumpState.Ready)
+        if (chat in asked) return
+        val oldest = entry.store.oldest() ?: return endJump(entry, JumpState.Missing)
+        asked[chat] = jump.ref
+        bridge.send(FfiCommand.LoadUntil(chat.value, jump.ref.id, oldest.timeMs, oldest.id))
     }
 
     override fun clearJump(chat: ChatId) {
@@ -230,16 +251,27 @@ constructor(
     }
 
     /**
-     * A page without the message may answer an earlier request, so it changes nothing: only the core's word that there
-     * is no such message ends the wait, or the time limit (plan 022).
+     * Whether this is the answer to going to [ref]: the core's word that there is none, or a page that starts with the
+     * messages of its second. A page of older messages asked for before is neither.
      */
-    private fun onJumpEvent(entry: Open, event: ConversationEvent) {
-        val jump = entry.jump?.takeIf { it.state == JumpState.Loading } ?: return
-        when {
-            entry.store.holds(jump.ref.id) -> endJump(entry, JumpState.Ready)
+    private fun ConversationEvent.answers(ref: MessageRef): Boolean = when (this) {
+        is ConversationEvent.Unavailable -> true
 
-            event is ConversationEvent.Unavailable ->
-                endJump(entry, if (event.missing) JumpState.Missing else JumpState.Failed)
+        is ConversationEvent.Page -> {
+            val target = messages.firstOrNull { it.id == ref.id }
+            older && target != null && target.timeMs == messages.first().timeMs
+        }
+
+        else -> false
+    }
+
+    /** The answer for a message the owner no longer goes to is dropped: it would move the window under them. */
+    private fun onAnswer(entry: Open, ref: MessageRef, event: ConversationEvent) {
+        if (entry.jump != Jump(ref, JumpState.Loading) || entry.store.isAwaitingNewest) return
+        if (event is ConversationEvent.Unavailable) {
+            endJump(entry, if (event.missing) JumpState.Missing else JumpState.Failed)
+        } else {
+            entry.store.apply(event)
         }
     }
 

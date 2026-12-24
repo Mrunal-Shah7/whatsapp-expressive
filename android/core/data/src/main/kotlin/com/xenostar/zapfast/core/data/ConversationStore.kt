@@ -95,6 +95,9 @@ class ConversationStore(private val cap: Int = WINDOW_CAP) {
 
     fun oldest(): ChatMessage? = messages.firstOrNull()
 
+    /** The newest page is on its way; what the window holds now goes when it comes. */
+    val isAwaitingNewest: Boolean get() = awaitingNewest
+
     fun holds(id: String): Boolean = messages.any { it.id == id }
 
     val isArchiveComplete: Boolean get() = archiveComplete

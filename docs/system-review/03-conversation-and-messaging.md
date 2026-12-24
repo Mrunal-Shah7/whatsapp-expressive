@@ -62,7 +62,8 @@ delete, info, copy); polls, interactive messages, view-once, location and contac
   the screen goes. [tested: `ConversationRepositoryTest`, `ConversationStoreTest`]
 - **Going to a message (change 022, not on screen yet):** `ConversationRepository.jumpTo` reads the archive from that message
   on in one step and says `Loading`, `Ready`, `Missing` or `Failed`. A page without the message is an answer to an earlier
-  request and changes nothing. From more than 2,000 messages back the newest ones leave the window.
+  request and changes nothing for the jump. One such request runs at a time, since its answer does not name it; an answer
+  nobody waits for is dropped. Going back to the newest messages ends a jump. From more than 2,000 messages back the newest ones leave the window.
   [tested: `ConversationRepositoryTest.jump…`, `.aFullPageTrimsTheNewestEnd`]
 - Text is drawn by a Kotlin port of the core's markup rules (`core/model/…/markup/Markup.kt`, shared with the viewer,
   core 28b0c8e), checked by the core's own cases. [tested: `MarkupTest`]

@@ -2007,7 +2007,31 @@ fn marker_matches_every_kind() {
             ..Default::default()
         })),
     };
+    let live = |ended| Content::LiveLocation {
+        latitude: 0.0,
+        longitude: 0.0,
+        accuracy_m: None,
+        speed_mps: None,
+        heading_deg: None,
+        sequence: 1,
+        ended,
+        updated: 0,
+        newer_on_phone: false,
+    };
+    let carousel = Content::Interactive {
+        text: "Pick one".to_owned(),
+        card: Some(Box::new(InteractiveCard {
+            carousel: vec![InteractiveCard {
+                image: Some(media()),
+                ..Default::default()
+            }],
+            ..Default::default()
+        })),
+    };
     let cases = [
+        (live(false), Some("[live location]")),
+        (live(true), Some("[live location ended]")),
+        (carousel, Some("[photo]")),
         (
             Content::Image {
                 caption: Some("The view".to_owned()),

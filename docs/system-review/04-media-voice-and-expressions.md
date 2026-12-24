@@ -73,6 +73,8 @@ Photos, videos, documents and GIFs in and out: inline rendering, auto-download p
   allows it; a tap is never repeated by itself. A stopped core leaves no download running. The last list shown is
   looked at again when the chat becomes connected. [tested: `AutoDownloadTest`,
   `MediaRepositoryTest.shownStartsOnlyWhenVisibleConnectedAllowed`, `.shownBeforeConnectingStartsOnceConnected`]
+- **A message deleted for everyone comes back to the viewer** when WhatsApp refuses the delete (`MediaGone.Back`, change
+  022). [tested: `MediaRepositoryTest.aMessageSeenDeletedCanComeBack`]
 - **The chat stays visible under the viewer,** and not in picture-in-picture (`VisibleChat` owners,
   `PictureInPicture.kt`). [tested: `VisibleChatTest`, `ViewerViewModelTest.showsTheChatWhileVisible`,
   `PresenceTest`]

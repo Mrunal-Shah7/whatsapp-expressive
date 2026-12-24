@@ -133,7 +133,7 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   `removing` until the core removes the message. A refused delete for everyone is known only by the message coming back. One
   call reports at most one failure. A dropped connection clears nothing; unlinking does. `CopyText.kt`, `DeleteRules.kt`
   and `TextClipboard` hold the rules the screens will use. [code; tested: `MessageActionsRepositoryTest`, `CopyTextTest`,
-  `DeleteRulesTest`]
+  `DeleteRulesTest`, `TextClipboardTest`]
 - **Logging:** Rust logs to logcat under the tag `zapfast`; lines from the core's protocol stack are replaced by the
   core's own summaries (`zapfast::diagnostics`). [code; observed]
 - **App:** `ZapFastApplication` starts nothing; the connection service (review 08) starts and stops the core;

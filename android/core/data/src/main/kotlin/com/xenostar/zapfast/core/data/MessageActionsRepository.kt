@@ -115,7 +115,7 @@ constructor(
             val changing = ids.filterTo(LinkedHashSet()) { it.isStarred(chat) != on }
             if (changing.isEmpty()) return@launch
             // A newer wish for a message takes it from an older call, whose answer the core will not give.
-            batches.filter { it.chat == chat && it.isStars }.forEach { batch -> batch.settle(changing) }
+            batches.filter { it.chat == chat && it.isStars }.forEach { it.settle(changing, answered = false) }
             changing.forEach { id ->
                 wanted[MessageRef(chat, id)] = on
                 bridge.send(FfiCommand.SetStar(chat.value, id, on))
@@ -165,12 +165,13 @@ constructor(
         }
     }
 
-    private fun Batch.settle(ids: Collection<String>) {
+    /** [ids] need no more waiting. Only an answer ([answered]) starts the time again for the others. */
+    private fun Batch.settle(ids: Collection<String>, answered: Boolean = true) {
         if (!waiting.removeAll(ids.toSet())) return
         if (waiting.isEmpty()) {
             timer?.cancel()
             batches -= this
-        } else {
+        } else if (answered) {
             wait()
         }
     }

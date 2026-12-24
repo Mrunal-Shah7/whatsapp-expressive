@@ -26,6 +26,12 @@ class MessageActionsRepositoryTest {
     private val bridge = FakeCoreBridge().apply { state.value = CoreState.Running(LinkStatus.Connected) }
     private val chat = ChatId("a")
     private val outcomes = mutableListOf<ActionFailure>()
+    private val goneStates = listOf(
+        CoreState.Stopped,
+        CoreState.Failed("x"),
+        CoreState.Running(LinkStatus.LoggedOut),
+        CoreState.Running(LinkStatus.Unlinked())
+    )
 
     private fun TestScope.repository(): DefaultMessageActionsRepository {
         val repository =
@@ -130,6 +136,29 @@ class MessageActionsRepositoryTest {
         assertTrue(outcomes.isEmpty())
     }
 
+    /** Only an answer gives the others more time, not a newer wish for one of them. */
+    @Test
+    fun starTakenBackDoesNotHoldUpTheOthers() = runTest {
+        val repository = repository()
+        repository.star(chat, listOf("1", "2"), on = true)
+        advanceTimeBy(9_000)
+        repository.star(chat, listOf("1"), on = false)
+        advanceTimeBy(1_001)
+        assertEquals(listOf(ActionFailure.Star), outcomes)
+    }
+
+    /** The core says nothing when its archive has the star that way already. */
+    @Test
+    fun starAlreadyAsWantedIsNoFailure() = runTest {
+        val repository = repository()
+        repository.star(chat, listOf("1"), on = true)
+        runCurrent()
+        bridge.stars.tryEmit(StarEvent.Ids(chat, setOf("1")))
+        advanceTimeBy(60_000)
+        assertEquals(setOf("1"), repository.starred())
+        assertTrue(outcomes.isEmpty())
+    }
+
     @Test
     fun starFromAnotherDeviceShows() = runTest {
         val repository = repository()
@@ -221,7 +250,7 @@ class MessageActionsRepositoryTest {
 
     @Test
     fun anUnlinkedAccountLeavesNothing() = runTest {
-        for (gone in listOf(CoreState.Stopped, CoreState.Failed("x"), CoreState.Running(LinkStatus.LoggedOut))) {
+        for (gone in goneStates) {
             bridge.state.value = CoreState.Running(LinkStatus.Connected)
             val repository = repository()
             star("7", on = true, local = false)
