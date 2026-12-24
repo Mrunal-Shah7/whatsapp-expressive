@@ -77,11 +77,6 @@ internal class SampleOnboarding(private val haptic: (ZapHaptic) -> Unit) {
         if (stack.lastOrNull() == key && stack.size > 1) stack.removeAt(stack.lastIndex)
     }
 
-    fun openChats() {
-        stack.clear()
-        stack += MainKey
-    }
-
     /** By hand the run goes on by itself: a code comes, is typed in on the made-up other phone, and the sync ends. */
     suspend fun askForCode() {
         link = link.copy(pending = true, codeExpired = false, status = LinkStatusLine.Asking)
@@ -209,7 +204,12 @@ internal fun SampleOnboardingPage(events: Flow<String>, onExit: () -> Unit, chat
                 )
             )
         },
-        syncing = { SyncingScreen(run.sync, run::openChats) },
+        syncing = {
+            SyncingScreen(run.sync) {
+                run.stack.clear()
+                run.stack += MainKey
+            }
+        },
         main = chats
     )
 }
