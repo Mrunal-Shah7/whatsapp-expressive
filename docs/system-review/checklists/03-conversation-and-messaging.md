@@ -34,7 +34,8 @@ the run made; the "You deleted this message" rows go too.
 | CNV-19 | P | Delete one run message for me and one for everyone | The first dims, then goes; the second reads "You deleted this message" | Rules: reactions, stars and deletes |
 | CNV-20 | P | Tap a near quote, then one far back; then the jump button | Each time its message shows and pulses once; the button goes back to the newest | How it works: going to a message |
 | CNV-21 | P | Airplane mode on; select a message | The actions that need WhatsApp are dimmed and say why; copy works | Rules: reactions, stars and deletes |
-| CNV-22 | P | TalkBack and 200 % on message actions: repeat CNV-15 and CNV-16 with each | Every action is reachable and named; nothing is cut off | How it works: selecting |
+| CNV-22 | P | TalkBack and 200 % on message actions: repeat CNV-15 and CNV-16 with each; with TalkBack also explore by touch while selecting | Every action is reachable and named; nothing is cut off | How it works: selecting |
+| CNV-24 | P | Fling the chat, stop it with a finger and hold; then tap a near quote and touch the list while it scrolls | Nothing is selected; the list stops where the finger is, and the same quote can be tapped again | How it works: selecting, going to a message |
 | CNV-23 | P | Log check after message actions: read ZapFast's log of the run | No message text, name, number or id | Rules |
 
 ## YOU

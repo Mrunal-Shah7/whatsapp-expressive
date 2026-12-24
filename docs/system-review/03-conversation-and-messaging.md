@@ -1,7 +1,8 @@
 # 03. Conversation and messaging
 
 _2026-11-29; reading a conversation added 2026-12-13 (change 016), writing text 2026-12-14 (change 018), received media
-2026-12-22 (change 019). Message actions, media sending and polls are not built yet. Marks: see
+2026-12-22 (change 019), message actions 2026-12-24 (change 022, part 1). Forward, pins, message info, media sending and
+polls are not built yet. Marks: see
 [README.md](README.md)._
 
 ## Planned changes

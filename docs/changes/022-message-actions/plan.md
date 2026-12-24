@@ -304,7 +304,7 @@ Screens, on `feature/message-actions-screens`:
   `BubbleTest` covers a long press on each child, a tap on each child, and a swipe that starts slowly. `longPressFirst` reads
   its callback through `rememberUpdatedState` (CLAUDE.md, change 005).
 - **The list after a far jump:** paging, following and the rise all assume the window ends at the newest message.
-  `ConversationRouteTest` jumps far, receives a message, sends one, and comes back with the jump button. Reading down past the
+  `ConversationRouteTest` jumps far, receives a message and comes back; `MessageActionsViewModelTest` sends one from there. Reading down past the
   end of that window is not possible without the button; the core has no way to page newer messages.
 - **A false "Couldn't star":** a slow connection can answer after the 10 s. The star then appears when the answer comes.
 - **A delete waiting across a restart** is not dimmed after the restart, because the core does not list waiting deletes. It
@@ -330,11 +330,11 @@ Screens, on `feature/message-actions-screens`:
 | AC-9 | `MessageActionsRepositoryTest.star…`, `.starThenUnstarReportsNothing`; `MessageActionsViewModelTest.starAndItsMark`; hands-on |
 | AC-10 | `DeleteRulesTest`, `MessageActionsViewModelTest.deleteChoices` |
 | AC-11 | `MessageActionsRepositoryTest.delete…`, `.revoke…`, `.aDroppedConnectionClearsNothing`; `MessageActionsViewModelTest.tooLateAtTheTap`; hands-on |
-| AC-12 | `ConversationScreenTest.notSentTextIsDeletedAndRetried`: the bubble dims, then leaves on `Removed` (spec revision, 2026-12-24). Failed uploads and voice notes do not exist yet: items 13 and 14 prove their part |
-| AC-13 | `ConversationRepositoryTest.jump…`, `.jumpAPageOnItsWayIsNotTheAnswer`; `ConversationRouteTest.quoteTapFarBack`; `MessageActionsViewModelTest.aQuoteThatIsGone`, `.sendingAfterAFarJumpReadsTheNewestAgain` |
+| AC-12 | `ConversationScreenTest.notSentTextIsDeletedAndRetried` for the taps; `MessageActionsRepositoryTest.delete…` and `ConvSelectSeveral` for the bubble that dims, then leaves on `Removed` (spec revision, 2026-12-24). Failed uploads and voice notes do not exist yet: items 13 and 14 prove their part |
+| AC-13 | `ConversationRepositoryTest.jump…`, `.jumpAPageOnItsWayIsNotTheAnswer`; `ConversationRouteTest.quoteTapFarBack`, `.aFingerOnTheWayToAQuoteEndsTheJump`, `.theNewestAfterAFarJumpAreRead`; `MessageActionsViewModelTest.aQuoteThatIsGone`, `.sendingAfterAFarJumpReadsTheNewestAgain` |
 | AC-14 | `ViewerViewModelTest.replyStarDelete`, `.aRefusedDeleteComesBack`; `.movesOnWhenTheShownItemGoes`, `.closesWhenTheMessageGoes`; `ViewerScreenTest.toolbarStarAndQuestion`, `.aVideosActionsAreInTheMenu`; `ViewerScreenshotTest`; `MessageActionsViewModelTest.replyFromTheViewer…` |
 | AC-15, AC-16 | `MessageActionsViewModelTest.offlineActions`, `.selectedMessageDeletedElsewhere`, `.selectedMessageEdited` |
-| AC-24 | `ConversationRouteTest.turningThePhoneKeepsTheSelection`; the open sheet is kept in the same state |
+| AC-24 | `ConversationRouteTest.turningThePhoneKeepsTheSelection`, `.turningThePhoneKeepsTheReactionsSheet` |
 | Reply and Edit during an edit | `ComposerControllerTest.replyLeavesTheEditFirst`, `.editLeavesTheEditFirst` |
 | AC-25, AC-26 | new checklist rows "TalkBack and 200 % on message actions" and "Log check after message actions"; `ConvSelect-dark-font200`; Rust `debug_hides_action_fields` |
 
@@ -405,6 +405,15 @@ confirmation, and links that do not open in the Select text sheet.
   star button: DESIGN VideoPlayer has its controls at the bottom. The owner's choice; the spec says it too.
 - 2026-12-24, screens steps 2 to 5: the selection's state for the screen is part of `ConversationUiState`, and the screen's
   code is split over `Jumping.kt`, `SelectableRow.kt` and `ConversationPanels.kt`: lint's limits.
+- 2026-12-24, the second pull request's review, six important and five small points, all fixed:
+  - A finger on the list ends the scroll to a quote; the jump now ends with it. A finger that stops a moving list selects
+    nothing, however long it rests.
+  - Back at the newest messages after a far jump, the count of new ones clears.
+  - What leaves the chat's window is let go for good: neither it nor its sheet comes back by itself.
+  - While selecting, TalkBack finds no nameless buttons, and a message being deleted takes no taps, nor a reply.
+  - Offline, a question or sheet that needs the connection closes at the tap, so that the notice can be read; a video's menu
+    dims Star and Delete. A new notice takes the place of the one on screen.
+  - With messages selected, no older page is asked for once it would pass the window's 2,000.
 - 2026-12-24, screens step 6: two of the viewer's tests no longer hang on timing. The real player's own error could come late
   and take the place of the one `PlayerPageTest.anUnplayableVideoOffersOpenWith` sets (seen in change 024 and here); it no
   longer listens for it. `ViewerScreenshotTest` decodes its pictures on the test's thread; before, an image could miss them.

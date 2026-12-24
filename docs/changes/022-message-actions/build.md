@@ -43,12 +43,23 @@ Nothing changes on screen.
 
 ## How it was checked
 
+### First pull request
+
 - **Commands:** `cargo fmt --check`, `cargo clippy`, `cargo test`: 61 passed; `spotlessCheck detekt lint test verifyRoborazziDebug
   :app:assembleDebug`: no failure; 996 tests in 134 classes, 0 failures; 234 images, none changed.
 - **Branch review** (a fresh reader): 2 important, 5 small; all fixed. Both important ones were in `jumpTo`: the answer to an
   abandoned jump was taken for the next one's, and `reopenNewest` and a jump did not know of each other. Eight new tests
   cover the cases it named.
 - **Hands-on:** none for this pull request; nothing can be reached from the screen yet. The journeys come with the second.
+
+### Second pull request
+
+- **Commands:** `spotlessCheck detekt lint test verifyRoborazziDebug :app:assembleDebug`: no failure; 1070 tests in 138
+  classes, 0 failures; 245 images: 11 new, 7 of the viewer's changed as meant, the others as they were.
+- **Screenshots:** accepted by the owner (2026-12-24), beside DESIGN's ConvSelect and Viewer.
+- **Branch review** (a fresh reader): 6 important, 5 small; all fixed. For nine of them a test failed before the fix and passes
+  after it; the dimmed items of a video's menu have an image, and that a new notice replaces the old one has no test. The
+  list is in the plan's "Decided while building".
 
 ## Found while building
 
