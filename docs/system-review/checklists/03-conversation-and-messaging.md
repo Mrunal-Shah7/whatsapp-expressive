@@ -1,7 +1,8 @@
 # Conversation and messaging checklist
 
 _2026-12-13; writing text added 2026-12-14 (change 018). Reading and writing a conversation, about 25 minutes.
-Last run: 2026-12-14 (change 018), CNV-01, 02, 09 to 13 passed; CNV-14 not run (see its build note)._
+Last run: 2026-12-24 (change 022): CNV-11, 17, 19, 20, 21 and 23 passed; CNV-02, 15, 16, 18, 22 and 24 in part (its
+build note, "Not checked")._
 
 **Build and data.** A debug build on the OnePlus, linked to the owner's account and connected. Only chats the
 owner names for the run; send, reply and edit only there, never to or in front of other people.
@@ -9,7 +10,7 @@ owner names for the run; send, reply and edit only there, never to or in front o
 **Settings to put back.** None.
 
 **Clean-up.** Delete the messages the run sent, on the phone, in the named chats; clear any draft left. Take back every star and reaction
-the run made; the "You deleted this message" rows go too.
+the run made. A "You deleted this message" row can only be removed in WhatsApp itself.
 
 | ID | Who | Do | Expect | Review |
 |---|---|---|---|---|

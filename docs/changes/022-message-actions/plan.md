@@ -345,7 +345,8 @@ Hands-on, on the OnePlus with a compiled release build, in "You" and the named c
 that run: select and leave; react and take it back; copy one and three and paste them; Select text; star, look at the
 primary phone, unstar; delete for me and for everyone a message sent for the run; tap a near quote and an old one, and come
 back; the viewer's Reply, star and Delete; TalkBack and 200 % text. At the end no star or reaction
-is left, and the test messages are deleted, the "You deleted this message" rows too.
+is left, and the test messages are deleted, the "You deleted this message" rows too (in WhatsApp itself:
+ZapFast cannot select them).
 
 ### Document changes
 
