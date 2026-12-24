@@ -2,6 +2,24 @@
 
 _Entries moved from [handover.md](handover.md) once it holds more than five, newest first, unchanged._
 
+## 2026-12-22 - overhaul step 2a merged: the M3 Expressive foundation (TR-050, change 023, PR 47)
+
+- **Done** (merged as PR 47, `01b59cf`): three motion speeds, buttons that spring on press, the Link tabs as a group,
+  haptics played by the components, a smooth collapsing title, two screen transitions for later steps, and a debug-only
+  sample host on made-up chats ([build note](changes/023-expressive-foundation/build.md)). The owner kept material3
+  1.5.0 and accepted the recordings, the changed images and every haptic. Documents: PR 43, 45 and 46.
+- **Left for the owner:** nothing.
+- **Next:** step 2b (TR-051, change 024): the vibrant colours from the system accent, and the contrast outline. It
+  needs its intent. The OnePlus still has the build from before the last two fixes (the collapsed bar at 200 % font,
+  the linked haptic only on screen): look at both at the next phone run.
+- **Still running:** nothing. Gradle stopped.
+- **Settings changed and not put back:** none; the phone's were read back.
+- **Slowed down by:**
+  - CI's `app` test process aborted twice on Linux and never here; its log needs a GitHub sign-in. CI now names failed
+    tests in its annotations.
+  - Two new screenshots showed the wrong moment and still passed; the verifier found them by comparing files.
+  - The usage limit stopped the session once.
+
 ## 2026-12-22 - item 12 merged: media receive and viewer (TR-043, change 019, PR 38)
 
 - **Done** (merged as PR 38, `818548d`): photos, videos, GIFs and documents in a conversation, with automatic
