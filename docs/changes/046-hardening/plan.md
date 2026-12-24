@@ -328,9 +328,12 @@ the counted measuring and fixes, the coverage check and bug bash, the soak log, 
 
 1. Should the two stress functions be in the Rust library of every build, test-only and never called by the app (a
    few kilobytes), since one library serves both debug and release? Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 2. Should the app expose its test tags to the benchmarks (`testTagsAsResourceId`), which nobody sees and TalkBack does
    not read? Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 3. Should I run the EGM review on this plan before you agree it? Recommendation: yes, as for the spec.
+   **Answer (owner, 2026-12-24):** yes.
 
 ## Decided while building
 
