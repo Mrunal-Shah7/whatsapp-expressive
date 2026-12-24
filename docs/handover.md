@@ -17,8 +17,6 @@ removed after it merges._
 - `docs/043-export-plan` (TR-071, change 043): intent merged (PR 109); spec accepted (owner, 2026-12-24, PR 118); plan part 1 agreed (owner, 2026-12-24, PR 127); part 2 (screens) after steps 3a and 3b. The branches `docs/043-export-intent`, `docs/043-export-spec` and `docs/043-export-plan` are left for the owner to delete.
   Documents only: built after the UI overhaul, in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/045-polish-plan` (TR-073, change 045): item 29's intent accepted (owner, 2026-12-24, PR 107; yes to all twelve); spec accepted (owner, 2026-12-24, PR 115; EGM done); plan part 1 agreed (owner, 2026-12-24, PR 123). Documents only: built after the UI overhaul and items 17 to 28, in the owner's own Claude Code session (owner, 2026-12-22).
-- `feature/expressive-onboarding` (TR-054, change 027): step 3c, the last of the overhaul; the plan is agreed (owner,
-  2026-12-24, PR 105); building.
 - `docs/039-updates-plan` (TR-067, change 039): intent accepted and merged (owner, 2026-12-23, PR 93; yes to all twelve, one fork change); spec accepted (owner, 2026-12-24, PR 96; EGM review run, 0 blockers, three review questions answered yes); plan part 1 (data and core) agreed (owner, 2026-12-24, PR 111; yes to all six answers, EGM review run, 3 blockers fixed); part 2 (screens) written after the UI overhaul. Documents only: built after the overhaul, in the owner's own Claude Code session.
   Documents only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/040-voice-calls-plan` (TR-068, change 040): intent accepted (owner, 2026-12-22, PR 94); spec accepted (owner, 2026-12-24, PR 98; EGM done; video calls ring on the phone only until item 26); plan part 1 agreed (owner, 2026-12-24, PR 112; data and core, no screens); two fork pull requests. Documents
@@ -57,6 +55,26 @@ removed after it merges._
   bridge, upload queue, preparation, save and share) agreed (owner, 2026-12-22, PR 58);
   part 2 (the screens) is written after step 3a merges. Nothing is built until the UI overhaul is done, in the
   owner's own session (owner, 2026-12-22). Needs one fork PR, from the owner's computer.
+
+## 2026-12-24 - overhaul step 3c merged, the overhaul is done (TR-054, change 027, PR 125)
+
+- **Done** (merged as PR 125, `7ec96e7`): on Welcome, Permissions, Link and "You're linked" the buttons and large shapes
+  answer a finger, screens slide or fade and take no tap meanwhile, the pairing code is whole at every font size, and the
+  end of the first sync is felt ([build note](changes/027-expressive-onboarding/build.md)). With it every step of the
+  expressive overhaul (change 020) is merged. Before it, "Get code" after a changed number was fixed (TR-069, change
+  041, PR 103).
+- **Left for the owner:** trying the made-up screens by hand, and the recordings on the phone with the USB cable; both were
+  put off, and the owner accepted from pictures and a film. The next real linking is the first proof that it still works.
+- **Next:** item 11 (message actions) waits for the owner's word. Open from this step: TR-070 (two code requests at once)
+  and TR-077 (a rare crash in Navigation).
+- **Still running:** nothing. Gradle stopped.
+- **Settings changed and not put back:** none. The OnePlus has the normal release build of this change, signed with the
+  debug key and compiled; it is still linked.
+- **Slowed down by:**
+  - Other sessions merged documents while a pull request waited, and the shared status files collided four times. A code
+    pull request now leaves them alone; the status lines go into the records pull request.
+  - One of CI's emulators stopped answering; the job had to run again.
+  - Navigation's transition does not say when a move has ended in every case. Trials before the plan found it.
 
 ## 2026-12-23 - overhaul step 3b merged: the expressive chat list and tabs (TR-053, change 026, PR 100)
 
@@ -136,26 +154,3 @@ removed after it merges._
     tests in its annotations.
   - Two new screenshots showed the wrong moment and still passed; the verifier found them by comparing files.
   - The usage limit stopped the session once.
-
-## 2026-12-22 - item 12 merged: media receive and viewer (TR-043, change 019, PR 38)
-
-- **Done** (merged as PR 38, `818548d`): photos, videos, GIFs and documents in a conversation, with automatic
-  downloads, progress, cancel and retry; the album viewer; the player with picture-in-picture. Fork PR 7 (`f3e6f0b`)
-  makes a cancel stop the transfer. See [build note 019](changes/019-media-receive/build.md). The review's 9
-  Important findings are fixed; the owner accepted the screenshots. The second phone run
-  ([log](runs/2026-12-22-019-media-receive.md)) found that the sound played on after the picture-in-picture window
-  was closed; fixed with a test.
-- **Left for the owner:** (`~/src/zapfast-fork/target` in WSL stays: the owner chose to keep it.) A photo and a
-  captioned video meant for the phone run had not reached ZapFast's "You" chat by 09:46 while it showed "Connected": if
-  WhatsApp itself shows them there, open a triage line for the sync.
-- **Next:** step 2a's intent (TR-050, change 023), which brings this item's screens up with the rest. At the next phone
-  run, the build note's "Not checked": the caption sheet, documents, GIFs, mobile data, a call during a video, TalkBack.
-- **Still running:** nothing. Gradle stopped.
-- **Settings changed and not put back:** the owner's WireGuard VPN, switched off for the device tests of 2026-12-21,
-  is the owner's to switch on again.
-- **Slowed down by:**
-  - The first build note claimed more than was built: the caption sheet and about 25 planned tests were missing until
-    the verifier compared the branch with the spec and plan. The `build-note` skill already asks for that run.
-  - A cancelled download went on in the core, which only the phone showed; it needed a second fork pull request.
-  - A damaged file system on drive D:, which holds WSL's disk, stopped the Rust builds until the owner repaired it.
-  - Maven Central answered 429 to one CI release build; a later run passed.

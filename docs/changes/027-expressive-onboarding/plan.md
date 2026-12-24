@@ -1,6 +1,6 @@
 # Plan: the expressive onboarding screens (overhaul step 3c)
 
-**Status:** Building (agreed: owner, 2026-12-24)
+**Status:** Merged (PR 125) (agreed: owner, 2026-12-24)
 **Triage:** [TR-054](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/expressive-onboarding` from `main`
 **EGM review:** plan 2026-12-24: 2 blocker, 14 major, 1 nit (17 consolidated from 48 raw); 17 fixed, 0 contested, 0 escalated, 0 declined
 
