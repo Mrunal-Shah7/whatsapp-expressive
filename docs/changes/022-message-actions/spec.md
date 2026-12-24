@@ -471,3 +471,11 @@ Haptics and motion are checked by the owner on the phone, as DESIGN §13 says.
   corrected. Declined: a typed failure event for every action, criteria for haptics and motion (checked by hand), and
   style nits.
 - 2026-12-22: accepted by the owner.
+- 2026-12-24 (owner, plan questions 1 and 2): the core sends every delete for me to WhatsApp, a "Not sent" message's
+  included. So in part 1 such a bubble dims and leaves once WhatsApp confirms, and only while connected; part 2's fork
+  change adds a delete that stays on this device, and then "Delete" and "What items 13 and 14 had in the menu" hold as
+  written. A delete for me still waiting when ZapFast restarts is no longer dimmed until it goes through.
+- 2026-12-24 (owner, the plan's EGM review): "no answer" is 10 s without any confirmation for the messages acted on
+  together, so each confirmation starts the 10 s again. In the Select text sheet links are underlined but do not open;
+  they open from the bubble. Reply or Edit chosen while an edit is in progress leaves that edit first, as its close button
+  does.
