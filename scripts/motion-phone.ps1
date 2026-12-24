@@ -291,8 +291,13 @@ if ($Only) {
 }
 
 function Save-Motion($motion, [string]$suffix) {
+    # Android cannot read a screen that never rests (Welcome breathes), so its elements are found with animations off.
+    $speed = Invoke-Phone 'settings get global animator_duration_scale'
+    $restless = $motion.Page -eq 'onboarding' -and $speed -ne '0'
+    if ($restless) { Invoke-Phone 'settings put global animator_duration_scale 0' | Out-Null }
     Open-Page $motion.Page
     $line = & $motion.Input
+    if ($restless) { Invoke-Phone 'settings put global animator_duration_scale 1; sleep 0.5' | Out-Null }
     $there = "/data/local/tmp/zap-$($motion.Name).mp4"
     # Recording and input start together on the phone; screenrecord stops by itself.
     # 720 wide: the phone's encoder refuses its full 1080 (2026-12-22).

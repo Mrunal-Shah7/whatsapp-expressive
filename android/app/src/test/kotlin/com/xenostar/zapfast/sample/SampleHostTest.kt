@@ -304,7 +304,7 @@ class SampleHostTest {
     }
 
     @Test
-    fun anAskedForCodeComes() {
+    fun byHandTheRunGoesOnByItself() {
         setAnimatorScale(0f)
         open("onboarding")
         rule.onNodeWithText("I understand the risk").performScrollTo().performClick()
@@ -314,6 +314,10 @@ class SampleHostTest {
         rule.onNodeWithText("Get code").performScrollTo().performClick()
         rule.mainClock.advanceTimeBy(2_000)
         rule.onNodeWithText("K7QX-29MD").assertExists()
+        rule.mainClock.advanceTimeBy(14_000)
+        rule.onNodeWithText("You're linked").assertExists()
+        rule.mainClock.advanceTimeBy(7_000)
+        rule.onNodeWithText("Recent chats synced").assertExists()
     }
 
     @Test

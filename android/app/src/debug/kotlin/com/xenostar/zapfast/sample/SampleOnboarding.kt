@@ -35,6 +35,8 @@ import kotlinx.coroutines.launch
 
 private const val SECOND = 1_000L
 private const val ASKING_MILLIS = 1_500L
+private const val TYPING_MILLIS = 12_000L
+private const val SYNC_MILLIS = 5_000L
 
 /** The real wait with the check before "You're linked" (`LinkViewModel.LINKED_PAUSE_MILLIS`). */
 private const val LINKED_MILLIS = 700L
@@ -80,10 +82,23 @@ internal class SampleOnboarding(private val haptic: (ZapHaptic) -> Unit) {
         stack += MainKey
     }
 
+    /** By hand the run goes on by itself: a code comes, is typed in on the made-up other phone, and the sync ends. */
     suspend fun askForCode() {
         link = link.copy(pending = true, codeExpired = false, status = LinkStatusLine.Asking)
         delay(ASKING_MILLIS)
         codeArrives()
+        val code = link.code?.text
+        delay(TYPING_MILLIS)
+        if (stack.lastOrNull() != LinkKey || link.code?.text != code) return
+        onLink("linked")
+        delay(SYNC_MILLIS)
+        if (stack.lastOrNull() == SyncKey) synced()
+    }
+
+    private fun synced() {
+        if (sync.finished) return
+        sync = sync.copy(percent = FULL, finished = true)
+        haptic(ZapHaptic.Confirm)
     }
 
     private fun codeArrives() {
@@ -108,11 +123,7 @@ internal class SampleOnboarding(private val haptic: (ZapHaptic) -> Unit) {
         when (stack.lastOrNull()) {
             LinkKey -> onLink(event)
 
-            SyncKey ->
-                if (event == "synced" && !sync.finished) {
-                    sync = sync.copy(percent = FULL, finished = true)
-                    haptic(ZapHaptic.Confirm)
-                }
+            SyncKey -> if (event == "synced") synced()
 
             MainKey ->
                 if (event == "unlinked") {
