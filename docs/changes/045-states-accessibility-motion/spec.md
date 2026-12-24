@@ -1,6 +1,6 @@
 # Spec: empty, loading, error and offline states; accessibility; motion polish
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-24)
 **EGM review:** spec 2026-12-24: 1 blocker, 19 major, 31 nit; 47 fixed, 0 contested, 3 escalated, 0 declined
 **Triage:** [TR-073](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-24
 **From:** [PRD §10.5](../../../PRD.md#105-motion-and-haptics), [§10.6](../../../PRD.md#106-iconography),
@@ -479,18 +479,18 @@ Each has a recommendation.
    started" and promised your chats are safe, which the page cannot check). The Settings banner becomes "You're
    offline. Some settings can't change until you reconnect." (settings are greyed out offline, not queued). The
    notification goes back to the intent's "ZapFast stopped. Open to restart." Recommendation: yes.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-24):** yes, with the review's fixes.
 
 9. **Export logs before item 28 shares the crash files only** (from the EGM review). No redacted log file exists
    until item 28 builds its log writer, so "a plain share of the redacted logs" (intent question 7) can only hold
    the crash files until then. Recommendation: yes.
-   **Answer (owner, date):**
+   **Answer (owner, 2026-12-24):** yes, with the review's fixes.
 
 10. **Count every kind of crash** (from the EGM review). The guard reads Android's own record of the app's exits and
     counts uncaught errors, core panics and app-not-responding kills, since a core panic ends the process before
     any app code can count it. Any two within a minute stop the core until Restart, also during use. A small panic
     hook is added to the bridge for the logs. Recommendation: yes.
-    **Answer (owner, date):**
+    **Answer (owner, 2026-12-24):** yes, with the review's fixes.
 
 ## Revisions
 
