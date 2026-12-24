@@ -11,7 +11,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -136,6 +138,35 @@ class LinkMotionTest {
         assertNotNull(top(WAITING))
     }
 
+    /** It is a fade: half-way the QR code's white is neither there nor away. */
+    @Test
+    fun theNewContentsFadeIn() {
+        show()
+        fun white() = rule.onRoot().captureToImage().toPixelMap()[390, 720]
+        val before = white()
+        choose(LinkTab.Qr)
+        val seen = frames(REST) { white() }
+        assertTrue("$before $seen", seen.last() != before && seen.distinct().size > 5)
+        choose(LinkTab.Code)
+        val back = frames(REST) { white() }
+        assertTrue("$back", back.last() == before && back.distinct().size > 5)
+    }
+
+    /** The button is disabled while a request runs and gone with the code: a tap in between asks for nothing. */
+    @Test
+    fun aTapAsTheCodeComesAsksForNothing() {
+        show()
+        val button = rule.onNode(hasText("Get code") and hasClickAction()).fetchSemanticsNode().boundsInRoot.center
+        state = state.copy(pending = true)
+        frames(3) { }
+        code("K7QX29MD")
+        rule.onRoot().performTouchInput { click(button) }
+        frames(3) { }
+        rule.onRoot().performTouchInput { click(button) }
+        frames(REST) { }
+        assertEquals(0, requests)
+    }
+
     @Test
     fun quickTapsEndOnTheLastTab() {
         show()
@@ -166,11 +197,11 @@ class LinkMotionTest {
         frames(REST * 2) { }
         assertTrue("scrolled: ${top(HEADING)}", top(HEADING)!! < 0f)
         rule.onNode(hasText("Use a pairing code instead") and hasClickAction()).performTouchInput { click(center) }
-        frames(REST) { }
+        // At once at the new end, not only when the old contents are gone.
+        val stands = frames(REST) { top(HEADING) }
+        assertEquals("$stands", 1, stands.drop(1).distinct().size)
         assertEquals(LinkTab.Code, state.tab)
         assertNotNull(top("Type the code above"))
-        // Settled: nothing moves any more.
-        assertEquals(1, frames(10) { top(HEADING) }.distinct().size)
     }
 
     // --- The code card ---

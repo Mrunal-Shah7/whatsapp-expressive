@@ -186,6 +186,20 @@ class SyncingViewModelTest {
         assertEquals(0, told)
     }
 
+    /** After 20 quiet seconds the card says it is done; a sync that starts after all and ends is told. */
+    @Test
+    fun aSyncThatStartsLateIsTold() = runTest(main.dispatcher) {
+        val viewModel = SyncingViewModel(repository, entered)
+        var told = 0
+        backgroundScope.launch { viewModel.completed.collect { told++ } }
+        advanceTimeBy(30_000)
+        repository.sync.value = SyncState(running = true, percent = 40)
+        runCurrent()
+        repository.sync.value = SyncState(running = false, percent = 40)
+        runCurrent()
+        assertEquals(1, told)
+    }
+
     @Test
     fun aSyncThatEndedBeforeIsNotTold() = runTest(main.dispatcher) {
         repository.sync.value = SyncState(running = false, percent = 80)

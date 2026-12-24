@@ -314,3 +314,10 @@ Way back: nothing is stored or sent.
   same.
 - **The copy button's edge is smoothed a little differently** (at most 8 of 255 levels), as its circle is now drawn by
   `ZapIconButton`.
+- **The Link tabs do have a size animation, one that takes no time.** With none, as tried, the page keeps the longer
+  contents' length until they are gone: a scrolled page stood still for the fade and then jumped (the branch's review;
+  `LinkMotionTest.aScrolledPageStandsAtTheNewEnd` failed). The trial had only looked at the way to the longer tab.
+- **Recordings:** "Get started" is held in `onb-heroes`, copy in `onb-link-buttons`; "Get code", the same button in
+  another size, and a changed number, which changes the card at once, are left to the tests. The shape on "You're
+  linked" is in `onb-linked`.
+- **AC-4's open chat** has no test of its own: to the onboarding frame everything after linking is one screen.

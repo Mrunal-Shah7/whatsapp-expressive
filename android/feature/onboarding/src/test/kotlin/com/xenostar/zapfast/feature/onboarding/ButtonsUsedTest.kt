@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.designsystem.theme.SchemeSource
@@ -117,6 +118,13 @@ class ButtonsUsedTest {
     }
 
     @Test
+    fun permissionsRefused() {
+        show { PermissionsScreen(CardState.OpenSettings, CardState.Declined, {}, {}, {}, {}, {}) }
+        answers("Open settings", height = 40)
+        answers("Allow", height = 40)
+    }
+
+    @Test
     fun linkWithoutACode() {
         show { LinkScreen(link, LinkActions()) }
         answers("Get code", height = 56)
@@ -137,7 +145,14 @@ class ButtonsUsedTest {
     @Test
     fun theQrTab() {
         show { LinkScreen(link.copy(tab = LinkTab.Qr), LinkActions()) }
-        isThere("Use a pairing code instead", height = 64)
+        // It is the last thing on a page that is longer than the screen.
+        rule.onRoot().performTouchInput {
+            down(center)
+            repeat(4) { moveBy(Offset(0f, -100f)) }
+            up()
+        }
+        frames(90)
+        answers("Use a pairing code instead", height = 64)
     }
 
     @Test

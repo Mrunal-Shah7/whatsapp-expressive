@@ -71,7 +71,7 @@ internal fun QrTab(state: LinkUiState, actions: LinkActions) {
             InfoChip(
                 ZapIcons.Autorenew,
                 stringResource(R.string.link_refreshes_in, countdown(left)),
-                Modifier.graphicsLayer { rotationZ = turn.value }
+                angle = { turn.value }
             )
         }
     }
@@ -99,14 +99,15 @@ internal fun QrTab(state: LinkUiState, actions: LinkActions) {
 
 /** A status pill beside the QR (`LinkQR-*.png`): information only, so not clickable. */
 @Composable
-private fun InfoChip(icon: ZapIcon, text: String, iconModifier: Modifier = Modifier) {
+private fun InfoChip(icon: ZapIcon, text: String, angle: (() -> Float)? = null) {
     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Row(
             Modifier.heightIn(min = 32.dp).padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon.painter(), null, iconModifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            val turned = if (angle != null) Modifier.graphicsLayer { rotationZ = angle() } else Modifier
+            Icon(icon.painter(), null, turned.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(text, style = MaterialTheme.typography.labelLarge.tabular())
         }
     }

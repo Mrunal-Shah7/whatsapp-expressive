@@ -3,18 +3,28 @@ package com.xenostar.zapfast.feature.onboarding
 import android.os.Looper
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.designsystem.theme.SchemeSource
@@ -67,6 +77,7 @@ class OnboardingWalkTest {
     /** What the screens asked for, in its order. */
     private val journal = mutableListOf<String>()
     private var bright = false
+    private var tapsOnTheChats = 0
 
     private fun note() {
         repeat(starter.starts) { journal += "start" }
@@ -103,7 +114,9 @@ class OnboardingWalkTest {
                     )
                 },
                 syncing = { SyncingRoute(onboarding::navigate, viewModel { SyncingViewModel(repository, entered) }) },
-                main = { Text("The chats") }
+                main = {
+                    Box(Modifier.fillMaxSize().clickable { tapsOnTheChats++ }) { Text("The chats") }
+                }
             )
         }
     }
@@ -216,6 +229,34 @@ class OnboardingWalkTest {
             ),
             journal
         )
+    }
+
+    /** AC-5: the same place tapped twice, 80 ms apart, on the real screens: one step each time. */
+    @Test
+    fun aDoubleTapIsOneStep() {
+        fun twice(name: String) {
+            val node = rule.onNode(hasClickAction() and (hasText(name) or hasContentDescription(name)))
+            val place = node.fetchSemanticsNode().boundsInRoot.center
+            repeat(2) {
+                rule.onRoot().performTouchInput { click(place) }
+                frames(5)
+            }
+            settle()
+        }
+        show()
+        tap("I understand the risk")
+        twice("Get started")
+        assertEquals(listOf(WelcomeKey, PermissionsKey), onboarding.backStack?.toList())
+        twice("Continue")
+        assertEquals(listOf(WelcomeKey, PermissionsKey, LinkKey), onboarding.backStack?.toList())
+        twice("Back")
+        assertEquals(listOf(WelcomeKey, PermissionsKey), onboarding.backStack?.toList())
+        tap("Continue")
+        core(unlinked("qr-1"))
+        core(LinkStatus.Connected)
+        twice("Open chats")
+        assertEquals(listOf(MainKey), onboarding.backStack?.toList())
+        assertEquals("nothing on the chats took the second tap", 0, tapsOnTheChats)
     }
 
     /**

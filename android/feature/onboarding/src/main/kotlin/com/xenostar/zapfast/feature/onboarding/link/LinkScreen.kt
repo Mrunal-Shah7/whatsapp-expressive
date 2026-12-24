@@ -4,6 +4,8 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -131,9 +133,9 @@ private fun TabContents(state: LinkUiState, actions: LinkActions) {
             Modifier.fillMaxWidth(),
             transitionSpec = {
                 if (still) {
-                    EnterTransition.None togetherWith ExitTransition.None using null
+                    EnterTransition.None togetherWith ExitTransition.None using NewLengthAtOnce
                 } else {
-                    fadeIn(fade) togetherWith fadeOut(fade) using null
+                    fadeIn(fade) togetherWith fadeOut(fade) using NewLengthAtOnce
                 }
             },
             label = "tab"
@@ -314,3 +316,6 @@ private fun fieldColors() = TextFieldDefaults.colors(
 )
 
 private val FIELD_RADIUS = 16.dp
+
+/** Without a size of its own the page would keep the old contents' length, if longer, until they are gone. */
+private val NewLengthAtOnce = SizeTransform(clip = false) { _, _ -> snap() }

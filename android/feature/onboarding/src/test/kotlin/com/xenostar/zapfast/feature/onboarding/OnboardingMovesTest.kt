@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -20,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.captureToImage
@@ -76,6 +78,8 @@ class OnboardingMovesTest {
     @After
     fun restore() = setAnimatorScale(1f)
 
+    private var background = Color.Unspecified
+
     @Composable
     private fun Screen(name: String) = Box(Modifier.fillMaxSize().clickable { taps += name }) { Text(name) }
 
@@ -85,6 +89,7 @@ class OnboardingMovesTest {
         rule.mainClock.autoAdvance = false
         rule.setContent {
             ZapTheme(source = SchemeSource.Preview) {
+                background = MaterialTheme.colorScheme.background
                 CompositionLocalProvider(LocalLayoutDirection provides direction) {
                     Box(Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).size(size)) {
                         OnboardingScreens(
@@ -123,7 +128,13 @@ class OnboardingMovesTest {
 
     /** Taps in every frame: nothing reacts at first, then only [name], and by the end of a second it does. */
     private fun assertOpensUp(what: String, name: String) {
-        val seen = frames(A_SECOND + 20) { tap() }
+        val seen = mutableListOf<String?>()
+        frames(A_SECOND + 20) {
+            val tapped = tap()
+            // Not before the move has ended: the screen that reacts stands in its place.
+            if (tapped != null && seen.all { it == null }) assertEquals("$what: still moving", 0f, x(tapped))
+            seen += tapped
+        }
         val first = seen.indexOfFirst { it != null }
         assertTrue("$what: no tap works any more", first in 1..A_SECOND)
         assertTrue("$what: $seen", seen.drop(first).all { it == name })
@@ -237,6 +248,7 @@ class OnboardingMovesTest {
         show(WelcomeKey)
         fun edge() = rule.onRoot().captureToImage().toPixelMap().let { it[it.width - 2, it.height / 2] }
         val colour = edge()
+        assertEquals("the app's own", background, colour)
         stack += PermissionsKey
         assertTrue(frames(30) { edge() }.all { it == colour })
         stack.clear()

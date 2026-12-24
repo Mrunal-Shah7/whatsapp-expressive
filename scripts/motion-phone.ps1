@@ -255,9 +255,14 @@ $motions = @(
             Invoke-Phone (Get-Tap (Find-Element 'I understand the risk')) | Out-Null; Start-Sleep -Milliseconds 400
             Invoke-Phone (Get-Tap (Find-Element 'Get started')) | Out-Null; Start-Sleep 1
             ('Not now', 'Allow', 'Continue', 'Back' | ForEach-Object { Get-Hold (Find-Element $_) }) -join '; ' } }
-    @{ Name = 'onb-heroes'; Page = 'onboarding'; Seconds = 5; Input = {
+    @{ Name = 'onb-heroes'; Page = 'onboarding'; Seconds = 7; Input = {
             # The large shape has no name: its middle is half the width, and as far down as the status bar and 169 dp.
-            Get-Press @($middle, [int]($height * 0.21)) 1200 } }
+            $tick = Find-Element 'I understand the risk'; $start = Find-Element 'Get started'
+            "$(Get-Press @($middle, [int]($height * 0.21)) 1200); sleep 0.8; $(Get-Tap $tick); sleep 0.6; $(Get-Hold $start)" } }
+    @{ Name = 'onb-link-buttons'; Page = 'onboarding'; Seconds = 6; Input = {
+            & $toLink
+            Invoke-Phone (Get-Event 'code') | Out-Null; Start-Sleep 2
+            ('Copy code', 'Back' | ForEach-Object { Get-Hold (Find-Element $_) }) -join '; ' } }
     @{ Name = 'onb-tabs'; Page = 'onboarding'; Seconds = 9; Input = {
             & $toLink
             $qr = Find-Element 'QR code'; $code = Find-Element 'Pairing code'
