@@ -83,6 +83,20 @@ class SelectionController {
         return true
     }
 
+    /**
+     * The chat's window changed: what is not among [present] any more is let go for good, so that it does not come back
+     * selected; the sheet of who reacted closes with the last of the [reacted] messages' reactions.
+     */
+    fun keep(present: Set<String>, reacted: Set<String>) = mutableState.update { now ->
+        val ids = now.ids intersect present
+        val panel = when (val open = now.panel) {
+            is Panel.Reactions -> open.takeIf { it.id in reacted }
+            Panel.SelectText, Panel.Delete -> open.takeIf { ids.isNotEmpty() }
+            null -> null
+        }
+        Selected(ids, panel)
+    }
+
     fun open(panel: Panel) = mutableState.update { it.copy(panel = panel) }
 
     /** Closes the panel; the selection stays. */

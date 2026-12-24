@@ -11,13 +11,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
+import com.xenostar.zapfast.core.designsystem.expressive.DIMMED_ALPHA
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.theme.contrastBorder
 
-/** One action of [MessageMenu]. */
-class MenuItem(val label: String, val icon: ZapIcon, val onClick: () -> Unit)
+/** One action of [MessageMenu]. [dimmed], it looks unavailable but still takes the tap, which says why. */
+class MenuItem(val label: String, val icon: ZapIcon, val dimmed: Boolean = false, val onClick: () -> Unit)
 
 /**
  * The overflow menu of a selection bar (change 022; until then a message's long-press menu, change 018), on the
@@ -34,9 +36,10 @@ fun MessageMenu(expanded: Boolean, onDismiss: () -> Unit, items: List<MenuItem>,
         border = contrastBorder()
     ) {
         items.forEach { item ->
+            val look = if (item.dimmed) Modifier.alpha(DIMMED_ALPHA) else Modifier
             DropdownMenuItem(
-                text = { Text(item.label, style = MaterialTheme.typography.bodyLarge) },
-                leadingIcon = { Icon(item.icon.painter(), contentDescription = null) },
+                text = { Text(item.label, look, style = MaterialTheme.typography.bodyLarge) },
+                leadingIcon = { Icon(item.icon.painter(), contentDescription = null, look) },
                 onClick = {
                     onDismiss()
                     item.onClick()

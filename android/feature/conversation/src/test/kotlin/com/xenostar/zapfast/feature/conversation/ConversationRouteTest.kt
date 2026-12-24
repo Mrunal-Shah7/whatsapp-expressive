@@ -21,6 +21,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
@@ -42,6 +43,7 @@ import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.MessageRef
+import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.Refusal
 import com.xenostar.zapfast.core.model.SendRefusal
@@ -432,6 +434,19 @@ class ConversationRouteTest {
         assertEquals(setOf("n29"), viewModel.state.value.selection!!.ids)
     }
 
+    /** AC-24: so does the sheet of who reacted. */
+    @Test
+    fun turningThePhoneKeepsTheReactionsSheet() {
+        val liked = message(29).copy(reactions = listOf(Reaction("maya", fromMe = false, emoji = "👍")))
+        show(List(29) { message(it) } + liked)
+        rule.mainClock.autoAdvance = true
+        rule.runOnIdle { viewModel.onReactionsTap(liked) }
+        rule.onNodeWithText("Reactions").assertExists()
+        turned++
+        rule.waitForIdle()
+        rule.onNodeWithText("Reactions").assertExists()
+    }
+
     /** AC-2: Back ends the selection and stays in the chat. */
     @Test
     fun backEndsTheSelection() {
@@ -473,6 +488,46 @@ class ConversationRouteTest {
         assertEquals(1, conversations.count("clearJump"))
         rule.onNodeWithTag(JUMP_TAG).performClick()
         assertEquals(1, conversations.count("reopenNewest"))
+    }
+
+    /** Review of change 022: a finger on the list ends the scroll to a quote, and the jump with it. */
+    @Test
+    fun aFingerOnTheWayToAQuoteEndsTheJump() {
+        show()
+        val window = conversations.window(maya.id)
+        window.value = window.value.copy(jump = Jump(MessageRef(maya.id, "n15"), JumpState.Ready))
+        repeat(6) {
+            idle()
+            rule.mainClock.advanceTimeByFrame()
+        }
+        assertEquals("still on its way", 0, conversations.count("clearJump"))
+        rule.onNodeWithTag(LIST_TAG).performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 40f))
+            up()
+        }
+        settle()
+        assertEquals(1, conversations.count("clearJump"))
+    }
+
+    /** Review of change 022: back at the newest messages after a far jump, what came meanwhile is read. */
+    @Test
+    fun theNewestAfterAFarJumpAreRead() {
+        show()
+        rule.mainClock.autoAdvance = true
+        val window = conversations.window(maya.id)
+        window.value = window.value.copy(latestIncomingId = "n29")
+        rule.waitForIdle()
+        rule.onNodeWithTag(LIST_TAG).performScrollToIndex(28)
+        rule.waitForIdle()
+        window.value = window.value.copy(messages = List(5) { message(it - 1_000) }, newestTrimmed = true)
+        rule.waitForIdle()
+        window.value = window.value.copy(latestIncomingId = "n30")
+        rule.waitForIdle()
+        assertEquals("one came while away", 1, viewModel.state.value.jumpCount)
+        window.value = window.value.copy(messages = List(31) { message(it) }, newestTrimmed = false)
+        rule.waitForIdle()
+        assertEquals(0, viewModel.state.value.jumpCount)
     }
 
     /** At the end of a window without the newest messages, the jump button stays: nothing else leads to them. */

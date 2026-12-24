@@ -93,6 +93,7 @@ import java.time.format.DateTimeFormatter
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 
@@ -125,7 +126,8 @@ fun MediaViewerRoute(request: ViewerRequest, onBack: () -> Unit, hooks: ViewerHo
     val resources = LocalResources.current
     val haptics by rememberUpdatedState(rememberZapHaptics())
     LaunchedEffect(viewModel) {
-        viewModel.notices.collect {
+        // A new one takes the place of the one on screen.
+        viewModel.notices.collectLatest {
             haptics(ZapHaptic.Reject)
             snackbars.showSnackbar(resources.getString(it))
         }

@@ -31,7 +31,8 @@ internal class Picking(val selecting: Boolean, val picked: Boolean, val pointedO
 
 /**
  * A row while selecting (plan 022): tinted across the whole width when [picked], and under a layer that takes every tap
- * as selecting, so nothing in a bubble opens. The list still scrolls.
+ * as selecting, so nothing in a bubble opens; on a message that cannot be selected the tap does nothing. The list still
+ * scrolls.
  */
 @Composable
 internal fun Selectable(
@@ -50,19 +51,21 @@ internal fun Selectable(
         }
     ) {
         content()
-        if (selecting && (item as? ConvItem.Bubble)?.selectable == true) {
+        if (selecting && item is ConvItem.Bubble) {
             val haptics = rememberZapHaptics()
-            val toggle = { if (onToggle(item.message.id)) haptics(ZapHaptic.SegmentTick) }
+            val toggle = { if (item.selectable && onToggle(item.message.id)) haptics(ZapHaptic.SegmentTick) }
             Box(
                 Modifier
                     .matchParentSize()
+                    // Before the taps, or TalkBack would find a button without a name: the bubble has the action.
+                    .clearAndSetSemantics {}
                     .combinedClickable(
                         interactionSource = null,
                         indication = null,
                         hapticFeedbackEnabled = false,
                         onLongClick = toggle,
                         onClick = toggle
-                    ).clearAndSetSemantics {}
+                    )
             )
         }
     }

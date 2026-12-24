@@ -7,11 +7,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertContentDescriptionContains
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -375,6 +381,33 @@ class ConversationScreenTest {
         // TalkBack's double tap does the same.
         photo.performSemanticsAction(SemanticsActions.OnClick)
         assertEquals("m4", toggled.last())
+        // And finds no button without a name over the messages (review of change 022).
+        val named = SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)
+        val inList = hasAnyAncestor(hasTestTag(LIST_TAG))
+        rule.onAllNodes(hasClickAction() and inList and named.not()).assertCountEquals(0)
+    }
+
+    /** A message on its way out takes no taps while selecting, and no reply (review of change 022). */
+    @Test
+    fun aMessageOnItsWayOutDoesNothing() {
+        val done = mutableListOf<String>()
+        val marks = Marks(removing = setOf("m4"))
+        val going = sampleItems(SampleConversations.mayaConversation, false, marks = marks)
+        assertFalse(going.filterIsInstance<ConvItem.Bubble>().first { it.message.id == "m4" }.replyable)
+        rule.setContent {
+            ZapTheme {
+                SampleConversationScreen(
+                    mayaState.copy(items = going, selection = selected.copy(quickBar = null)),
+                    bubbleActions = BubbleActions(onMediaTap = { done += it.id }, onReply = { done += it.id }),
+                    selectionCallbacks = SelectionCallbacks(onToggle = { done.add(it) })
+                )
+            }
+        }
+        val photo = rule.onNodeWithContentDescription("The view from last time", substring = true)
+        photo.performTouchInput { click() }
+        photo.performTouchInput { swipeRight() }
+        rule.waitForIdle()
+        assertEquals(emptyList<String>(), done)
     }
 
     /** A tap on the quote and on the reactions, and the same for TalkBack. */

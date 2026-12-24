@@ -10,13 +10,17 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.xenostar.zapfast.core.designsystem.theme.SchemeSource
 import com.xenostar.zapfast.core.designsystem.theme.ThemeMode
 import com.xenostar.zapfast.core.designsystem.theme.ThemePrefs
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
@@ -183,8 +187,17 @@ class ViewerScreenshotTest {
         rule.onNode(isDialog()).captureRoboImage("src/test/snapshots/CaptionRaised-dark.png", zapRoborazziOptions)
     }
 
+    /** Review of change 022: offline, what needs the connection is dimmed in a video's menu too. */
+    @Test
+    fun videoMenuOffline() {
+        rule.setContent { ZapTheme(ThemePrefs(ThemeMode.Dark), SchemeSource.Preview) { Player(online = false) } }
+        rule.onNodeWithContentDescription("More options").performClick()
+        rule.waitForIdle()
+        rule.onNode(isPopup()).captureRoboImage("src/test/snapshots/VideoMenuOffline-dark.png", zapRoborazziOptions)
+    }
+
     @Composable
-    private fun Player() {
+    private fun Player(online: Boolean = true) {
         val video = item(
             "v1",
             MediaKind.Video,
@@ -194,7 +207,7 @@ class ViewerScreenshotTest {
             caption = "Tiny goat at the farm"
         )
         ViewerScreen(
-            ViewerUiState(items = listOf(video), current = video.id, canReply = true, online = true),
+            ViewerUiState(items = listOf(video), current = video.id, canReply = true, online = online),
             startMs = 0L,
             onBack = {},
             onDownload = {},

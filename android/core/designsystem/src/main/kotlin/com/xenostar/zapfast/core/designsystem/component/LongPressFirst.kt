@@ -14,7 +14,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 /**
  * A long press anywhere inside, whatever is under the finger (change 022): links, cards, pictures and pills take taps
  * of their own and would keep it. It listens before them, and once the press is long it takes the rest of the gesture,
- * so nothing under the finger is tapped as well.
+ * so nothing under the finger is tapped as well. A finger that stops a moving list is the list's, however long it
+ * rests.
  */
 @Composable
 fun Modifier.longPressFirst(enabled: Boolean = true, onLongPress: () -> Unit): Modifier {
@@ -23,6 +24,7 @@ fun Modifier.longPressFirst(enabled: Boolean = true, onLongPress: () -> Unit): M
     return pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            if (down.isConsumed) return@awaitEachGesture
             val ended =
                 withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                     awaitEnd(down)

@@ -265,6 +265,22 @@ class MessageActionsViewModelTest {
         assertEquals(1, clipboard.copied.size)
     }
 
+    /** Review of change 022: the notice would be behind the question or the sheet. */
+    @Test
+    fun goingOfflineClosesWhatNeedsTheConnection() = selecting { vm ->
+        pick(vm, "m3")
+        vm.onAction(SelectionAction.Delete)
+        runCurrent()
+        assertTrue(vm.state.value.panel is PanelUi.Delete)
+        link.state.value = CoreState.Running(LinkStatus.Connecting)
+        runCurrent()
+        vm.onDeleteForMe()
+        runCurrent()
+        assertNull(vm.state.value.panel)
+        assertEquals("the selection stays", setOf("m3"), vm.state.value.selection!!.ids)
+        assertEquals(listOf(R.string.conv_away), failed())
+    }
+
     @Test
     fun selectedMessageDeletedElsewhere() = selecting { vm ->
         pick(vm, "m1", "m2")
@@ -278,6 +294,10 @@ class MessageActionsViewModelTest {
         actions.removing.value = setOf(MessageRef(maya.id, "m1"))
         runCurrent()
         assertNull("neither a gone one nor one on its way out", vm.state.value.selection)
+        actions.removing.value = emptySet()
+        window().value = SampleConversations.mayaConversation.copy(messages = messages.filter { it.id != "m1" })
+        runCurrent()
+        assertNull("one that comes back is not selected again", vm.state.value.selection)
     }
 
     @Test
@@ -317,6 +337,9 @@ class MessageActionsViewModelTest {
         )
         runCurrent()
         assertNull("the last one went", vm.state.value.panel)
+        window().value = SampleConversations.mayaConversation
+        runCurrent()
+        assertNull("closed for good", vm.state.value.panel)
     }
 
     @Test
@@ -338,9 +361,11 @@ class MessageActionsViewModelTest {
     @Test
     fun selectingHoldsAFullWindow() {
         val first = SampleConversations.mayaMessages.first()
-        val full = List(ConversationStore.WINDOW_CAP) { first.copy(id = "x$it", timeMs = first.timeMs + it) }
+        // One page more would pass the cap.
+        val size = ConversationStore.WINDOW_CAP - 20
+        val full = List(size) { first.copy(id = "x$it", timeMs = first.timeMs + it) }
         selecting(full) { vm ->
-            pick(vm, "x1999")
+            pick(vm, "x${size - 1}")
             vm.onTopReached()
             assertEquals(0, conversations.count("loadOlder"))
             vm.onEndSelection()
@@ -359,6 +384,22 @@ class MessageActionsViewModelTest {
         vm.onValueChange(TextFieldValue("Hi"))
         vm.onSend()
         assertEquals(1, conversations.count("reopenNewest"))
+    }
+
+    /** Review of change 022: a jump for a reply that was left leads to no reply later. */
+    @Test
+    fun aReplyLeftOnTheWayStaysLeft() = selecting { vm ->
+        val m1 = MessageRef(maya.id, "m1")
+        window().value = window().value.copy(messages = SampleConversations.mayaMessages.filter { it.id != "m1" })
+        replies.ask(m1)
+        runCurrent()
+        window().value = window().value.copy(jump = Jump(m1, JumpState.Loading))
+        runCurrent()
+        window().value = window().value.copy(jump = null)
+        runCurrent()
+        window().value = SampleConversations.mayaConversation.copy(jump = Jump(m1, JumpState.Ready))
+        runCurrent()
+        assertEquals(Mode.Normal, vm.composerUi.value.mode)
     }
 
     /** AC-14: Reply in the viewer opens the reply here, once this chat is on screen again. */

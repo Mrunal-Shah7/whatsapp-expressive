@@ -211,6 +211,9 @@ class ConversationStore(private val cap: Int = WINDOW_CAP) {
     companion object {
         const val WINDOW_CAP = 2_000
 
+        /** One older page, as the core sends it. */
+        const val PAGE = 60
+
         @Suppress("ReturnCount")
         fun unreadStart(messages: List<ChatMessage>, n: Int): String? {
             if (n <= 0) return null

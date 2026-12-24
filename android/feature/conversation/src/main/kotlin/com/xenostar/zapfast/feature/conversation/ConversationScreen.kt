@@ -91,6 +91,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
@@ -169,7 +170,8 @@ internal fun ConversationRoute(
             }
         }
         launch {
-            viewModel.effects.collect { effect ->
+            // A new one takes the place of the notice on screen.
+            viewModel.effects.collectLatest { effect ->
                 when (effect) {
                     SelectionEffect.Copied -> haptics(ZapHaptic.Confirm)
 
@@ -473,9 +475,11 @@ private fun MessageList(
             .collect { away -> if (away) onScrolledAway() }
     }
     LaunchedEffect(listState) {
-        snapshotFlow { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 }
-            .distinctUntilChanged()
-            .collect { atBottom -> if (atBottom && !latestState.newestTrimmed) onAtBottom() }
+        // The end of a window without the newest messages is not the bottom; it is once they are read again.
+        snapshotFlow {
+            listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 &&
+                !latestState.newestTrimmed
+        }.distinctUntilChanged().collect { atBottom -> if (atBottom) onAtBottom() }
     }
 
     // Going to a message (change 022): to the middle of the screen, and pointed out once.
@@ -485,7 +489,8 @@ private fun MessageList(
         val jump = state.jump?.takeIf { it.state == JumpState.Ready } ?: return@LaunchedEffect
         val index = latestItems.indexOfFirst { it.key == MESSAGE_KEY + jump.ref.id }
         pointedOut = null
-        if (index >= 0) listState.centre(index, smooth = !reduce)
+        // On its own: a finger ends the scroll, and the jump must still end.
+        if (index >= 0) launch { listState.centre(index, smooth = !reduce) }.join()
         pointedOut = jump.ref.id
         latestJumped()
     }

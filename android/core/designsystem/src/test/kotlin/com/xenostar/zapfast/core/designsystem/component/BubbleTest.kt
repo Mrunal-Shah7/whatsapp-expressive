@@ -1,14 +1,19 @@
 package com.xenostar.zapfast.core.designsystem.component
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
@@ -162,35 +167,37 @@ class BubbleTest {
     private var carded = 0
 
     /** A bubble with everything that takes a tap of its own (change 022). */
-    private fun showFull(replyable: Boolean = true, onClick: (() -> Unit)? = null) = rule.setContent {
-        ZapTheme(source = SchemeSource.Preview) {
-            CompositionLocalProvider(
-                LocalHapticFeedback provides haptics,
-                LocalUriHandler provides object : UriHandler {
-                    override fun openUri(uri: String) {
-                        opened++
+    private fun showFull(replyable: Boolean = true, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) =
+        rule.setContent {
+            ZapTheme(source = SchemeSource.Preview) {
+                CompositionLocalProvider(
+                    LocalHapticFeedback provides haptics,
+                    LocalUriHandler provides object : UriHandler {
+                        override fun openUri(uri: String) {
+                            opened++
+                        }
                     }
-                }
-            ) {
-                MessageBubble(
-                    outgoing = false,
-                    position = BubblePosition.Single,
-                    onReply = { replies++ },
-                    onLongPress = { longPresses++ },
-                    replyable = replyable,
-                    selectable = true,
-                    onClick = onClick,
-                    quote = { QuoteBlock("Maya", "the quote", onClick = { quoted++ }) },
-                    reactions = { ReactionPill(listOf("❤️"), "2", onClick = { reacted++ }) }
                 ) {
-                    Column {
-                        LinkCardBlock("the card", null, "example.org", null, { carded++ })
-                        Text(markupText(parseMarkup("https://example.org"), Color.Blue, Color.Gray))
+                    MessageBubble(
+                        outgoing = false,
+                        position = BubblePosition.Single,
+                        modifier = modifier,
+                        onReply = { replies++ },
+                        onLongPress = { longPresses++ },
+                        replyable = replyable,
+                        selectable = true,
+                        onClick = onClick,
+                        quote = { QuoteBlock("Maya", "the quote", onClick = { quoted++ }) },
+                        reactions = { ReactionPill(listOf("❤️"), "2", onClick = { reacted++ }) }
+                    ) {
+                        Column {
+                            LinkCardBlock("the card", null, "example.org", null, { carded++ })
+                            Text(markupText(parseMarkup("https://example.org"), Color.Blue, Color.Gray))
+                        }
                     }
                 }
             }
         }
-    }
 
     private val parts = listOf("the quote", "the card", "https://example.org", "2")
 
@@ -207,6 +214,20 @@ class BubbleTest {
         }
         assertEquals(listOf(0, 0, 0, 0, 0), listOf(opened, quoted, reacted, carded, replies))
         assertEquals(List(parts.size) { HapticFeedbackType.LongPress }, haptics.played)
+    }
+
+    /** Review of change 022: the finger that stops a moving list, and rests there, selects nothing. */
+    @Test
+    fun aFingerThatStopsTheListSelectsNothing() {
+        // As the list does while it moves: it takes the touch before the bubble sees it.
+        showFull(
+            modifier = Modifier.pointerInput(Unit) {
+                awaitEachGesture { awaitFirstDown(pass = PointerEventPass.Initial).consume() }
+            }
+        )
+        part("the card").performTouchInput { longClick() }
+        rule.waitForIdle()
+        assertEquals(0, longPresses)
     }
 
     @Test

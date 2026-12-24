@@ -265,9 +265,15 @@ constructor(
             conversation.map { it.jump }.distinctUntilChanged().collect { jump ->
                 when (jump?.state) {
                     JumpState.Ready -> replyAfterJump?.takeIf { it == jump.ref.id }?.let(::replyTo)
+
                     JumpState.Missing -> endJump(R.string.conv_message_missing)
+
                     JumpState.Failed -> endJump(R.string.conv_message_not_loaded)
-                    JumpState.Loading, null -> return@collect
+
+                    JumpState.Loading -> return@collect
+
+                    // Left on the way: so is the reply.
+                    null -> Unit
                 }
                 replyAfterJump = null
             }
@@ -310,6 +316,7 @@ constructor(
     @Suppress("CyclomaticComplexMethod")
     private fun onWindow(window: Conversation) {
         if (!window.loaded) return
+        keepSelected(window)
         countArrival(window.latestIncomingId)
         if (dividerId == null && unread > 0) dividerId = ConversationStore.unreadStart(window.messages, unread)
         val oldest = window.messages.firstOrNull()?.id
@@ -328,6 +335,15 @@ constructor(
             askedEmpty = true
             repository.askPhone(chat)
         }
+    }
+
+    private fun keepSelected(window: Conversation) {
+        if (selected.state.value == Selected()) return
+        val there = window.messages.filter { it.content !is MessageContent.Deleted }
+        selected.keep(
+            there.mapTo(HashSet()) { it.id },
+            there.filter { it.reactions.isNotEmpty() }.mapTo(HashSet()) { it.id }
+        )
     }
 
     private fun countArrival(latest: String?) {
@@ -488,7 +504,8 @@ constructor(
         val window = conversation.value
         if (!window.loaded) return
         // One more page would let the newest messages go, and what is selected among them (plan 022).
-        if (selected.state.value.ids.isNotEmpty() && window.messages.size >= ConversationStore.WINDOW_CAP) return
+        val full = window.messages.size + ConversationStore.PAGE > ConversationStore.WINDOW_CAP
+        if (full && selected.state.value.ids.isNotEmpty()) return
         if (!window.archiveComplete) {
             repository.loadOlder(chat)
         } else if (historyRow(window) == null) {
@@ -672,7 +689,12 @@ constructor(
     }
 
     /** What needs WhatsApp's answer is not begun without a connection. */
-    private fun whileConnected(act: () -> Unit) = if (connected.value) act() else tell(R.string.conv_away)
+    private fun whileConnected(act: () -> Unit) {
+        if (connected.value) return act()
+        // What is open over the chat would hide the words.
+        selected.closePanel()
+        tell(R.string.conv_away)
+    }
 
     private fun endJump(words: Int) {
         repository.clearJump(chat)

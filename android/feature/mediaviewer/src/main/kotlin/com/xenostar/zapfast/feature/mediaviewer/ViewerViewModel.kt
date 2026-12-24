@@ -336,7 +336,12 @@ constructor(
         keep()
     }
 
-    private fun whileOnline(act: () -> Unit) = if (state.value.online) act() else tell(R.string.viewer_away)
+    /** Offline it says so, and closes the question, which would hide the words. */
+    private fun whileOnline(act: () -> Unit) {
+        if (state.value.online) return act()
+        keep()
+        tell(R.string.viewer_away)
+    }
 
     private fun tell(words: Int) {
         noticeChannel.trySend(words)

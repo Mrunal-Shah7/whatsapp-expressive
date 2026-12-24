@@ -250,7 +250,8 @@ fun items(
             shownFailed = shownFailed,
             waiting = sends.waits(message),
             editable = sends.writable == Writable.Yes && sends.editable(message),
-            replyable = sends.writable == Writable.Yes && content !is MessageContent.Deleted && !unsettled,
+            replyable = sends.writable == Writable.Yes && content !is MessageContent.Deleted && !unsettled &&
+                message.id !in marks.removing,
             card = (content as? MessageContent.Text)?.preview,
             writableChat = sends.writable == Writable.Yes,
             starred = message.id in marks.starred && content !is MessageContent.Deleted,

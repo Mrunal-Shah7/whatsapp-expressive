@@ -112,8 +112,8 @@ internal fun VideoMenu(item: ViewerItem, state: ViewerUiState, actions: ViewerAc
             { open = false },
             buildList {
                 if (state.canReply) add(MenuItem(reply, ZapIcons.Reply) { actions.onReply(item) })
-                add(MenuItem(star, ZapIcons.Star) { actions.onStar(item) })
-                add(MenuItem(delete, ZapIcons.Delete) { actions.onDelete(item) })
+                add(MenuItem(star, ZapIcons.Star, dimmed = !state.online) { actions.onStar(item) })
+                add(MenuItem(delete, ZapIcons.Delete, dimmed = !state.online) { actions.onDelete(item) })
             }
         )
     }
