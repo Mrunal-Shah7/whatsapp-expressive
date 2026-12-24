@@ -1,7 +1,7 @@
 # Build note: message actions (TR-049)
 
 Part 1 in two pull requests, built 2026-12-24. **First:** branch `feature/message-actions-data`, from `main`. **Second:**
-`feature/message-actions-screens`, on top of it.
+`feature/message-actions-screens`, on top of it. Merged as PR 132 (merge `8e4f322`) and PR 133 (merge `b6461ef`).
 
 ## Problem
 
@@ -71,6 +71,11 @@ Nothing changes on screen.
   - ZapFast alone offline: star and reactions dimmed, "You're offline"; copy works. Turned: the selection stays. 200 % text:
     nothing cut off in the selection and the question.
   - The log of the run (531 lines): no message text, name, number or id.
+- **Hands-on with another person** (the same phone and build, 2026-12-24, in the contact chat the owner named, on two
+  messages sent for the run). Looked at in ZapFast and in official WhatsApp, linked to the same account on this phone:
+  - A reaction, a star and an edit show in both. The reaction and the star, taken back, go from both.
+  - Both messages deleted for everyone at once: "You deleted this message" in both.
+  - A message of theirs selected: no Edit; its delete question offers only "Delete for me". Left with Cancel.
 - **Found by the run and fixed:** an old message came to the top of the screen instead of the middle; Select text opened
   without Copy. Both were looked at again on the phone with the fix.
 
@@ -84,16 +89,16 @@ Nothing changes on screen.
 
 ## Not checked
 
-- With another person: how a reaction, an edit and a delete look on their phone; a message of theirs selected; "Delete for
-  everyone" refused by WhatsApp.
-- On the phone, by tests only: a long press on a quote, a photo and a reaction pill (CNV-15); taking a star back (CNV-18);
+- The other person's own screen: the owner's official WhatsApp showed the reaction, edit and deletes, theirs was not seen.
+  "Delete for everyone" refused by WhatsApp.
+- On the phone, by tests only: a long press on a quote, a photo and a reaction pill (CNV-15);
   touching the list while it scrolls to a quote (CNV-24).
-- Reactions, stars and deletes as the primary phone shows them (CNV-16, CNV-18): not looked at.
+- Who reacted, as another person's reaction adds to it: nobody else reacted in the run.
 - TalkBack on the phone (CNV-22's first half); that no nameless button is left is tested.
 - The viewer's star and Delete on the phone, and a video's menu: there was no photo or video sent for the run. By tests.
 - Raised contrast on the phone; by an image of the Reactions sheet only.
 - A row "You deleted this message" cannot be selected, as the spec has it, so ZapFast cannot remove it. One from the run is
-  left in "You".
+  left in "You" and two in the contact chat.
 
 - Against the real core: that a star, a delete or a jump gets the answers described. The behaviour was read in the core's
   source at `f3e6f0b`; the second pull request's run on the phone is the first real proof.

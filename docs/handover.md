@@ -9,11 +9,6 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `feature/message-actions-data` (TR-049, change 022): plan part 1, first pull request: the bridge and the data side of
-  message actions, nothing on screen yet. PR 132, waiting for its CI.
-- `feature/message-actions-screens` (TR-049, change 022): the second pull request, on top of the first: the screens. Built,
-  screenshots accepted (owner, 2026-12-24); left: the run on the OnePlus ("You" and the named contact chat), then the pull
-  request.
 - `docs/042-video-calls-plan` (TR-076, change 042): intent and spec accepted and merged (owner, 2026-12-24, PRs 108 and 120; the call window and the camera-off start for item 31 included); plan part 1 agreed (owner, 2026-12-24, PR 129; yes to all six, EGM review done and its fixes applied); part 2 is written after part 1 is built and its frame copy benchmark passes on both phones. Documents only: built after item 25 and the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22). The merged branches `docs/042-video-calls-spec` and `docs/042-video-calls-plan` are left for the owner to delete.
 - `docs/047-group-calls-tile-plan` (TR-075, change 047): intent accepted and merged (owner, 2026-12-24, PR 113; yes to all eleven, one fork change); spec accepted (owner, 2026-12-24, PR 119; EGM done, the fork change is the switch only); plan part 1 agreed (owner, 2026-12-24, PR 128; EGM done); part 2 (screens) after the UI overhaul. Documents only: built after items 25, 26 and 30, in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/044-settings-plan` (TR-072, change 044): intent accepted (owner, 2026-12-24, PR 110; yes to all fourteen, one fork change: a logout keeps the archive); spec accepted (owner, 2026-12-24, PR 117; yes to all five, EGM fixes accepted); plan part 1 agreed (owner, 2026-12-24, PR 126; yes to all five, EGM fixes accepted); part 2 after the UI overhaul. Documents only: built after the UI overhaul (steps 3b and 3c) and items 16 and 23, in the owner's own Claude Code session (owner, 2026-12-22).
@@ -58,6 +53,26 @@ removed after it merges._
   bridge, upload queue, preparation, save and share) agreed (owner, 2026-12-22, PR 58);
   part 2 (the screens) is written after step 3a merges. Nothing is built until the UI overhaul is done, in the
   owner's own session (owner, 2026-12-22). Needs one fork PR, from the owner's computer.
+
+## 2026-12-24 - item 11 part 1 merged: message actions (TR-049, change 022, PR 132, PR 133)
+
+- **Done** (merged as PR 132, `8e4f322`, and PR 133, `b6461ef`): a long press selects messages; react, reply, edit, copy,
+  Select text, star and delete; a quote goes to its message; Reply, star and Delete in the photo and video viewer ([build
+  note](changes/022-message-actions/build.md)). The owner accepted the screens. The run on the OnePlus in "You" and the
+  named contact chat found two faults, both fixed. Documents: PR 74 and PR 131.
+- **Left for the owner:** nothing to decide. TalkBack on the phone was not tried.
+- **Next:** TR-078 first, on the owner's word (2026-12-24): ZapFast crashes when a WhatsApp call comes in. It needs a change
+  in the fork. Then the plan of item 11 part 2: forward, pins, message info, a delete of a "Not sent" message that stays on
+  the phone, and a reported failed reaction.
+- **Still running:** TR-078's checks, in the same session.
+- **Settings changed and not put back:** none. The OnePlus has this change's release build, signed with the debug key and
+  compiled; it is still linked. Three "You deleted this message" rows from the run stay, one in "You" and two in the contact
+  chat.
+- **Slowed down by:**
+  - Item 11's intent and spec sat in open pull requests while `main` said "not started"; they were found late.
+  - Two viewer tests waited on a real player and failed by timing; each cost a full run.
+  - A WhatsApp call during the run crashed ZapFast and sent the next taps to the home screen. The run's taps now do nothing
+    unless ZapFast is in front.
 
 ## 2026-12-24 - overhaul step 3c merged, the overhaul is done (TR-054, change 027, PR 125)
 
@@ -139,21 +154,3 @@ removed after it merges._
   - Documents merged to main four times while the pull request was open; each conflicted in the same two status lines, and
     GitHub runs no checks on a conflict. A build branch now leaves those lines to its records pull request.
   - `PlayerPageTest.anUnplayableVideoOffersOpenWith` failed once and never again.
-
-## 2026-12-22 - overhaul step 2a merged: the M3 Expressive foundation (TR-050, change 023, PR 47)
-
-- **Done** (merged as PR 47, `01b59cf`): three motion speeds, buttons that spring on press, the Link tabs as a group,
-  haptics played by the components, a smooth collapsing title, two screen transitions for later steps, and a debug-only
-  sample host on made-up chats ([build note](changes/023-expressive-foundation/build.md)). The owner kept material3
-  1.5.0 and accepted the recordings, the changed images and every haptic. Documents: PR 43, 45 and 46.
-- **Left for the owner:** nothing.
-- **Next:** step 2b (TR-051, change 024): the vibrant colours from the system accent, and the contrast outline. It
-  needs its intent. The OnePlus still has the build from before the last two fixes (the collapsed bar at 200 % font,
-  the linked haptic only on screen): look at both at the next phone run.
-- **Still running:** nothing. Gradle stopped.
-- **Settings changed and not put back:** none; the phone's were read back.
-- **Slowed down by:**
-  - CI's `app` test process aborted twice on Linux and never here; its log needs a GitHub sign-in. CI now names failed
-    tests in its annotations.
-  - Two new screenshots showed the wrong moment and still passed; the verifier found them by comparing files.
-  - The usage limit stopped the session once.
