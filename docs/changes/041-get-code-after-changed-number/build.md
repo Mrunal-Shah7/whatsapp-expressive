@@ -1,6 +1,6 @@
 # Build note: "Get code" blocked after a changed number (TR-069)
 
-Branch `fix/get-code-after-changed-number`, from `main`. Built 2026-12-23.
+Branch `fix/get-code-after-changed-number`, from `main`. Built 2026-12-23; merged as PR 103, `162c07e`.
 
 ## Problem
 
