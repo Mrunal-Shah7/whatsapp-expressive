@@ -1,6 +1,6 @@
 # Plan: the Updates tab and channel feeds
 
-**Status:** Draft
+**Status:** Agreed (owner, 2026-12-24)
 **Triage:** [TR-067](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/channels-data` from
 `main`; part 2 on `feature/channels-screens` (see "Two parts")
 **EGM review:** plan 2026-12-24: 3 blocker, 17 major, 17 nit; 36 fixed, 0 contested, 1 escalated, 0 declined
@@ -676,8 +676,8 @@ the app's own stores.
   removes it.
 - **Hidden stored posts:** after 10 gap pages with the gap still open, stored posts below it hide until the gap
   closes. Only a channel with more than 200 missed posts reaches this.
-- **Desktop:** the mute put-back and the offline `ChannelMuteFinished` (spec question 8) and, if the owner says
-  yes to question 6, followed channels with no post in desktop's Channels filter are the desktop-visible changes. `channel_mute_refused_puts_the_archive_back` and `channel_mute_offline_reports` run in the core shared
+- **Desktop:** the mute put-back and the offline `ChannelMuteFinished` (spec question 8) and, as the owner
+  agreed in question 6, followed channels with no post in desktop's Channels filter are the desktop-visible changes. `channel_mute_refused_puts_the_archive_back` and `channel_mute_offline_reports` run in the core shared
   by both; the fork's CI checks that desktop compiles.
 
 ### Proof
@@ -775,13 +775,13 @@ Answered by the owner on 2026-12-24 (PR 111): yes to all five suggestions.
    the words in "Concerns". **Answer: yes**; the bridge pull request's file list gains `TRD.md` and
    `docs/design/DESIGN.md`.
 
-Raised by the EGM review (2026-12-24), waiting for the owner:
+Raised by the EGM review (2026-12-24), answered yes by the owner the same day:
 
 6. **Desktop's Channels filter:** fork requirement 1 gives every followed channel a chat row, so a channel with no
    post yet appears in the Updates tab. Desktop's Channels filter shows every channel chat, so those channels would
    appear there too, as rows with no message. The spec says desktop stays as it is. Suggestion: accept it for
    desktop, since the rows are channels the owner really follows. Keeping them off desktop needs a second list
-   beside the chat rows, which the plan rejected ("Rejected alternatives").
+   beside the chat rows, which the plan rejected ("Rejected alternatives"). **Answer: yes.**
 
 ## Decided while building
 
