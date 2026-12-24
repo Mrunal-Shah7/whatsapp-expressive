@@ -249,8 +249,8 @@ fun ViewerScreen(
                     Modifier.align(Alignment.TopCenter),
                     // Picture-in-picture sits in the top bar while a downloaded video shows (DESIGN §11).
                     onPip = hooks.onEnterPip,
-                    online = state.online,
-                    onStar = { actions.onStar(item) }
+                    state = state,
+                    actions = actions
                 )
                 BottomBars(
                     item,
@@ -327,8 +327,8 @@ private fun TopScrim(
     onBack: () -> Unit,
     modifier: Modifier,
     onPip: () -> Unit,
-    online: Boolean,
-    onStar: () -> Unit
+    state: ViewerUiState,
+    actions: ViewerActions
 ) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
@@ -357,12 +357,16 @@ private fun TopScrim(
         if (item.kind == MediaKind.Video && item.path != null) {
             ZapIconButton(ZapIcons.PictureInPictureAlt, stringResource(R.string.player_pip), onPip, tint = Color.White)
         }
-        if (item.settled) {
-            ZapIconButton(
+        when {
+            !item.settled -> Unit
+
+            item.kind == MediaKind.Video -> VideoMenu(item, state, actions)
+
+            else -> ZapIconButton(
                 ZapIcons.Star,
                 stringResource(if (item.starred) R.string.viewer_unstar else R.string.viewer_star),
-                onStar,
-                tint = if (online) Color.White else Color.White.copy(alpha = DIMMED_ALPHA),
+                { actions.onStar(item) },
+                tint = if (state.online) Color.White else Color.White.copy(alpha = DIMMED_ALPHA),
                 filledIcon = item.starred
             )
         }

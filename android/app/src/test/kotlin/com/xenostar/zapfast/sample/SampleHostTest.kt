@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Looper
 import androidx.activity.BackEventCompat
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -20,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -39,6 +42,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+
+/** From the row's side into a short bubble, in pixels. */
+private const val BUBBLE_X = 60f
 
 /** AC-14 and AC-18 (spec 023): the sample host's pages, what guards it, and that it starts nothing. */
 @RunWith(AndroidJUnit4::class)
@@ -126,6 +132,28 @@ class SampleHostTest {
         .map { it.config[SemanticsProperties.ContentDescription].single() }
 
     private fun nameOf(row: String) = row.substringBefore(",")
+
+    /** Change 022: selecting works on made-up messages, and the way back leaves the chat as it was. */
+    @Test
+    fun aMessageIsSelectedStarredAndDeleted() {
+        open("conversation")
+        event("own")
+        val line = hasContentDescription("On my way", substring = true)
+        rule.onNode(line).performTouchInput { longClick(centerRight - Offset(BUBBLE_X, 0f)) }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Star").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Star").assertDoesNotExist()
+        rule.onNode(line).performTouchInput { longClick(centerRight - Offset(BUBBLE_X, 0f)) }
+        rule.onNodeWithContentDescription("Unstar").assertExists()
+        rule.onNodeWithContentDescription("Delete").performClick()
+        rule.onNodeWithText("Cancel").performClick()
+        assertEquals(1, bubbles("On my way"))
+        rule.onNodeWithContentDescription("Delete").performClick()
+        rule.onNodeWithText("Delete for me").performClick()
+        rule.waitForIdle()
+        assertEquals(0, bubbles("On my way"))
+    }
 
     @Test
     fun aChatInViewGetsAMessage() {

@@ -22,7 +22,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,9 +41,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.xenostar.zapfast.core.designsystem.component.MenuItem
+import com.xenostar.zapfast.core.designsystem.component.MessageMenu
 import com.xenostar.zapfast.core.designsystem.component.ZapSheet
 import com.xenostar.zapfast.core.designsystem.component.markupText
 import com.xenostar.zapfast.core.designsystem.expressive.ToolbarItem
+import com.xenostar.zapfast.core.designsystem.expressive.ZapIconButton
 import com.xenostar.zapfast.core.designsystem.expressive.ZapSelectionToolbar
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.motion.zapSpatial
@@ -89,11 +95,39 @@ class ViewerActions(
     val onKeep: () -> Unit = {}
 )
 
-/** Reply and Delete for the shown item (DESIGN Viewer; Forward, Share and Save come with later changes). */
+/**
+ * A video's Reply, star and Delete: a menu in the top bar (DESIGN VideoPlayer), because its controls are at the bottom
+ * (owner, 2026-12-24).
+ */
+@Composable
+internal fun VideoMenu(item: ViewerItem, state: ViewerUiState, actions: ViewerActions) {
+    var open by remember { mutableStateOf(false) }
+    val reply = stringResource(R.string.viewer_reply)
+    val star = stringResource(if (item.starred) R.string.viewer_unstar else R.string.viewer_star)
+    val delete = stringResource(R.string.viewer_delete)
+    Box {
+        ZapIconButton(ZapIcons.MoreVert, stringResource(R.string.viewer_more), { open = true }, tint = Color.White)
+        MessageMenu(
+            open,
+            { open = false },
+            buildList {
+                if (state.canReply) add(MenuItem(reply, ZapIcons.Reply) { actions.onReply(item) })
+                add(MenuItem(star, ZapIcons.Star) { actions.onStar(item) })
+                add(MenuItem(delete, ZapIcons.Delete) { actions.onDelete(item) })
+            }
+        )
+    }
+}
+
+/**
+ * Reply and Delete for the shown photo or GIF (DESIGN Viewer; Forward, Share and Save come with later changes). A video
+ * has [VideoMenu] instead.
+ */
 @Composable
 internal fun ViewerToolbar(item: ViewerItem, state: ViewerUiState, actions: ViewerActions) {
     val reply = stringResource(R.string.viewer_reply)
     val delete = stringResource(R.string.viewer_delete)
+    if (item.kind == MediaKind.Video) return
     val items = buildList {
         if (state.canReply && item.settled) {
             add(ToolbarItem(ZapIcons.Reply, reply, filled = true) { actions.onReply(item) })

@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -68,6 +69,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+
+/** From the row's side into a short bubble, in pixels. */
+private const val BUBBLE_X = 60f
 
 /** AC-2, AC-7 and AC-14 (spec 025) with the real view model and the activity's own lifecycle. */
 @RunWith(AndroidJUnit4::class)
@@ -401,6 +405,19 @@ class ConversationRouteTest {
         rule.mainClock.autoAdvance = true
         bubble(n).performSemanticsAction(SemanticsActions.OnLongClick)
         rule.waitForIdle()
+    }
+
+    /** AC-1: a finger held on a message selects it, and lifting it changes nothing. */
+    @Test
+    fun aHeldFingerSelects() {
+        show()
+        rule.mainClock.autoAdvance = true
+        // The bubble is at the start of its row; the row is what a test finds.
+        bubble(29).performTouchInput { longClick(centerLeft + Offset(BUBBLE_X, 0f)) }
+        rule.waitForIdle()
+        rule.onNodeWithTag(SELECTION_BAR_TAG).assertExists()
+        assertEquals(setOf("n29"), viewModel.state.value.selection!!.ids)
+        rule.onNodeWithContentDescription("Star").assertExists()
     }
 
     /** AC-24: a selection and what is open over the chat outlive a turn of the phone. */

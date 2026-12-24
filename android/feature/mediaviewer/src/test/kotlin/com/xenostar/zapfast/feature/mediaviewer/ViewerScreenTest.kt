@@ -188,6 +188,34 @@ class ViewerScreenTest {
         assertEquals(1, backs)
     }
 
+    /** A video keeps its controls at the bottom: Reply, Star and Delete are in a menu (owner, 2026-12-24). */
+    @Test
+    fun aVideosActionsAreInTheMenu() {
+        val done = mutableListOf<String>()
+        rule.setContent {
+            ZapTheme {
+                ViewerScreen(
+                    ViewerUiState(listOf(item("v1", MediaKind.Video, 1_000L)), "v1", canReply = true, online = true),
+                    startMs = 0L,
+                    onBack = {},
+                    onDownload = {},
+                    onOpenWith = {},
+                    actions = ViewerActions(
+                        onReply = { done += "reply" },
+                        onStar = { done += "star" },
+                        onDelete = { done += "delete" }
+                    )
+                )
+            }
+        }
+        rule.onNodeWithContentDescription("Reply").assertDoesNotExist()
+        for (label in listOf("Reply", "Star", "Delete")) {
+            rule.onNodeWithContentDescription("More options").performClick()
+            rule.onNodeWithText(label).performClick()
+        }
+        assertEquals(listOf("reply", "star", "delete"), done)
+    }
+
     /** AC-14 (spec 022): the toolbar under the strip, the star in the top bar, and the question. */
     @Test
     fun toolbarStarAndQuestion() {

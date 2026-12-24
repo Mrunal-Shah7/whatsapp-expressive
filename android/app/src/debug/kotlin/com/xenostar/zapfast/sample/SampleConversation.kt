@@ -2,6 +2,7 @@ package com.xenostar.zapfast.sample
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,11 +54,12 @@ internal class SampleConversation(private val group: Boolean) {
     var composer by mutableStateOf(ComposerUi())
         private set
     val failures = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val selection = SampleSelection({ messages }, { messages = it }, ::reply, ::edit)
 
     private val items by derivedStateOf {
         val sample = if (group) SampleConversations.groupConversation else SampleConversations.mayaConversation
         val typist = if (typing) SampleConversations.JONAS to "Jonas" else null
-        sampleItems(sample.copy(messages = messages), group, typist)
+        sampleItems(sample.copy(messages = messages), group, typist, selection.marks)
     }
 
     fun state(chatId: String, title: String) = ConversationUiState(
@@ -158,8 +160,13 @@ internal class SampleConversation(private val group: Boolean) {
     fun send(): Boolean? {
         val text = composer.value.text.trim()
         if (text.isEmpty()) return null
+        val editing = composer.mode as? ComposerUi.Mode.Edit
         composer = ComposerUi()
-        add(own(text))
+        if (editing == null) {
+            add(own(text))
+        } else {
+            messages = messages.map { if (it.id == editing.id) it.copy(content = MessageContent.Text(text)) else it }
+        }
         return true
     }
 
@@ -168,8 +175,18 @@ internal class SampleConversation(private val group: Boolean) {
         composer = composer.copy(mode = mode)
     }
 
+    private fun edit(message: ChatMessage) {
+        val text = (message.content as? MessageContent.Text)?.text ?: return
+        type(TextFieldValue(text, TextRange(text.length)))
+        composer = composer.copy(mode = ComposerUi.Mode.Edit(message.id, text))
+    }
+
     fun closeCard() {
-        composer = composer.copy(mode = ComposerUi.Mode.Normal)
+        composer = if (composer.mode is ComposerUi.Mode.Edit) {
+            ComposerUi()
+        } else {
+            composer.copy(mode = ComposerUi.Mode.Normal)
+        }
     }
 
     fun closePreview() {
@@ -187,8 +204,9 @@ internal fun SampleConversationPage(
     title: String = chat.title
 ) {
     LaunchedEffect(chat, events) { events.collect { launch { chat.on(it) } } }
+    val selected by chat.selection.controller.state.collectAsState()
     ConversationScreen(
-        state = chat.state(chatId, title),
+        state = chat.selection.on(chat.state(chatId, title), selected),
         chatId = chatId,
         is24Hour = true,
         onBack = onExit,
@@ -207,7 +225,15 @@ internal fun SampleConversationPage(
                 onCancel = chat::closeCard,
                 onClosePreview = chat::closePreview
             ),
-        bubbleActions = BubbleActions(onReply = chat::reply),
+        bubbleActions = BubbleActions(
+            onReply = chat::reply,
+            onSelect = { chat.selection.toggle(it.id) },
+            onDelete = chat.selection::ask,
+            onQuoteTap = chat.selection::goToQuote,
+            onReactionsTap = chat.selection::whoReacted
+        ),
+        selectionCallbacks = chat.selection.callbacks,
+        onJumped = chat.selection::jumped,
         failures = chat.failures
     )
 }
