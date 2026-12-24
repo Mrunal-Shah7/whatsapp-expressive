@@ -1,6 +1,7 @@
 # Spec: the Updates tab and channel feeds
 
 **Status:** Accepted (owner, 2026-12-24)
+**EGM review:** spec 2026-12-24: 0 blocker, 19 major, 31 nit; 41 fixed, 6 contested, 3 escalated, 0 declined
 **Triage:** [TR-067](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-23
 **From:** [PRD §9.12](../../../PRD.md#912-updates-tab-upd) F-UPD-1, F-UPD-2, F-UPD-4, F-UPD-5;
 [PRD §11.5](../../../PRD.md#115-updates), [§8](../../../PRD.md#8-information-architecture-and-navigation);
@@ -14,7 +15,6 @@
 [03 Conversation and messaging](../../system-review/03-conversation-and-messaging.md),
 [04 Media, voice and expressions](../../system-review/04-media-voice-and-expressions.md),
 [10 Platform](../../system-review/10-platform.md)
-**EGM review:** spec 2026-12-24: 0 blocker, 19 major, 31 nit; 41 fixed, 6 contested, 3 escalated, 0 declined
 
 <!-- Status becomes: Accepted (owner, YYYY-MM-DD) | Superseded by change NNN.
      EGM review becomes the result line written by the egm-gate skill, or: skipped (role, YYYY-MM-DD): reason.
