@@ -1,6 +1,6 @@
 # Plan: voice calls
 
-**Status:** Draft
+**Status:** Agreed (owner, 2026-12-24)
 **Triage:** [TR-068](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/calls-bridge`, then
 `feature/calls-data`, from `main`; part 2 on `feature/calls-screens` (see "Two parts")
 **EGM review:** plan 2026-12-24: 4 blocker, 53 major, 35 nit; 90 fixed, 0 contested, 2 escalated, 0 declined
@@ -720,6 +720,7 @@ In `feature/calls-data` (plan question 4):
    answers (it can hold calls back for a moment after linking), the call would sit at "Calling…". Recommendation:
    end it with "Couldn't connect", at once for the microphone or speaker and after 15 seconds for no answer from
    the core.
+   **Answer (owner, 2026-12-24):** yes, as recommended.
 
 ## Decided while building
 
