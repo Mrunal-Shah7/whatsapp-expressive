@@ -1,6 +1,6 @@
 # Intent: group calls and the Quick Settings tile
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-24)
 **Triage:** [TR-075](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-24 by Claude, with the owner
 **From:** [PRD §9.13](../../../PRD.md#913-calls-cal) F-CAL-9; [PRD §9.18](../../../PRD.md#918-android-system-integration-sys)
 F-SYS-6; [PRD §11.6](../../../PRD.md#116-calls); [TRD §7.10](../../../TRD.md#710-calls-f-cal-), T-13, T-14; DESIGN §11
@@ -134,50 +134,64 @@ For the owner, in one message. Each has a recommendation.
 1. **The fork change.** Item 25's fork change makes group calls off in the core's Android build. Turn them on with a
    switch the app sets when the core starts, so ZapFast's own setting (question 2) can turn them off without a
    rebuild? Recommendation: yes, as this item's one fork change, after items 25 and 26's.
+   **Answer (owner, 2026-12-24):** yes.
 
 2. **"Experimental" and a way to turn group calls off.** Mark group calls "Experimental" on the group call screen and
    the ringing screen, and add a switch **"Group calls (experimental)"** under item 28's Settings › Notifications,
    beside Incoming calls, on by default? Off, ZapFast behaves as item 25 left it: the "answer on your phone" notice and
    no group call buttons. Recommendation: yes, on by default.
+   **Answer (owner, 2026-12-24):** yes.
 
 3. **Starting group calls, not only joining.** The PRD says "join and receive". The core can also start one, which
    rings every member. Add Voice and Video to a group's top bar and Group info (item 22 left the place), each asking
    first "Call Family? This rings its 6 members.", and when WhatsApp refuses group calls from linked devices for this
    account, say "WhatsApp hasn't turned on group calls from linked devices for your account yet. Ask someone in the
    group to call, and answer here."? Recommendation: yes, with the confirmation every time.
+   **Answer (owner, 2026-12-24):** yes.
 
 4. **Calling a group back.** From a group row on the Calls tab and from a missed group call notification, call the
    group back with the same confirmation as question 3? Recommendation: yes; a missed group call notification has Call
    back and Message as a 1:1 one does.
+   **Answer (owner, 2026-12-24):** yes.
 
 5. **The group call screens.** DESIGN draws no group call. Design them in ZapFast's own Material 3 Expressive style,
    built from VoiceCall and VideoCall (as the map card was for item 20): for voice, the group's photo in the hero shape
    with a row of people under it, the joined ones in colour and the ones still ringing dimmed, and the count "4 in
    call"; for video, a grid of tiles in rounded shapes, one per person, the camera-off ones showing their avatar? The
    spec describes them and you approve the screenshots. Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 
 6. **Video in group calls.** Include video, joining every group call with the camera off (you turn it on), even for a
    group video call? The desktop's note says group video froze every few seconds, so the screen offers voice-only
    tiles when the picture stalls. Recommendation: yes, camera off at the start.
+   **Answer (owner, 2026-12-24):** yes.
 
 7. **Adding someone to a running call.** DESIGN's VoiceCall has an add-person button, but the core has no command to
    add a person to a call. Leave the button out? Recommendation: yes, leave it out.
+   **Answer (owner, 2026-12-24):** yes.
 
 8. **Call links.** Open `call.whatsapp.com` links tapped in a chat or chosen from another app (ZapFast in the link
    chooser, as item 15 does for `wa.me`), with a sheet "Join voice call?" that says people you don't know may be on it,
    then Join or Cancel? Making call links is not offered (the core cannot). Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 
 9. **The tile.** Label **ZapFast**, the state as its second line in the connection notification's words, lit only when
    connected; a tap opens ZapFast (asking to unlock the phone first when it is locked); a long press opens Settings ›
    Linked device (item 28); no switch that starts or stops the connection. Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 
 10. **Adding the tile.** Android 13 and later can show its own "Add tile" prompt. Offer it only from a row **"Add to
     Quick Settings"** on item 28's Linked device screen, never unasked? Recommendation: yes.
+    **Answer (owner, 2026-12-24):** yes.
 
 11. **Hands-on runs.** Group calls ring several real people. Which may a run use? Recommendation: one group the owner
     names for the run, every member told beforehand; a call link only one the owner makes for the run on the primary
     phone; starting a call only in that group; no other group or link. The tile needs nobody else.
+    **Answer (owner, 2026-12-24):** yes.
 
 ## Revisions
 
 - 2026-12-24: drafted.
+- 2026-12-24: the owner's answers recorded under each question (yes to every recommendation, the fork change
+  included; "Proceed with your recommended options for all of them").
+- 2026-12-24: accepted by the owner.
