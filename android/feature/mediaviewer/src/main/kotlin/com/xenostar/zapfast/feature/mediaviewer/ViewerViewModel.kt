@@ -352,6 +352,7 @@ constructor(
         ActionFailure.Unstar -> R.string.viewer_unstar_failed
         ActionFailure.DeleteUnconfirmed -> R.string.viewer_delete_unconfirmed
         ActionFailure.Revoke -> R.string.viewer_delete_everyone_failed
+        ActionFailure.React -> R.string.viewer_react_failed
     }
 
     /** The viewer is resumed, focused and unlocked. */

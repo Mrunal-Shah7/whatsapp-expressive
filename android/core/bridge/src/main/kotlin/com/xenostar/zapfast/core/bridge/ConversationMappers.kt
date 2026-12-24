@@ -1,74 +1,47 @@
 package com.xenostar.zapfast.core.bridge
 
-import android.util.Log
-import com.xenostar.zapfast.core.model.ChatActivity
 import com.xenostar.zapfast.core.model.ChatId
-import com.xenostar.zapfast.core.model.ChatKind
 import com.xenostar.zapfast.core.model.ChatMessage
-import com.xenostar.zapfast.core.model.ChatSummary
-import com.xenostar.zapfast.core.model.CodeRefresh
 import com.xenostar.zapfast.core.model.Contact
-import com.xenostar.zapfast.core.model.ContentKind
 import com.xenostar.zapfast.core.model.ConversationEvent
-import com.xenostar.zapfast.core.model.CoreState
-import com.xenostar.zapfast.core.model.LastMessage
+import com.xenostar.zapfast.core.model.ForwardCopy
 import com.xenostar.zapfast.core.model.LinkCard
-import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MentionRef
 import com.xenostar.zapfast.core.model.MessageContent
-import com.xenostar.zapfast.core.model.PairingCode
-import com.xenostar.zapfast.core.model.PairingQr
-import com.xenostar.zapfast.core.model.Presence
 import com.xenostar.zapfast.core.model.Quote
 import com.xenostar.zapfast.core.model.Reaction
-import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.Refusal
 import com.xenostar.zapfast.core.model.SendRefusal
 import com.xenostar.zapfast.core.model.StarEvent
-import com.xenostar.zapfast.core.model.SyncState
-import com.xenostar.zapfast.core.model.TypingEvent
-import javax.inject.Inject
-import javax.inject.Singleton
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
-import uniffi.zapfast_ffi.EventSink
-import uniffi.zapfast_ffi.FfiChat
-import uniffi.zapfast_ffi.FfiChatActivity
-import uniffi.zapfast_ffi.FfiChatKind
 import uniffi.zapfast_ffi.FfiCommand
 import uniffi.zapfast_ffi.FfiContact
 import uniffi.zapfast_ffi.FfiContent
-import uniffi.zapfast_ffi.FfiContentKind
 import uniffi.zapfast_ffi.FfiEvent
-import uniffi.zapfast_ffi.FfiLastMessage
 import uniffi.zapfast_ffi.FfiLinkCard
-import uniffi.zapfast_ffi.FfiLinkStatus
 import uniffi.zapfast_ffi.FfiMessage
 import uniffi.zapfast_ffi.FfiQuote
-import uniffi.zapfast_ffi.FfiReceipt
 import uniffi.zapfast_ffi.FfiRefusal
 
 /** A conversation event as the app's own type (change 016); null for any other event. */
 internal fun FfiEvent.toConversationEvent(): ConversationEvent? = when (this) {
     is FfiEvent.Messages -> ConversationEvent.Page(ChatId(chat), messages.map { it.toModel() }, older, complete)
+
     is FfiEvent.MessageUpdated -> ConversationEvent.Updated(ChatId(message.chat), message.toModel())
+
     is FfiEvent.MessageRemoved -> ConversationEvent.Removed(ChatId(chat), id)
+
     is FfiEvent.ChatCleared -> ConversationEvent.Cleared(ChatId(chat), throughMs)
+
     is FfiEvent.OlderFetched -> ConversationEvent.Older(ChatId(chat), more, silent)
+
     is FfiEvent.HistoryUnavailable -> ConversationEvent.Unavailable(ChatId(chat), missing)
+
     is FfiEvent.Downloaded -> path?.let { ConversationEvent.FileSaved(ChatId(chat), message, it) }
+
+    is FfiEvent.Forwarded ->
+        ConversationEvent.Forwarded(ChatId(fromChat), ChatId(toChat), copies.map { ForwardCopy(it.source, it.copy) })
+
     else -> null
 }
 
@@ -87,7 +60,9 @@ internal fun FfiMessage.toModel(): ChatMessage = ChatMessage(
     forwarded = forwarded,
     mentions = mentions.map { MentionRef(it.user, it.id) },
     emojiOnly = emojiOnly,
-    marker = marker
+    marker = marker,
+    deliveredMs = deliveredMs,
+    readMs = readMs
 )
 
 internal fun FfiQuote.toModel(): Quote =

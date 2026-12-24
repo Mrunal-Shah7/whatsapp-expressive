@@ -20,7 +20,10 @@ data class ChatMessage(
     val mentions: List<MentionRef> = emptyList(),
     val emojiOnly: Boolean = false,
     /** What a message that is not text is, in copied lines: "[photo]" (change 022). */
-    val marker: String? = null
+    val marker: String? = null,
+    /** When an own message was first delivered, and first read or played (change 022). */
+    val deliveredMs: Long? = null,
+    val readMs: Long? = null
 ) {
     /** WhatsApp has it: a received message, or an own one it accepted (change 022). */
     val settled: Boolean get() = !fromMe || receipt in ACCEPTED
@@ -36,6 +39,17 @@ data class ChatMessage(
 
 /** What a message holds, as far as change 016 draws it. */
 sealed interface MessageContent {
+    /** WhatsApp lets it be forwarded, as far as the app can tell (spec 022, the button table). */
+    val forwardable: Boolean
+        get() = when (this) {
+            is Text, is Media -> true
+            is Labelled -> !phoneOnly && kind != ContentKind.Poll
+            is Interactive, Deleted, is Timer, is Call -> false
+        }
+
+    /** A photo, video or voice message that opens once, on the phone only. */
+    val viewOnce: Boolean get() = this is Labelled && kind == ContentKind.ViewOnce
+
     /** A text, with its link's card when the message carries one (change 018). */
     data class Text(val text: String, val preview: LinkCard? = null) : MessageContent {
         override fun toString(): String = "Text"
@@ -133,6 +147,14 @@ sealed interface ConversationEvent {
 
     /** The primary phone answered or gave up; [more]: page the archive again; [silent]: a background request. */
     data class Older(override val chat: ChatId, val more: Boolean, val silent: Boolean) : ConversationEvent
+
+    /**
+     * What a forward made in the chat [to] (change 022), before any of the copies is sent or fails. [chat] is the one
+     * forwarded from. It comes here and not in a flow of its own, so that it stays ahead of its copies' updates.
+     */
+    data class Forwarded(override val chat: ChatId, val to: ChatId, val copies: List<ForwardCopy>) : ConversationEvent {
+        override fun toString(): String = "Forwarded(count=${copies.size})"
+    }
 
     /** Going to a message found nothing (change 022): it is not in the archive ([missing]), or it could not be read. */
     data class Unavailable(override val chat: ChatId, val missing: Boolean) : ConversationEvent

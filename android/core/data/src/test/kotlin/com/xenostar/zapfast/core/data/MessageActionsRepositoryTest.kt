@@ -73,6 +73,35 @@ class MessageActionsRepositoryTest {
         )
     }
 
+    /** AC-17: the core has put the message back by then; only the words are missing. */
+    @Test
+    fun aRefusedReaction() = runTest {
+        repository()
+        bridge.reactionFailures.tryEmit(ref("1"))
+        runCurrent()
+        assertEquals(listOf(ActionFailure.React), outcomes)
+    }
+
+    /** AC-12: a message that failed goes at once, with no connection and no word. */
+    @Test
+    fun deleteHereLeavesAtOnce() = runTest {
+        bridge.state.value = CoreState.Running(LinkStatus.Connecting)
+        val repository = repository()
+        repository.deleteHere(chat, listOf("1", "2"))
+        runCurrent()
+        assertEquals(
+            listOf<FfiCommand>(FfiCommand.DeleteHere("a", "1"), FfiCommand.DeleteHere("a", "2")),
+            bridge.sent
+        )
+        assertEquals(setOf(ref("1"), ref("2")), repository.removing.value)
+        emit(ConversationEvent.Removed(chat, "1"))
+        assertEquals(setOf(ref("2")), repository.removing.value)
+        // The core refuses one that was sent meanwhile: it is no longer dimmed.
+        advanceTimeBy(10_001)
+        assertTrue(repository.removing.value.isEmpty())
+        assertTrue(outcomes.isEmpty())
+    }
+
     @Test
     fun starShowsAtOnceAndSendsOnlyWhatChanges() = runTest {
         val repository = repository()

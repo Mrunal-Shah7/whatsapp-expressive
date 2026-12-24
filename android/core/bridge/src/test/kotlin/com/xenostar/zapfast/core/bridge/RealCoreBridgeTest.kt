@@ -12,21 +12,28 @@ import com.xenostar.zapfast.core.model.ContentKind
 import com.xenostar.zapfast.core.model.ConversationEvent
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.EditFailure
+import com.xenostar.zapfast.core.model.ForwardCopy
+import com.xenostar.zapfast.core.model.ForwardLimit
 import com.xenostar.zapfast.core.model.LastMessage
 import com.xenostar.zapfast.core.model.LinkCard
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MentionRef
 import com.xenostar.zapfast.core.model.MessageContent
+import com.xenostar.zapfast.core.model.MessageReceipts
 import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.PairingCode
 import com.xenostar.zapfast.core.model.PairingQr
+import com.xenostar.zapfast.core.model.Pin
+import com.xenostar.zapfast.core.model.PinEvent
+import com.xenostar.zapfast.core.model.PinFor
 import com.xenostar.zapfast.core.model.Presence
 import com.xenostar.zapfast.core.model.Preview
 import com.xenostar.zapfast.core.model.PreviewAnswer
 import com.xenostar.zapfast.core.model.Quote
 import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
+import com.xenostar.zapfast.core.model.Recipient
 import com.xenostar.zapfast.core.model.Refusal
 import com.xenostar.zapfast.core.model.SendRefusal
 import com.xenostar.zapfast.core.model.StarEvent
@@ -65,6 +72,7 @@ import uniffi.zapfast_ffi.FfiContent
 import uniffi.zapfast_ffi.FfiContentKind
 import uniffi.zapfast_ffi.FfiDraft
 import uniffi.zapfast_ffi.FfiEvent
+import uniffi.zapfast_ffi.FfiForwardCopy
 import uniffi.zapfast_ffi.FfiLastMessage
 import uniffi.zapfast_ffi.FfiLinkCard
 import uniffi.zapfast_ffi.FfiLinkStatus
@@ -72,9 +80,12 @@ import uniffi.zapfast_ffi.FfiMediaKind
 import uniffi.zapfast_ffi.FfiMention
 import uniffi.zapfast_ffi.FfiMessage
 import uniffi.zapfast_ffi.FfiMessageRef
+import uniffi.zapfast_ffi.FfiPin
+import uniffi.zapfast_ffi.FfiPinFor
 import uniffi.zapfast_ffi.FfiQuote
 import uniffi.zapfast_ffi.FfiReaction
 import uniffi.zapfast_ffi.FfiReceipt
+import uniffi.zapfast_ffi.FfiRecipient
 import uniffi.zapfast_ffi.FfiRefusal
 
 /** The bridge's lifecycle with a fake core: order, the stop's thread, events while stopping, a missed deadline. */
@@ -302,7 +313,9 @@ class RealCoreBridgeTest {
                 last = FfiLastMessage(true, null, "Poll: Next meetup venue?", FfiContentKind.POLL, FfiReceipt.READ),
                 members = listOf("m1", "m2"),
                 readOnly = true,
-                left = true
+                left = true,
+                admin = false,
+                infoLocked = false
             ).toModel()
         assertEquals(
             ChatSummary(
@@ -318,7 +331,9 @@ class RealCoreBridgeTest {
                 LastMessage(true, null, "Poll: Next meetup venue?", ContentKind.Poll, Receipt.Read),
                 listOf("m1", "m2"),
                 readOnly = true,
-                left = true
+                left = true,
+                admin = false,
+                infoLocked = false
             ),
             mapped
         )
@@ -529,6 +544,58 @@ class RealCoreBridgeTest {
         )
     }
 
+    /** Change 022, part 2: pins, receipts, a refused reaction and the limit each reach their flow. */
+    @Test
+    fun whatIsSaidOfSingleMessagesIsHeard() = runBlocking {
+        val sink = started()
+        val heard = mutableListOf<Any>()
+        val jobs = listOf(bridge.pins, bridge.receipts, bridge.reactionFailures, bridge.forwardLimits).map { flow ->
+            launch(Dispatchers.Unconfined) { flow.collect { heard += it } }
+        }
+        val mention = FfiMention("1", "1@s")
+        sink.onEvent(FfiEvent.Pins("a", listOf(FfiPin("p", 1L, 2L, "Hey", listOf(mention), false, "b"))))
+        sink.onEvent(FfiEvent.PinChanged("a", "p", pinned = true))
+        sink.onEvent(FfiEvent.Receipts("a", "m", listOf(FfiRecipient("b", true, 1L, 2L, null))))
+        sink.onEvent(FfiEvent.ReactionFailed("a", "m"))
+        sink.onEvent(FfiEvent.ForwardLimit("a", listOf("m"), 5u))
+        jobs.forEach { it.cancel() }
+        val chat = ChatId("a")
+        assertEquals(
+            listOf(
+                PinEvent.All(chat, listOf(Pin("p", 1L, 2L, "Hey", listOf(MentionRef("1", "1@s")), false, "b"))),
+                PinEvent.Changed(chat, "p", pinned = true),
+                MessageReceipts(MessageRef(chat, "m"), listOf(Recipient("b", true, 1L, 2L, null))),
+                MessageRef(chat, "m"),
+                ForwardLimit(chat, listOf("m"), 5)
+            ),
+            heard
+        )
+        assertEquals(
+            listOf(FfiPinFor.DAY, FfiPinFor.WEEK, FfiPinFor.MONTH),
+            PinFor.entries.map { it.toFfi() }
+        )
+    }
+
+    /** A forward's answer keeps its place before its copies' updates: it comes in the same flow. */
+    @Test
+    fun aForwardIsHeardInOrder() = runBlocking {
+        val sink = started()
+        val heard = mutableListOf<ConversationEvent>()
+        val job = launch(Dispatchers.Unconfined) { bridge.conversation.collect { heard += it } }
+        sink.onEvent(FfiEvent.Forwarded("a", "b", listOf(FfiForwardCopy("1", "c"), FfiForwardCopy("2", null))))
+        sink.onEvent(FfiEvent.MessageUpdated(message("c")))
+        job.cancel()
+        assertEquals(
+            ConversationEvent.Forwarded(
+                ChatId("a"),
+                ChatId("b"),
+                listOf(ForwardCopy("1", "c"), ForwardCopy("2", null))
+            ),
+            heard.first()
+        )
+        assertEquals(2, heard.size)
+    }
+
     private fun message(id: String) = FfiMessage(
         id = id,
         chat = "a",
@@ -544,7 +611,9 @@ class RealCoreBridgeTest {
         forwarded = false,
         mentions = emptyList(),
         emojiOnly = false,
-        marker = null
+        marker = null,
+        deliveredMs = null,
+        readMs = null
     )
 
     private fun chat(id: String, unread: UInt = 0u) = FfiChat(
@@ -560,7 +629,9 @@ class RealCoreBridgeTest {
         last = null,
         members = emptyList(),
         readOnly = false,
-        left = false
+        left = false,
+        admin = false,
+        infoLocked = false
     )
 
     private fun started(): EventSink {

@@ -68,8 +68,15 @@ data class ChatSummary(
     /** Only admins may send (change 018); a left group carries it too. */
     val readOnly: Boolean = false,
     /** The owner left this group. */
-    val left: Boolean = false
+    val left: Boolean = false,
+    /** The owner is an admin of this group (change 022). */
+    val admin: Boolean = false,
+    /** Only admins edit this group's settings, as far as the core knows. */
+    val infoLocked: Boolean = false
 ) {
+    /** Where only admins edit a group, only they pin in it (owner, spec 022 question 7). */
+    val mayPin: Boolean get() = !infoLocked || admin
+
     override fun toString(): String =
         "ChatSummary(kind=$kind, unread=$unread, markedUnread=$markedUnread, pinned=${pinnedAtMs != null}, " +
             "muted=${mutedUntilMs != null}, disappearing=$disappearing, readOnly=$readOnly, left=$left, last=$last)"

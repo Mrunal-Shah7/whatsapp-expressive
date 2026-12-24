@@ -135,6 +135,18 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   call reports at most one failure. A dropped connection clears nothing; unlinking does. `CopyText.kt`, `DeleteRules.kt`
   and `TextClipboard` hold the rules the screens will use. [code; tested: `MessageActionsRepositoryTest`, `CopyTextTest`,
   `DeleteRulesTest`, `TextClipboardTest`]
+- **Part 2's data (change 022):** the bridge adds `Forward`, `ForwardLimit`, `PinMessage`, `UnpinMessage`, `LoadPins`,
+  `WatchReceipts` and `DeleteHere`, and their events; nothing of it is on screen yet but "Couldn't react. Try again."
+  - `ForwardRepository`: the core names the copies of a forward once for each chat, in the `conversation` flow, so that this
+    comes before their updates. A forward is over when no copy is on its way; its outcome is kept until the chat's screen takes
+    it. No time limit.
+  - `PinRepository`: active pins by chat, each taken off at its expiry; a pin or unpin is confirmed by `PinChanged` or by the
+    list, else it failed after 10 s. An edited pinned message, or one back after a refused delete, asks for the list again.
+  - `ReceiptsRepository`: the core follows one message at a time; whoever leaves stops it only while it is still theirs.
+  - `MessageActionsRepository.deleteHere`: a message that failed goes from this phone alone, offline too. `ActionFailure.React`
+    is the core's word that a reaction did not get through; it has put the earlier one back by then.
+  - `ChatPicker`, `ChatSearch` and `PickerRows` are for forward and item 15's share sheet. [code; tested:
+    `ForwardRepositoryTest`, `PinRepositoryTest`, `ReceiptsRepositoryTest`, `ReceiptsTest`, `ChatPickerTest`, `PickerRowsTest`]
 - **Logging:** Rust logs to logcat under the tag `zapfast`; lines from the core's protocol stack are replaced by the
   core's own summaries (`zapfast::diagnostics`). [code; observed]
 - **App:** `ZapFastApplication` starts nothing; the connection service (review 08) starts and stops the core;

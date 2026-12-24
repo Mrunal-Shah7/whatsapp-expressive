@@ -4,8 +4,6 @@ import com.xenostar.zapfast.core.bridge.ApplicationScope
 import com.xenostar.zapfast.core.bridge.CoreBridge
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ConversationEvent
-import com.xenostar.zapfast.core.model.CoreState
-import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.StarEvent
@@ -33,7 +31,10 @@ enum class ActionFailure {
     DeleteUnconfirmed,
 
     /** WhatsApp refused a delete for everyone. */
-    Revoke
+    Revoke,
+
+    /** A reaction did not reach WhatsApp; the message shows the earlier one again. */
+    React
 }
 
 /** One failure in [chat], however many messages it was about. */
@@ -64,6 +65,9 @@ interface MessageActionsRepository {
 
     /** Deletes the owner's own messages for everyone. */
     fun revoke(chat: ChatId, ids: Collection<String>)
+
+    /** Removes own messages that failed to send from this phone alone; it needs no connection. */
+    fun deleteHere(chat: ChatId, ids: Collection<String>)
 }
 
 // One function for each action and each kind of event that settles it.
@@ -76,8 +80,8 @@ constructor(
     @param:ApplicationScope private val scope: CoroutineScope,
     @param:ConversationDispatcher private val dispatcher: CoroutineDispatcher
 ) : MessageActionsRepository {
-    /** The messages of one call still without an answer. */
-    private class Batch(val chat: ChatId, val failure: ActionFailure, val waiting: MutableSet<String>) {
+    /** The messages of one call still without an answer; [failure] is null for one that ends without a word. */
+    private class Batch(val chat: ChatId, val failure: ActionFailure?, val waiting: MutableSet<String>) {
         var timer: Job? = null
         var reported = false
     }
@@ -102,6 +106,9 @@ constructor(
         // Queued before any chat opens on the same one-thread dispatcher, so a chat's stars are never missed.
         scope.launch(dispatcher) { bridge.stars.collect(::onStars) }
         scope.launch(dispatcher) { bridge.conversation.collect(::onConversation) }
+        scope.launch(dispatcher) {
+            bridge.reactionFailures.collect { mutableOutcomes.tryEmit(ActionOutcome(it.chat, ActionFailure.React)) }
+        }
         scope.launch(dispatcher) {
             bridge.state.collect { state -> if (state.accountGone()) clear() }
         }
@@ -132,6 +139,16 @@ constructor(
             mutableRemoving.value += new.map { MessageRef(chat, it) }
             new.forEach { bridge.send(FfiCommand.DeleteForMe(chat.value, it)) }
             begin(Batch(chat, ActionFailure.DeleteUnconfirmed, new))
+        }
+    }
+
+    override fun deleteHere(chat: ChatId, ids: Collection<String>) {
+        scope.launch(dispatcher) {
+            val new = ids.filterTo(LinkedHashSet()) { MessageRef(chat, it) !in mutableRemoving.value }
+            if (new.isEmpty()) return@launch
+            mutableRemoving.value += new.map { MessageRef(chat, it) }
+            new.toList().forEach { bridge.send(FfiCommand.DeleteHere(chat.value, it)) }
+            begin(Batch(chat, null, new))
         }
     }
 
@@ -189,6 +206,12 @@ constructor(
 
             ActionFailure.DeleteUnconfirmed -> report(batch)
 
+            // The core refuses only a message that was sent meanwhile: it stays, and shows that itself.
+            null -> mutableRemoving.value -= refs.toSet()
+
+            // Told by the core itself.
+            ActionFailure.React -> Unit
+
             ActionFailure.Revoke -> {
                 refs.forEach { watches -= it }
                 report(batch)
@@ -199,7 +222,7 @@ constructor(
     private fun report(batch: Batch) {
         if (batch.reported) return
         batch.reported = true
-        mutableOutcomes.tryEmit(ActionOutcome(batch.chat, batch.failure))
+        batch.failure?.let { mutableOutcomes.tryEmit(ActionOutcome(batch.chat, it)) }
     }
 
     private fun onStars(event: StarEvent) {
@@ -232,7 +255,7 @@ constructor(
                 onRemoved(event.chat, mutableRemoving.value.filter { it.chat == event.chat }.mapTo(HashSet()) { it.id })
 
             is ConversationEvent.Page, is ConversationEvent.Older, is ConversationEvent.FileSaved,
-            is ConversationEvent.Unavailable -> Unit
+            is ConversationEvent.Unavailable, is ConversationEvent.Forwarded -> Unit
         }
     }
 
@@ -264,13 +287,6 @@ constructor(
             shown = shown + (ref.chat to if (on) ids + ref.id else ids - ref.id)
         }
         mutableStars.value = shown
-    }
-
-    /** Stopped, failed, unlinked or logged out; a connection that only dropped keeps everything. */
-    private fun CoreState.accountGone(): Boolean = when (this) {
-        CoreState.Stopped, is CoreState.Failed -> true
-        CoreState.Starting -> false
-        is CoreState.Running -> link is LinkStatus.Unlinked || link == LinkStatus.LoggedOut
     }
 
     private fun clear() {

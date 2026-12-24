@@ -288,7 +288,7 @@ constructor(
             is ConversationEvent.Cleared -> MediaGone.Cleared(event.chat, event.throughMs)
 
             is ConversationEvent.Page, is ConversationEvent.Older, is ConversationEvent.FileSaved,
-            is ConversationEvent.Unavailable -> null
+            is ConversationEvent.Unavailable, is ConversationEvent.Forwarded -> null
         } ?: return
         mutableGone.tryEmit(gone)
         val running = mutableStates.value.keys.filter { key ->

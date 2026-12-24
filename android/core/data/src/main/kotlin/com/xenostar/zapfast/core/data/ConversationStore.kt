@@ -128,7 +128,7 @@ class ConversationStore(private val cap: Int = WINDOW_CAP) {
             is ConversationEvent.Older -> onOlder(event)
 
             // The repository's: the window stays as it is.
-            is ConversationEvent.Unavailable -> Unit
+            is ConversationEvent.Unavailable, is ConversationEvent.Forwarded -> Unit
 
             is ConversationEvent.FileSaved -> {
                 messages = messages.map { message ->
