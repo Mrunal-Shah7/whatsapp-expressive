@@ -179,29 +179,29 @@ check. Part 2, after item 29, measures, fixes, runs the bug bash and the soak, a
 
 1. Should the Rust library be stored compressed in the APK, if the build note shows it brings the APK under 45 MB and
    cold start stays within NFR-1? Recommendation: yes, decided by the before-and-after numbers.
-   **Answer (owner):**
+   **Answer (owner, 2026-12-24):** yes.
 2. Should the size check fail builds from the end of part 1 (once under 45 MB), with the release workflow refusing an
    over-limit APK too? Recommendation: yes, so later items can't grow it back.
-   **Answer (owner):**
+   **Answer (owner, 2026-12-24):** yes.
 3. Should the NFR-7 fault test send its test messages only to your own "You" chat? Recommendation: yes, so nobody
    else gets them.
-   **Answer (owner):**
+   **Answer (owner, 2026-12-24):** yes.
 4. Should the benchmarks and the Baseline Profile generator open your "You" chat for the open-chat, scroll and image
    steps, with the profile file holding code names only? Recommendation: yes.
-   **Answer (owner):**
+   **Answer (owner, 2026-12-24):** yes.
 5. Should NFR-5 battery be measured with a 24-hour idle on both phones, one run each? Recommendation: yes; the Moto's
    run can happen during the soak.
-   **Answer (owner):**
+   **Answer (owner, 2026-12-24):** yes.
 6. Should the bug bash be every checklist row on the OnePlus plus one full pass on the Moto, with P0 and P1 defects
    fixed before the soak starts? Recommendation: yes.
-   **Answer (owner):**
+   **Answer (owner, 2026-12-24):** yes.
 7. Should each soak day's entry be your three answers (any message missing or late, any crash, any stuck
    disconnect) plus the script's numbers (battery, memory, crash count, connection state), with no names or text?
    Recommendation: yes; it takes about a minute a day.
-   **Answer (owner):**
+   **Answer (owner, 2026-12-24):** yes.
 8. Should I run the EGM review on this spec before you accept it? Recommendation: yes, as for the other specs.
-   **Answer (owner):**
+   **Answer (owner, 2026-12-24):** yes.
 
 ## Revisions
 
-None.
+- 2026-12-24: the owner's answers recorded (yes to all eight).
