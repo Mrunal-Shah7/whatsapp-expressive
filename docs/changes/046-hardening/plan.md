@@ -1,6 +1,6 @@
 # Plan: hardening before v1.1.0, part 1 (measuring tools and the size check)
 
-**Status:** Draft
+**Status:** Agreed (owner, 2026-12-24)
 **Triage:** [TR-074](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/hardening-tools` from
 `main`, cut after the UI overhaul has merged; part 2 on `feature/hardening-release` (see "Two parts")
 **EGM review:** plan 2026-12-24: 3 blocker, 25 major, 56 nit; 26 fixed, 0 contested, 2 escalated, 0 declined (counts after the semicolon are blockers and majors; nits applied where they change the plan)
@@ -452,8 +452,6 @@ Paths from the repository root; `android/` code under each module's `src/main/ko
   instrumented tests load it.
 - **120 Hz on the OnePlus's ROM (crDroid):** if the settings don't hold the display at 120 Hz, runs are logged "conditions not met" and
   the owner sets it in the ROM's display settings.
-- **Open with the owner (EGM review):** plan Q4, where the self-test runs, and Q5, the `CLAUDE.md` device rule.
-  Until both are answered the plan is not agreed.
 - **A data wipe is not seen:** the guard sees a reinstall, not a `pm clear`; the script never runs one.
 
 ### Proof
@@ -520,8 +518,10 @@ the measuring that counts for the release and the fixes, the coverage check and 
    time)? Your PC has no emulator (TR-032), and this is the one way to show, before the OnePlus is touched, that
    neither the script nor the library reinstalls ZapFast. It measures nothing. The other way is a temporary local
    emulator of about 9 GB. Recommendation: yes, the CI job.
+   **Answer (owner, 2026-12-24):** yes.
 5. From the EGM review: should `CLAUDE.md`'s device rule name `measure-phone.ps1` beside `phone-tests.ps1`, with its
    commands row and the new test count? Without it the rule forbids the new script. Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 
 ## Decided while building
 
