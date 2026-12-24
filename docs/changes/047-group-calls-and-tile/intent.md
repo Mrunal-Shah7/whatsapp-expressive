@@ -99,7 +99,7 @@ time they pull down Quick Settings and see "ZapFast · Connected".
     group calls off in the core's Android build and sends group offers down the phone-only path; this item turns that
     back on. Its rules for calls from locked chats (ring as "Locked chat") and which app rings apply to group calls
     unchanged.
-  - **Item 26** (TR-070, change 042, intent drafted in PR 108) owns the camera seam, the video renderer, the corner
+  - **Item 26** (TR-076, change 042, intent drafted in PR 108) owns the camera seam, the video renderer, the corner
     preview and picture-in-picture, and leaves group video and its tiles to this item. Its answers decide what a group
     video tile can reuse.
   - **Item 22** (TR-065, change 037, spec in PR 99) leaves Voice and Video in Group info and in a group's top bar to
@@ -195,3 +195,4 @@ For the owner, in one message. Each has a recommendation.
 - 2026-12-24: the owner's answers recorded under each question (yes to every recommendation, the fork change
   included; "Proceed with your recommended options for all of them").
 - 2026-12-24: accepted by the owner.
+- 2026-12-24: item 26's triage ID corrected to TR-076 (it was renumbered after this intent was written).
