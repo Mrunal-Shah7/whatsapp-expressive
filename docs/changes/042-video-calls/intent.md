@@ -1,6 +1,6 @@
 # Intent: video calls
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-24)
 **Triage:** [TR-070](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-24 by Claude, with the owner
 **From:** [PRD §9.13](../../../PRD.md#913-calls-cal) F-CAL-6, and the video parts of F-CAL-2 and F-CAL-5;
 [PRD §11.6](../../../PRD.md#116-calls); [TRD §7.10](../../../TRD.md#710-calls-f-cal-) "Video", T-12, T-14, §4 (the
@@ -136,51 +136,63 @@ For the owner, in one message. Each has a recommendation.
    raw planes for the phone's GPU to draw. That needs one fork change (the camera seam, plus taking video offers off
    item 25's phone-only path). There is no other way to send a picture: the core opens no camera on Android.
    Recommendation: yes, as this item's one fork change, rebased on item 25's two.
+   **Answer (owner, 2026-12-24):** yes.
 
 2. **Where to place video calls.** A video call button (`videocam`) beside the voice call button on the conversation's
    top bar, in contact info, and on each New call picker row; on the Calls tab, each row's button calls back the way
    the call was made (DESIGN's "trailing call/video button"). Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 
 3. **Answering a video call.** Answer starts with the camera on, as WhatsApp does, and the ringing screen shows no
    camera preview (the camera opens only after Answer, so nothing films the room while the phone rings on a table).
    Add a "Turn off camera" choice on the ringing screen to answer with the camera off? Recommendation: no extra choice;
    the camera button is one tap away once answered.
+   **Answer (owner, 2026-12-24):** yes (no extra choice).
 
 4. **Switching between voice and video.** In a voice call, the camera button asks the other person to switch, and
    says "Asking {first name} to switch to video…" until they do or stop. When they ask, show "{first name} wants to
    switch to video" with **Switch** (turns the owner's camera on) and **Not now**. In a video call, turning the camera
    off keeps the call; with both cameras off the voice call screen shows. Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 
 5. **Picture-in-picture.** During a video call, Home, back and minimize shrink the call into a picture-in-picture
    window showing the other person (the owner's own picture left out, it is too small to help), with Mute and End
    buttons. The owner's camera keeps sending while the window is up; if the window is closed or the screen turns off,
    the camera turns off and turns on again when the owner comes back to the call. Voice calls keep item 25's return
    bar and do not use picture-in-picture. Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 
 6. **Picture quality and heat.** The core sends 480p, 540p or 720p at 25 frames a second as the network allows, and
    the phone encodes in software. Cap at 540p by default, drop to 480p when Android reports the phone as warm
    ("moderate"), drop to 480p at 15 frames a second when hot ("severe"), and turn the camera off with a note at
    "critical"; the plan measures both phones in a 20-minute call, and if 720p stays cool the cap is raised then. Show
    "HD" in the top scrim when the other person's picture arrives at 720p or more. Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 
 7. **The corner preview.** Draggable, snapping to the nearest corner, mirrored for the front camera as a mirror is
    (the other person sees it the right way round), starting on the front camera. Tapping it swaps it with the big
    picture, as WhatsApp does. Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 
 8. **Camera permission.** Ask for the camera the first time a video call is placed, answered or switched to, with the
    microphone if item 25 has not asked yet. If the owner refuses, the call goes on as a voice call with the camera off
    and a snackbar "Camera access is off. Turn it on in Settings" with **Settings**. Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 
 9. **Route and screen.** A video call starts on the speaker (or a connected headset), not the earpiece; the screen
    stays on and the proximity sensor is not used while either camera is on; turning both cameras off moves the route
    back to what item 25 would choose only if the owner has not picked one. The layout follows the phone's rotation.
    Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 
 10. **Hands-on runs.** Video calls show a real person and the owner's room. Call and be called only by the test contact
     chat named for the run, with that person told before the run; check answered and declined elsewhere with the
     owner's primary phone; no screenshot or recording of a real call's picture (the walk is written down instead); no
     call to anyone else. Recommendation: yes.
+    **Answer (owner, 2026-12-24):** yes.
 
 ## Revisions
 
-None.
+- 2026-12-24: the owner's answers recorded under each question (yes to every recommendation, the camera seam
+  fork change included; "proceed with your recommended options for all of them").
+- 2026-12-24: accepted by the owner.
