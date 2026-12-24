@@ -474,16 +474,22 @@ video files and the one switch item 25 adds for phone-only video offers; no othe
 
 1. **EGM review.** Run the EGM review on this spec before you accept it (installed for this session only)?
    Recommendation: run it, since a video call shows your camera to a real person and the fork's call engine changes.
+   **Answer (owner, 2026-12-24):** yes.
 2. **An ask nobody answers.** When you ask to switch to video and the other person doesn't switch within 60 seconds,
    turn your camera off, go back to the voice call and say "{first name} didn't switch to video"? Recommendation: yes,
    so your camera doesn't stay on unseen.
+   **Answer (owner, 2026-12-24):** yes.
 3. **Not now.** The core can't send a refusal, so Not now hides the card and sends nothing; the other person keeps
    waiting until they stop asking, as when you ignore a request in WhatsApp. Keep it that way, with no extra fork
    change? Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 4. **The heat steps without a word.** Lower the picture quietly at moderate and severe heat, and say something only at
    critical, when your camera turns off? Recommendation: yes; the other person's picture is not affected and a note
    at each step would interrupt the call.
+   **Answer (owner, 2026-12-24):** yes.
 
 ## Revisions
 
 - 2026-12-24: written from the accepted intent.
+- 2026-12-24: the owner's four answers recorded ("proceed with your recommended options for all of them"; yes
+  to each, the EGM review included).
