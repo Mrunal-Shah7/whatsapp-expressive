@@ -12,9 +12,13 @@ import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.feature.conversation.SelectionAction.Copy
 import com.xenostar.zapfast.feature.conversation.SelectionAction.Delete
 import com.xenostar.zapfast.feature.conversation.SelectionAction.Edit
+import com.xenostar.zapfast.feature.conversation.SelectionAction.Forward
+import com.xenostar.zapfast.feature.conversation.SelectionAction.Info
+import com.xenostar.zapfast.feature.conversation.SelectionAction.Pin
 import com.xenostar.zapfast.feature.conversation.SelectionAction.Reply
 import com.xenostar.zapfast.feature.conversation.SelectionAction.SelectText
 import com.xenostar.zapfast.feature.conversation.SelectionAction.Star
+import com.xenostar.zapfast.feature.conversation.SelectionAction.Unpin
 import com.xenostar.zapfast.feature.conversation.SelectionAction.Unstar
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -52,21 +56,24 @@ class SelectionUiTest {
     )
 
     private fun ui(vararg bubbles: ConvItem.Bubble, writable: Boolean = true, canEdit: Boolean = false) =
-        selectionUi(bubbles.toList(), writable, connected = true) { canEdit }!!
+        selectionUi(bubbles.toList(), ChatRules(writable), connected = true) { canEdit }!!
 
     private fun actions(vararg bubbles: ConvItem.Bubble, writable: Boolean = true, canEdit: Boolean = false) =
         ui(*bubbles, writable = writable, canEdit = canEdit).actions
 
     @Test
     fun oneMessage() {
-        assertEquals(setOf(Reply, Copy, Star, Delete, SelectText), actions(bubble()))
-        assertEquals(setOf(Reply, Copy, Star, Edit, Delete, SelectText), actions(bubble(own = true), canEdit = true))
+        assertEquals(setOf(Reply, Forward, Copy, Star, Pin, Delete, SelectText), actions(bubble()))
+        assertEquals(
+            setOf(Reply, Forward, Copy, Star, Pin, Info, Edit, Delete, SelectText),
+            actions(bubble(own = true), canEdit = true)
+        )
         assertEquals(
             "a caption is text",
-            setOf(Reply, Copy, Star, Delete, SelectText),
+            setOf(Reply, Forward, Copy, Star, Pin, Delete, SelectText),
             actions(bubble(content = photo))
         )
-        assertEquals("nothing to copy", setOf(Reply, Star, Delete), actions(bubble(content = voice)))
+        assertEquals("nothing to copy", setOf(Reply, Forward, Star, Pin, Delete), actions(bubble(content = voice)))
     }
 
     @Test
@@ -81,18 +88,53 @@ class SelectionUiTest {
 
     @Test
     fun whereTheOwnerCannotWrite() {
-        assertEquals(setOf(Copy, Star, Delete, SelectText), actions(bubble(), writable = false))
+        assertEquals(setOf(Forward, Copy, Star, Delete, SelectText), actions(bubble(), writable = false))
         assertNull(ui(bubble(), writable = false).quickBar)
     }
 
     @Test
     fun several() {
         val other = bubble("2", voice)
-        assertEquals(setOf(Copy, Star, Delete), actions(bubble(), other, canEdit = true))
+        assertEquals(setOf(Forward, Copy, Star, Delete), actions(bubble(), other, canEdit = true))
         assertNull(ui(bubble(), other).quickBar)
         val waiting = bubble("3", own = true, receipt = Receipt.Pending)
         assertEquals("only what fits all", setOf(Copy), actions(bubble(), waiting))
         assertEquals(setOf(Copy, Delete), actions(bubble(), waiting.copy(shownFailed = true)))
+    }
+
+    private fun labelled(kind: ContentKind?, phoneOnly: Boolean = false) =
+        MessageContent.Labelled(kind, "label", null, phoneOnly)
+
+    @Test
+    fun whatCannotBeForwarded() {
+        assertFalse(Forward in actions(bubble(content = labelled(ContentKind.Poll))))
+        assertFalse(Forward in actions(bubble(content = MessageContent.Interactive("Choose"))))
+        assertFalse("one of them", Forward in actions(bubble(), bubble("2", labelled(ContentKind.Poll))))
+        val once = actions(bubble(content = labelled(ContentKind.ViewOnce, phoneOnly = true)))
+        assertFalse(Forward in once)
+        assertFalse("nor is it pinned", Pin in once)
+    }
+
+    @Test
+    fun whoMayPin() {
+        fun of(rules: ChatRules) = selectionUi(listOf(bubble()), rules, connected = true) { false }!!.actions
+        assertFalse(Pin in of(ChatRules(writable = true, mayPin = false)))
+        assertFalse(Pin in of(ChatRules(writable = false)))
+        val pinned = of(ChatRules(writable = true, pinned = setOf("1")))
+        assertTrue(Unpin in pinned)
+        assertFalse(Pin in pinned)
+        val locked = of(ChatRules(writable = true, mayPin = false, pinned = setOf("1")))
+        assertFalse(Unpin in locked)
+    }
+
+    @Test
+    fun onlyWhatFailedIsDeletedOffline() {
+        fun deletes(vararg all: ConvItem.Bubble) =
+            selectionUi(all.toList(), ChatRules(true), connected = false) { false }!!.deletes
+        val failed = bubble(own = true, receipt = Receipt.Failed, failed = true)
+        assertTrue(deletes(failed))
+        assertFalse(deletes(failed, bubble("2")))
+        assertFalse("without an answer", deletes(bubble(own = true, receipt = Receipt.Pending, failed = true)))
     }
 
     @Test
@@ -105,7 +147,7 @@ class SelectionUiTest {
     }
 
     @Test
-    fun nothingSelected() = assertNull(selectionUi(emptyList(), true, true) { false })
+    fun nothingSelected() = assertNull(selectionUi(emptyList(), ChatRules(true), true) { false })
 
     @Test
     fun theOwnersReactionIsMarkedAndAddedWhenItIsAnother() {

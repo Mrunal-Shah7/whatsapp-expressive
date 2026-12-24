@@ -20,6 +20,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -50,9 +51,13 @@ import com.xenostar.zapfast.core.designsystem.motion.ZapSpeed
 import com.xenostar.zapfast.core.designsystem.motion.rememberZapScreenTransitions
 import com.xenostar.zapfast.core.designsystem.motion.zapEffects
 import com.xenostar.zapfast.core.model.ChatId
+import com.xenostar.zapfast.core.model.ForwardRequest
+import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.ViewerRequest
 import com.xenostar.zapfast.feature.chats.ChatsRoute
 import com.xenostar.zapfast.feature.conversation.ConversationRoute
+import com.xenostar.zapfast.feature.conversation.forward.ForwardRoute
+import com.xenostar.zapfast.feature.conversation.info.MessageInfoRoute
 import com.xenostar.zapfast.feature.mediaviewer.MediaViewerRoute
 import com.xenostar.zapfast.feature.mediaviewer.ViewerHooks
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -71,6 +76,12 @@ data class ConversationKey(val chatId: String) : ShellKey
 /** A photo, video or GIF full screen, over its conversation (change 019). */
 data class MediaViewerKey(val request: ViewerRequest) : ShellKey
 
+/** Choosing where messages go, over their conversation or its viewer (change 022). */
+data class ForwardKey(val request: ForwardRequest) : ShellKey
+
+/** Who got a message, over its conversation (change 022). */
+data class MessageInfoKey(val ref: MessageRef) : ShellKey
+
 data object ChatsKey : TopLevelKey
 
 data object UpdatesKey : TopLevelKey
@@ -83,7 +94,8 @@ data object SettingsKey : TopLevelKey
 internal val topLevelKeys = listOf(ChatsKey, UpdatesKey, CallsKey, SettingsKey)
 
 /**
- * The shell's back stack: Chats, then at most one other destination, and over a conversation at most its viewer, so
+ * The shell's back stack: Chats, then at most one other destination, a conversation, and over it its viewer, the
+ * forward screen (over the viewer too) or message info, so
  * Back returns to Chats and Back from Chats leaves the shell. Scoped to the outer `MainKey` entry, so it survives
  * rotation.
  */
@@ -99,8 +111,10 @@ constructor() : ViewModel() {
     /** Opens a conversation over the current destination, replacing a conversation already on top. */
     fun open(chat: ChatId) {
         val key = ConversationKey(chat.value)
-        // A viewer never stays under another conversation.
-        if (stack.lastOrNull() is MediaViewerKey) stack.removeAt(stack.lastIndex)
+        // Nothing of one conversation stays under another.
+        while (stack.lastOrNull() !is ConversationKey && stack.lastOrNull() !is TopLevelKey) {
+            stack.removeAt(stack.lastIndex)
+        }
         if (stack.lastOrNull() == key) return
         if (stack.lastOrNull() is ConversationKey) stack.removeAt(stack.lastIndex)
         stack.add(key)
@@ -113,9 +127,24 @@ constructor() : ViewModel() {
         stack.add(MediaViewerKey(request))
     }
 
-    /** The picture-in-picture window was closed: its viewer goes too. */
+    /** The picture-in-picture window was closed: its viewer goes too, with what is over it. */
     fun closeViewer() {
-        if (stack.lastOrNull() is MediaViewerKey) stack.removeAt(stack.lastIndex)
+        val viewer = stack.indexOfFirst { it is MediaViewerKey }
+        if (viewer >= 0) while (stack.size > viewer) stack.removeAt(stack.lastIndex)
+    }
+
+    /** Opens the forward screen over the chat it forwards from, or over that chat's viewer. */
+    fun openForward(request: ForwardRequest) {
+        val from = when (val top = stack.lastOrNull()) {
+            is ConversationKey -> top.chatId
+            is MediaViewerKey -> top.request.chat.value
+            else -> null
+        }
+        if (from == request.from.value) stack.add(ForwardKey(request))
+    }
+
+    fun openInfo(ref: MessageRef) {
+        if (stack.lastOrNull() == ConversationKey(ref.chat.value)) stack.add(MessageInfoKey(ref))
     }
 
     fun select(key: TopLevelKey) {
@@ -133,6 +162,14 @@ constructor() : ViewModel() {
     }
 }
 
+/** The ways out of a conversation (changes 016 to 022). */
+class ConversationExits(
+    val onBack: () -> Unit,
+    val onOpenViewer: (ViewerRequest) -> Unit,
+    val onForward: (ForwardRequest) -> Unit,
+    val onInfo: (MessageRef) -> Unit
+)
+
 private val NavBarRoom = 80.dp + 16.dp
 
 /**
@@ -145,9 +182,13 @@ fun MainShell(
     chats: @Composable (NestedScrollConnection, Dp, (ChatId) -> Unit) -> Unit = { scroll, bottom, open ->
         ChatsRoute(scroll, bottom, onOpenChat = open)
     },
-    conversation: @Composable (String, Boolean, () -> Unit, (ViewerRequest) -> Unit) -> Unit =
-        { chatId, onTop, onBack, onOpenViewer -> ConversationRoute(chatId, onTop, onBack, onOpenViewer) },
-    viewer: @Composable (ViewerRequest, () -> Unit) -> Unit = { request, onBack -> ShellViewer(request, onBack) },
+    conversation: @Composable (String, Boolean, ConversationExits) -> Unit = { chatId, onTop, exits ->
+        ConversationRoute(chatId, onTop, exits.onBack, exits.onOpenViewer, exits.onForward, exits.onInfo)
+    },
+    viewer: @Composable (ViewerRequest, () -> Unit, (ForwardRequest) -> Unit) -> Unit =
+        { request, onBack, onForward -> ShellViewer(request, onBack, onForward) },
+    forward: @Composable (ForwardRequest, () -> Unit) -> Unit = { request, onDone -> ForwardRoute(request, onDone) },
+    info: @Composable (MessageRef, () -> Unit) -> Unit = { ref, onBack -> MessageInfoRoute(ref, onBack) },
     pictureInPictureClosed: @Composable () -> Flow<Unit> = { hiltViewModel<PictureInPictureViewModel>().closed }
 ) {
     val closed = pictureInPictureClosed()
@@ -188,12 +229,26 @@ fun MainShell(
                         }
                         entry<ConversationKey>(metadata = fromTheSide) { key ->
                             Shared(shared) {
-                                conversation(key.chatId, viewModel.top == key, { viewModel.back() }) {
-                                    viewModel.openViewer(it)
+                                val exits = remember(viewModel) {
+                                    ConversationExits(
+                                        { viewModel.back() },
+                                        viewModel::openViewer,
+                                        viewModel::openForward,
+                                        viewModel::openInfo
+                                    )
                                 }
+                                conversation(key.chatId, viewModel.top == key, exits)
                             }
                         }
-                        entry<MediaViewerKey> { key -> Shared(shared) { viewer(key.request) { viewModel.back() } } }
+                        entry<MediaViewerKey> { key ->
+                            Shared(shared) { viewer(key.request, { viewModel.back() }, viewModel::openForward) }
+                        }
+                        entry<ForwardKey>(metadata = fromTheSide) { key ->
+                            Shared(shared) { forward(key.request) { viewModel.back() } }
+                        }
+                        entry<MessageInfoKey>(metadata = fromTheSide) { key ->
+                            Shared(shared) { info(key.ref) { viewModel.back() } }
+                        }
                         entry<UpdatesKey>(metadata = throughEachOther) {
                             PlaceholderDestination(
                                 stringResource(R.string.nav_updates),
@@ -277,7 +332,7 @@ constructor(val pictureInPicture: PictureInPicture) : ViewModel() {
 
 /** The viewer with the picture-in-picture window's state and requests. */
 @Composable
-private fun ShellViewer(request: ViewerRequest, onBack: () -> Unit) {
+private fun ShellViewer(request: ViewerRequest, onBack: () -> Unit, onForward: (ForwardRequest) -> Unit) {
     val pip: PictureInPictureViewModel = hiltViewModel()
     val active by pip.pictureInPicture.active.collectAsStateWithLifecycle()
     MediaViewerRoute(
@@ -288,7 +343,8 @@ private fun ShellViewer(request: ViewerRequest, onBack: () -> Unit) {
             onPip = pip.pictureInPicture::request,
             onEnterPip = pip.pictureInPicture::requestEnter,
             playPause = pip.pictureInPicture.playPause
-        )
+        ),
+        onForward
     )
 }
 

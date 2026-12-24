@@ -59,6 +59,8 @@ import com.xenostar.zapfast.core.designsystem.component.rememberZapLargeTitleBar
 import com.xenostar.zapfast.core.designsystem.component.sharedAvatar
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.ChatId
+import com.xenostar.zapfast.core.model.ForwardRequest
+import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.ViewerRequest
 import com.xenostar.zapfast.core.samples.SampleChats
 import com.xenostar.zapfast.core.testing.setAnimatorScale
@@ -106,14 +108,18 @@ class MainShellTest {
         MainShell(
             viewModel,
             chats = { scroll, bottom, open -> Chats(scroll, bottom, open) },
-            conversation = { chatId, onTop, onBack, _ ->
+            conversation = { chatId, onTop, exits ->
                 if (chat) {
                     Chat(chatId)
                 } else {
-                    Text("Conversation $chatId on top $onTop", Modifier.clickable(onClick = onBack))
+                    Text("Conversation $chatId on top $onTop", Modifier.clickable(onClick = exits.onBack))
                 }
             },
-            viewer = { request, onBack -> Text("Viewer ${request.messageId}", Modifier.clickable(onClick = onBack)) },
+            viewer = { request, onBack, _ ->
+                Text("Viewer ${request.messageId}", Modifier.clickable(onClick = onBack))
+            },
+            forward = { request, onDone -> Text("Forward ${request.ids}", Modifier.clickable(onClick = onDone)) },
+            info = { ref, onBack -> Text("Info ${ref.id}", Modifier.clickable(onClick = onBack)) },
             pictureInPictureClosed = { emptyFlow() }
         )
     }
@@ -156,6 +162,54 @@ class MainShellTest {
     private fun show(viewModel: MainShellViewModel = MainShellViewModel()): MainShellViewModel {
         rule.setContent { Shell(viewModel) }
         return viewModel
+    }
+
+    private val request = ForwardRequest(ChatId("a"), listOf("m"), labelled = false)
+
+    /** AC-19 (spec 022): over the viewer, sending or going back returns to it. */
+    @Test
+    fun forwardOverTheViewerComesBackToIt() {
+        val shell = MainShellViewModel()
+        shell.open(ChatId("a"))
+        shell.openViewer(ViewerRequest(ChatId("a"), "p", single = true, startMs = 0L))
+        rule.setContent { Shell(shell) }
+        rule.runOnIdle { shell.openForward(request) }
+        rule.onNodeWithText("Forward [m]").performClick()
+        rule.onNodeWithText("Viewer p").assertIsDisplayed()
+    }
+
+    @Test
+    fun onlyOverTheirOwnChat() {
+        val shell = MainShellViewModel()
+        shell.openForward(request)
+        shell.openInfo(MessageRef(ChatId("a"), "m"))
+        shell.open(ChatId("b"))
+        shell.openForward(request)
+        shell.openInfo(MessageRef(ChatId("a"), "m"))
+        assertEquals(listOf(ChatsKey, ConversationKey("b")), shell.stack.toList())
+    }
+
+    @Test
+    fun openingAChatClosesWhatIsOverTheLast() {
+        val shell = MainShellViewModel()
+        shell.open(ChatId("a"))
+        shell.openViewer(ViewerRequest(ChatId("a"), "p", single = true, startMs = 0L))
+        shell.openForward(request)
+        shell.open(ChatId("b"))
+        assertEquals(listOf(ChatsKey, ConversationKey("b")), shell.stack.toList())
+        shell.openInfo(MessageRef(ChatId("b"), "m"))
+        shell.open(ChatId("b"))
+        assertEquals(listOf(ChatsKey, ConversationKey("b")), shell.stack.toList())
+    }
+
+    @Test
+    fun aClosedWindowTakesTheViewerAndWhatIsOverIt() {
+        val shell = MainShellViewModel()
+        shell.open(ChatId("a"))
+        shell.openViewer(ViewerRequest(ChatId("a"), "p", single = true, startMs = 0L))
+        shell.openForward(request)
+        shell.closeViewer()
+        assertEquals(listOf(ChatsKey, ConversationKey("a")), shell.stack.toList())
     }
 
     @Test

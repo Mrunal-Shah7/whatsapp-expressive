@@ -30,10 +30,12 @@ import com.xenostar.zapfast.core.samples.SampleConversations
 import com.xenostar.zapfast.core.testing.FakeChatRepository
 import com.xenostar.zapfast.core.testing.FakeComposerRepository
 import com.xenostar.zapfast.core.testing.FakeConversationRepository
+import com.xenostar.zapfast.core.testing.FakeForwardRepository
 import com.xenostar.zapfast.core.testing.FakeLinkRepository
 import com.xenostar.zapfast.core.testing.FakeMediaRepository
 import com.xenostar.zapfast.core.testing.FakeMessageActionsRepository
 import com.xenostar.zapfast.core.testing.FakeMessageActionsRepository.Call
+import com.xenostar.zapfast.core.testing.FakePinRepository
 import com.xenostar.zapfast.core.testing.FakeTextClipboard
 import com.xenostar.zapfast.core.testing.MainDispatcherRule
 import kotlinx.coroutines.CoroutineStart
@@ -72,7 +74,8 @@ class ConversationViewModelTest {
         chat.value, conversations, chats, link, visible, {
             SampleChats.ZONE
         }, context, main.dispatcher, composer, java.time.Clock.systemUTC(), media,
-        FakeMessageActionsRepository(), FakeTextClipboard(), ReplyRequests()
+        FakeMessageActionsRepository(), FakeTextClipboard(), ReplyRequests(),
+        FakeForwardRepository(), FakePinRepository()
     ) { path, _, _ ->
         opened += path
         handover

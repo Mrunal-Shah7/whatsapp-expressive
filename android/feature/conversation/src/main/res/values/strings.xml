@@ -109,9 +109,13 @@
     </plurals>
     <string name="conv_more">More options</string>
     <string name="conv_copy">Copy</string>
+    <string name="conv_forward">Forward</string>
     <string name="conv_star">Star</string>
     <string name="conv_unstar">Unstar</string>
     <string name="conv_starred">Starred</string>
+    <string name="conv_pin">Pin</string>
+    <string name="conv_unpin">Unpin</string>
+    <string name="conv_info">Info</string>
     <string name="conv_delete">Delete</string>
     <string name="conv_select_text">Select text</string>
     <string name="conv_react">React</string>
@@ -130,6 +134,23 @@
     <string name="conv_delete_me">Delete for me</string>
     <string name="conv_delete_cancel">Cancel</string>
     <string name="conv_jump_loading">Loading…</string>
+    <!-- Pinned messages (change 022). -->
+    <string name="conv_pin_time">Choose how long your pin lasts</string>
+    <string name="conv_pin_day">24 hours</string>
+    <string name="conv_pin_week">7 days</string>
+    <string name="conv_pin_month">30 days</string>
+    <string name="conv_pinned">PINNED</string>
+    <string name="conv_pinned_of">PINNED · %1$d OF %2$d</string>
+    <string name="conv_pinned_spoken">Pinned message: %1$s</string>
+    <string name="conv_pinned_spoken_of">Pinned message %1$d of %2$d: %3$s</string>
+    <string name="conv_go_to_message">Go to message</string>
+    <string name="conv_pins">Pinned messages</string>
+    <string name="conv_pins_all">Show all pinned messages</string>
+    <string name="conv_pin_by">Pinned by %1$s · %2$s</string>
+    <string name="conv_pin_by_you">Pinned by you · %1$s</string>
+    <string name="conv_pin_notice">%1$s pinned a message</string>
+    <string name="conv_pin_notice_you">You pinned a message</string>
+    <string name="conv_pin_notice_unknown">A message was pinned</string>
     <!-- Snackbars. -->
     <string name="conv_select_most">You can select up to 100 messages</string>
     <string name="conv_away">You\'re offline</string>
@@ -139,6 +160,14 @@
         <item quantity="other">%d messages copied</item>
     </plurals>
     <string name="conv_copy_too_long">Couldn\'t copy. Try fewer messages.</string>
+    <string name="conv_pin_full">This chat already has 3 pinned messages. Unpin one first.</string>
+    <string name="conv_pin_failed">Couldn\'t pin. Try again.</string>
+    <string name="conv_unpin_failed">Couldn\'t unpin. Try again.</string>
+    <string name="conv_forwarded_all">Forwarded</string>
+    <plurals name="conv_forward_failed">
+        <item quantity="one">Couldn\'t forward %d message. Try again.</item>
+        <item quantity="other">Couldn\'t forward %d messages. Try again.</item>
+    </plurals>
     <string name="conv_react_failed">Couldn\'t react. Try again.</string>
     <string name="conv_star_failed">Couldn\'t star. Try again.</string>
     <string name="conv_unstar_failed">Couldn\'t unstar. Try again.</string>
@@ -147,4 +176,41 @@
     <string name="conv_delete_everyone_late">It\'s too late to delete this for everyone</string>
     <string name="conv_message_missing">This message isn\'t available anymore</string>
     <string name="conv_message_not_loaded">Couldn\'t load older messages. Try again.</string>
+    <!-- Forward to (change 022). -->
+    <string name="fwd_title">Forward to…</string>
+    <string name="fwd_close">Close</string>
+    <string name="fwd_selected">%1$d of %2$d selected</string>
+    <string name="fwd_search">Search</string>
+    <string name="fwd_search_close">Close search</string>
+    <string name="fwd_recent">Recent chats</string>
+    <plurals name="fwd_members">
+        <item quantity="one">%d member</item>
+        <item quantity="other">%d members</item>
+    </plurals>
+    <string name="fwd_none">No chats to forward to</string>
+    <string name="fwd_no_results">No results for “%1$s”</string>
+    <string name="fwd_remove">Remove %1$s</string>
+    <plurals name="fwd_messages">
+        <item quantity="one">%d message</item>
+        <item quantity="other">%d messages</item>
+    </plurals>
+    <string name="fwd_labelled">%1$s · forwarded</string>
+    <plurals name="fwd_send">
+        <item quantity="one">Forward to %d chat</item>
+        <item quantity="other">Forward to %d chats</item>
+    </plurals>
+    <plurals name="fwd_limit">
+        <item quantity="one">You can forward this to %d chat</item>
+        <item quantity="other">You can forward to up to %d chats</item>
+    </plurals>
+    <!-- Message info (change 022). -->
+    <string name="info_title">Message info</string>
+    <string name="info_played">Played by</string>
+    <string name="info_read">Read by</string>
+    <string name="info_delivered">Delivered to</string>
+    <string name="info_waiting">Waiting</string>
+    <string name="info_none">No receipts yet</string>
+    <string name="info_read_at">Read</string>
+    <string name="info_delivered_at">Delivered</string>
+    <string name="info_unknown">—</string>
 </resources>

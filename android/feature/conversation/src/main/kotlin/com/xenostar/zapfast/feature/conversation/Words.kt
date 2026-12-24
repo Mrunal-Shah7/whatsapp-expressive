@@ -36,6 +36,13 @@ class ConvFormats(val locale: Locale, is24Hour: Boolean, private val today: Stri
         else -> dayMonthYear.format(day)
     }
 
+    /** When something happened (change 022): "9:41 PM" today, else the date pill's day and the time. */
+    fun moment(ms: Long, nowMs: Long, zone: ZoneId): String {
+        val day = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
+        val now = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
+        return if (day == now) time(ms, zone) else "${day(day, now)}, ${time(ms, zone)}"
+    }
+
     /** "3 Dec": the day of a last-seen time before yesterday. */
     fun shortDay(day: LocalDate): String = shortDay.format(day)
 

@@ -84,6 +84,7 @@ import com.xenostar.zapfast.core.designsystem.theme.OnBlackColors
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.DownloadFailure
 import com.xenostar.zapfast.core.model.DownloadState
+import com.xenostar.zapfast.core.model.ForwardRequest
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.ViewerRequest
 import java.io.File
@@ -95,6 +96,8 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 
 private const val MAX_ZOOM = 4f
@@ -115,21 +118,28 @@ class ViewerHooks(
 
 /** The full-screen viewer for [request] (spec 019, "Viewer"), with its view model. */
 @Composable
-fun MediaViewerRoute(request: ViewerRequest, onBack: () -> Unit, hooks: ViewerHooks = ViewerHooks()) {
+fun MediaViewerRoute(
+    request: ViewerRequest,
+    onBack: () -> Unit,
+    hooks: ViewerHooks = ViewerHooks(),
+    onForward: (ForwardRequest) -> Unit = {}
+) {
     val viewModel =
         hiltViewModel<ViewerViewModel, ViewerViewModel.Factory>(key = request.toKey()) { it.create(request) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val latestBack by rememberUpdatedState(onBack)
+    val latestForward by rememberUpdatedState(onForward)
     LaunchedEffect(state.closed) { if (state.closed) latestBack() }
     WindowVisibleEffect(viewModel::visible)
     val snackbars = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val haptics by rememberUpdatedState(rememberZapHaptics())
     LaunchedEffect(viewModel) {
-        // A new one takes the place of the one on screen.
-        viewModel.notices.collectLatest {
-            haptics(ZapHaptic.Reject)
-            snackbars.showSnackbar(resources.getString(it))
+        launch { viewModel.forwarding.collect { latestForward(it) } }
+        // A new one takes the place of the one on screen; only what did not work is felt.
+        merge(viewModel.notices, viewModel.forwarded.map { null }).collectLatest { failure ->
+            if (failure != null) haptics(ZapHaptic.Reject)
+            snackbars.showSnackbar(resources.getString(failure ?: R.string.viewer_forwarded))
         }
     }
     ViewerScreen(
@@ -148,6 +158,7 @@ fun MediaViewerRoute(request: ViewerRequest, onBack: () -> Unit, hooks: ViewerHo
                     onBack()
                 },
                 onStar = viewModel::star,
+                onForward = viewModel::forward,
                 onDelete = viewModel::askDelete,
                 onDeleteForMe = viewModel::deleteForMe,
                 onDeleteForEveryone = viewModel::deleteForEveryone,

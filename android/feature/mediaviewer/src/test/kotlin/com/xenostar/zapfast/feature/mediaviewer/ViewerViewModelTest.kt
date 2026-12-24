@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.data.ActionFailure
 import com.xenostar.zapfast.core.data.ActionOutcome
+import com.xenostar.zapfast.core.data.ForwardOutcome
 import com.xenostar.zapfast.core.data.PictureInPicture
 import com.xenostar.zapfast.core.data.REVOKE_WINDOW_MS
 import com.xenostar.zapfast.core.data.ReplyRequests
@@ -15,6 +16,7 @@ import com.xenostar.zapfast.core.model.AlbumItem
 import com.xenostar.zapfast.core.model.Attachment
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.DownloadState
+import com.xenostar.zapfast.core.model.ForwardRequest
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MediaKey
 import com.xenostar.zapfast.core.model.MediaKind
@@ -26,6 +28,7 @@ import com.xenostar.zapfast.core.samples.SampleConversations
 import com.xenostar.zapfast.core.testing.FakeChatRepository
 import com.xenostar.zapfast.core.testing.FakeComposerRepository
 import com.xenostar.zapfast.core.testing.FakeConversationRepository
+import com.xenostar.zapfast.core.testing.FakeForwardRepository
 import com.xenostar.zapfast.core.testing.FakeLinkRepository
 import com.xenostar.zapfast.core.testing.FakeMediaRepository
 import com.xenostar.zapfast.core.testing.FakeMessageActionsRepository
@@ -62,6 +65,7 @@ class ViewerViewModelTest {
     private val link = FakeLinkRepository()
     private val actions = FakeMessageActionsRepository()
     private val replies = ReplyRequests()
+    private val forwards = FakeForwardRepository()
     private var now = 0L
     private val clock = object : Clock() {
         override fun getZone(): ZoneId = ZoneOffset.UTC
@@ -103,6 +107,7 @@ class ViewerViewModelTest {
             link,
             actions,
             replies,
+            forwards,
             clock,
             { path, _, _ ->
                 opened += path
@@ -275,6 +280,32 @@ class ViewerViewModelTest {
             ),
             notices
         )
+    }
+
+    /** AC-19: the picker opens for the shown item; how it ended is told once the viewer is on screen. */
+    @Test
+    fun forwardsTheShownItem() = test { vm ->
+        photoSent()
+        val asked = mutableListOf<ForwardRequest>()
+        val notices = mutableListOf<Int>()
+        var told = 0
+        backgroundScope.launch { vm.forwarding.collect { asked += it } }
+        backgroundScope.launch { vm.notices.collect { notices += it } }
+        backgroundScope.launch { vm.forwarded.collect { told++ } }
+        val item = online(vm)
+        vm.forward(item)
+        runCurrent()
+        assertEquals(listOf(ForwardRequest(chat, listOf(item.id), item.labelled)), asked)
+        vm.visible(false)
+        forwards.outcomes.value = listOf(ForwardOutcome(chat, 0))
+        runCurrent()
+        assertEquals(0, told)
+        vm.visible(true)
+        runCurrent()
+        assertEquals(1, told)
+        forwards.outcomes.value = listOf(ForwardOutcome(chat, 1))
+        runCurrent()
+        assertEquals(listOf(R.string.viewer_forward_failed), notices)
     }
 
     /** AC-17: a reaction sent in the chat can be refused once the viewer is open over it. */

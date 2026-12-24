@@ -82,4 +82,24 @@ class PanelScreenshots {
     fun deleteSeveralLight() = capture("PanelDelete-light", ThemeMode.Light) {
         ConversationPanel(PanelUi.Delete(3, everyone = false), SelectionCallbacks())
     }
+
+    @Test
+    fun pinTime() = capture("PanelPinTime-dark", ThemeMode.Dark) {
+        ConversationPanel(PanelUi.PinTime, SelectionCallbacks())
+    }
+
+    @Test
+    fun pinTimeLight() = capture("PanelPinTime-light", ThemeMode.Light) {
+        ConversationPanel(PanelUi.PinTime, SelectionCallbacks())
+    }
+
+    @Test
+    fun pins() = capture("PanelPins-dark", ThemeMode.Dark) {
+        val rows = listOf(
+            PinUi("a", "Meet at the north lot, 7:00 sharp", own = true, by = null, pinnedAtMs = 0L),
+            PinUi("b", "Weather says clear until 3pm. Let’s vote on the route", false, "Jonas Weber", 0L),
+            PinUi("c", "Photo", own = false, by = null, pinnedAtMs = 0L)
+        )
+        ConversationPanel(PanelUi.Pins(rows), SelectionCallbacks()) { "Yesterday, 21:41" }
+    }
 }

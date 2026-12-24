@@ -33,9 +33,11 @@ import com.xenostar.zapfast.core.samples.SampleConversations
 import com.xenostar.zapfast.core.testing.FakeChatRepository
 import com.xenostar.zapfast.core.testing.FakeComposerRepository
 import com.xenostar.zapfast.core.testing.FakeConversationRepository
+import com.xenostar.zapfast.core.testing.FakeForwardRepository
 import com.xenostar.zapfast.core.testing.FakeLinkRepository
 import com.xenostar.zapfast.core.testing.FakeMediaRepository
 import com.xenostar.zapfast.core.testing.FakeMessageActionsRepository
+import com.xenostar.zapfast.core.testing.FakePinRepository
 import com.xenostar.zapfast.core.testing.FakeTextClipboard
 import java.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -82,7 +84,7 @@ class ColourChangeTest {
                     FakeMediaRepository(),
                     FakeMessageActionsRepository(),
                     FakeTextClipboard(),
-                    ReplyRequests()
+                    ReplyRequests(), FakeForwardRepository(), FakePinRepository()
                 ) { _, _, _ -> Handover.Opened }
             }
         }

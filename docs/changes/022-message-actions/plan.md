@@ -716,7 +716,7 @@ Everything else of part 1 stays as it is, except what "Reactions and "Not sent" 
 | AC-21 | `ConversationScreenshotTest.pinned` (`ConvGroup`, dark and light), `PinnedBannerTest`; `ConversationRouteTest.theBannerGoesToEachPin`, `.thePinsList`; `MessageActionsViewModelTest.aPinsMentionIsNamed` |
 | AC-22 | `ItemsTest.pinNotices…` |
 | AC-23 | `ReceiptsTest` for the sections; `ReceiptsRepositoryTest.leavingOneScreenKeepsTheNext`; `MessageInfoViewModelTest`; `MessageInfoScreenshotTest` (group, one-to-one, none yet; dark and light); hands-on in the group the owner names |
-| AC-24 | `ForwardRouteTest.turningThePhoneKeepsTheTicks`, `ConversationRouteTest.turningThePhoneKeepsThePinTime` |
+| AC-24 | `ForwardRouteTest.turningThePhoneKeepsTheTicks`, `PinTimePanelTest.turningThePhoneKeepsThePinTime` |
 | AC-25, AC-26 | `ForwardScreenshotTest` and `MessageInfoScreenshotTest` at 200 %; `ConvSelect` with six buttons at 320 dp; Rust `debug_hides_part_two_fields`; the checklist rows |
 
 Commands: the fork's first, in WSL; then those of `CLAUDE.md`, module first. The core is built once, in the data pull request.

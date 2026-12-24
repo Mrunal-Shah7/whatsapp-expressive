@@ -83,12 +83,12 @@ class ChatsReturnTest {
                 MainShell(
                     shell,
                     chats = { scroll, bottom, open -> ChatsRoute(scroll, bottom, open, viewModel) },
-                    conversation = { chatId, _, _, _ ->
+                    conversation = { chatId, _, _ ->
                         Column(Modifier.fillMaxSize()) {
                             ShapeAvatar(chatId, "M", 40.dp, Modifier.sharedAvatar("avatar-$chatId"))
                         }
                     },
-                    viewer = { _, _ -> },
+                    viewer = { _, _, _ -> },
                     pictureInPictureClosed = { emptyFlow() }
                 )
             }
