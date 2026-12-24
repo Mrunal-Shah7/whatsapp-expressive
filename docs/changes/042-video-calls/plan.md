@@ -1,6 +1,6 @@
 # Plan: video calls
 
-**Status:** Draft
+**Status:** Agreed (owner, 2026-12-24)
 **Triage:** [TR-076](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/video-bridge`, then
 `feature/video-data`, from `main`; part 2 on `feature/video-screens` (see "Two parts")
 **EGM review:** plan 2026-12-24: 6 blocker, 38 major, 38 nit; 78 fixed, 1 contested, 0 escalated, 3 declined

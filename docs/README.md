@@ -79,7 +79,7 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 | 24 | Updates tab: followed channels, read-only feed, mute, empty state (F-UPD-4, from item 31) | PRD §9.12 F-UPD-*, §11.5; DESIGN Updates, Channel | 07 | 9 | TR-067 | plan |
 | 22 | Groups: create, info, admin actions, permissions, invite links and join, leave, @mentions | PRD §9.10 F-GRP-*, F-CMP-5; DESIGN GroupInfo, GroupPerms, NewGroupMembers, NewGroupDetails, InvitePreview | 05 | 21 | TR-065 | plan |
 | 25 | Voice calls: Telecom, call state machine, call audio, incoming call on the lock screen, in-call screen, call log, proximity, missed calls | PRD F-CAL-1–5/7/8/10; TRD §7.10; DESIGN Calls, VoiceCall, IncomingCall | 06 | 5, 16 | TR-068 | spec |
-| 26 | Video calls: CameraX capture, GL renderer, draggable preview, PiP, thermal limits | PRD F-CAL-6; TRD §7.10; DESIGN VideoCall | 06 | 25 | TR-076 | plan |
+| 26 | Video calls: CameraX capture, GL renderer, draggable preview, PiP, thermal limits | PRD F-CAL-6; TRD §7.10; DESIGN VideoCall | 06 | 25 | TR-076 | plan agreed |
 | 27 | Chat export: text or ZIP, progress and cancel, save or share, allow-export setting | PRD §9.16 F-EXP-*; TRD §7.9; DESIGN ExportChat | 05 | 21 | TR-071 | plan |
 | 28 | Settings screens: profile, appearance, notifications, storage and data, linked device with unlink and relink, proxy, diagnostics, About | PRD §9.17 F-SET-*, F-ONB-8, §11.7; DESIGN Settings to About, Unlinked | 09, 01 | 16, 23 | [TR-072](triage.md) | spec |
 | 29 | Empty, loading, error and offline states; accessibility audit; motion polish | PRD §10.5, §10.8, §10.9; DESIGN ChatsEmpty | all | 17–28 | TR-073 | plan agreed |
