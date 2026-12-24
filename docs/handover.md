@@ -11,6 +11,7 @@ removed after it merges._
 
 - `docs/043-export-intent` (TR-071, change 043): intent accepted (owner, 2026-12-24, PR 109; yes to all eleven, one fork change); the spec follows on its own branch.
   Documents only: built after the UI overhaul, in the owner's own Claude Code session (owner, 2026-12-22).
+- `docs/045-polish-intent` (TR-073, change 045): item 29's intent accepted (owner, 2026-12-24, PR 107; yes to all twelve); the spec follows on its own branch. Documents only: built after the UI overhaul and items 17 to 28, in the owner's own Claude Code session (owner, 2026-12-22).
 - `fix/get-code-after-changed-number` (TR-069, change 041): "Get code" after a changed number; pull request open, merges
   once CI is green.
 - `docs/027-plan` (TR-054, change 027): step 3c's intent and spec are accepted (owner, 2026-12-23, PR 102); the plan is
@@ -20,9 +21,9 @@ removed after it merges._
 - `docs/040-voice-calls-spec` (TR-068, change 040): intent accepted (owner, 2026-12-22, PR 94); spec accepted (owner, 2026-12-24, PR 98; EGM done; video calls ring on the phone only until item 26); plan part 1 next; two fork pull requests. Documents
   only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/037-groups-intent` (TR-065, change 037): intent accepted (owner, 2026-12-22, PR 92; yes to all thirteen); the spec follows on its own branch. Documents only: built after the UI overhaul and item 21, in the owner's own Claude Code session (owner, 2026-12-22).
-- `docs/038-privacy-intent` (TR-066, change 038): intent accepted (owner, 2026-12-22, PR 95; one fork change, for the
-  default message timer); the spec is next. Documents only: built after the UI overhaul (steps 3a and 3b), in the
-  owner's own Claude Code session (owner, 2026-12-22).
+- `docs/038-privacy-spec` (TR-066, change 038): intent accepted (owner, 2026-12-22, PR 95); spec accepted (owner,
+  2026-12-24, PR 97); plan part 1 and a TRD correction next. Documents only: built after the UI overhaul (steps 3a and
+  3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/036-contacts-plan` (TR-063, change 036): intent accepted (owner, 2026-12-22, PR 79; one fork change, for a contact's About); spec drafted, three answers recorded, EGM done; spec accepted (owner, 2026-12-22, PR 80); plan part 1 drafted, EGM review done and its fixes applied, agreed (owner, 2026-12-22, PR 89); part 2 (screens) after steps 3a and 3b. Documents
   only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/035-rich-messages-plan` (TR-062, change 035): intent and spec merged (PRs 77 and 82); plan part 1 drafted
