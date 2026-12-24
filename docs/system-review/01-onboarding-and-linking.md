@@ -7,10 +7,10 @@ Marks: see [README.md](README.md)._
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [027-expressive-onboarding](../changes/027-expressive-onboarding/spec.md) | full | Buttons change shape under the finger, screens move from the side, a haptic when the first sync completes, the pairing code and the QR tab whole at every font size | TR-054 | building |
+| [027-expressive-onboarding](../changes/027-expressive-onboarding/spec.md) | full | Buttons change shape under the finger, screens move from the side, a haptic when the first sync completes, the pairing code and the QR tab whole at every font size | TR-054 | merged (PR 125) |
 | [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | Vivid colours; an outline on the cards at raised contrast | TR-051 | merged (PR 61) |
 | [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | The Link tabs become a button group with a haptic; the linked and copied haptics play once, not again on rotation | TR-050 | merged (PR 47) |
-| [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 3c, change 027 (after step 2a): M3E buttons with press shapes, Link tabs as a button group, haptics on linking and sync, emphasized title | TR-045, TR-054 | step 1 merged (PR 41) |
+| [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 3c, change 027 (after step 2a): M3E buttons with press shapes, Link tabs as a button group, haptics on linking and sync, emphasized title | TR-045, TR-054 | done: every step merged (PR 41 to PR 125) |
 | Build order #6 | full | Onboarding and linking (pairing code, QR, link status, sync progress) | TR-030 | building ([007](../changes/007-onboarding/intent.md)) |
 | Build order #7 | full | A linked install and Syncing's "Open chats" open Chats; the placeholder Home is removed ([change 015](../changes/015-chat-list/build.md)) | TR-038 | merged (PR 28) |
 | [044-settings](../changes/044-settings/spec.md) (build order #28) | full | Linked device with Link again and Unlink; keep or wipe the chats, never wiped unasked; "Device unlinked" state (F-ONB-8, F-SET-7, TR-029) | TR-072 | plan part 1 agreed |

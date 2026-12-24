@@ -1,6 +1,6 @@
 # Build note: the expressive onboarding screens (TR-054)
 
-Branch `feature/expressive-onboarding`, from `main`. Built 2026-12-24.
+Branch `feature/expressive-onboarding`, from `main`. Built 2026-12-24; merged as PR 125, `7ec96e7`.
 
 ## Problem
 
@@ -40,6 +40,7 @@ Each part waited for step 2a's buttons and transitions. The code was one line th
 - **Hands-on** (OnePlus, wireless): [run record](../../runs/2026-12-24-027-expressive-onboarding.md).
 - **The owner's word, 2026-12-24:** "Accept", on pictures from the phone, the movements step by step and a film
   rendered on the computer (AC-2, AC-15).
+- **Merged without the recordings and the owner's own trial,** on the owner's word ("Yes, merge then", 2026-12-24).
 - **The way back:** nothing is stored or sent.
 
 ## Changed pictures
