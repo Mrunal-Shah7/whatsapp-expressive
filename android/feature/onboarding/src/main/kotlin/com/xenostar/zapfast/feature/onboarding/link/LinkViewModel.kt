@@ -169,13 +169,15 @@ constructor(private val repository: LinkRepository, private val entered: Entered
 
     /**
      * Whether [code] may show: never one dismissed before, and never one asked for before this screen (Back, then
-     * Continue), whose number is gone.
+     * Continue) or for a number changed since. Such a code answers the request that was on its way, so the next one can
+     * be sent (TR-069).
      */
     private fun accepts(code: String): Boolean = when {
         code == dismissedCode -> false
 
         lastDigits == null -> {
             dismissedCode = code
+            mutableState.update { it.copy(pending = false) }
             false
         }
 

@@ -9,6 +9,8 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
+- `fix/get-code-after-changed-number` (TR-069, change 041): "Get code" after a changed number; pull request open, merges
+  once CI is green.
 - `docs/027-plan` (TR-054, change 027): step 3c's intent and spec are accepted (owner, 2026-12-23, PR 102); the plan is
   drafted and waits for its EGM review and the owner.
 - `docs/039-updates-intent` (TR-067, change 039): intent accepted (owner, 2026-12-23, PR 93; yes to all twelve, one fork change); the spec is next.
