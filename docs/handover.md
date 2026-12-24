@@ -11,6 +11,8 @@ removed after it merges._
 
 - `docs/046-hardening-intent` (TR-074, change 046): intent accepted (owner, 2026-12-24, PR 106; yes to all twelve); the
   spec follows on its own branch. Documents only: built after the UI overhaul, in the owner's own Claude Code session (owner, 2026-12-22).
+- `docs/047-group-calls-tile-spec` (TR-075, change 047): intent accepted and merged (owner, 2026-12-24, PR 113; yes to all eleven, one fork change); spec next. Documents only: built after items 25, 26 and 30, in the owner's own Claude Code session (owner, 2026-12-22).
+- `docs/044-settings-intent` (TR-072, change 044): intent accepted (owner, 2026-12-24, PR 110; yes to all fourteen, one fork change: a logout keeps the archive); the spec is next. Documents only: built after the UI overhaul (steps 3b and 3c) and items 16 and 23, in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/045-polish-intent` (TR-073, change 045): item 29's intent accepted (owner, 2026-12-24, PR 107; yes to all twelve); the spec follows on its own branch. Documents only: built after the UI overhaul and items 17 to 28, in the owner's own Claude Code session (owner, 2026-12-22).
 - `fix/get-code-after-changed-number` (TR-069, change 041): "Get code" after a changed number; pull request open, merges
   once CI is green.
