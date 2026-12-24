@@ -9,7 +9,9 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `docs/042-video-calls-intent` (TR-070, change 042): intent accepted (owner, 2026-12-24, PR 108; yes to all ten, one fork change: the camera seam); the spec follows on its own branch. Documents only: built after item 25 and the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
+- `docs/042-video-calls-intent` (TR-076, change 042): intent accepted (owner, 2026-12-24, PR 108; yes to all ten, one fork change: the camera seam); the spec follows on its own branch. Documents only: built after item 25 and the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
+- `fix/get-code-after-changed-number` (TR-069, change 041): "Get code" after a changed number; pull request open, merges
+  once CI is green.
 - `docs/027-plan` (TR-054, change 027): step 3c's intent and spec are accepted (owner, 2026-12-23, PR 102); the plan is
   next.
 - `docs/039-updates-spec` (TR-067, change 039): intent accepted and merged (owner, 2026-12-23, PR 93; yes to all twelve, one fork change); spec accepted (owner, 2026-12-24, PR 96; EGM review run, 0 blockers, three review questions answered yes); plan part 1 next.

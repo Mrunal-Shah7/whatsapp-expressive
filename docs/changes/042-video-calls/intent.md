@@ -1,7 +1,7 @@
 # Intent: video calls
 
 **Status:** Accepted (owner, 2026-12-24)
-**Triage:** [TR-070](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-24 by Claude, with the owner
+**Triage:** [TR-076](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-24 by Claude, with the owner
 **From:** [PRD §9.13](../../../PRD.md#913-calls-cal) F-CAL-6, and the video parts of F-CAL-2 and F-CAL-5;
 [PRD §11.6](../../../PRD.md#116-calls); [TRD §7.10](../../../TRD.md#710-calls-f-cal-) "Video", T-12, T-14, §4 (the
 camera seam), §4.2, TR-4; DESIGN §6 "Call controls", §11 "VideoCall", "IncomingCall", "Calls",
