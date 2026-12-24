@@ -1,6 +1,6 @@
 # Intent: hardening and the v1.1.0 release
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-24)
 **Triage:** [TR-074](../../triage.md) · **Raised by:** Owner · **Written:** 2026-12-24 by Claude, with the owner
 **From:** [PRD §12](../../../PRD.md#12-non-functional-requirements) NFR-1 to NFR-10 (NFR-11 for 1:1 calls);
 [PRD §13](../../../PRD.md#13-milestones-and-release-plan) M8; [PRD §14](../../../PRD.md#14-v1-110-acceptance-criteria);
@@ -98,58 +98,72 @@ For the owner, in one message. Each has a recommendation.
    phone script and the size check) first, right after the overhaul, so items 11 to 29 can see their effect as they
    go; and take the measurements that count, the soak and the release after item 29? Or build all of item 30 at the
    end? Recommendation: the tools early, as plan part 1; the measuring, fixes and release as part 2, after item 29.
+   **Answer (owner, 2026-12-24):** yes.
 
 2. **What data the benchmarks run on.** Run them on the real app with the phone offline, reading the owner's real
    archive (realistic sizes, nothing sent, nothing from it kept but the numbers), as `scroll-phone.ps1` does; and
    TRD TR-4's stress case (a 2,000-chat list, a 200-message page) on made-up data in the sample host? Recommendation:
    yes, both.
+   **Answer (owner, 2026-12-24):** yes.
 
 3. **Where they run.** The OnePlus by USB through a script that takes the phone offline and puts the network back,
    on a release-like build; one full pass on the Moto before v1.1.0; no performance measuring in CI (an emulator's
    numbers mean nothing for 120 Hz)? Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 
 4. **When a target is missed.** Item 30 fixes what it can (the Baseline Profile, the startup path, Compose and FFI
    costs from TRD §13). Whatever is still missed comes back to you as a choice before v1.1.0: more work, or a changed
    NFR in a `PRD: …` pull request. Recommendation: yes, and NFR-1 and NFR-5 lose "provisional" once measured.
+   **Answer (owner, 2026-12-24):** yes.
 
 5. **APK size.** Find what fills the APK (the core's native library, Roboto Flex at 1.8 MB, Compose, the libraries
    later items add), shrink what can be shrunk without changing behaviour, then make the CI size line fail a pull
    request whose release APK passes 45 MB. If 45 MB cannot be reached without dropping a feature, you choose.
    Recommendation: yes; the spec weighs storing the native library compressed (a smaller download, a little more
    to unpack on install) against today's uncompressed one.
+   **Answer (owner, 2026-12-24):** yes.
 
 6. **Which build and phone for the soak.** Today releases go on the Moto and debug builds stay on the OnePlus. Run
    the 7-day soak on the Moto with a pre-release from the real pipeline (`v0.8.x`, PRD §13), used as your daily
    WhatsApp, while the OnePlus keeps the debug build for fixes? Recommendation: yes; it tests the signed APK,
    Obtainium updates and the release build's own settings, without an uninstall on the OnePlus.
+   **Answer (owner, 2026-12-24):** yes.
 
 7. **What ends or restarts the soak.** A lost message, a disconnect that does not recover by itself, or a crash in
    a P0 flow is fixed, and the 7 days start again from the fixed build. Smaller bugs are logged and fixed, and do not
    restart it. Each day gets a short entry in a run log: crashes, reconnects, battery, memory, anything odd.
    Recommendation: yes; NFR-4, NFR-5 and NFR-6 are measured during the soak.
+   **Answer (owner, 2026-12-24):** yes.
 
 8. **The core before the soak.** Rebase the core fork on upstream once before the soak starts, so v1.1.0 carries a
    current WhatsApp protocol (PRD R-2, NFR-12); the push to the fork stays your go-ahead (CLAUDE.md "Safety").
    Recommendation: yes, and the soak runs on that core.
+   **Answer (owner, 2026-12-24):** yes.
 
 9. **What blocks v1.1.0.** Every open triage line (today TR-022, TR-026, TR-029, TR-040 and whatever items 11 to 29
    leave) and later-work row (LW-002, LW-004, LW-005) is listed with a proposal, and you mark each as "blocks
    v1.1.0" or "later". Recommendation: yes, with LW-004 (the release key) and LW-002 (protecting `main`) blocking,
    and P2 work (item 31) not blocking.
+   **Answer (owner, 2026-12-24):** yes.
 
 10. **The OnePlus after v1.1.0.** The OnePlus moves from the debug build to the release, which means one uninstall,
     relinking and the history sync again (PRD R-10). Do it once, after v1.1.0 is published, with an export of any
     chat worth keeping first (item 27)? Or keep the OnePlus on debug builds? Recommendation: move it once, after the
     release, so both phones update through Obtainium.
+    **Answer (owner, 2026-12-24):** yes.
 
 11. **A way back (LW-005).** Android blocks installing an older version over a newer one. For v1.1.0, write the
     rollback story down rather than build one: a bad release is fixed by a newer version (for example `v1.1.1`), never
     by a downgrade, and the notes say so. Recommendation: yes.
+    **Answer (owner, 2026-12-24):** yes.
 
 12. **Who does what at the release.** The session prepares everything: the version, the notes, the §14 checklist
     with its evidence and the Baseline Profile; you make the key if not done, approve the run and push the `v1.1.0`
     tag. Recommendation: yes; nothing is tagged without your word that day.
+    **Answer (owner, 2026-12-24):** yes.
 
 ## Revisions
 
-None.
+- 2026-12-24: the owner's answers recorded under each question (yes to every recommendation; "proceed with
+  your recommended options for all of them").
+- 2026-12-24: accepted by the owner.
