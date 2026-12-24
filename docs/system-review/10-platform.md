@@ -145,11 +145,14 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   neighbour's label allows. The large title's letters change in 64 steps with its size; under reduced motion they switch at
   the end. `rememberZapScreenTransitions` gives fade-through and the shared X axis to `NavDisplay`; a chat uses the axis
   (change 025), the four tabs the fade-through at the default speed (change 026). `ZapSmallFab` is the jump button.
+  `ZapHero` is a screen's large shape, which turns into a circle under a finger; `zapStill` keeps content on its way from
+  being tapped or read (change 027).
   [tested; observed on the OnePlus]
 - **The sample host (change 023):** `SampleHostActivity` in `app`'s debug sources shows Chats, a conversation, Link, the
   viewer, the player and a motion page on `core:samples`, in the process `:sample`. It has no Hilt injection and starts
   neither the service nor the core. Its Chats page is the app's own shell, and with `--es do <event>` messages, reactions,
-  a preview or a failure come to the open chat (change 025). `scripts/motion-phone.ps1` records it with the phone offline.
+  a preview or a failure come to the open chat (change 025). Its page `onboarding` runs from Welcome to those chats
+  (change 027). `scripts/motion-phone.ps1` records it with the phone offline.
   [tested: SampleHostTest;
   observed on the OnePlus]
 - **Screenshot tests:** every module with the Compose convention gets Roborazzi on Robolectric (native graphics,
