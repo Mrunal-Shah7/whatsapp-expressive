@@ -541,23 +541,31 @@ What a caller sees; the plan says how.
 1. **Typed answers for edits and leaving.** The core reports a failed rename, description, photo or leave only as an
    English error text. Add typed answers for these to the same fork pull request, so ZapFast shows its own words and
    can tell a failure from a missed answer? Recommendation: yes; the fork pull request is made anyway.
+   **Answer (owner, 2026-12-24):** yes.
 2. **Member rows.** Show the number under members who are not saved contacts, and nothing under saved ones, instead
    of each member's About (one request per member)? Recommendation: yes, as spec 036 did for New chat.
+   **Answer (owner, 2026-12-24):** yes.
 3. **QR code.** Leave out the design's QR code and keep "Invite via link" with Copy, Share and Reset?
    Recommendation: yes; a QR screen can be a later item.
+   **Answer (owner, 2026-12-24):** yes.
 4. **The invite for people who can't be added.** WhatsApp sends them a special invite card, which the core cannot
    send. Send the link as an ordinary text message in each person's chat instead, only when you tap Send?
    Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 5. **New join requests.** Show the count in group info only, with no notification for a new request (notifications
    are item 16's)? Recommendation: yes.
+   **Answer (owner, 2026-12-24):** yes.
 6. **Settings in the create request.** The intent said the timer and permissions are set right after the group is
    made. The WhatsApp library can send the timer and three of the switches (Add other members, Invite via link,
    Approve new members) inside the create request, which the fork would pass; only Edit group settings and Send
    messages would still be set after. Do that? Recommendation: yes; fewer requests, fewer "changed the settings"
    notices in the new group, and less that can fail.
+   **Answer (owner, 2026-12-24):** yes.
 7. **EGM review.** Run the EGM review on this spec before you accept it (installed for this session only)?
    Recommendation: run it, since everything here is seen by the group's members.
+   **Answer (owner, 2026-12-24):** yes.
 
 ## Revisions
 
 - 2026-12-22: first draft.
+- 2026-12-24: the owner's answers recorded (yes to all seven).
