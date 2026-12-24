@@ -1,6 +1,6 @@
 # Spec: chat export
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-24)
 **EGM review:** spec 2026-12-24: 0 blocker, 46 major, 35 nit; 33 fixed, 7 contested, 1 escalated, 5 declined
 **Triage:** [TR-071](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-24
 **From:** [PRD §9.16](../../../PRD.md#916-chat-export-exp) F-EXP-1, F-EXP-2, F-EXP-3;
