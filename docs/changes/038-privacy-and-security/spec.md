@@ -262,6 +262,8 @@ The Privacy screen follows DESIGN "Privacy", with the account's values read from
   - **Send typing indicator** switch, on by default, with the line "Show people when you're typing in ZapFast. This
     doesn't change your phone." It is kept on this device only (decision 10).
 - **"Contacts":** **Blocked contacts** with the number blocked ("Blocked contacts · 3"), opening slice D's screen.
+- **Calls:** item 25 adds "Who can call me" here, with Everyone and "Silence unknown callers"; WhatsApp offers no
+  "My contacts" for calls (owner, 2026-12-24, item 25's spec).
 - **Reading:** the screen asks the phone for the values each time it opens. Until they arrive, the rows show their
   last known values greyed out with a small progress indicator; with none known, "Loading…". If the read fails, the
   rows stay greyed out with "Couldn't load your privacy settings." and a "Try again" button. While not connected, they
@@ -523,3 +525,4 @@ On the owner's phones, after the build (decision 12; CLAUDE.md "Safety"):
 - 2026-12-22: first version.
 - 2026-12-23: the owner's answers recorded (yes to all eight); EGM review run.
 - 2026-12-24: the EGM review's fixes applied and its four choices answered (yes).
+- 2026-12-24: the Calls row noted as item 25's, with item 25's two choices.
