@@ -8,12 +8,12 @@ drafts in the rows (change 018). Marks: see
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [046-hardening](../changes/046-hardening/spec.md) (build order #30) | full | Item 30 adds an invisible "fully drawn" mark when the chat list's first page shows (NFR-1); scroll measured (NFR-2) | TR-074 | plan |
+| [046-hardening](../changes/046-hardening/plan.md) (build order #30) | full | Item 30 adds an invisible "fully drawn" mark when the chat list's first page shows (NFR-1); scroll measured (NFR-2) | TR-074 | plan |
 | [026-expressive-chat-list](../changes/026-expressive-chat-list/spec.md) | full | Heavier unread names and times, a row press, fade between tabs, rows glide to their new place, the newest chat stays in view | TR-053 | merged (PR 100) |
 | [025-expressive-conversation](../changes/025-expressive-conversation/spec.md) | full | A chat slides in from the side and back; the bottom bar fades with it | TR-052 | merged (PR 83) |
 | [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | Vivid colours; an outline on the nav bar at raised contrast | TR-051 | merged (PR 61) |
 | [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | The Chats title collapses smoothly; haptics on the nav bar and pull to refresh | TR-050 | merged (PR 47) |
-| [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 3b, change 026 (after step 2a): row press scale, smooth title collapse, nav haptic, emphasized unread names and times, tab transitions | TR-045, TR-053 | step 1 merged (PR 41) |
+| [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 3b, change 026 (after step 2a): row press scale, smooth title collapse, nav haptic, emphasized unread names and times, tab transitions | TR-045, TR-053 | done: every step merged (PR 41 to PR 125) |
 | [015-chat-list](../changes/015-chat-list/build.md) (build order #7) | full | Chat list read-only, top-level navigation, connection subtitle, pull to reconnect, online while on screen (F-CHL-1/2/9/14) | TR-038 | merged (PR 28) |
 | [018-composer](../changes/018-composer/spec.md) (build order #10) | full | A chat with a draft shows "Draft: …" in its row; a message sent from ZapFast updates its row | TR-042 | merged (PR 35) |
 | [030-share-and-links](../changes/030-share-and-links/spec.md) (build order #15) | full | The first four chats become launcher and sharing shortcuts; chat links and invite links open over the chat list | TR-057 | spec accepted |

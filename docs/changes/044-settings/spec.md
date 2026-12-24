@@ -401,7 +401,7 @@ when this item is built:
 - **A wipe that fails** (a file in use, a full disk): **"Couldn't wipe everything. Try again."**; the archive's key is
   already gone, so what is left cannot be read; Link again stays disabled until the wipe succeeds.
 - **A proxy with a password but no user name:** Save says "Enter the user name too."
-- **The diagnostics zip** is written to `cacheDir/export/`, shared through chat export's content link (item 27), and
+- **The diagnostics zip** is written to `cacheDir/diagnostics/`, shared through the app's existing content link, and
   deleted after an hour or at the next start, whichever comes first.
 - **App lock (item 23):** Settings and its screens are behind it like every screen; "Device unlinked" too.
 - **Locked chats (item 23):** not in Settings search; their media counts in storage without naming them.
@@ -531,3 +531,4 @@ On the owner's phones, in the owner's own Claude Code session, as the intent's q
   criteria); question 5 added.
 - 2026-12-24: the owner accepted the review's fixes and said yes to question 5 (the lock before View chats).
 - 2026-12-24: spec accepted by the owner (PR 117).
+- 2026-12-24: the diagnostics zip moves to `cacheDir/diagnostics/`, because item 27's plan empties `cacheDir/export/` (owner, item 27's question 2); written with plan part 1 (PR 126).

@@ -12,7 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -32,13 +32,18 @@ import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.PairingCode
 import com.xenostar.zapfast.core.model.PairingQr
+import com.xenostar.zapfast.core.model.SyncState
 import com.xenostar.zapfast.core.testing.FakeLinkRepository
+import com.xenostar.zapfast.core.testing.RecordingHaptics
 import com.xenostar.zapfast.feature.onboarding.link.EnteredCountry
 import com.xenostar.zapfast.feature.onboarding.link.LinkRoute
 import com.xenostar.zapfast.feature.onboarding.link.LinkViewModel
 import com.xenostar.zapfast.feature.onboarding.link.QrBrightness
 import com.xenostar.zapfast.feature.onboarding.link.copyCode
 import com.xenostar.zapfast.feature.onboarding.permissions.PermissionsRoute
+import com.xenostar.zapfast.feature.onboarding.sync.SyncingRoute
+import com.xenostar.zapfast.feature.onboarding.sync.SyncingViewModel
+import com.xenostar.zapfast.feature.onboarding.welcome.WelcomeScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -46,15 +51,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
-
-/** Records the haptics the routes ask for. */
-private class RecordingHaptics : HapticFeedback {
-    val played = mutableListOf<HapticFeedbackType>()
-
-    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
-        played += hapticFeedbackType
-    }
-}
 
 /** The routes' Android parts (spec 007): AC-4, AC-9, AC-11, AC-16. Fake numbers and codes only. */
 @RunWith(AndroidJUnit4::class)
@@ -178,6 +174,89 @@ class RoutesTest {
         shown = true
         rule.waitForIdle()
         assertEquals(listOf(HapticFeedbackType.Confirm), haptics.played)
+    }
+
+    /** AC-12 (spec 027): felt on screen, not in another app, not on the way back, and not again on a new screen. */
+    @Test
+    fun theFirstSyncIsFeltWhileItIsWatched() {
+        val haptics = RecordingHaptics()
+        val repository = FakeLinkRepository()
+        val viewModel = SyncingViewModel(repository, EnteredCountry())
+        var shown by mutableStateOf(true)
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            ZapTheme(source = SchemeSource.Preview) {
+                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                    if (shown) SyncingRoute(navigate = {}, viewModel = viewModel)
+                }
+            }
+        }
+        fun pass() = repeat(10) {
+            Snapshot.sendApplyNotifications()
+            shadowOf(Looper.getMainLooper()).idle()
+            rule.mainClock.advanceTimeByFrame()
+        }
+        pass()
+        repository.sync.value = SyncState(running = true, percent = 40)
+        pass()
+        assertEquals(emptyList<HapticFeedbackType>(), haptics.played)
+        repository.sync.value = SyncState(running = false, percent = 40)
+        pass()
+        assertEquals(listOf(HapticFeedbackType.Confirm), haptics.played)
+        shown = false
+        pass()
+        shown = true
+        pass()
+        assertEquals(listOf(HapticFeedbackType.Confirm), haptics.played)
+    }
+
+    @Test
+    fun aSyncThatEndsInAnotherAppIsNotFelt() {
+        val haptics = RecordingHaptics()
+        val repository = FakeLinkRepository()
+        val viewModel = SyncingViewModel(repository, EnteredCountry())
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            ZapTheme(source = SchemeSource.Preview) {
+                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                    SyncingRoute(navigate = {}, viewModel = viewModel)
+                }
+            }
+        }
+        fun pass() = repeat(10) {
+            Snapshot.sendApplyNotifications()
+            shadowOf(Looper.getMainLooper()).idle()
+            rule.mainClock.advanceTimeByFrame()
+        }
+        pass()
+        repository.sync.value = SyncState(running = true, percent = 40)
+        pass()
+        rule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        repository.sync.value = SyncState(running = false, percent = 40)
+        pass()
+        rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        pass()
+        assertEquals(emptyList<HapticFeedbackType>(), haptics.played)
+    }
+
+    /** AC-13 (spec 027): the tick is felt, on and off. */
+    @Test
+    fun theRiskTickIsFelt() {
+        val haptics = RecordingHaptics()
+        var checked by mutableStateOf(false)
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            ZapTheme(source = SchemeSource.Preview) {
+                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                    WelcomeScreen(checked, { checked = it }, {})
+                }
+            }
+        }
+        rule.onNodeWithText("I understand the risk").performClick()
+        rule.mainClock.advanceTimeBy(100)
+        assertEquals(listOf(HapticFeedbackType.ToggleOn), haptics.played)
+        rule.onNodeWithText("I understand the risk").performClick()
+        assertEquals(listOf(HapticFeedbackType.ToggleOn, HapticFeedbackType.ToggleOff), haptics.played)
     }
 
     /** AC-16: nothing typed is saved with the screen, so a restored Link starts with an empty number and no code. */

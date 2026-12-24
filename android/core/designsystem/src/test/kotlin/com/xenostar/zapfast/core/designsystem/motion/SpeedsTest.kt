@@ -4,12 +4,14 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.designsystem.component.MorphingActionButton
 import com.xenostar.zapfast.core.designsystem.component.ShapeAvatar
 import com.xenostar.zapfast.core.designsystem.component.ZapGrantBadge
+import com.xenostar.zapfast.core.designsystem.component.ZapHero
 import com.xenostar.zapfast.core.designsystem.component.ZapNavBar
 import com.xenostar.zapfast.core.designsystem.component.ZapNavItem
 import com.xenostar.zapfast.core.designsystem.expressive.ZapButtonGroup
@@ -89,6 +91,7 @@ class SpeedsTest {
         setOf("slow"),
         asked {
             ShapeAvatar("c", "Maya Rodriguez", 148.dp, hero = true)
+            ZapHero(HeroShape.Cookie9, Color.Red) {}
         }
     )
 
@@ -114,6 +117,7 @@ class SpeedsTest {
                 ZapNavBar(listOf(ZapNavItem(ZapIcons.Chat, "Chats")), 0, {})
                 MorphingActionButton(hasText = false, onSend = { true })
                 ShapeAvatar("c", "Maya Rodriguez", 148.dp, hero = true)
+                ZapHero(HeroShape.Cookie9, Color.Red) {}
                 ZapGrantBadge(false, HeroShape.Clover4, ZapIcons.Notifications)
             }
         assertEquals(emptySet<String>(), asked)

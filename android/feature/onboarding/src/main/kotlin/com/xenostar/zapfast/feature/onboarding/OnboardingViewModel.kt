@@ -49,11 +49,19 @@ constructor(acknowledgment: AcknowledgmentStore, linked: LinkedStore) : ViewMode
 
     fun navigate(move: Navigate) {
         val stack = backStack ?: return
+        // A second tap before the next screen is drawn asks for the same step once more.
+        if (stack.lastOrNull() == move.key) return
         if (move.replace) stack.clear()
         stack.add(move.key)
     }
 
-    /** Pops the top entry; false when only one is left (Back then leaves the app). */
+    /**
+     * The back arrow of [key]'s screen: one step, once. It does nothing when that screen has been left already. False
+     * when only one is left (Back then leaves the app).
+     */
+    fun backFrom(key: OnboardingKey): Boolean = backStack?.lastOrNull() != key || back()
+
+    /** Android's Back. Pops the top entry; false when only one is left (Back then leaves the app). */
     fun back(): Boolean {
         val stack = backStack
         if (stack == null || stack.size <= 1) return false
