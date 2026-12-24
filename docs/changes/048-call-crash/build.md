@@ -1,6 +1,6 @@
 # Build note: ZapFast crashed when a WhatsApp call came in (TR-078)
 
-Branch `fix/call-crash`, from `main`; fork PR 8 (`3e08e3b`). Built 2026-12-24.
+Branch `fix/call-crash`, from `main`; fork PR 8 (`3e08e3b`). Built 2026-12-24; merged as PR 135.
 
 ## Problem
 
