@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.xenostar.zapfast.core.designsystem.component.ZapHero
 import com.xenostar.zapfast.core.designsystem.expressive.ZapWavyProgress
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
@@ -89,13 +90,13 @@ private fun LinkedHero() {
                 .graphicsLayer { rotationZ = turn }
                 .background(colors.primaryContainer, HeroShape.SoftBurst.toShape())
         )
-        Box(
+        ZapHero(
+            HeroShape.Cookie9,
+            colors.primary,
             Modifier
                 .align(Alignment.TopCenter)
                 .offset(y = 116.dp)
                 .size(160.dp)
-                .background(colors.primary, HeroShape.Cookie9.toShape()),
-            contentAlignment = Alignment.Center
         ) {
             Icon(ZapIcons.Check.painter(), null, Modifier.size(72.dp), tint = colors.onPrimary)
         }

@@ -140,8 +140,8 @@ The back arrow is `ZapIconButton`; copy is `ZapIconButton` with today's white at
   leaves. The page grows into its place only when it is gone. It fades only when the tab changes.
 - **The code card** (`CodeCard.kt`): "Get code" and the card are an `if`/`else`, so the button is gone in the same
   frame.
-  - `CodeTab` remembers, unsaved, the height of the button it last showed (`onSizeChanged`), and forgets it when a card
-    without a code comes.
+  - `CodeTab` remembers, unsaved, the height of the button it last showed (`onSizeChanged`); a card without a code does
+    not use it.
   - With a height and a code, the card enters: `AnimatedVisibility` on a `MutableTransitionState(false)` with target
     `true`, `expandVertically(zapEffects(), expandFrom = Alignment.Top) { height }` and `fadeIn(zapEffects())`.
   - Without a height (coming back to the tab), with "Code expired", or under reduced motion, the card is drawn plainly.
@@ -304,4 +304,20 @@ Way back: nothing is stored or sent.
 
 ## Decided while building
 
-None.
+- **`zapStill` is composable and listens all the time.** Added only as a move starts, it never saw the finger that was
+  already down, whose tap then went through (`StillTest.aFingerAlreadyDownDoesNotTap` failed).
+- **The QR tab has a file of its own** (`link/QrTab.kt`), and the card's opening and the icon's turn are in
+  `link/LinkMotion.kt`: `LinkScreen.kt` had too many functions for detekt.
+- **The country field is as tall as the number field** at every font size. With "Country" on one line it would have been
+  shorter at 200 %.
+- **The pairing code sits 0.5 dp lower at normal size,** a rounding of its line height in `em`. Its letters are the
+  same.
+- **The copy button's edge is smoothed a little differently** (at most 8 of 255 levels), as its circle is now drawn by
+  `ZapIconButton`.
+- **The Link tabs do have a size animation, one that takes no time.** With none, as tried, the page keeps the longer
+  contents' length until they are gone: a scrolled page stood still for the fade and then jumped (the branch's review;
+  `LinkMotionTest.aScrolledPageStandsAtTheNewEnd` failed). The trial had only looked at the way to the longer tab.
+- **Recordings:** "Get started" is held in `onb-heroes`, copy in `onb-link-buttons`; "Get code", the same button in
+  another size, and a changed number, which changes the card at once, are left to the tests. The shape on "You're
+  linked" is in `onb-linked`.
+- **AC-4's open chat** has no test of its own: to the onboarding frame everything after linking is one screen.

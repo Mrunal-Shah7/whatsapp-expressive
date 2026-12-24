@@ -66,7 +66,8 @@ function Get-Scroll([int]$ms) {
     "input swipe $middle $high $middle $low $ms; sleep 0.2; input swipe $middle $high $middle $low $ms"
 }
 
-# Something that happens on the open page (change 025, SampleConversation; change 026, SampleChatList).
+# Something that happens on the open page (change 025, SampleConversation; change 026, SampleChatList; change 027,
+# SampleOnboarding).
 function Get-Event([string]$name) { "am start -n $activity --es do $name > /dev/null 2>&1" }
 
 # The middle of the element with this text or description, from Android's own view of the screen. -Part: it only has to
@@ -115,6 +116,17 @@ $back = {
 $reply = {
     $bubble = Find-Element 'Sounds great, see you at 7' -Part
     "input swipe $([int]($width * 0.25)) $($bubble[1]) $([int]($width * 0.75)) $($bubble[1]) 250"
+}
+# From Welcome to Link, before the recording.
+$toLink = {
+    Invoke-Phone (Get-Tap (Find-Element 'I understand the risk')) | Out-Null; Start-Sleep -Milliseconds 400
+    Invoke-Phone (Get-Tap (Find-Element 'Get started')) | Out-Null; Start-Sleep 1
+    Invoke-Phone (Get-Tap (Find-Element 'Continue')) | Out-Null; Start-Sleep 1
+}
+# A hold that ends beside the button, so that nothing opens.
+function Get-Hold([int[]]$at) {
+    "input motionevent DOWN $($at[0]) $($at[1]); sleep 0.6; input motionevent MOVE $($at[0]) $($at[1] - 400); " +
+    "input motionevent UP $($at[0]) $($at[1] - 400); sleep 0.6"
 }
 $openChat = { Invoke-Phone (Get-Tap (Find-Element 'Maya Rodriguez')) | Out-Null; Start-Sleep 1 }
 
@@ -230,6 +242,47 @@ $motions = @(
             Invoke-Phone "$(Get-Tap $calls); sleep 1; $(Get-Tap $chats)" | Out-Null; Start-Sleep 1
             "$(Get-Tap $calls); sleep 1; $(Get-Tap $chats); sleep 1; $(Get-Tap $calls); sleep 1; " +
             "$(& $back $false); sleep 0.8; $(& $back $true); sleep 1" } }
+    # From Welcome to the chats (change 027)
+    @{ Name = 'onb-steps'; Page = 'onboarding'; Seconds = 9; Input = {
+            $tick = Find-Element 'I understand the risk'; $start = Find-Element 'Get started'
+            Invoke-Phone "$(Get-Tap $tick); sleep 0.4; $(Get-Tap $start)" | Out-Null; Start-Sleep 1
+            $next = Find-Element 'Continue'; $arrow = Find-Element 'Back'
+            Invoke-Phone (Get-Tap $arrow) | Out-Null; Start-Sleep 1
+            "$(Get-Tap $start); sleep 1.2; $(Get-Tap $next); sleep 1.2; $(Get-Tap $arrow); sleep 1.2; $(Get-Tap $arrow); sleep 1.2" } }
+    @{ Name = 'onb-back'; Page = 'onboarding'; Seconds = 9; Input = {
+            & $toLink; "$(& $back $false); sleep 1; $(& $back $true); sleep 1" } }
+    @{ Name = 'onb-buttons'; Page = 'onboarding'; Seconds = 9; Input = {
+            Invoke-Phone (Get-Tap (Find-Element 'I understand the risk')) | Out-Null; Start-Sleep -Milliseconds 400
+            Invoke-Phone (Get-Tap (Find-Element 'Get started')) | Out-Null; Start-Sleep 1
+            ('Not now', 'Allow', 'Continue', 'Back' | ForEach-Object { Get-Hold (Find-Element $_) }) -join '; ' } }
+    @{ Name = 'onb-heroes'; Page = 'onboarding'; Seconds = 7; Input = {
+            # The large shape has no name: its middle is half the width, and as far down as the status bar and 169 dp.
+            $tick = Find-Element 'I understand the risk'; $start = Find-Element 'Get started'
+            "$(Get-Press @($middle, [int]($height * 0.21)) 1200); sleep 0.8; $(Get-Tap $tick); sleep 0.6; $(Get-Hold $start)" } }
+    @{ Name = 'onb-link-buttons'; Page = 'onboarding'; Seconds = 6; Input = {
+            & $toLink
+            Invoke-Phone (Get-Event 'code') | Out-Null; Start-Sleep 2
+            ('Copy code', 'Back' | ForEach-Object { Get-Hold (Find-Element $_) }) -join '; ' } }
+    @{ Name = 'onb-tabs'; Page = 'onboarding'; Seconds = 9; Input = {
+            & $toLink
+            $qr = Find-Element 'QR code'; $code = Find-Element 'Pairing code'
+            Invoke-Phone (Get-Tap $qr) | Out-Null; Start-Sleep 1
+            $instead = Find-Element 'Use a pairing code instead'
+            Invoke-Phone (Get-Tap $code) | Out-Null; Start-Sleep 1
+            "$(Get-Tap $qr); sleep 1.2; $(Get-Tap $code); sleep 1.2; $(Get-Tap $qr); sleep 1.2; $(Get-Tap $instead); sleep 1.2" } }
+    @{ Name = 'onb-card'; Page = 'onboarding'; Seconds = 11; Input = {
+            & $toLink
+            "$(Get-Event 'code'); sleep 2; $(Get-Event 'renew'); sleep 3; $(Get-Event 'expire'); sleep 1.5; $(Get-Event 'code'); sleep 1.5" } }
+    @{ Name = 'onb-qr'; Page = 'onboarding'; Seconds = 8; Input = {
+            & $toLink
+            Invoke-Phone (Get-Tap (Find-Element 'QR code')) | Out-Null; Start-Sleep 1
+            "$(Get-Event 'qr'); sleep 2; $(Get-Event 'qr'); sleep 2" } }
+    @{ Name = 'onb-linked'; Page = 'onboarding'; Seconds = 14; Input = {
+            & $toLink
+            # "Open chats" is where "Continue" was, at the bottom.
+            $open = @($middle, [int]($height * 0.92))
+            "$(Get-Event 'linked'); sleep 3; $(Get-Press @($middle, [int]($height * 0.25)) 900); sleep 0.6; " +
+            "$(Get-Event 'synced'); sleep 1.5; $(Get-Tap $open); sleep 1.5; $(Get-Event 'unlinked'); sleep 1.5" } }
     @{ Name = 'fail'; Page = 'conversation'; Seconds = 6; Input = { "$(Get-Event 'fail'); sleep 3" } }
 )
 if ($Only) {
@@ -238,8 +291,13 @@ if ($Only) {
 }
 
 function Save-Motion($motion, [string]$suffix) {
+    # Android cannot read a screen that never rests (Welcome breathes), so its elements are found with animations off.
+    $speed = Invoke-Phone 'settings get global animator_duration_scale'
+    $restless = $motion.Page -eq 'onboarding' -and $speed -ne '0'
+    if ($restless) { Invoke-Phone 'settings put global animator_duration_scale 0' | Out-Null }
     Open-Page $motion.Page
     $line = & $motion.Input
+    if ($restless) { Invoke-Phone 'settings put global animator_duration_scale 1; sleep 0.5' | Out-Null }
     $there = "/data/local/tmp/zap-$($motion.Name).mp4"
     # Recording and input start together on the phone; screenrecord stops by itself.
     # 720 wide: the phone's encoder refuses its full 1080 (2026-12-22).

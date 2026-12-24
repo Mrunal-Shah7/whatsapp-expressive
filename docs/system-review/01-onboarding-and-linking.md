@@ -7,7 +7,7 @@ Marks: see [README.md](README.md)._
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [027-expressive-onboarding](../changes/027-expressive-onboarding/spec.md) | full | Buttons change shape under the finger, screens move from the side, a haptic when the first sync completes, the pairing code and the QR tab whole at every font size | TR-054 | spec accepted |
+| [027-expressive-onboarding](../changes/027-expressive-onboarding/spec.md) | full | Buttons change shape under the finger, screens move from the side, a haptic when the first sync completes, the pairing code and the QR tab whole at every font size | TR-054 | building |
 | [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | Vivid colours; an outline on the cards at raised contrast | TR-051 | merged (PR 61) |
 | [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | The Link tabs become a button group with a haptic; the linked and copied haptics play once, not again on rotation | TR-050 | merged (PR 47) |
 | [020-expressive-overhaul](../changes/020-expressive-overhaul/spec.md) | full | Step 3c, change 027 (after step 2a): M3E buttons with press shapes, Link tabs as a button group, haptics on linking and sync, emphasized title | TR-045, TR-054 | step 1 merged (PR 41) |
@@ -63,6 +63,17 @@ First run and the link to WhatsApp: the risk acknowledgment, notification and ba
 - **At raised contrast** (change 024) each card and the country list get a thin line, in the app's own vivid colours
   [tested: `OnboardingScreenshotTest`].
 - **The tabs** are a `ZapButtonGroup`: a pressed one widens, a tap that changes the tab ticks [tested: `ButtonGroupTest`].
+  Their contents fade in the same place; the status card fades with the code tab (change 027) [tested: `LinkMotionTest`].
+- **From screen to screen** (`OnboardingScreens`, change 027): steps slide in from the side and back; the main screens fade.
+  While screens move none takes a tap: a screen takes taps once its lifecycle is RESUMED, never by its transition's own
+  state, which can stay "running" for good and would lock the user out. A step is taken once (`navigate`, `backFrom`)
+  [tested: `OnboardingMovesTest`, `OnboardingWalkTest`, `OnboardingViewModelTest.aStepIsTakenOnce`].
+- **The code card** opens from the place of "Get code"; every other change of it is at once. The code is always whole on one
+  line: its letters shrink where it does not fit. The refresh icon turns once when the QR code on screen is replaced (change
+  027) [tested: `LinkMotionTest`, `ReadableTest`].
+- **What is felt:** the risk tick, a tab, copy, linking, and the end of a first sync seen running while "You're linked" is
+  watched, once (`SyncingViewModel.completed`) [tested: `RoutesTest`, `SyncingViewModelTest`].
+- **The large shapes** on Welcome and "You're linked" turn into a circle under a finger (`ZapHero`) [tested: `ZapHeroTest`].
 - **Before linking, when the connection drops** while a QR or code shows, the core (fork, change 007) clears them and
   starts a new pairing session; Link shows "Connecting…", then a fresh QR; a code must be asked for again [code:
   `core/zapfast/src/backend/worker.rs`; fork tests].
@@ -92,7 +103,7 @@ First run and the link to WhatsApp: the risk acknowledgment, notification and ba
 |---|---|---|
 | 1 | When the primary phone removes the linked device (or after about 14 days without it, PRD R-9), the core clears the archive at once and starts linking again; PRD F-ONB-8 wants it kept or wiped at the owner's choice. Item 5's always-on service makes this happen unattended (`core/zapfast/src/backend/worker.rs`, `on_logged_out`) | Open, TR-029; item 28 (F-ONB-8) |
 | 2 | Numbers show as plain digits ("+1 4155550132"); the mocks group them ("+1 415 555 0132"). The spec does not ask for grouping, and grouping every country needs a phone-number library | Open, noted in change 007's build note |
-| 3 | The pairing code loses its last letter from 115 % font and its last two at 200 %: one line that does not shrink (measured in a test, 2026-12-23) | Open, TR-054 (change 027) |
+| 3 | The pairing code loses its last letter from 115 % font and its last two at 200 %: one line that does not shrink (measured in a test, 2026-12-23) | Fixed, change 027 |
 | 4 | Changing the number while a code request is on its way leaves "Get code" blocked until an error or a new pairing session (read in the code) | Fixed, TR-069 ([change 041](../changes/041-get-code-after-changed-number/build.md)) |
 
 ## Questions
