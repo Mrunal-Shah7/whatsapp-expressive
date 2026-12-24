@@ -1,6 +1,6 @@
 # Plan: chat export
 
-**Status:** Draft
+**Status:** Agreed (owner, 2026-12-24)
 **Triage:** [TR-071](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/chat-export-data` from
 `main`; part 2 on `feature/chat-export-screens` (see "Two parts")
 **EGM review:** plan 2026-12-24: 2 blocker, 34 major, 38 nit; 25 fixed, 0 contested, 0 escalated, 0 declined
