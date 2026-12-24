@@ -66,7 +66,7 @@ Photos, videos, documents and GIFs in and out: inline rendering, auto-download p
 
 - **Reply, Forward, star and Delete (change 022):** on a photo or GIF the star is in the top bar and Reply, Forward and Delete
   in a toolbar under the strip; on a video all four are in the top bar's menu, its controls being at the bottom. Reply goes back to the
-  chat with the reply open (`ReplyRequests`); after a delete the viewer goes to the next item, or closes. [tested:
+  chat with the reply open (`ReplyRequests`); after a delete the viewer goes to the next item, or closes. Under the forward screen a video waits, paused, where it was. [tested:
   `ViewerScreenTest`, `ViewerViewModelTest`]
 
 ## Rules it enforces

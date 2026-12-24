@@ -804,6 +804,12 @@ The owner also accepted all fixes of part 2's EGM review (2026-12-24).
   `PinnedBannerTest` is `PinAndPickerTest`, `ChatSearchTest` is in `ChatPickerTest`, `ForwardScreenshotTest` and
   `MessageInfoScreenshotTest` are `PartTwoScreenshotTest`; the viewer's Forward is in `toolbarStarAndQuestion` and
   `aVideosActionsAreInTheMenu`; the six buttons on a narrow screen are `SelectionComponentsTest.aNarrowToolbarScrolls`.
+- 2026-12-25, part 2, screens, from the review:
+  - Send works once for each opening of the forward screen, and a screen's way out closes only that screen.
+  - Each opening of the forward screen and of message info has its own state, also when the last one is still leaving.
+  - A video keeps its place, paused, while the forward screen is over the viewer.
+  - The banner stays on the newest pin until it is tapped on from it, so a newer one shows at once.
+  - The question how long a pin lasts closes when the chat stops taking pins; a third pin meanwhile is told as a fourth is.
 - 2026-12-25, part 2, screens (night): words the documents did not give: "No chats to forward to", "Pinned messages" and what
   TalkBack says.
 - 2026-12-25, part 2, screens (night): the pins list says who pinned a message, not who sent it: a pin does not carry its sender.

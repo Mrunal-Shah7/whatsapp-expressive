@@ -56,6 +56,18 @@ refuses goes back, and the chat or the viewer says "Couldn't react. Try again."
 - **`core:data`:** `ForwardRepository`, `PinRepository`, `ReceiptsRepository`, `PickerRows`; `deleteHere`.
 - **Docs:** system reviews 03, 04 and 10; plan 030, which finds the chat picker built.
 
+### Part 2, second pull request: the screens
+
+Branch `feature/message-actions-2-screens`, from `main` after PR 137. Built 2026-12-25.
+
+- **Forward:** from the selection and from the viewer; the picker with search, ticks up to WhatsApp's limit and the bar that
+  sends; how it ended is said in the chat, or in the viewer.
+- **Pins:** the question how long; the banner, its list, the notices in the chat; unpin.
+- **Message info:** the message, and who played, read or got it, or its two times with one person.
+- **"Not sent":** any own message that failed carries it; one that surely failed is deleted on this phone alone, offline too.
+- **The toolbar** has six buttons and scrolls where they do not fit.
+- **Docs:** DESIGN's lines the plan names, system reviews 03, 04 and 10, checklist rows CNV-25 to CNV-28, MED-10.
+
 ## How it was checked
 
 ### First pull request
@@ -78,6 +90,19 @@ refuses goes back, and the chat or the viewer says "Couldn't react. Try again."
 - **Part 2, first pull request:** the core's 1,448 tests (15 new) and the bridge's 67 (6 new) pass; `spotlessCheck detekt lint
   test verifyRoborazziDebug`: 1115 tests in 145 classes, 0 failures, 245 images unchanged. A fresh reader's review: 2
   important, 3 small, 1 question; all fixed, with tests. Nothing was run on the phone: the screens come next.
+- **Part 2, second pull request:** `spotlessCheck detekt lint test verifyRoborazziDebug :app:assembleDebug`: 1181 tests in 151
+  classes, 0 failures; 261 images, 16 of them new and 9 changed, each looked at beside DESIGN's Forward, MessageInfo, ConvGroup
+  and ConvSelect.
+- **Branch review of the screens** (a fresh reader): 6 important, 3 small, 2 questions; all fixed, each with a test but the
+  labels for TalkBack. The worst: a double tap on Send forwarded everything twice. The tests for the double tap, for a second
+  opening and for the video were seen to fail without their fix.
+- **Hands-on, part 2** (OnePlus, release build signed with the debug key and compiled, 2026-12-25, by Claude over adb, only in the
+  owner's own "You" chat, on two messages sent for the run):
+  - Both pinned: banner "1 of 2", a tap goes on to the next, the list, two notices. Official WhatsApp showed the same two pins and
+    notices. Unpinned: banner and notices gone, in official WhatsApp after its chat was opened again.
+  - One forwarded to "You" with a quick double tap on Send: one copy arrives, the chat stays open and says "Forwarded".
+  - Message info: "Read" with its time; "Delivered" has none, as WhatsApp gives none in the chat with oneself. Back.
+  - The three messages deleted for me. The log of the run (63 lines): no message text, name, number or id; no crash.
 - **Hands-on** (OnePlus, release build signed with the debug key and compiled, 2026-12-24, by Claude over adb, in the
   owner's own "You" chat, on messages sent for the run):
   - A long press over a link selects and opens nothing; a finger that stops a fling and rests selects nothing.
@@ -107,6 +132,12 @@ refuses goes back, and the chat or the viewer says "Couldn't react. Try again."
 
 ## Not checked
 
+- Part 2 with other people: a forward to and from the contact chat with its "Forwarded" label (CNV-25), message info with one
+  person and in a group (CNV-27). They wait for the owner, who names the group.
+- Deleting a message that surely failed, on the phone (CNV-28): none could be made. By tests.
+- Forward from the viewer, a pin's end by time, and the 24 hours and 30 days choices as WhatsApp keeps them. By tests.
+- TalkBack and 200 % text on part 2's screens on the phone; the 200 % images were looked at.
+
 - The other person's own screen: the owner's official WhatsApp showed the reaction, edit and deletes, theirs was not seen.
   "Delete for everyone" refused by WhatsApp.
 - On the phone, by tests only: a long press on a quote, a photo and a reaction pill (CNV-15);
@@ -124,4 +155,4 @@ refuses goes back, and the chat or the viewer says "Couldn't react. Try again."
 
 ## Way back
 
-Revert the merge. Nothing is stored by the app.
+Revert the merge. Nothing is stored by the app. Pins made and messages forwarded stay in WhatsApp.

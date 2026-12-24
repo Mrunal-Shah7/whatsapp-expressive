@@ -136,7 +136,7 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   and `TextClipboard` hold the rules the screens will use. [code; tested: `MessageActionsRepositoryTest`, `CopyTextTest`,
   `DeleteRulesTest`, `TextClipboardTest`]
 - **Part 2's data (change 022):** the bridge adds `Forward`, `ForwardLimit`, `PinMessage`, `UnpinMessage`, `LoadPins`,
-  `WatchReceipts` and `DeleteHere`, and their events; nothing of it is on screen yet but "Couldn't react. Try again."
+  `WatchReceipts` and `DeleteHere`, and their events. Reviews 03 and 04 have the screens.
   - `ForwardRepository`: the core names the copies of a forward once for each chat, in the `conversation` flow, so that this
     comes before their updates. A forward is over when no copy is on its way; its outcome is kept until the chat's screen takes
     it. No time limit.
