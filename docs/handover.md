@@ -23,8 +23,8 @@ removed after it merges._
   Documents only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/040-voice-calls-plan` (TR-068, change 040): intent accepted (owner, 2026-12-22, PR 94); spec accepted (owner, 2026-12-24, PR 98; EGM done; video calls ring on the phone only until item 26); plan part 1 agreed (owner, 2026-12-24, PR 112; data and core, no screens); two fork pull requests. Documents
   only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
-- `docs/038-privacy-spec` (TR-066, change 038): intent accepted (owner, 2026-12-22, PR 95); spec accepted (owner,
-  2026-12-24, PR 97); plan part 1 and a TRD correction next. Documents only: built after the UI overhaul (steps 3a and
+- `docs/038-privacy-plan` (TR-066, change 038): intent accepted (owner, 2026-12-22, PR 95); spec accepted (owner,
+  2026-12-24, PR 97); plan part 1 agreed (owner, 2026-12-24, PR 122; EGM review applied); the TRD correction merged (PR 114). Documents only: built after the UI overhaul (steps 3a and
   3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/037-groups-spec` (TR-065, change 037): intent accepted (owner, 2026-12-22, PR 92; yes to all thirteen); spec accepted (owner, 2026-12-24, PR 99; yes to all seven, EGM review fixes applied, four extras cut). Plan part 1 next. The merged branch `docs/037-groups-intent` is left for the owner to delete. Documents only: built after the UI overhaul and item 21, in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/036-contacts-plan` (TR-063, change 036): intent accepted (owner, 2026-12-22, PR 79; one fork change, for a contact's About); spec drafted, three answers recorded, EGM done; spec accepted (owner, 2026-12-22, PR 80); plan part 1 drafted, EGM review done and its fixes applied, agreed (owner, 2026-12-22, PR 89); part 2 (screens) after steps 3a and 3b. Documents
