@@ -2,42 +2,33 @@ package com.xenostar.zapfast.core.designsystem.component
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
-import androidx.graphics.shapes.Morph
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.motion.ZapSpeed
 import com.xenostar.zapfast.core.designsystem.motion.rememberZapBreathing
 import com.xenostar.zapfast.core.designsystem.motion.rememberZapRotation
-import com.xenostar.zapfast.core.designsystem.shape.CirclePolygon
-import com.xenostar.zapfast.core.designsystem.shape.MorphShape
 import com.xenostar.zapfast.core.designsystem.shape.heroShapeFor
-import com.xenostar.zapfast.core.designsystem.shape.polygon
+import com.xenostar.zapfast.core.designsystem.shape.rememberHeroPress
 import com.xenostar.zapfast.core.designsystem.shape.rememberMorphProgress
 import com.xenostar.zapfast.core.designsystem.type.withAxes
 
@@ -69,11 +60,10 @@ fun ShapeAvatar(
     motion: AvatarMotion = AvatarMotion.None
 ) {
     val (container, onContainer) = toneFor(chatId)
-    var pressed by remember { mutableStateOf(false) }
-    val progress by rememberMorphProgress(pressed, ZapSpeed.Slow)
     // Only a hero morphs: a list avatar skips building the morph, which is costly for each row scrolled into view.
-    val morph = remember(chatId, hero) { if (hero) Morph(heroShapeFor(chatId).polygon(), CirclePolygon) else null }
-    val shape: Shape = if (morph != null) MorphShape(morph, progress) else CircleShape
+    val press = rememberHeroPress(if (hero) heroShapeFor(chatId) else null)
+    val progress by rememberMorphProgress(press.pressed, ZapSpeed.Slow)
+    val shape = press.at(progress)
     val rotation = if (hero && motion == AvatarMotion.Rotate) rememberZapRotation(ROTATION_MILLIS).value else 0f
     val breath = if (hero && motion == AvatarMotion.Breathe) rememberZapBreathing().value else 1f
     val initials = remember(name) { initialsOf(name) }
@@ -100,19 +90,7 @@ fun ShapeAvatar(
                 this.shape = shape
                 clip = true
             }.background(container)
-            .then(
-                if (hero) {
-                    Modifier.pointerInput(Unit) {
-                        detectTapGestures(onPress = {
-                            pressed = true
-                            tryAwaitRelease()
-                            pressed = false
-                        })
-                    }
-                } else {
-                    Modifier
-                }
-            ),
+            .then(press.modifier),
         contentAlignment = Alignment.Center
     ) {
         // The content stays upright while the shape turns.

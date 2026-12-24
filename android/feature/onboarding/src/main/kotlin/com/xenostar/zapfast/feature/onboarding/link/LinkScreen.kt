@@ -1,28 +1,39 @@
 package com.xenostar.zapfast.feature.onboarding.link
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -31,32 +42,34 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.xenostar.zapfast.core.designsystem.component.ZapStatusIndicator
+import com.xenostar.zapfast.core.designsystem.expressive.ZapButton
 import com.xenostar.zapfast.core.designsystem.expressive.ZapButtonGroup
+import com.xenostar.zapfast.core.designsystem.expressive.ZapButtonSize
 import com.xenostar.zapfast.core.designsystem.expressive.ZapLoadingIndicator
-import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
+import com.xenostar.zapfast.core.designsystem.motion.zapEffects
+import com.xenostar.zapfast.core.designsystem.motion.zapStill
 import com.xenostar.zapfast.core.designsystem.shape.HeroShape
 import com.xenostar.zapfast.core.designsystem.shape.toShape
+import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.designsystem.theme.contrastBorder
 import com.xenostar.zapfast.core.designsystem.type.ZapType
-import com.xenostar.zapfast.core.designsystem.type.tabular
-import com.xenostar.zapfast.feature.onboarding.PrimaryCta
 import com.xenostar.zapfast.feature.onboarding.R
 import com.xenostar.zapfast.feature.onboarding.StepHeader
-import com.xenostar.zapfast.feature.onboarding.countdown
 
 /** Link (DESIGN §11, `LinkCode-*.png`, `LinkQR-*.png`, F-ONB-4 to F-ONB-6). */
 @Composable
@@ -86,14 +99,9 @@ fun LinkScreen(
                         style = ZapType.onboardingTitle
                     )
                     Tabs(state.tab, actions.onTab)
-                    when (state.tab) {
-                        LinkTab.Code -> CodeTab(state, actions)
-                        LinkTab.Qr -> QrTab(state, actions)
-                    }
+                    TabContents(state, actions)
                 }
-                if (state.tab == LinkTab.Code) {
-                    LinkStatusCard(state, Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp))
-                }
+                StatusCard(state)
             }
             SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter))
         }
@@ -110,9 +118,72 @@ private fun Tabs(tab: LinkTab, onTab: (LinkTab) -> Unit) {
     }
 }
 
+/**
+ * The chosen tab's contents, the old ones fading out as the new ones fade in, in the same place (DESIGN §7, change
+ * 027). What leaves can be neither tapped nor read. The page has the new contents' length at once. Reduced motion
+ * starts it anew, so a fade that runs is over.
+ */
+@Composable
+private fun TabContents(state: LinkUiState, actions: LinkActions) {
+    val still = ZapTheme.state.reduceMotion
+    val fade = zapEffects<Float>()
+    key(still) {
+        AnimatedContent(
+            state.tab,
+            Modifier.fillMaxWidth(),
+            transitionSpec = {
+                if (still) {
+                    EnterTransition.None togetherWith ExitTransition.None using NewLengthAtOnce
+                } else {
+                    fadeIn(fade) togetherWith fadeOut(fade) using NewLengthAtOnce
+                }
+            },
+            label = "tab"
+        ) { tab ->
+            val leaves = tab != state.tab
+            Column(
+                Modifier.zapStill(still = leaves, silent = leaves),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                when (tab) {
+                    LinkTab.Code -> CodeTab(state, actions)
+                    LinkTab.Qr -> QrTab(state, actions)
+                }
+            }
+        }
+    }
+}
+
+/** The status card belongs to the code tab and fades with it; the page takes its place only when it is gone. */
+@Composable
+private fun ColumnScope.StatusCard(state: LinkUiState) {
+    val still = ZapTheme.state.reduceMotion
+    val fade = zapEffects<Float>()
+    val here = state.tab == LinkTab.Code
+    key(still) {
+        AnimatedVisibility(
+            here,
+            enter = if (still) EnterTransition.None else fadeIn(fade),
+            exit = if (still) ExitTransition.None else fadeOut(fade)
+        ) {
+            LinkStatusCard(
+                state,
+                Modifier
+                    .zapStill(still = !here, silent = !here)
+                    .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp)
+            )
+        }
+    }
+}
+
+/** The height of "Get code" as it was last drawn: the code card opens from there. Only this tab reads and writes it. */
+private class ButtonHeight(var px: Int? = null)
+
 @Composable
 private fun CodeTab(state: LinkUiState, actions: LinkActions) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val button = remember { ButtonHeight() }
+    // One height for both: at a large font the number's label takes two lines.
+    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         CountryField(state, actions.onCountry)
         TextField(
             value = state.number,
@@ -146,9 +217,10 @@ private fun CodeTab(state: LinkUiState, actions: LinkActions) {
         )
     }
     if (state.code != null || state.codeExpired) {
-        CodeCard(state, actions)
+        // "Code expired" is there at once, as is a code whose button was not on screen.
+        OpeningFrom(if (state.code != null) button.px else null) { CodeCard(state, actions) }
     } else {
-        GetCodeButton(state, actions.onGetCode)
+        GetCodeButton(state, actions.onGetCode, Modifier.onSizeChanged { button.px = it.height })
     }
     Steps()
 }
@@ -156,9 +228,12 @@ private fun CodeTab(state: LinkUiState, actions: LinkActions) {
 @Composable
 private fun CountryField(state: LinkUiState, onCountry: (Country) -> Unit) {
     var open by remember { mutableStateOf(false) }
+    // The list is a window of its own: it would stay open over the next screen.
+    val linked = state.status == LinkStatusLine.Linked
+    LaunchedEffect(linked) { if (linked) open = false }
     Box {
         Surface(
-            Modifier.width(96.dp).heightIn(min = 56.dp).clickable { open = true },
+            Modifier.widthIn(min = 96.dp).heightIn(min = 56.dp).fillMaxHeight().clickable { open = true },
             shape = RoundedCornerShape(FIELD_RADIUS),
             color = MaterialTheme.colorScheme.surfaceContainerHighest
         ) {
@@ -166,7 +241,8 @@ private fun CountryField(state: LinkUiState, onCountry: (Country) -> Unit) {
                 Text(
                     stringResource(R.string.link_country),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primary,
+                    softWrap = false
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("+${state.countryCode}", style = MaterialTheme.typography.bodyLarge)
@@ -190,69 +266,17 @@ private fun CountryField(state: LinkUiState, onCountry: (Country) -> Unit) {
 }
 
 @Composable
-private fun GetCodeButton(state: LinkUiState, onGetCode: () -> Unit) {
-    Button(onGetCode, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = state.canGetCode && !state.pending) {
+private fun GetCodeButton(state: LinkUiState, onGetCode: () -> Unit, modifier: Modifier) {
+    ZapButton(
+        onGetCode,
+        modifier.fillMaxWidth(),
+        ZapButtonSize.Medium,
+        enabled = state.canGetCode && !state.pending
+    ) {
         if (state.pending) {
             ZapLoadingIndicator(Modifier.size(32.dp))
         } else {
             Text(stringResource(R.string.link_get_code), style = MaterialTheme.typography.titleMedium)
-        }
-    }
-}
-
-@Composable
-private fun CodeCard(state: LinkUiState, actions: LinkActions) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = colors.primaryContainer,
-        border = contrastBorder()
-    ) {
-        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 18.dp)) {
-            Text(
-                stringResource(R.string.link_code_heading),
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.onPrimaryContainer
-            )
-            val code = state.code
-            if (code == null) {
-                Text(
-                    stringResource(R.string.link_code_expired),
-                    Modifier.padding(top = 8.dp),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = colors.onPrimaryContainer
-                )
-                Button(actions.onGetCode, Modifier.padding(top = 12.dp), enabled = state.canGetCode) {
-                    Text(stringResource(R.string.link_get_new_code))
-                }
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        code.text.chunked(CODE_HALF).joinToString("-"),
-                        Modifier.weight(1f),
-                        style = ZapType.pairingCode,
-                        color = colors.onPrimaryContainer,
-                        maxLines = 1
-                    )
-                    IconButton(
-                        { actions.onCopy(code.text) },
-                        Modifier.size(48.dp).background(Color.White.copy(alpha = COPY_SCRIM), CircleShape)
-                    ) {
-                        Icon(
-                            ZapIcons.ContentCopy.painter(),
-                            stringResource(R.string.link_copy_code),
-                            tint = colors.onPrimaryContainer
-                        )
-                    }
-                }
-                Text(
-                    stringResource(R.string.link_new_code_in, countdown(code.secondsLeft)),
-                    Modifier.padding(top = 6.dp),
-                    style = MaterialTheme.typography.bodyMedium.tabular(),
-                    color = colors.onPrimaryContainer
-                )
-            }
         }
     }
 }
@@ -283,74 +307,6 @@ private fun Steps() {
 }
 
 @Composable
-private fun QrTab(state: LinkUiState, actions: LinkActions) {
-    val qr = state.qr
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        if (state.qrShown && qr != null) {
-            QrTile(qr.payload)
-        } else {
-            Surface(
-                Modifier.size(300.dp),
-                shape = RoundedCornerShape(36.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = contrastBorder()
-            ) {
-                Column(
-                    Modifier.padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    ZapStatusIndicator(state.status.toZapStatus(), size = 48.dp)
-                    Text(statusText(state), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-                }
-            }
-        }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        InfoChip(ZapIcons.BrightnessHigh, stringResource(R.string.link_brightness))
-        val left = qr?.secondsLeft
-        if (state.qrShown && left != null) {
-            InfoChip(ZapIcons.Autorenew, stringResource(R.string.link_refreshes_in, countdown(left)))
-        }
-    }
-    Text(
-        stringResource(R.string.link_qr_how),
-        Modifier.fillMaxWidth(),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center
-    )
-    Text(
-        stringResource(R.string.link_same_phone),
-        Modifier.fillMaxWidth().padding(top = 16.dp),
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center
-    )
-    PrimaryCta(
-        stringResource(R.string.link_use_code),
-        { actions.onTab(LinkTab.Code) },
-        Modifier.padding(bottom = 28.dp),
-        tonal = true
-    )
-}
-
-/** A status pill beside the QR (`LinkQR-*.png`): information only, so not clickable. */
-@Composable
-private fun InfoChip(icon: ZapIcon, text: String) {
-    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Row(
-            Modifier.heightIn(min = 32.dp).padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(icon.painter(), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(text, style = MaterialTheme.typography.labelLarge)
-        }
-    }
-}
-
-@Composable
 private fun fieldColors() = TextFieldDefaults.colors(
     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -360,5 +316,6 @@ private fun fieldColors() = TextFieldDefaults.colors(
 )
 
 private val FIELD_RADIUS = 16.dp
-private const val CODE_HALF = 4
-private const val COPY_SCRIM = 0.14f
+
+/** Without a size of its own the page would keep the old contents' length, if longer, until they are gone. */
+private val NewLengthAtOnce = SizeTransform(clip = false) { _, _ -> snap() }
