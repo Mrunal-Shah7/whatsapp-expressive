@@ -49,7 +49,8 @@ First run and the link to WhatsApp: the risk acknowledgment, notification and ba
   dropped). "Get code" needs 8 to 15 digits in total and a core ready for a request. A code shows with its countdown
   (the lifetime WhatsApp sends, else 180 s) and a copy button; the clipboard entry is marked sensitive. At 0 the
   same number is asked again, at most 3 times after each request the owner makes, then "Code expired" with "Get a
-  new code". A failed request shows its error and is never retried by itself [tested: `PhoneNumberTest`,
+  new code". A failed request shows its error and is never retried by itself. A code that answers a request for a
+  number changed since is not shown, and "Get code" works again (TR-069) [tested: `PhoneNumberTest`,
   `CodeRenewalTest`, `LinkViewModelTest`, `RoutesTest.theCopiedCodeIsMarkedSensitive`].
 - **Link, QR tab:** the core's QR as black on white with a 4-module quiet zone and the bolt badge, rotating as the
   core sends new ones, with "Refreshes in 0:ss" when the lifetime is known. The screen is at full brightness while
@@ -92,7 +93,7 @@ First run and the link to WhatsApp: the risk acknowledgment, notification and ba
 | 1 | When the primary phone removes the linked device (or after about 14 days without it, PRD R-9), the core clears the archive at once and starts linking again; PRD F-ONB-8 wants it kept or wiped at the owner's choice. Item 5's always-on service makes this happen unattended (`core/zapfast/src/backend/worker.rs`, `on_logged_out`) | Open, TR-029; item 28 (F-ONB-8) |
 | 2 | Numbers show as plain digits ("+1 4155550132"); the mocks group them ("+1 415 555 0132"). The spec does not ask for grouping, and grouping every country needs a phone-number library | Open, noted in change 007's build note |
 | 3 | The pairing code loses its last letter from 115 % font and its last two at 200 %: one line that does not shrink (measured in a test, 2026-12-23) | Open, TR-054 (change 027) |
-| 4 | Changing the number while a code request is on its way leaves "Get code" blocked until an error or a new pairing session (read in the code) | Open, TR-069 |
+| 4 | Changing the number while a code request is on its way leaves "Get code" blocked until an error or a new pairing session (read in the code) | Fixed, TR-069 ([change 041](../changes/041-get-code-after-changed-number/build.md)) |
 
 ## Questions
 

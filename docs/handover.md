@@ -10,6 +10,8 @@ _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Ad
 removed after it merges._
 
 - `docs/044-settings-intent` (TR-072, change 044): intent accepted (owner, 2026-12-24, PR 110; yes to all fourteen, one fork change: a logout keeps the archive); the spec is next. Documents only: built after the UI overhaul (steps 3b and 3c) and items 16 and 23, in the owner's own Claude Code session (owner, 2026-12-22).
+- `fix/get-code-after-changed-number` (TR-069, change 041): "Get code" after a changed number; pull request open, merges
+  once CI is green.
 - `docs/027-plan` (TR-054, change 027): step 3c's intent and spec are accepted (owner, 2026-12-23, PR 102); the plan is
   next.
 - `docs/039-updates-spec` (TR-067, change 039): intent accepted and merged (owner, 2026-12-23, PR 93; yes to all twelve, one fork change); spec accepted (owner, 2026-12-24, PR 96; EGM review run, 0 blockers, three review questions answered yes); plan part 1 next.
