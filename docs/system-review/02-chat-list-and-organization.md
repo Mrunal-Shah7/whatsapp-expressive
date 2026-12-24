@@ -8,7 +8,7 @@ drafts in the rows (change 018). Marks: see
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [046-hardening](../changes/046-hardening/spec.md) (build order #30) | full | Item 30 adds an invisible "fully drawn" mark when the chat list's first page shows (NFR-1); scroll measured (NFR-2) | TR-074 | plan |
+| [046-hardening](../changes/046-hardening/plan.md) (build order #30) | full | Item 30 adds an invisible "fully drawn" mark when the chat list's first page shows (NFR-1); scroll measured (NFR-2) | TR-074 | plan |
 | [026-expressive-chat-list](../changes/026-expressive-chat-list/spec.md) | full | Heavier unread names and times, a row press, fade between tabs, rows glide to their new place, the newest chat stays in view | TR-053 | merged (PR 100) |
 | [025-expressive-conversation](../changes/025-expressive-conversation/spec.md) | full | A chat slides in from the side and back; the bottom bar fades with it | TR-052 | merged (PR 83) |
 | [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | Vivid colours; an outline on the nav bar at raised contrast | TR-051 | merged (PR 61) |
