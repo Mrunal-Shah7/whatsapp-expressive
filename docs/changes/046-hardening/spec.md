@@ -1,6 +1,6 @@
 # Spec: hardening before v1.1.0
 
-**Status:** Draft
+**Status:** Accepted (owner, 2026-12-24)
 **EGM review:** spec 2026-12-24: 2 blocker, 19 major, 7 nit; 22 fixed, 0 contested, 5 escalated, 1 declined
 **Triage:** [TR-074](../../triage.md) · **Intent:** [intent.md](intent.md) · **Written:** 2026-12-24
 **From:** [PRD §12](../../../PRD.md) NFR-1 to NFR-11, [§13](../../../PRD.md) M8, [§14](../../../PRD.md) acceptance
@@ -283,3 +283,4 @@ Profile in) signed with the debug key so it installs over the OnePlus's debug ap
   owner as spec Q9 to Q13 (yes to all), and the 22 fixes applied with the owner's yes: two phone conditions, the
   install-time guard, the NFR table, the bridge test in `core:bridge`, the part 2 order, the soak and log-audit rules,
   the version from the tag, and the acceptance rows.
+- 2026-12-24: accepted by the owner.

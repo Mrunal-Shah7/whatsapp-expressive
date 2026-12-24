@@ -8,7 +8,7 @@ _2026-11-29; reading a conversation added 2026-12-13 (change 016), writing text 
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [046-hardening](../changes/046-hardening/spec.md) (build order #30) | full | Item 30 adds an invisible trace section for a chat's first bubbles (NFR-3); scroll and NFR-7 fault test measured | TR-074 | spec |
+| [046-hardening](../changes/046-hardening/spec.md) (build order #30) | full | Item 30 adds an invisible trace section for a chat's first bubbles (NFR-3); scroll and NFR-7 fault test measured | TR-074 | plan |
 | [025-expressive-conversation](../changes/025-expressive-conversation/spec.md) | full | Messages slide in, reactions pop on each change, press shapes, M3E top bar, the sideways move into a chat, a buzz when a message fails | TR-052 | merged (PR 83) |
 | [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | Vivid colours; outlined bubbles and message box, and readable links, time and ticks, at raised contrast | TR-051 | merged (PR 61) |
 | [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | Composer buttons get press shapes; sending plays one haptic | TR-050 | merged (PR 47) |
@@ -23,7 +23,7 @@ _2026-11-29; reading a conversation added 2026-12-13 (change 016), writing text 
 | [035-polls-and-rich-messages](../changes/035-polls-and-rich-messages/intent.md) (build order #20) | full | Polls, interactive messages, view-once, location, contact cards (F-POL-*, F-CNV-11/13/15/16, F-CMP-13) | TR-062 | spec merged (PR 82); plan part 1 agreed (PR 86) |
 | [031-message-notifications](../changes/031-message-notifications/spec.md) (build order #16) | full | A chat opens from a notification as from the chat list; replies from a notification go through the outbox; "Message not sent" when a send fails after leaving its chat | TR-058 | spec accepted (PR 67); plan part 1 agreed |
 | [036-contacts-and-new-chat](../changes/036-contacts-and-new-chat/spec.md) (build order #21) | full | The 1:1 header and mentions open contact info; a blocked person's "You blocked this contact." line gets an Unblock button; profile photos in the top bar and on group senders | TR-063 | spec accepted |
-| [039-updates-and-channels](../changes/039-updates-and-channels/spec.md) (build order #24) | full | The renderer gets a read-only mode for channel feeds: no swipe, selection, long press or composer; incoming bubbles at 90% width with no sender names, view counts in the meta line and count-only reaction pills (step 3a's renderer, item 11's pill) | TR-067 | spec accepted |
+| [039-updates-and-channels](../changes/039-updates-and-channels/spec.md) (build order #24) | full | The renderer gets a read-only mode for channel feeds: no swipe, selection, long press or composer; incoming bubbles at 90% width with no sender names, view counts in the meta line and count-only reaction pills (step 3a's renderer, item 11's pill) | TR-067 | plan part 1 agreed |
 | [037-groups](../changes/037-groups/spec.md) (build order #22) | full | A group's header opens group info; the @mention popup in a group's composer; sending and editing with mentions | TR-065 | spec accepted |
 
 The order and what each item covers: [docs/README.md, "Build order"](../README.md#build-order).

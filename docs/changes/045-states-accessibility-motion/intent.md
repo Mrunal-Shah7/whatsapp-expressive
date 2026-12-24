@@ -203,4 +203,4 @@ For the owner, in one message. Each has a recommendation.
 
 ## Revisions
 
-None.
+- 2026-12-24 (spec PR): DESIGN §6 above means DESIGN §7 (motion and haptics); §6 is layout. No decision changes.

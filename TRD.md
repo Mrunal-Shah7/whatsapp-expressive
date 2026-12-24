@@ -497,8 +497,8 @@ As built in change 006 ([spec](docs/changes/006-connection-service/spec.md)):
 ### 7.8 App lock and locked chats (F-SEC-2/3/7)
 
 - `AppLockManager` (singleton): `locked: StateFlow<Boolean>`. It locks on `ProcessLifecycleOwner` `ON_STOP` + timeout, and unlocks via `BiometricPrompt` with `BIOMETRIC_STRONG or DEVICE_CREDENTIAL`.
-- When locked, `MainActivity` overlays the `LockScreen` route above the nav host. While app lock is enabled, `setRecentsScreenshotEnabled(false)` (API 33+) hides content in Recents (PRD F-SEC-2). `FLAG_SECURE` is set only on the PRD F-SEC-7 screens (view-once, the app-lock screen, the Locked folder, locked conversations). On API 31–32, which have no Recents switch, `FLAG_SECURE` applies app-wide while app lock is enabled.
-- Locked chats: the core `SetLocked` flag hides them from the main list (core-side filtering + UI). The Locked folder needs a fresh biometric auth valid for 30 s per entry. Locked conversations set `FLAG_SECURE`. Search and share-picker filter out locked chats unless the folder is unlocked. `SetLocked` also removes the chat's dynamic and long-lived shortcuts (PRD F-SEC-3).
+- When locked, `MainActivity` overlays the `LockScreen` route above the nav host. While app lock is enabled, `setRecentsScreenshotEnabled(false)` (API 33+) hides content in Recents (PRD F-SEC-2). `FLAG_SECURE` is set only on the PRD F-SEC-7 screens (view-once, the app-lock screen, the Locked folder, locked conversations; a locked conversation includes its contact or group info and everything opened from it, such as the viewer, media and docs, its starred messages, and their sheets, menus and dialogs). On API 31–32, which have no Recents switch, `FLAG_SECURE` applies app-wide while app lock is enabled.
+- Locked chats: the core `SetLocked` flag hides them from the main list (core-side filtering + UI). The Locked folder needs a fresh biometric auth valid for 30 s per entry. Locked conversations set `FLAG_SECURE`. Search and the share picker always leave locked chats out, even while the folder is open (change 038). `SetLocked` also removes the chat's dynamic and long-lived shortcuts (PRD F-SEC-3).
 - There's no app-specific PIN in v1; the device credential is the fallback (fewer settings).
 
 ### 7.9 Chat export (F-EXP-*)
@@ -631,7 +631,7 @@ fun ZapTheme(prefs: ThemePrefs, content: @Composable () -> Unit) {
 
 ### 8.8 Screenshot baselines
 
-Roborazzi golden images for each `XxxScreen` in light, dark and AMOLED × font scale 1.0 and 2.0. They're stored in `android/**/src/test/snapshots` and reviewed in PRs (D-26).
+Roborazzi golden images for each `XxxScreen` in light and dark at font scale 1.0, and dark at 2.0; AMOLED for the four top-level tabs and the conversation only (owner, 2026-12-24, change 045). They're stored in `android/**/src/test/snapshots` and reviewed in PRs (D-26).
 
 ## 9. Build system and developer environment (Windows + WSL2)
 
@@ -815,3 +815,4 @@ Status after change 004: 1 and 2 are met; 3 is met except `ZapTheme` (item 4), w
 | 2026-12-02 | 1.0.7 | The connection service (change 006, TR-028; owner's answers in spec 006): T-19 typed DataStore for the linked flag; §5.1 `Reconnect`, `shutdown` delivers queued events; §5.5 `stop` on the lifecycle dispatcher, ordered `send`; §6.3 the lifecycle as built (the Application starts nothing; unlinked: only while on screen, 60 s grace; a missed stop ends the process); §7.2 titles, usable network, network rule, bounded watchdog, failure notification, `link_watch` on Android; §11.1 the service's instrumented tests and the result check |
 | 2026-12-07 | 1.0.8 | Releases (change 008, TR-031; owner approved the wording in PR 16, 2026-12-07): §11.1 item 5 is the release build (single-use key, size reported, start-up check); §11.2 the core from the passing CI run, secrets in the `release` Environment, asset `zapfast-<version>-mapping.txt`, public repository, no Obtainium token |
 | 2026-12-22 | 1.0.9 | Locations without map tiles (change 035, TR-062; owner's answers to intent 035 question 4 and spec 035 question 3): §7.11 the sender's map picture or ZapFast's drawn map card, no place-name lookup; §12.3 Kotlin's only network call is GIF previews |
+| 2026-12-24 | 1.0.10 | App lock and locked chats (change 038, TR-066; owner accepted spec 038, PR 97): §7.8 search and the share picker always leave locked chats out, even while the folder is open; a locked conversation's hidden screens include its contact or group info and everything opened from it |
