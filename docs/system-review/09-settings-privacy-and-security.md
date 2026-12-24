@@ -7,7 +7,7 @@ _2026-11-29. Made from the product documents; **nothing is built yet**, so no st
 
 | Change | Kind | What will change | Triage | State |
 |---|---|---|---|---|
-| [038-privacy-and-security](../changes/038-privacy-and-security/intent.md) (build order #23) | full | Privacy, blocked, disappearing, app lock, locked chats, FLAG_SECURE (F-SEC-2 to F-SEC-7, F-SET-2, F-SET-6) | TR-066 | intent accepted |
+| [038-privacy-and-security](../changes/038-privacy-and-security/intent.md) (build order #23) | full | Privacy, blocked, disappearing, app lock, locked chats, FLAG_SECURE (F-SEC-2 to F-SEC-7, F-SET-2, F-SET-6) | TR-066 | spec accepted ([spec](../changes/038-privacy-and-security/spec.md)) |
 | [040-voice-calls](../changes/040-voice-calls/spec.md) (build order #25) | full | Call and ringing screens over app lock; quick replies behind an unlock; a Calls row (Everyone, Silence unknown callers) for item 23's Privacy screen | TR-068 | spec accepted |
 | Build order #28 | full | Settings screens: profile, appearance, notifications, storage, proxy, diagnostics, About (F-SET-*) | — | not started |
 
