@@ -32,6 +32,7 @@
     <string name="viewer_delete_me">Delete for me</string>
     <string name="viewer_delete_cancel">Cancel</string>
     <string name="viewer_away">You\'re offline</string>
+    <string name="viewer_react_failed">Couldn\'t react. Try again.</string>
     <string name="viewer_star_failed">Couldn\'t star. Try again.</string>
     <string name="viewer_unstar_failed">Couldn\'t unstar. Try again.</string>
     <string name="viewer_delete_unconfirmed">Couldn\'t confirm the delete yet. ZapFast tries again after reconnecting.</string>

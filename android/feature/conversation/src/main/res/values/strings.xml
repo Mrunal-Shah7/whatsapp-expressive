@@ -139,6 +139,7 @@
         <item quantity="other">%d messages copied</item>
     </plurals>
     <string name="conv_copy_too_long">Couldn\'t copy. Try fewer messages.</string>
+    <string name="conv_react_failed">Couldn\'t react. Try again.</string>
     <string name="conv_star_failed">Couldn\'t star. Try again.</string>
     <string name="conv_unstar_failed">Couldn\'t unstar. Try again.</string>
     <string name="conv_delete_unconfirmed">Couldn\'t confirm the delete yet. ZapFast tries again after reconnecting.</string>

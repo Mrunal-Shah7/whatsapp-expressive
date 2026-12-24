@@ -13,14 +13,17 @@ import com.xenostar.zapfast.core.model.ContentKind
 import com.xenostar.zapfast.core.model.ConversationEvent
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.EditFailure
+import com.xenostar.zapfast.core.model.ForwardLimit
 import com.xenostar.zapfast.core.model.LastMessage
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MediaEvent
 import com.xenostar.zapfast.core.model.MentionRef
 import com.xenostar.zapfast.core.model.MessageContent
+import com.xenostar.zapfast.core.model.MessageReceipts
 import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.PairingCode
 import com.xenostar.zapfast.core.model.PairingQr
+import com.xenostar.zapfast.core.model.PinEvent
 import com.xenostar.zapfast.core.model.Presence
 import com.xenostar.zapfast.core.model.PreviewAnswer
 import com.xenostar.zapfast.core.model.Receipt
@@ -113,6 +116,18 @@ constructor(
             onBufferOverflow = BufferOverflow.SUSPEND
         )
     override val stars: SharedFlow<StarEvent> = mutableStars.asSharedFlow()
+    private val mutablePins =
+        MutableSharedFlow<PinEvent>(
+            extraBufferCapacity = CONVERSATION_BUFFER,
+            onBufferOverflow = BufferOverflow.SUSPEND
+        )
+    private val mutableReactionFailures = MutableSharedFlow<MessageRef>(extraBufferCapacity = CONVERSATION_BUFFER)
+    private val mutableForwardLimits = MutableSharedFlow<ForwardLimit>(extraBufferCapacity = COMPOSER_BUFFER)
+    private val mutableReceipts = MutableSharedFlow<MessageReceipts>(extraBufferCapacity = CONVERSATION_BUFFER)
+    override val pins: SharedFlow<PinEvent> = mutablePins.asSharedFlow()
+    override val reactionFailures: SharedFlow<MessageRef> = mutableReactionFailures.asSharedFlow()
+    override val forwardLimits: SharedFlow<ForwardLimit> = mutableForwardLimits.asSharedFlow()
+    override val receipts: SharedFlow<MessageReceipts> = mutableReceipts.asSharedFlow()
     private val mutableDrafts = MutableStateFlow<Map<ChatId, String>>(emptyMap())
     private val mutableWaiting = MutableStateFlow<Set<MessageRef>?>(null)
     private val mutableBlocked = MutableStateFlow<Set<String>>(emptySet())
@@ -248,12 +263,16 @@ constructor(
                         onChatEvent(event)
 
                     is FfiEvent.Messages, is FfiEvent.MessageUpdated, is FfiEvent.MessageRemoved,
-                    is FfiEvent.ChatCleared, is FfiEvent.OlderFetched, is FfiEvent.HistoryUnavailable ->
+                    is FfiEvent.ChatCleared, is FfiEvent.OlderFetched, is FfiEvent.HistoryUnavailable,
+                    is FfiEvent.Forwarded ->
                         // Suspends this thread while the buffer is full: no page is dropped (TRD §5.5).
                         event.toConversationEvent()?.let { runBlocking { mutableConversation.emit(it) } }
 
                     is FfiEvent.Stars, is FfiEvent.StarChanged ->
                         event.toStarEvent()?.let { runBlocking { mutableStars.emit(it) } }
+
+                    is FfiEvent.Pins, is FfiEvent.PinChanged, is FfiEvent.ReactionFailed, is FfiEvent.ForwardLimit,
+                    is FfiEvent.Receipts -> onMessageEvent(event)
 
                     is FfiEvent.DownloadProgress, is FfiEvent.Downloaded -> {
                         event.toMediaEvent()?.let { runBlocking { mutableMedia.emit(it) } }
@@ -303,6 +322,25 @@ constructor(
 
                 is FfiEvent.Typing ->
                     mutableTyping.tryEmit(TypingEvent(ChatId(event.chat), event.sender, event.activity?.toModel()))
+
+                else -> Unit
+            }
+        }
+
+        /** What is said of single messages (change 022), each to its own flow. */
+        private fun onMessageEvent(event: FfiEvent) = runBlocking {
+            when (event) {
+                is FfiEvent.Pins, is FfiEvent.PinChanged -> event.toPinEvent()?.let { mutablePins.emit(it) }
+
+                is FfiEvent.ReactionFailed ->
+                    mutableReactionFailures.emit(MessageRef(ChatId(event.chat), event.message))
+
+                is FfiEvent.ForwardLimit ->
+                    mutableForwardLimits.emit(
+                        ForwardLimit(ChatId(event.fromChat), event.messages, event.limit.toInt())
+                    )
+
+                is FfiEvent.Receipts -> mutableReceipts.emit(event.toModel())
 
                 else -> Unit
             }
@@ -391,7 +429,9 @@ internal fun FfiChat.toModel(): ChatSummary = ChatSummary(
     last = last?.toModel(),
     members = members,
     readOnly = readOnly,
-    left = left
+    left = left,
+    admin = admin,
+    infoLocked = infoLocked
 )
 
 internal fun FfiLastMessage.toModel(): LastMessage =

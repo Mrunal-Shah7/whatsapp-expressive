@@ -473,7 +473,7 @@ it was, and the snackbar says "Couldn't react. Try again.", in the conversation 
 | `model/Message.kt` | Modify | `ChatMessage.deliveredMs`, `.readMs`; `MessageContent.forwardable`: false for a poll, an interactive card, a deleted message and anything `phoneOnly` (view-once and what ZapFast can't show are); `MessageContent.viewOnce`; `ConversationEvent.Forwarded(chat, to, copies)`, where `chat` is the one forwarded from |
 | `model/ChatSummary.kt` | Modify | `admin`, `infoLocked`; `mayPin`: not `infoLocked`, or `admin` |
 | `model/ChatPicker.kt`, `model/ChatSearch.kt` | Create | "The chat picker"; `ChatSearch` as in [plan 030](../030-share-and-links/plan.md) |
-| `bridge/CoreBridge.kt`, `bridge/RealCoreBridge.kt`, `bridge/ConversationMappers.kt` | Modify | `pins`, `forwardLimits`, `receipts`, `reactionFailures`: `SharedFlow`s with `conversation`'s buffer and overflow. `Forwarded` comes in `conversation` itself, so it stays ahead of its copies' updates; two flows would not keep that order |
+| `bridge/CoreBridge.kt`, `bridge/RealCoreBridge.kt`, `bridge/ConversationMappers.kt`, `bridge/MessageEventMappers.kt` (new) | Modify | `pins`, `forwardLimits`, `receipts`, `reactionFailures`: `SharedFlow`s with `conversation`'s buffer and overflow. `Forwarded` comes in `conversation` itself, so it stays ahead of its copies' updates; two flows would not keep that order |
 | `data/PinRepository.kt`, `data/ForwardRepository.kt`, `data/ReceiptsRepository.kt`, `data/share/PickerRows.kt` | Create | "Pins", "Forwarding", "Message info", "The chat picker" |
 | `data/MessageActionsRepository.kt` | Modify | `ActionFailure.React`, from `reactionFailures`; `deleteHere(chat, ids)` |
 | `data/ConversationStore.kt`, `data/media/MediaRepository.kt` | Modify | `ConversationEvent.Forwarded` does nothing there |
@@ -792,6 +792,16 @@ Part 2:
 The owner also accepted all fixes of part 2's EGM review (2026-12-24).
 
 ## Decided while building
+
+- 2026-12-25, part 2, data: `PinEvent`, `Forwarded` and the receipts are mapped in `bridge/MessageEventMappers.kt`: lint's limit
+  on one file.
+- 2026-12-25, part 2, the core: who pinned a message is given by the known id, as mentions are; a reaction made on another device
+  between two of ours counts as the known one; the attempts follow a chat that moves to its phone number.
+- 2026-12-25, part 2, data, from the review:
+  - A deleted message is no pin until its message is back, whatever list comes meanwhile: the two flows have no common order.
+  - A clearing finishes only the copies it reaches. Their times come with their own pages, just before the core names them.
+- 2026-12-25, for the night the owner's word was "proceed with your suggested options all the time": what was decided on that
+  word is marked "(night)" below and told to the owner in the morning.
 
 - 2026-12-24, the first pull request's review: "Going to a message" gained rules 7 (its second half), 8 and 9. Without
   them the answer to an abandoned jump could say a message is gone that is there, move the window, or leave a hole in it.

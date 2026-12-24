@@ -712,6 +712,7 @@ constructor(
         ActionFailure.Unstar -> R.string.conv_unstar_failed
         ActionFailure.DeleteUnconfirmed -> R.string.conv_delete_unconfirmed
         ActionFailure.Revoke -> R.string.conv_delete_everyone_failed
+        ActionFailure.React -> R.string.conv_react_failed
     }
 
     /** The chat is left or ZapFast goes to the background. */

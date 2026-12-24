@@ -18,6 +18,8 @@ class FakeMessageActionsRepository : MessageActionsRepository {
         data class DeleteForMe(val chat: ChatId, val ids: List<String>) : Call
 
         data class Revoke(val chat: ChatId, val ids: List<String>) : Call
+
+        data class DeleteHere(val chat: ChatId, val ids: List<String>) : Call
     }
 
     val calls = mutableListOf<Call>()
@@ -39,5 +41,9 @@ class FakeMessageActionsRepository : MessageActionsRepository {
 
     override fun revoke(chat: ChatId, ids: Collection<String>) {
         calls += Call.Revoke(chat, ids.toList())
+    }
+
+    override fun deleteHere(chat: ChatId, ids: Collection<String>) {
+        calls += Call.DeleteHere(chat, ids.toList())
     }
 }

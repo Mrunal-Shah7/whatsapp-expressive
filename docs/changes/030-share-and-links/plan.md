@@ -27,6 +27,8 @@ a plan waits for what it builds on).
   activity's handling of links and shortcuts, the shell's open-from-outside, starting the publisher, the composer
   prefill, the "Open by default" how-to, the screenshots and the hands-on runs. The section "Part 2" lists what it
   will hold; it goes back to the owner for agreement before it is built.
+- **Built already (change 022, part 2):** `ChatPicker` (its `cap` is a parameter: pass 5; `toggle` returns the new picker and what
+  it did; `PickerRow` has a group's member count), `ChatSearch` and `PickerRows`, with their tests.
 - **When building starts:** after the UI overhaul is done and item 13 has merged, in the owner's own Claude Code
   session; nothing is built in this environment (owner, 2026-12-22).
 

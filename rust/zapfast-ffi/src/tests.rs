@@ -10,8 +10,8 @@ use zapfast::backend::{Command, Event, LinkStatus};
 
 use crate::api::{
     FfiChatActivity, FfiChatKind, FfiCommand, FfiContent, FfiContentKind, FfiDownloadFailure,
-    FfiDraft, FfiError, FfiEvent, FfiLinkCard, FfiLinkStatus, FfiMediaKind, FfiMessageRef,
-    FfiReceipt, FfiRefusal, SecretStore,
+    FfiDraft, FfiError, FfiEvent, FfiForwardCopy, FfiLinkCard, FfiLinkStatus, FfiMediaKind,
+    FfiMessageRef, FfiPinFor, FfiReceipt, FfiRefusal, SecretStore,
 };
 use crate::store::BridgeStore;
 use crate::{chats, core, logging, map, messages};
@@ -2242,6 +2242,278 @@ fn debug_hides_action_fields() {
     ];
     for text in texts {
         for secret in ["🦄", "3EB0", "15550001111", "Maya", "plans"] {
+            assert!(!text.contains(secret), "{text} shows {secret}");
+        }
+    }
+}
+
+/// Change 022, part 2: forward, pins, receipts and a delete that stays here.
+#[test]
+fn part_two_commands_become_the_core_commands() {
+    use zapfast::model::PinFor;
+    let chat = PERSON.to_owned();
+    let message = "3EB0".to_owned();
+    let here = map::command(FfiCommand::DeleteHere {
+        chat: chat.clone(),
+        message: message.clone(),
+    });
+    assert!(matches!(&here, Command::DeleteHere { id, .. } if id == "3EB0"));
+    let forward = map::command(FfiCommand::Forward {
+        from_chat: chat.clone(),
+        messages: vec!["old".to_owned(), "new".to_owned()],
+        to_chats: vec!["a".to_owned(), "b".to_owned()],
+    });
+    assert!(
+        matches!(&forward, Command::Forward { messages, to_chats, .. } if messages == &["old", "new"] && to_chats == &["a", "b"])
+    );
+    let limit = map::command(FfiCommand::ForwardLimit {
+        from_chat: chat.clone(),
+        messages: vec![message.clone()],
+    });
+    assert!(matches!(&limit, Command::ForwardLimit { messages, .. } if messages == &["3EB0"]));
+    let mut commands = vec![here, forward, limit];
+    for (asked, expected) in [
+        (FfiPinFor::Day, PinFor::Day),
+        (FfiPinFor::Week, PinFor::Week),
+        (FfiPinFor::Month, PinFor::Month),
+    ] {
+        let pin = map::command(FfiCommand::PinMessage {
+            chat: chat.clone(),
+            message: message.clone(),
+            lasts: asked,
+        });
+        assert!(
+            matches!(&pin, Command::SetMessagePinned { pinned: true, lasts, .. } if *lasts == expected)
+        );
+        commands.push(pin);
+    }
+    let unpin = map::command(FfiCommand::UnpinMessage {
+        chat: chat.clone(),
+        message: message.clone(),
+    });
+    assert!(matches!(
+        &unpin,
+        Command::SetMessagePinned { pinned: false, .. }
+    ));
+    let pins = map::command(FfiCommand::LoadPins { chat: chat.clone() });
+    assert!(matches!(&pins, Command::LoadPins(of) if of == PERSON));
+    let watch = map::command(FfiCommand::WatchReceipts { chat, message });
+    assert!(matches!(&watch, Command::WatchReceipts(Some((_, id))) if id == "3EB0"));
+    let stop = map::command(FfiCommand::StopWatchingReceipts);
+    assert!(matches!(&stop, Command::WatchReceipts(None)));
+    commands.extend([unpin, pins, watch, stop]);
+    for command in commands {
+        assert!(map::exposed(&command), "{command:?}");
+    }
+    assert!(!map::exposed(&Command::ReactionSent {
+        chat: PERSON.to_owned(),
+        id: "3EB0".to_owned(),
+        number: 1,
+        session: 0,
+        sent: true,
+    }));
+}
+
+#[test]
+fn forward_events_map_by_the_chat_forwarded_from() {
+    let forwarded = |from: &str| Event::Forwarded {
+        from_chat: from.to_owned(),
+        to_chat: "to".to_owned(),
+        copies: vec![
+            ("a".to_owned(), Some("copy".to_owned())),
+            ("b".to_owned(), None),
+        ],
+    };
+    assert_eq!(
+        map::event(forwarded(PERSON)),
+        Some(FfiEvent::Forwarded {
+            from_chat: PERSON.to_owned(),
+            to_chat: "to".to_owned(),
+            copies: vec![
+                FfiForwardCopy {
+                    source: "a".to_owned(),
+                    copy: Some("copy".to_owned())
+                },
+                FfiForwardCopy {
+                    source: "b".to_owned(),
+                    copy: None
+                },
+            ],
+        })
+    );
+    assert_eq!(map::event(forwarded("1@newsletter")), None);
+    assert_eq!(
+        map::event(Event::ForwardLimit {
+            from_chat: PERSON.to_owned(),
+            messages: vec!["a".to_owned()],
+            limit: 5,
+        }),
+        Some(FfiEvent::ForwardLimit {
+            from_chat: PERSON.to_owned(),
+            messages: vec!["a".to_owned()],
+            limit: 5,
+        })
+    );
+    assert_eq!(
+        map::event(Event::ReactionFailed {
+            chat: PERSON.to_owned(),
+            message: "a".to_owned(),
+        }),
+        Some(FfiEvent::ReactionFailed {
+            chat: PERSON.to_owned(),
+            message: "a".to_owned(),
+        })
+    );
+}
+
+fn sample_pin(by_me: bool, sender: &str) -> zapfast::archive::Pinned {
+    zapfast::archive::Pinned {
+        chat: PERSON.to_owned(),
+        id: "3EB0".to_owned(),
+        pinned_at: 1_765_000_000,
+        expires_at: 1_765_086_400,
+        text: "Maya, at seven".to_owned(),
+        from_me: false,
+        sent_at: 1,
+        pinner: zapfast::archive::Pinner {
+            by_me,
+            sender: sender.to_owned(),
+        },
+        mentions: vec![zapfast::model::MentionRef {
+            user: "15550001111".to_owned(),
+            id: PERSON.to_owned(),
+        }],
+    }
+}
+
+#[test]
+fn pins_say_when_and_by_whom() {
+    let Some(FfiEvent::Pins { pins, .. }) = map::event(Event::Pins {
+        chat: PERSON.to_owned(),
+        items: vec![
+            sample_pin(false, "them"),
+            sample_pin(true, "me"),
+            sample_pin(false, ""),
+        ],
+    }) else {
+        panic!("pins");
+    };
+    assert_eq!(pins[0].pinned_at_ms, 1_765_000_000_000);
+    assert_eq!(pins[0].expires_at_ms, 1_765_086_400_000);
+    assert_eq!(pins[0].mentions[0].id, PERSON);
+    let by: Vec<_> = pins.iter().map(|p| (p.by_me, p.by.as_deref())).collect();
+    assert_eq!(by, [(false, Some("them")), (true, None), (false, None)]);
+    assert_eq!(
+        map::event(Event::PinChanged {
+            chat: PERSON.to_owned(),
+            message: "3EB0".to_owned(),
+            pinned: true,
+        }),
+        Some(FfiEvent::PinChanged {
+            chat: PERSON.to_owned(),
+            message: "3EB0".to_owned(),
+            pinned: true,
+        })
+    );
+}
+
+fn sample_receipts() -> Event {
+    Event::Receipts(zapfast::model::MessageReceipts {
+        chat: PERSON.to_owned(),
+        message: "3EB0".to_owned(),
+        recipients: vec![zapfast::model::Recipient {
+            id: "Maya".to_owned(),
+            expected: true,
+            delivered_at: Some(1),
+            read_at: Some(2),
+            played_at: None,
+        }],
+    })
+}
+
+#[test]
+fn receipts_and_message_times_are_milliseconds() {
+    let Some(FfiEvent::Receipts { recipients, .. }) = map::event(sample_receipts()) else {
+        panic!("receipts");
+    };
+    let one = &recipients[0];
+    assert!(one.expected);
+    assert_eq!(
+        (one.delivered_ms, one.read_ms, one.played_ms),
+        (Some(1_000), Some(2_000), None)
+    );
+    let mut message = sample_message(zapfast::model::Content::text("hi"));
+    message.delivered_at = Some(3);
+    message.read_at = None;
+    let mapped = messages::message(message);
+    assert_eq!((mapped.delivered_ms, mapped.read_ms), (Some(3_000), None));
+}
+
+#[test]
+fn a_group_says_whether_only_admins_edit_it() {
+    for (locked, expected) in [(None, false), (Some(false), false), (Some(true), true)] {
+        let mut group = zapfast::model::Chat::new("1@g.us".to_owned(), "Group".to_owned());
+        group.info_locked = locked;
+        group.admin = true;
+        let mapped = chats::chat(group);
+        assert_eq!((mapped.info_locked, mapped.admin), (expected, true));
+    }
+}
+
+#[test]
+fn debug_hides_part_two_fields() {
+    let chat = PERSON.to_owned();
+    let message = "3EB0".to_owned();
+    let texts = [
+        format!(
+            "{:?}",
+            FfiCommand::Forward {
+                from_chat: chat.clone(),
+                messages: vec![message.clone()],
+                to_chats: vec![chat.clone()],
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiCommand::PinMessage {
+                chat: chat.clone(),
+                message: message.clone(),
+                lasts: FfiPinFor::Day,
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiCommand::WatchReceipts {
+                chat: chat.clone(),
+                message: message.clone(),
+            }
+        ),
+        format!(
+            "{:?}",
+            map::event(Event::Forwarded {
+                from_chat: chat.clone(),
+                to_chat: chat.clone(),
+                copies: vec![(message.clone(), Some(message.clone()))],
+            })
+        ),
+        format!(
+            "{:?}",
+            map::event(Event::ReactionFailed {
+                chat: chat.clone(),
+                message,
+            })
+        ),
+        format!(
+            "{:?}",
+            map::event(Event::Pins {
+                chat,
+                items: vec![sample_pin(false, "Maya")],
+            })
+        ),
+        format!("{:?}", map::event(sample_receipts())),
+    ];
+    for text in texts {
+        for secret in ["3EB0", "15550001111", "Maya", "seven"] {
             assert!(!text.contains(secret), "{text} shows {secret}");
         }
     }

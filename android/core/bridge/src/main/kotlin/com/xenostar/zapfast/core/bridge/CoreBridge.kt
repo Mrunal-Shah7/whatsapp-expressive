@@ -7,8 +7,11 @@ import com.xenostar.zapfast.core.model.Contact
 import com.xenostar.zapfast.core.model.ConversationEvent
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.EditFailure
+import com.xenostar.zapfast.core.model.ForwardLimit
 import com.xenostar.zapfast.core.model.MediaEvent
+import com.xenostar.zapfast.core.model.MessageReceipts
 import com.xenostar.zapfast.core.model.MessageRef
+import com.xenostar.zapfast.core.model.PinEvent
 import com.xenostar.zapfast.core.model.Presence
 import com.xenostar.zapfast.core.model.PreviewAnswer
 import com.xenostar.zapfast.core.model.SendRefusal
@@ -73,6 +76,18 @@ interface CoreBridge {
 
     /** Stars, in order (change 022). Not replayed, like [conversation]. */
     val stars: SharedFlow<StarEvent>
+
+    /** Pins, in order (change 022). Not replayed: a chat's come as it opens, and when asked for. */
+    val pins: SharedFlow<PinEvent>
+
+    /** Own reactions that did not reach WhatsApp; the message shows the earlier one again by then. Not replayed. */
+    val reactionFailures: SharedFlow<MessageRef>
+
+    /** Answers to `ForwardLimit`; not replayed. */
+    val forwardLimits: SharedFlow<ForwardLimit>
+
+    /** The receipts of the message asked for with `WatchReceipts`; not replayed. */
+    val receipts: SharedFlow<MessageReceipts>
 
     /** Stored drafts by chat (change 018); empty once the core stops or the link is lost. */
     val drafts: StateFlow<Map<ChatId, String>>

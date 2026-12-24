@@ -52,10 +52,17 @@ pub(crate) fn chat(chat: Chat) -> FfiChat {
         last: chat.last.map(last_message),
         read_only: chat.read_only,
         left: chat.left,
+        admin: chat.admin,
+        info_locked: chat.info_locked == Some(true),
         id: chat.id,
         name: chat.name,
         members,
     }
+}
+
+/// The core's seconds as the bridge's milliseconds.
+pub(crate) fn millis(seconds: i64) -> i64 {
+    seconds.saturating_mul(1000)
 }
 
 fn last_message(last: LastMessage) -> FfiLastMessage {

@@ -28,7 +28,7 @@ still plans. Marks: see
 | [009-dev-resources](../changes/009-dev-resources/build.md) | light | Leaner disk and memory on the development machine; instrumented tests run locally on the OnePlus by USB (`scripts/phone-tests.ps1`), no local emulator; Gradle and WSL limits | TR-032 | merged (PR 14) |
 | Build order #7 | full | The bridge carries the listed chats, changes, removals and typing, applying the desktop's list rules with the core's `Chat` helpers; a chat-list repository in `core:data`; the four-destination shell; pull-to-refresh and collapsing top bar wrappers in the design system; `SetOnline` while on screen; the core's log lines masked ([change 015](../changes/015-chat-list/build.md)) | TR-038 | merged (PR 28) |
 | Build order #8 | full | Release pipeline: a release tag builds, start-up checks and publishes a signed arm64 APK with `SHA256SUMS` as a GitHub (pre-)release for Obtainium; version from the tag; CI reports the release size ([change 008](../changes/008-release-pipeline/spec.md), TRD §11.2) | TR-031 | merged (PR 16) |
-| [022-message-actions](../changes/022-message-actions/spec.md) (build order #11) | full | The bridge carries react, star, revoke, delete for me, forward and its limit, pins with a duration, receipts and message times; one fork change for pin durations and a reported reaction failure | TR-049 | part 1 merged (PR 132, PR 133); part 2 to be planned |
+| [022-message-actions](../changes/022-message-actions/spec.md) (build order #11) | full | The bridge carries react, star, revoke, delete for me, forward and its limit, pins with a duration, receipts and message times; one fork change for pin durations and a reported reaction failure | TR-049 | part 1 merged (PR 132, PR 133); building part 2 |
 | [030-share-and-links](../changes/030-share-and-links/spec.md) (build order #15) | full | The bridge carries chat-link parsing, the number check, opening a chat, and invite preview and join; the manifest takes shares and links; launcher and sharing shortcuts | TR-057 | spec accepted; plan part 1 agreed (PR 60) |
 | [033-search-and-starred](../changes/033-search-and-starred/spec.md) (build order #18) | full | The bridge carries global and in-chat search, the starred list, star and unstar, and loading history from a message; one fork change adds scopes, locked-chat exclusion and a cut flag to the global search | TR-060 | plan part 1 agreed |
 | [045-states-accessibility-motion](../changes/045-states-accessibility-motion/spec.md) (build order #29) | full | Empty, loading, error and offline states, the crash-loop guard and fatal page, accessibility audit, motion review (PRD §10.5, §10.8, §10.9; TRD §14) | TR-073 | plan |
@@ -135,6 +135,18 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   call reports at most one failure. A dropped connection clears nothing; unlinking does. `CopyText.kt`, `DeleteRules.kt`
   and `TextClipboard` hold the rules the screens will use. [code; tested: `MessageActionsRepositoryTest`, `CopyTextTest`,
   `DeleteRulesTest`, `TextClipboardTest`]
+- **Part 2's data (change 022):** the bridge adds `Forward`, `ForwardLimit`, `PinMessage`, `UnpinMessage`, `LoadPins`,
+  `WatchReceipts` and `DeleteHere`, and their events; nothing of it is on screen yet but "Couldn't react. Try again."
+  - `ForwardRepository`: the core names the copies of a forward once for each chat, in the `conversation` flow, so that this
+    comes before their updates. A forward is over when no copy is on its way; its outcome is kept until the chat's screen takes
+    it. No time limit.
+  - `PinRepository`: active pins by chat, each taken off at its expiry; a pin or unpin is confirmed by `PinChanged` or by the
+    list, else it failed after 10 s. An edited pinned message, or one back after a refused delete, asks for the list again.
+  - `ReceiptsRepository`: the core follows one message at a time; whoever leaves stops it only while it is still theirs.
+  - `MessageActionsRepository.deleteHere`: a message that failed goes from this phone alone, offline too. `ActionFailure.React`
+    is the core's word that a reaction did not get through; it has put the earlier one back by then.
+  - `ChatPicker`, `ChatSearch` and `PickerRows` are for forward and item 15's share sheet. [code; tested:
+    `ForwardRepositoryTest`, `PinRepositoryTest`, `ReceiptsRepositoryTest`, `ReceiptsTest`, `ChatPickerTest`, `PickerRowsTest`]
 - **Logging:** Rust logs to logcat under the tag `zapfast`; lines from the core's protocol stack are replaced by the
   core's own summaries (`zapfast::diagnostics`). [code; observed]
 - **App:** `ZapFastApplication` starts nothing; the connection service (review 08) starts and stops the core;

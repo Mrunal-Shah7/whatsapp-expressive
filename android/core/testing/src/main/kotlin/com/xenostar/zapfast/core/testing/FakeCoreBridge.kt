@@ -8,8 +8,11 @@ import com.xenostar.zapfast.core.model.Contact
 import com.xenostar.zapfast.core.model.ConversationEvent
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.EditFailure
+import com.xenostar.zapfast.core.model.ForwardLimit
 import com.xenostar.zapfast.core.model.MediaEvent
+import com.xenostar.zapfast.core.model.MessageReceipts
 import com.xenostar.zapfast.core.model.MessageRef
+import com.xenostar.zapfast.core.model.PinEvent
 import com.xenostar.zapfast.core.model.Presence
 import com.xenostar.zapfast.core.model.PreviewAnswer
 import com.xenostar.zapfast.core.model.SendRefusal
@@ -38,6 +41,10 @@ class FakeCoreBridge : CoreBridge {
     override val ownIds = MutableStateFlow<Set<String>>(emptySet())
     override val ownName = MutableStateFlow<String?>(null)
     override val stars = MutableSharedFlow<StarEvent>(extraBufferCapacity = 64)
+    override val pins = MutableSharedFlow<PinEvent>(extraBufferCapacity = 64)
+    override val reactionFailures = MutableSharedFlow<MessageRef>(extraBufferCapacity = 16)
+    override val forwardLimits = MutableSharedFlow<ForwardLimit>(extraBufferCapacity = 16)
+    override val receipts = MutableSharedFlow<MessageReceipts>(extraBufferCapacity = 16)
     override val drafts = MutableStateFlow<Map<ChatId, String>>(emptyMap())
     override val waiting = MutableStateFlow<Set<MessageRef>?>(null)
     override val blocked = MutableStateFlow<Set<String>>(emptySet())

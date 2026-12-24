@@ -7,6 +7,8 @@ import com.xenostar.zapfast.core.data.media.MediaDispatcher
 import com.xenostar.zapfast.core.data.media.MediaRepository
 import com.xenostar.zapfast.core.data.network.AndroidNetworkMonitor
 import com.xenostar.zapfast.core.data.network.NetworkMonitor
+import com.xenostar.zapfast.core.data.share.DefaultPickerRows
+import com.xenostar.zapfast.core.data.share.PickerRows
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -58,6 +60,18 @@ abstract class DataModule {
 
     @Binds
     abstract fun textClipboard(clipboard: AndroidTextClipboard): TextClipboard
+
+    @Binds
+    abstract fun forwardRepository(repository: DefaultForwardRepository): ForwardRepository
+
+    @Binds
+    abstract fun pinRepository(repository: DefaultPinRepository): PinRepository
+
+    @Binds
+    abstract fun receiptsRepository(repository: DefaultReceiptsRepository): ReceiptsRepository
+
+    @Binds
+    abstract fun pickerRows(rows: DefaultPickerRows): PickerRows
 
     companion object {
         /** UTC instants; the zone is read separately, each time (spec 015, "Time"). */

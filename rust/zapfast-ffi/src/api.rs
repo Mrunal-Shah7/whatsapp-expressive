@@ -39,14 +39,20 @@ pub trait SecretStore: Send + Sync {
 #[derive(Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum FfiCommand {
     /// Requests a pairing code for this number (digits, country code first).
-    PairWithPhone { number: String },
+    PairWithPhone {
+        number: String,
+    },
     /// Reconnects at once; with no client, starts one; while the archive could not be opened, tries it again.
     Reconnect,
     /// Announces this device online while ZapFast is on screen, offline once it leaves (spec 015, revision 3).
     /// WhatsApp sends typing only to a device that is online.
-    SetOnline { online: bool },
+    SetOnline {
+        online: bool,
+    },
     /// Asks for a chat's newest page; on a 1:1 chat the core also subscribes to the contact's presence.
-    OpenChat { chat: String },
+    OpenChat {
+        chat: String,
+    },
     /// Asks for the page before a message, from the archive.
     LoadOlder {
         chat: String,
@@ -54,9 +60,13 @@ pub enum FfiCommand {
         before_id: String,
     },
     /// Asks the primary phone for older history, as asked by the owner.
-    FetchOlder { chat: String },
+    FetchOlder {
+        chat: String,
+    },
     /// Marks a chat read; the core sends receipts as the account's setting allows.
-    MarkRead { chat: String },
+    MarkRead {
+        chat: String,
+    },
     /// Downloads a message's attachment (change 019). `manual`: asked for by a tap, with no size limit; otherwise the
     /// core's 64 MiB limit applies.
     Download {
@@ -65,7 +75,10 @@ pub enum FfiCommand {
         manual: bool,
     },
     /// Stops a running download of a message's attachment; nothing happens when it is not downloading.
-    CancelDownload { chat: String, message: String },
+    CancelDownload {
+        chat: String,
+        message: String,
+    },
     /// Asks for a page of the chat's photos and videos around a message (the newest page for `None`).
     LoadAlbum {
         chat: String,
@@ -92,11 +105,19 @@ pub enum FfiCommand {
         text: String,
     },
     /// Stores a chat's draft; empty text removes it.
-    SaveDraft { chat: String, text: String },
+    SaveDraft {
+        chat: String,
+        text: String,
+    },
     /// Tells the chat the owner is typing, or has stopped.
-    Composing { chat: String, composing: bool },
+    Composing {
+        chat: String,
+        composing: bool,
+    },
     /// Asks for the card of a link typed in the composer; answered by `LinkPreview`.
-    FetchLinkPreview { url: String },
+    FetchLinkPreview {
+        url: String,
+    },
     /// Reacts to a message with an emoji (change 022); an empty one takes the owner's reaction back.
     React {
         chat: String,
@@ -110,9 +131,15 @@ pub enum FfiCommand {
         starred: bool,
     },
     /// Deletes one of the owner's own messages for everyone.
-    Revoke { chat: String, message: String },
+    Revoke {
+        chat: String,
+        message: String,
+    },
     /// Deletes a message from this device and the account's other devices; answered by `MessageRemoved`.
-    DeleteForMe { chat: String, message: String },
+    DeleteForMe {
+        chat: String,
+        message: String,
+    },
     /// Asks the archive for the messages from this one up to the loaded page's oldest, at most 2,000.
     LoadUntil {
         chat: String,
@@ -120,6 +147,50 @@ pub enum FfiCommand {
         before_ms: i64,
         before_id: String,
     },
+    /// Removes an own message that failed to send, from this device alone (change 022, part 2).
+    DeleteHere {
+        chat: String,
+        message: String,
+    },
+    /// Forwards messages, oldest first, to each chat; answered by one `Forwarded` for each of them.
+    Forward {
+        from_chat: String,
+        messages: Vec<String>,
+        to_chats: Vec<String>,
+    },
+    /// Asks how many chats these messages may go to; answered by `ForwardLimit`.
+    ForwardLimit {
+        from_chat: String,
+        messages: Vec<String>,
+    },
+    /// Pins a message for everyone in the chat; answered by `PinChanged` once WhatsApp accepts it.
+    PinMessage {
+        chat: String,
+        message: String,
+        lasts: FfiPinFor,
+    },
+    UnpinMessage {
+        chat: String,
+        message: String,
+    },
+    /// Asks for a chat's active pins; they also come each time its newest page is loaded.
+    LoadPins {
+        chat: String,
+    },
+    /// Follows one own group message's receipts, in place of the one followed before.
+    WatchReceipts {
+        chat: String,
+        message: String,
+    },
+    StopWatchingReceipts,
+}
+
+/// How long a pin lasts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiPinFor {
+    Day,
+    Week,
+    Month,
 }
 
 impl std::fmt::Debug for FfiCommand {
@@ -154,6 +225,14 @@ impl std::fmt::Debug for FfiCommand {
             Self::Revoke { .. } => "Revoke",
             Self::DeleteForMe { .. } => "DeleteForMe",
             Self::LoadUntil { .. } => "LoadUntil",
+            Self::DeleteHere { .. } => "DeleteHere",
+            Self::Forward { .. } => "Forward",
+            Self::ForwardLimit { .. } => "ForwardLimit",
+            Self::PinMessage { .. } => "PinMessage",
+            Self::UnpinMessage { .. } => "UnpinMessage",
+            Self::LoadPins { .. } => "LoadPins",
+            Self::WatchReceipts { .. } => "WatchReceipts",
+            Self::StopWatchingReceipts => "StopWatchingReceipts",
         })
     }
 }
@@ -322,6 +401,73 @@ pub enum FfiEvent {
         chat: String,
         missing: bool,
     },
+    /// The owner's reaction did not reach WhatsApp (change 022, part 2); the message shows the earlier one again.
+    ReactionFailed {
+        chat: String,
+        message: String,
+    },
+    /// What a forward made in one of its chats, before any of the copies is sent or fails.
+    Forwarded {
+        from_chat: String,
+        to_chat: String,
+        copies: Vec<FfiForwardCopy>,
+    },
+    /// How many chats these messages may go to: 5, or 1 when one was forwarded many times.
+    ForwardLimit {
+        from_chat: String,
+        messages: Vec<String>,
+        limit: u32,
+    },
+    /// A chat's active pins, newest first.
+    Pins {
+        chat: String,
+        pins: Vec<FfiPin>,
+    },
+    /// WhatsApp accepted a pin or an unpin made here.
+    PinChanged {
+        chat: String,
+        message: String,
+        pinned: bool,
+    },
+    /// The followed message's receipts, at once and after each change.
+    Receipts {
+        chat: String,
+        message: String,
+        recipients: Vec<FfiRecipient>,
+    },
+}
+
+/// One message of a forward: the message asked for, and its copy unless it could not be copied.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct FfiForwardCopy {
+    pub source: String,
+    pub copy: Option<String>,
+}
+
+/// A pinned message.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct FfiPin {
+    pub id: String,
+    pub pinned_at_ms: i64,
+    pub expires_at_ms: i64,
+    /// The message's whole text, or the core's label for one without text.
+    pub text: String,
+    pub mentions: Vec<FfiMention>,
+    /// Pinned by the owner, on any device.
+    pub by_me: bool,
+    /// Who else pinned it; `None` when the archive does not say.
+    pub by: Option<String>,
+}
+
+/// One person's receipts for an own group message.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct FfiRecipient {
+    pub id: String,
+    /// The message was sent to this person, as the core noted at the time.
+    pub expected: bool,
+    pub delivered_ms: Option<i64>,
+    pub read_ms: Option<i64>,
+    pub played_ms: Option<i64>,
 }
 
 /// One photo or playable video of a chat's album (change 019). `Debug` shows only flags and sizes.
@@ -441,6 +587,9 @@ pub struct FfiMessage {
     pub emoji_only: bool,
     /// What a message that is not text is, in copied lines: "[photo]", "[document: notes.pdf]" (change 022).
     pub marker: Option<String>,
+    /// When an own message was first delivered, and first read or played (change 022, part 2).
+    pub delivered_ms: Option<i64>,
+    pub read_ms: Option<i64>,
 }
 
 /// What a message holds, as far as this change draws it.
@@ -614,6 +763,10 @@ pub struct FfiChat {
     pub read_only: bool,
     /// The owner left this group.
     pub left: bool,
+    /// The owner is an admin of this group (change 022, part 2).
+    pub admin: bool,
+    /// The core knows that only admins edit this group's settings, which is who may pin in it.
+    pub info_locked: bool,
 }
 
 /// A chat's last message, as its one-line preview. `Debug` hides the sender's name and the summary.
@@ -870,6 +1023,28 @@ impl std::fmt::Debug for FfiEvent {
                 .debug_struct("StarChanged")
                 .field("starred", starred)
                 .field("local", local)
+                .finish(),
+            Self::ReactionFailed { .. } => f.write_str("ReactionFailed"),
+            Self::Forwarded { copies, .. } => f
+                .debug_struct("Forwarded")
+                .field("count", &copies.len())
+                .field(
+                    "copied",
+                    &copies.iter().filter(|c| c.copy.is_some()).count(),
+                )
+                .finish(),
+            Self::ForwardLimit { limit, .. } => f
+                .debug_struct("ForwardLimit")
+                .field("limit", limit)
+                .finish(),
+            Self::Pins { pins, .. } => f.debug_struct("Pins").field("count", &pins.len()).finish(),
+            Self::PinChanged { pinned, .. } => f
+                .debug_struct("PinChanged")
+                .field("pinned", pinned)
+                .finish(),
+            Self::Receipts { recipients, .. } => f
+                .debug_struct("Receipts")
+                .field("count", &recipients.len())
                 .finish(),
             Self::HistoryUnavailable { missing, .. } => f
                 .debug_struct("HistoryUnavailable")
