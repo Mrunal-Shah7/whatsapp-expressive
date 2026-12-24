@@ -84,13 +84,14 @@ F-MED-12 → 12; F-UPD-5 → 24; F-CAL-11–13 → 25; F-NOT-11 → 16; F-SEC-9 
 | 28 | Settings screens: profile, appearance, notifications, storage and data, linked device with unlink and relink, proxy, diagnostics, About | PRD §9.17 F-SET-*, F-ONB-8, §11.7; DESIGN Settings to About, Unlinked | 09, 01 | 16, 23 | [TR-072](triage.md) | spec |
 | 29 | Empty, loading, error and offline states; accessibility audit; motion polish | PRD §10.5, §10.8, §10.9; DESIGN ChatsEmpty | all | 17–28 | TR-073 | intent |
 | 30 | Hardening: Baseline Profile, Macrobenchmarks, 7-day soak, APK size check, v1.1.0 (owner, 2026-12-07) | PRD §12, §13 M8, §14; TRD §13 | 10 | all | — | not started |
-| 31 | P2 items: group calls (F-CAL-9), Quick Settings tile (F-SYS-6); the Updates empty state (F-UPD-4) moved to item 24 (owner, 2026-12-23) | PRD §9.13, §9.18 | 06, 08 | 26, 5 | — | not started |
+| 31 | P2 items: group calls (F-CAL-9), Quick Settings tile (F-SYS-6); the Updates empty state (F-UPD-4) moved to item 24 (owner, 2026-12-23) | PRD §9.13, §9.18 | 06, 08 | 26, 5 | TR-075 | intent |
 
 ## Changes (`changes/`)
 
 _One line per change folder, newest first: number, title, triage IDs, path, status. Added when the folder is
 created._
 
+- [047-group-calls-and-tile](changes/047-group-calls-and-tile/intent.md): group calls, marked experimental (ringing and joining, starting one in a group, call links, group video tiles, calling a group back, a switch to turn them off), and the Quick Settings tile with the connection's state, build-order item 31. TR-075. Full. Intent accepted (owner, 2026-12-24, PR 113; yes to all eleven, one fork change: group calls on in the Android build, set by the app); spec next. Documents only; built after items 25, 26 and 30, in the owner's own Claude Code session.
 - [045-states-accessibility-motion](changes/045-states-accessibility-motion/intent.md): empty, loading, error and offline states on every list screen, the offline banner, the crash-loop guard and the fatal page, the accessibility audit and the motion review, build-order item 29. TR-073. Full. Intent accepted (owner, 2026-12-24, PR 107; yes to all twelve, no fork change); spec next. Documents only; built after the UI overhaul and items 17 to 28, in the owner's own session.
 - [044-settings](changes/044-settings/intent.md): the Settings tab and its screens: profile, chats and appearance, notifications, storage and data, linked device with keep or wipe on unlink and the "Device unlinked" screen, network proxy, diagnostics and About, build-order item 28. TR-072. Full. Intent accepted (owner, 2026-12-24, PR 110; yes to all fourteen: a fork change so a logout keeps the archive and asks keep or wipe; latency and previews for received links left out); spec next. Documents only; built after the UI overhaul (steps 3b and 3c) and items 16 and 23, in the owner's own session.
 - [041-get-code-after-changed-number](changes/041-get-code-after-changed-number/build.md): "Get code" works again after the number was changed during a request. TR-069. Light.
