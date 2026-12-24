@@ -260,8 +260,10 @@ loss of TR-029 and may be built first.
   Nothing is sent or changed: the core refuses every command that would reach WhatsApp while unlinked, with the
   bridge's existing "not linked" error; the composer shows **"Link again to send messages."** (a new `Unlinked` case
   of the composer's `Writable` rule, change 018); actions that need WhatsApp are disabled. Media not yet downloaded
-  reads "Not downloaded". Profile and item 23's Privacy are read-only. Question 5 asks whether View chats needs the
-  device's screen lock first.
+  reads "Not downloaded". Profile and item 23's Privacy are read-only. **The lock** (owner, 2026-12-24, spec question
+  5): each time View chats opens while unlinked, ZapFast asks for this device's screen lock with Android's own prompt
+  (the one item 23's app lock uses), whether app lock is on or off; Cancel stays on "Device unlinked". A device with no
+  screen lock opens View chats with **"Set a screen lock to keep these chats private."** above the list.
 - **Messages waiting at the logout:** the core marks every message still in the outbox **"Not sent"** in its chat and
   empties the outbox, so nothing goes out by itself after a later link. Drafts stay.
 - **Shares and links while unlinked:** the share sheet target (item 15) and chat links (`wa.me`) open the chat
@@ -421,8 +423,7 @@ when this item is built:
 
 - **Kept chats after the primary phone removes ZapFast on purpose** (this device lost or stolen): the archive stays on
   this device until someone wipes it. The archive is encrypted with a key in this device's Keystore, so it is as safe
-  as the device's own lock; item 23's app lock, when on, adds its prompt. Question 5 asks about a lock before View
-  chats.
+  as the device's own lock; View chats asks for that lock while unlinked (question 5).
 - **The same number linked again:** the primary phone's sync may not send everything that arrived while unlinked;
   such messages are missing until the primary phone sends them, as on any new link.
 - **The diagnostics zip** leaves the device only to the app the owner picks in the share sheet; AC-24's redaction
@@ -469,6 +470,7 @@ On the owner's phones, in the owner's own Claude Code session, as the intent's q
 | AC-20 | Relink pressed | the bridge sends `Reconnect`; the chat list and the link state are the same afterwards | unit test (fake core) |
 | AC-21 | Unlink with Keep chats | the core logs out; the archive, media and number stay; "Device unlinked" shows | fork test; unit test |
 | AC-22 | The primary phone removes ZapFast | the archive stays; "Device unlinked" shows, and again after a restart from the core's report; the `errors` notice stays until Link again or a wipe; message notifications are withdrawn | fork test; unit test |
+| AC-23a | View chats pressed while unlinked | Android's screen-lock prompt shows first; Cancel stays on "Device unlinked"; with no screen lock set, the list opens with the screen-lock line | unit test; instrumented test |
 | AC-23 | View chats while unlinked | chats read, search and starred work; the composer shows "Link again to send messages."; every send or change is refused by the core with "not linked" | UI test; fork test |
 | AC-24 | Messages are in the outbox at a logout | they show "Not sent"; after the same number links again none is sent | fork test |
 | AC-25 | A share or a chat link arrives while unlinked | the chat opens read-only; nothing is queued and no "Sent" shows | unit test |
@@ -517,6 +519,7 @@ On the owner's phones, in the owner's own Claude Code session, as the intent's q
    holds the device can open View chats. Ask for this device's screen lock (Android's own prompt, the one item 23's
    app lock uses) each time View chats opens while unlinked, whether app lock is on or off? Recommendation: yes; it
    costs one prompt and keeps a lost device's chats closed.
+   **Answer (owner, 2026-12-24):** Yes.
 
 ## Revisions
 
@@ -526,3 +529,4 @@ On the owner's phones, in the owner's own Claude Code session, as the intent's q
   number ends the new link, wipe deletes the key first, Relink uses `Reconnect`, no Linked since row, item 13's crop
   editor, proxy coverage checked, diagnostics lines and zip rule, five auto-download rows, slices and acceptance
   criteria); question 5 added.
+- 2026-12-24: the owner accepted the review's fixes and said yes to question 5 (the lock before View chats).
