@@ -18,6 +18,8 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 
+// One binding for each repository and store.
+@Suppress("TooManyFunctions")
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class DataModule {
@@ -50,6 +52,12 @@ abstract class DataModule {
 
     @Binds
     abstract fun composerRepository(repository: DefaultComposerRepository): ComposerRepository
+
+    @Binds
+    abstract fun messageActionsRepository(repository: DefaultMessageActionsRepository): MessageActionsRepository
+
+    @Binds
+    abstract fun textClipboard(clipboard: AndroidTextClipboard): TextClipboard
 
     companion object {
         /** UTC instants; the zone is read separately, each time (spec 015, "Time"). */

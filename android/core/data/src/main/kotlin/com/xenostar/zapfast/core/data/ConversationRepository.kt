@@ -4,8 +4,10 @@ import com.xenostar.zapfast.core.bridge.ApplicationScope
 import com.xenostar.zapfast.core.bridge.CoreBridge
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.Contact
+import com.xenostar.zapfast.core.model.ConversationEvent
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
+import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.Presence
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -13,6 +15,8 @@ import javax.inject.Qualifier
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,6 +49,15 @@ interface ConversationRepository {
     /** Brings back a window whose newest end was trimmed: its newest page replaces it. */
     fun reopenNewest(chat: ChatId)
 
+    /**
+     * Goes to a message of an open chat (change 022): the window takes in the archive from it on, and
+     * [Conversation.jump] says how far that is. A second call replaces the first.
+     */
+    fun jumpTo(ref: MessageRef)
+
+    /** The screen went to the message, or said why it cannot. */
+    fun clearJump(chat: ChatId)
+
     val contacts: StateFlow<Map<String, Contact>>
     val presence: StateFlow<Map<String, Presence>>
     val ownIds: StateFlow<Set<String>>
@@ -69,7 +82,10 @@ constructor(
     override val presence: StateFlow<Map<String, Presence>> = bridge.presence
     override val ownIds: StateFlow<Set<String>> = bridge.ownIds
 
-    private class Open(val store: ConversationStore, var refs: Int, var olderAskedFor: String? = null)
+    private class Open(val store: ConversationStore, var refs: Int, var olderAskedFor: String? = null) {
+        var jump: Jump? = null
+        var jumpTimer: Job? = null
+    }
 
     /** Touched only on [dispatcher]. */
     private val open = mutableMapOf<ChatId, Open>()
@@ -87,6 +103,7 @@ constructor(
             bridge.conversation.collect { event ->
                 val entry = open[event.chat] ?: return@collect
                 entry.store.apply(event)
+                onJumpEvent(entry, event)
                 publish(event.chat, entry)
             }
         }
@@ -118,6 +135,7 @@ constructor(
         scope.launch(dispatcher) {
             val entry = open[chat] ?: return@launch
             if (--entry.refs > 0) return@launch
+            entry.jumpTimer?.cancel()
             open.remove(chat)
             // The flow stays, emptied: a screen still holding it sees the next open's window.
             flows[chat]?.value = Conversation()
@@ -130,7 +148,8 @@ constructor(
 
     @Suppress("ReturnCount")
     private fun loadOlder(chat: ChatId, entry: Open) {
-        if (entry.store.isArchiveComplete) return
+        // While going to a message, its own request reads everything from there on.
+        if (entry.store.isArchiveComplete || entry.jump?.state == JumpState.Loading) return
         val oldest = entry.store.oldest() ?: return
         if (entry.olderAskedFor == oldest.id) return
         entry.olderAskedFor = oldest.id
@@ -177,9 +196,66 @@ constructor(
         }
     }
 
+    override fun jumpTo(ref: MessageRef) {
+        scope.launch(dispatcher) {
+            val entry = open[ref.chat] ?: return@launch
+            entry.jumpTimer?.cancel()
+            val oldest = entry.store.oldest()
+            when {
+                entry.store.holds(ref.id) -> entry.jump = Jump(ref, JumpState.Ready)
+
+                oldest == null -> entry.jump = Jump(ref, JumpState.Failed)
+
+                else -> {
+                    entry.jump = Jump(ref, JumpState.Loading)
+                    bridge.send(FfiCommand.LoadUntil(ref.chat.value, ref.id, oldest.timeMs, oldest.id))
+                    entry.jumpTimer = scope.launch(dispatcher) {
+                        delay(JUMP_TIMEOUT_MS)
+                        endJump(entry, JumpState.Failed)
+                        publish(ref.chat, entry)
+                    }
+                }
+            }
+            publish(ref.chat, entry)
+        }
+    }
+
+    override fun clearJump(chat: ChatId) {
+        scope.launch(dispatcher) {
+            val entry = open[chat] ?: return@launch
+            entry.jumpTimer?.cancel()
+            entry.jump = null
+            publish(chat, entry)
+        }
+    }
+
+    /**
+     * A page without the message may answer an earlier request, so it changes nothing: only the core's word that there
+     * is no such message ends the wait, or the time limit (plan 022).
+     */
+    private fun onJumpEvent(entry: Open, event: ConversationEvent) {
+        val jump = entry.jump?.takeIf { it.state == JumpState.Loading } ?: return
+        when {
+            entry.store.holds(jump.ref.id) -> endJump(entry, JumpState.Ready)
+
+            event is ConversationEvent.Unavailable ->
+                endJump(entry, if (event.missing) JumpState.Missing else JumpState.Failed)
+        }
+    }
+
+    private fun endJump(entry: Open, state: JumpState) {
+        entry.jump = entry.jump?.copy(state = state)
+        entry.olderAskedFor = null
+        entry.jumpTimer?.cancel()
+    }
+
     private fun flow(chat: ChatId) = flows.getOrPut(chat) { MutableStateFlow(Conversation()) }
 
     private fun publish(chat: ChatId, entry: Open) {
-        flow(chat).value = entry.store.snapshot()
+        flow(chat).value = entry.store.snapshot().copy(jump = entry.jump)
+    }
+
+    private companion object {
+        const val JUMP_TIMEOUT_MS = 10_000L
     }
 }

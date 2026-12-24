@@ -18,11 +18,20 @@ data class ChatMessage(
     val edited: Boolean = false,
     val forwarded: Boolean = false,
     val mentions: List<MentionRef> = emptyList(),
-    val emojiOnly: Boolean = false
+    val emojiOnly: Boolean = false,
+    /** What a message that is not text is, in copied lines: "[photo]" (change 022). */
+    val marker: String? = null
 ) {
+    /** WhatsApp has it: a received message, or an own one it accepted (change 022). */
+    val settled: Boolean get() = !fromMe || receipt in ACCEPTED
+
     override fun toString(): String =
         "ChatMessage(fromMe=$fromMe, content=$content, receipt=$receipt, quote=${quote != null}, " +
             "reactions=${reactions.size}, edited=$edited, forwarded=$forwarded)"
+
+    private companion object {
+        val ACCEPTED = setOf(Receipt.Sent, Receipt.Delivered, Receipt.Read)
+    }
 }
 
 /** What a message holds, as far as change 016 draws it. */
@@ -65,7 +74,8 @@ data class Quote(
     val sender: String,
     val senderName: String?,
     val summary: String,
-    val kind: ContentKind?
+    val kind: ContentKind?,
+    val mentions: List<MentionRef> = emptyList()
 ) {
     override fun toString(): String = "Quote(kind=$kind)"
 }
@@ -123,4 +133,7 @@ sealed interface ConversationEvent {
 
     /** The primary phone answered or gave up; [more]: page the archive again; [silent]: a background request. */
     data class Older(override val chat: ChatId, val more: Boolean, val silent: Boolean) : ConversationEvent
+
+    /** Going to a message found nothing (change 022): it is not in the archive ([missing]), or it could not be read. */
+    data class Unavailable(override val chat: ChatId, val missing: Boolean) : ConversationEvent
 }

@@ -13,6 +13,7 @@ import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.Presence
 import com.xenostar.zapfast.core.model.PreviewAnswer
 import com.xenostar.zapfast.core.model.SendRefusal
+import com.xenostar.zapfast.core.model.StarEvent
 import com.xenostar.zapfast.core.model.SyncState
 import com.xenostar.zapfast.core.model.TypingEvent
 import kotlin.time.Duration
@@ -35,6 +36,8 @@ class FakeCoreBridge : CoreBridge {
     override val contacts = MutableStateFlow<Map<String, Contact>>(emptyMap())
     override val presence = MutableStateFlow<Map<String, Presence>>(emptyMap())
     override val ownIds = MutableStateFlow<Set<String>>(emptySet())
+    override val ownName = MutableStateFlow<String?>(null)
+    override val stars = MutableSharedFlow<StarEvent>(extraBufferCapacity = 64)
     override val drafts = MutableStateFlow<Map<ChatId, String>>(emptyMap())
     override val waiting = MutableStateFlow<Set<MessageRef>?>(null)
     override val blocked = MutableStateFlow<Set<String>>(emptySet())

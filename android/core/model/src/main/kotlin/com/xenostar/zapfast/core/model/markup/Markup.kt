@@ -48,6 +48,13 @@ fun parseMarkup(text: String, mentions: List<MarkupMention> = emptyList()): List
 fun plainMarkup(text: String, mentions: List<MarkupMention> = emptyList()): String =
     parseMarkup(text, mentions).joinToString("") { it.text }
 
+/**
+ * [text] as it was written, marks and all, with each mention spelled out by name (change 022, copying one message).
+ * What is code stays as it is, as the parser leaves it.
+ */
+fun nameMentions(text: String, mentions: List<MarkupMention>): String =
+    if (mentions.isEmpty()) text else Markup.nameMentions(text, mentions)
+
 internal object Markup {
     /** Bytes the scans have read; the tests count them (the core's `READS`, #1177). */
     @JvmStatic internal var reads: Long = 0
@@ -92,6 +99,42 @@ internal object Markup {
             }
         }
         return spans
+    }
+
+    fun nameMentions(text: String, mentions: List<MarkupMention>): String {
+        var inBlock = false
+        return text.split('\n').joinToString("\n") { line ->
+            when {
+                rustTrim(rustTrimEnd(line)) == "```" -> line.also { inBlock = !inBlock }
+                inBlock -> line
+                else -> nameInLine(line, mentions)
+            }
+        }
+    }
+
+    private fun nameInLine(line: String, mentions: List<MarkupMention>): String {
+        val out = StringBuilder()
+        var plainStart = 0
+        fun plainUntil(end: Int) {
+            if (end > plainStart) {
+                linkAndMention(Span(line.substring(plainStart, end)), mentions).forEach { out.append(it.text) }
+            }
+        }
+        var i = 0
+        while (i < line.length) {
+            val fence = listOf("```", "`").firstOrNull { line.startsWith(it, i) }
+            val close = fence?.let { line.indexOf(it, i + it.length) } ?: -1
+            if (fence != null && close > i + fence.length) {
+                plainUntil(i)
+                out.append(line, i, close + fence.length)
+                i = close + fence.length
+                plainStart = i
+            } else {
+                i++
+            }
+        }
+        plainUntil(line.length)
+        return out.toString()
     }
 
     /** Inline markers within one line. */

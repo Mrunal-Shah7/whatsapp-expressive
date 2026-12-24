@@ -354,6 +354,26 @@ class MediaRepositoryTest {
         assertEquals(listOf(FfiCommand.CancelDownload("a", "1"), FfiCommand.CancelDownload("a", "2")), cancels())
     }
 
+    /** Change 022: WhatsApp refused a delete for everyone, so the message is there again. */
+    @Test
+    fun aMessageSeenDeletedCanComeBack() = runTest {
+        connect(true)
+        val repository = repository()
+        val gone = mutableListOf<MediaGone>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repository.gone.collect { gone += it } }
+        runCurrent()
+        fun updated(content: MessageContent) = ConversationEvent.Updated(
+            chat,
+            ChatMessage("1", chat, "me", null, true, 1_000L, content, Receipt.Sent)
+        )
+        bridge.conversation.tryEmit(updated(MessageContent.Text("not a delete")))
+        bridge.conversation.tryEmit(updated(MessageContent.Deleted))
+        bridge.conversation.tryEmit(updated(MessageContent.Text("back")))
+        bridge.conversation.tryEmit(updated(MessageContent.Text("edited")))
+        runCurrent()
+        assertEquals(listOf(MediaGone.Message(key("1")), MediaGone.Back(key("1"))), gone)
+    }
+
     /** AC-4: a cancel goes to the core; the download shows running until the core says it stopped. */
     @Test
     fun cancelSendsAndWaitsForTheCore() = runTest {

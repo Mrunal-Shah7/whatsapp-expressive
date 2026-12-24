@@ -81,7 +81,7 @@ Migrations: none. No new library, permission or setting, and no core change.
 | File | Change | What |
 |---|---|---|
 | `ffi/api.rs`, `ffi/map.rs`, `ffi/messages.rs`, `ffi/tests.rs` | Modify | "Bridge contract" |
-| `model/Starred.kt` | Create | `StarEvent`: `Ids(chat, ids: Set<String>)`, `Changed(chat, id, starred, local)`. Item 18 adds `List` |
+| `model/StarEvent.kt` | Create | `StarEvent`: `Ids(chat, ids: Set<String>)`, `Changed(chat, id, starred, local)`. Item 18 adds `List` |
 | `model/Message.kt` | Modify | `ChatMessage.marker: String? = null`; `Quote.mentions`; `ChatMessage.settled` (received, or `Sent`, `Delivered` or `Read`); `ConversationEvent.Unavailable(chat, missing)` |
 | `model/markup/Markup.kt` | Modify | `nameMentions(text, mentions)`: the text with each mention's token (`mentionAt`, where the parser would look for one: not after a letter or digit, nor in code or a link) replaced by `@Name`, all else kept |
 | `bridge/CoreBridge.kt`, `bridge/RealCoreBridge.kt`, `bridge/ConversationMappers.kt` | Modify | `stars: SharedFlow<StarEvent>` (buffer and overflow as `conversation`); `ownName: StateFlow<String?>`, cleared with `ownIds`; the new fields and `Unavailable` |
@@ -389,6 +389,7 @@ confirmation, and links that do not open in the Select text sheet.
 
 ## Decided while building
 
+- 2026-12-24, data step 2: `StarEvent` is in `model/StarEvent.kt`, not `Starred.kt`: lint names a file after its only class.
 - 2026-12-24, data step 5: `MessageActionsRepository.stars` is one `StateFlow` of every chat's stars by chat id, not a
   function for each chat: the state is one map already, and a flow for each chat would only copy it.
 - 2026-12-24, data step 5: a cleared chat takes every delete still waiting there out of `removing`, whatever its time: the
