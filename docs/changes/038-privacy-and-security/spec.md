@@ -428,26 +428,42 @@ On the owner's phones, after the build (decision 12; CLAUDE.md "Safety"):
 
 1. **How long the folder stays open.** Keep the folder and a locked chat open while you're in them, and start the 30
    seconds when you leave them, so a chat never closes while you read it? Recommendation: yes.
+   **Answer (owner, 2026-12-23):** yes.
+
 2. **A voice note from a locked chat** still playing when the folder closes. Keep it playing, with "Locked chat" in
    the mini player in place of the name, and ask to authenticate on a tap? Recommendation: yes; stopping it would cut
    you off mid-message.
+   **Answer (owner, 2026-12-23):** yes.
+
 3. **Locking needs the connection.** Refuse Lock and Unlock while not connected ("Connect to WhatsApp to lock
    chats"), and add a "locked or not" answer from the phone to the same fork pull request, so a lock the phone refuses
    is undone here with "Couldn't lock this chat. Try again."? Recommendation: yes; today a lock made offline is never
    sent to the phone, so the two would disagree.
+   **Answer (owner, 2026-12-23):** yes.
+
 4. **The default timer before it's known.** WhatsApp can't be asked for it; ZapFast learns it only when it changes.
    Show "Not known yet" until then, with the choices still working? Recommendation: yes, rather than guess "Off".
+   **Answer (owner, 2026-12-23):** yes.
+
 5. **Replacing "My contacts except…".** When a row has an excluded list from your phone, ask "This replaces the
    people you excluded on your phone" before another choice is written? Recommendation: yes; the list can only be
    rebuilt on the phone.
+   **Answer (owner, 2026-12-23):** yes.
+
 6. **Removing the phone's screen lock** while app lock is on. Switch app lock off and say so next time ("App lock is
    off because your phone has no screen lock."), with locked chats staying locked but closed? Recommendation: yes;
    otherwise ZapFast could never be opened, and removing a screen lock already needs it.
+   **Answer (owner, 2026-12-23):** yes.
+
 7. **Shortcuts while app lock is on.** Keep item 15's launcher and Direct Share shortcuts for unlocked chats (they
    show chat names outside ZapFast, as WhatsApp's do)? Recommendation: yes; locked chats never get them.
+   **Answer (owner, 2026-12-23):** yes.
+
 8. **EGM review.** Run the EGM review on this spec before you accept it (installed for this session only)?
    Recommendation: run it, since this item changes privacy on the real account and gates every way into ZapFast.
+   **Answer (owner, 2026-12-23):** yes.
 
 ## Revisions
 
 - 2026-12-22: first version.
+- 2026-12-23: the owner's answers recorded (yes to all eight); EGM review run.
