@@ -111,7 +111,8 @@ in `core/zapfast`.
      `an_approval_refreshes_the_group`, `request_notifications_say_requests_changed` (each of the three actions emits
      `JoinRequestsChanged`; another action does not), `join_requests_wait_for_privacy`.
    - **Approval turned off:** WhatsApp's adding of everyone waiting when approval is turned off is server behaviour a
-     unit test cannot show; see "Questions for the owner", question 2.
+     unit test cannot show. The dialog stays; it is checked only in a hands-on run with a second number the owner
+     names, and build.md lists it as not checked otherwise (owner, 2026-12-24, question 2).
 4. **Typed answers for edits and leaving** (spec question 1).
    - `backend.rs` `GroupEdited` (773): its `result` becomes `Result<(), crate::group_admin::Failure>`. The three
      spawns in `set_group_name`, `set_group_description` and `set_group_picture` (worker.rs 9586-9725) map the
@@ -406,7 +407,8 @@ groups: GroupRepository, @ApplicationContext context)`:
 - `val late: Flow<CreateOutcome.Made>`: a `Created` for a request whose wait ended, with the follow-up settings
   applied as in step 4, for a New group screen still open (spec "No answer in time"); once no one collects it, the
   late group just appears in the list, as the core files it.
-- Unadded people: the core's create answer says who was not added but not why ("Questions for the owner", question 1).
+- Unadded people: the core's create answer says who was not added but not why; part 2 lists them under the privacy
+  reason, with Invite via link (owner, 2026-12-24, question 1).
 - Test: `NewGroupRepositoryTest` on the fake core (made; made with a timer, Invite via link on and Send messages off
   with the last failing; made with two not added; each `CreateFailure`; no answer then a late group, collected and
   not; two calls send one request; the cache file gone after each answer) (AC-16's data half).
@@ -563,8 +565,8 @@ contact (its name and number stay out of the repo) and ends with the group delet
   reuses New group's timer choices and this plan's `GroupFailure`; its fork change rebases on this one ("Risks", fork
   order). Item 11's edit gains mentions through `ComposerRepository.edit`. Item 31 adds Voice and Video. No other
   item's documents are edited here.
-- **DESIGN §11** (spec "Concerns"): the spec asks this plan to propose the matching DESIGN edits ("Questions for the
-  owner", question 3).
+- **DESIGN §11** (spec "Concerns"): the matching lines for ComposerReply, GroupInfo, GroupPerms and NewGroupDetails
+  are edited in this pull request (owner, 2026-12-24, question 3).
 
 ## Questions for the owner
 
@@ -572,15 +574,19 @@ contact (its name and number stay out of the repo) and ends with the group delet
    to an existing group. List them all under "Their privacy settings don't let you add them", with Invite via link?
    Recommendation: yes; a brand-new group cannot be full or have someone who just left it, so privacy is the only
    reason left.
+   **Answer (owner, 2026-12-24):** yes.
 2. **Turning approval off with requests waiting.** The spec says the fork's tests confirm that WhatsApp then adds
    everyone waiting, but that is WhatsApp's server behaviour, which a unit test cannot show. Keep the "Turn off
    approval?" dialog, and check it only in a hands-on run where you name a second number to ask to join (build.md
    lists it as not checked otherwise)? Recommendation: yes; WhatsApp's own app shows the same warning.
+   **Answer (owner, 2026-12-24):** yes.
 3. **DESIGN §11 edits.** Add to this pull request the DESIGN §11 lines the spec's "Concerns" names: GroupInfo without
    Voice and Video until item 31, numbers under unsaved members, and the Media, Starred, Notifications, Pending
    requests and Exit rows; GroupPerms with "Invite via link" and no link card; NewGroupDetails with the photo sheet;
    ComposerReply with 4 rows? Recommendation: yes, so part 2's screenshots are checked against what was decided.
+   **Answer (owner, 2026-12-24):** yes; the lines are in DESIGN §11 in this pull request.
 4. **EGM review.** Run the EGM review on this plan before you agree to it? Recommendation: run it, as for the spec.
+   **Answer (owner, 2026-12-24):** yes.
 
 ## Decided while building
 
