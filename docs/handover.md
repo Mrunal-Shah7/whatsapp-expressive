@@ -9,6 +9,7 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
+- `docs/042-video-calls-intent` (TR-076, change 042): intent accepted (owner, 2026-12-24, PR 108; yes to all ten, one fork change: the camera seam); the spec follows on its own branch. Documents only: built after item 25 and the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/046-hardening-intent` (TR-074, change 046): intent accepted (owner, 2026-12-24, PR 106; yes to all twelve); the
   spec follows on its own branch. Documents only: built after the UI overhaul, in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/047-group-calls-tile-spec` (TR-075, change 047): intent accepted and merged (owner, 2026-12-24, PR 113; yes to all eleven, one fork change); spec next. Documents only: built after items 25, 26 and 30, in the owner's own Claude Code session (owner, 2026-12-22).
