@@ -66,7 +66,8 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   submodule pins a commit, never a branch tip. [code]
 - **Core-only seams:** a `Waker` the embedder supplies (`core_waker.rs`); the folders are the embedder's
   (`AppDirs::under`); the archive key's store is whatever the embedder installed through `keyring-core`; the
-  camera lists none on Android; the audio code stays (cpal, unused by the app until items 14 and 25). Items the
+  camera lists none on Android; the audio code stays (cpal), but on Android it lists and opens no device (`ask_sound` in
+  `audio.rs`, change 048), because cpal aborts the app without an Android context. Items the
   backend shared with the window live in `shared.rs`, with a stand-in `app` for the core-only build. [code]
 - **Versions:** all in `android/gradle/libs.versions.toml` (AGP 9.5.3, Kotlin 2.4.21, Compose BOM 2026.11.01, Hilt
   2.60.1); Rust 1.98.0 in `rust/rust-toolchain.toml`; NDK r30 pinned in `scripts/build-core.sh` and CI. [code]
