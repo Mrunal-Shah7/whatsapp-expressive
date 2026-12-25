@@ -34,12 +34,13 @@ removed after it merges._
   part 2 (the screens) on `docs/035-rich-messages-plan-2`: the owner's yes to its five questions, two EGM passes with
   the device-test set added, agreed (owner, 2026-12-25, PR 143). Documents only: built in the owner's own Claude Code
   session (owner, 2026-12-22); step 6 and 7 wait for item 13's part 2.
-- `docs/034-expressions-plan` (TR-061, change 034): intent accepted (owner, 2026-12-22, PR 78); the spec is
-  accepted (PR 81); plan part 1 drafted, EGM review done and its fixes applied (owner, 2026-12-22), agreed (owner,
-  2026-12-22, PR 87); part 2 (screens) written after step 3a merges. Documents only: built after overhaul step 3a, in the
+- `docs/034-expressions-plan-2` (TR-061, change 034): intent accepted (owner, 2026-12-22, PR 78); the spec is
+  accepted (PR 81); plan part 1 agreed (owner, 2026-12-22, PR 87); part 2 (screens) agreed (owner, 2026-12-25, PR 146;
+  yes to all five, EGM review and a re-audit fixed). Part 1 is built first; part 2's panel and keyboard wait for item
+  13's part 2. Documents only: built after overhaul step 3a, in the
   owner's own Claude Code session (owner, 2026-12-22).
 - `docs/031-notifications-plan` (TR-058, change 031): intent and spec accepted (owner, 2026-12-22, PRs 63 and 67);
-  plan part 1 agreed (owner, 2026-12-22, PR 76); part 2 after the overhaul. Documents only: built after the overhaul and item 15, in the owner's own Claude Code session
+  plan part 1 agreed (owner, 2026-12-22, PR 76); part 2 agreed (owner, 2026-12-25, PR 142); build after item 15's part 2 merges, in the owner's own session. Documents only: built after the overhaul and item 15, in the owner's own Claude Code session
   (owner, 2026-12-22).
 - `docs/033-search-starred-plan` (TR-060, change 033): the intent and spec are accepted (owner, 2026-12-22,
   PRs 64 and 65); plan part 1 (the non-screen work) agreed (owner, 2026-12-22, PR 71); part 2 (the screens)
