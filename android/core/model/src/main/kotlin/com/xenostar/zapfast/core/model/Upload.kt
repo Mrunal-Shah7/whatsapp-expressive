@@ -35,7 +35,9 @@ data class SendBatch(
     val items: List<SendItem>,
     val quoteId: String? = null,
     val viewOnce: Boolean = false,
-    val hd: Boolean? = null
+    val hd: Boolean? = null,
+    /** The sources are held already, and the queue takes these holds over. */
+    val held: Boolean = false
 ) {
     override fun toString(): String = "SendBatch(items=${items.size}, viewOnce=$viewOnce, hd=$hd)"
 }

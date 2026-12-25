@@ -212,7 +212,7 @@ constructor(
                 .apply { state = waiting() }
         }
         entries += arrived
-        arrived.forEach { it.holds = sources.hold(it.item.source) }
+        arrived.forEach { it.holds = batch.held || sources.hold(it.item.source) }
         val lent = arrived.filterNot { it.holds }
         for (entry in lent + (arrived - lent.toSet())) {
             entry.arrival =

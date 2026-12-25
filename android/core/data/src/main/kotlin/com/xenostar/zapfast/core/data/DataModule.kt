@@ -12,8 +12,14 @@ import com.xenostar.zapfast.core.data.network.AndroidNetworkMonitor
 import com.xenostar.zapfast.core.data.network.NetworkMonitor
 import com.xenostar.zapfast.core.data.share.DefaultPickerRows
 import com.xenostar.zapfast.core.data.share.PickerRows
+import com.xenostar.zapfast.core.data.upload.AndroidCameraFiles
+import com.xenostar.zapfast.core.data.upload.AndroidPickedFiles
 import com.xenostar.zapfast.core.data.upload.AndroidUploadSources
+import com.xenostar.zapfast.core.data.upload.CameraFiles
 import com.xenostar.zapfast.core.data.upload.DataStoreSendQualityStore
+import com.xenostar.zapfast.core.data.upload.DefaultSendDrafts
+import com.xenostar.zapfast.core.data.upload.PickedFiles
+import com.xenostar.zapfast.core.data.upload.SendDrafts
 import com.xenostar.zapfast.core.data.upload.SendQualityStore
 import com.xenostar.zapfast.core.data.upload.UploadDispatcher
 import com.xenostar.zapfast.core.data.upload.UploadQueue
@@ -94,6 +100,15 @@ abstract class DataModule {
 
     @Binds
     abstract fun uploadSources(sources: AndroidUploadSources): UploadSources
+
+    @Binds
+    abstract fun sendDrafts(drafts: DefaultSendDrafts): SendDrafts
+
+    @Binds
+    abstract fun pickedFiles(files: AndroidPickedFiles): PickedFiles
+
+    @Binds
+    abstract fun cameraFiles(files: AndroidCameraFiles): CameraFiles
 
     @Binds
     abstract fun sendQualityStore(store: DataStoreSendQualityStore): SendQualityStore
