@@ -19,8 +19,9 @@ removed after it merges._
 - `docs/045-polish-plan` (TR-073, change 045): item 29's intent accepted (owner, 2026-12-24, PR 107; yes to all twelve); spec accepted (owner, 2026-12-24, PR 115; EGM done); plan part 1 agreed (owner, 2026-12-24, PR 123). Documents only: built after the UI overhaul and items 17 to 28, in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/039-updates-plan` (TR-067, change 039): intent accepted and merged (owner, 2026-12-23, PR 93; yes to all twelve, one fork change); spec accepted (owner, 2026-12-24, PR 96; EGM review run, 0 blockers, three review questions answered yes); plan part 1 (data and core) agreed (owner, 2026-12-24, PR 111; yes to all six answers, EGM review run, 3 blockers fixed); part 2 (screens) written after the UI overhaul. Documents only: built after the overhaul, in the owner's own Claude Code session.
   Documents only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
-- `docs/040-voice-calls-plan` (TR-068, change 040): intent accepted (owner, 2026-12-22, PR 94); spec accepted (owner, 2026-12-24, PR 98; EGM done; video calls ring on the phone only until item 26); plan part 1 agreed (owner, 2026-12-24, PR 112; data and core, no screens); two fork pull requests. Documents
-  only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
+- `docs/040-voice-calls-plan-2` (TR-068, change 040): intent accepted (owner, 2026-12-22, PR 94); spec accepted (owner, 2026-12-24, PR 98; EGM done; video calls ring on the phone only until item 26); plan part 1 agreed (owner, 2026-12-24, PR 112; data and core, no screens); two fork pull requests. Plan
+  part 2 (the screens) agreed (owner, 2026-12-25, PR 151; twelve questions answered as recommended under the owner's
+  rule; two EGM rounds). Documents only: built in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/038-privacy-plan-2` (TR-066, change 038): intent accepted (owner, 2026-12-22, PR 95); spec accepted (owner,
   2026-12-24, PR 97); plan part 1 agreed (owner, 2026-12-24, PR 122; EGM review applied); the TRD correction merged (PR 114); plan part 2 (the screens) on `docs/038-privacy-plan-2`, EGM review run, in draft. Documents only: built after the UI overhaul (steps 3a and
   3b), in the owner's own Claude Code session (owner, 2026-12-22).
@@ -42,11 +43,12 @@ removed after it merges._
 - `docs/031-notifications-plan` (TR-058, change 031): intent and spec accepted (owner, 2026-12-22, PRs 63 and 67);
   plan part 1 agreed (owner, 2026-12-22, PR 76); part 2 agreed (owner, 2026-12-25, PR 142); build after item 15's part 2 merges, in the owner's own session. Documents only: built after the overhaul and item 15, in the owner's own Claude Code session
   (owner, 2026-12-22).
-- `docs/033-search-starred-plan` (TR-060, change 033): the intent and spec are accepted (owner, 2026-12-22,
+- `docs/033-search-starred-plan-2` (TR-060, change 033): the intent and spec are accepted (owner, 2026-12-22,
   PRs 64 and 65); plan part 1 (the non-screen work) agreed (owner, 2026-12-22, PR 71); part 2 (the screens)
-  after overhaul steps 3a and 3b. Documents only: built after the UI overhaul, in the owner's own Claude Code
-  session (owner, 2026-12-22).
-- `docs/032-chat-list-actions-plan` (TR-059, change 032): intent and spec accepted (owner, 2026-12-22, PRs 62 and 66; no fork change; the new-chat button moves to item 21); plan part 1 drafted, EGM review done and its fixes applied (owner, 2026-12-22), agreed (owner, 2026-12-22, PR 72); part 2 (screens) written after step 3b merges. Documents
+  drafted on the overhaul as merged (2026-12-25), EGM-reviewed and agreed (owner, 2026-12-25, PR 147).
+  Documents only: built after items 15 and 17 and part 1, in the owner's own Claude Code session (owner,
+  2026-12-22).
+- `docs/032-chat-list-actions-plan-2` (TR-059, change 032): intent and spec accepted (owner, 2026-12-22, PRs 62 and 66; no fork change; the new-chat button moves to item 21); plan part 1 drafted, EGM review done and its fixes applied (owner, 2026-12-22), agreed (owner, 2026-12-22, PR 72); part 2 (screens) agreed (owner, 2026-12-25, PR 144; two EGM rounds, fixes applied). Documents
   only: built after the UI overhaul (step 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/030-share-links-plan` (TR-057, change 030): the intent and spec are accepted (owner, 2026-12-22, PRs 52 and
   57); plan part 1 (the non-screen work) agreed (owner, 2026-12-22, PR 60). Documents only: built after the overhaul
