@@ -30,7 +30,10 @@ private const val MOST_COPIES = 1_000
 @Singleton
 class MediaStoreSaver
 @Inject
-constructor(@param:ApplicationContext private val context: Context, private val zones: ZoneProvider) : MediaSaver {
+constructor(
+    @param:ApplicationContext private val context: Context,
+    private val zones: ZoneProvider
+) : MediaSaver {
     /** The shared storage's free space; replaced in tests. */
     internal var freeBytes: () -> Long =
         { StatFs(Environment.getExternalStorageDirectory().path).availableBytes }

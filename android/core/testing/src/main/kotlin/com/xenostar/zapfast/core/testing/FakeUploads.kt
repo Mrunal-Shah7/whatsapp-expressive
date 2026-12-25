@@ -8,6 +8,7 @@ import com.xenostar.zapfast.core.media.PrepareResult
 import com.xenostar.zapfast.core.media.PreviewMaker
 import com.xenostar.zapfast.core.model.PendingUpload
 import com.xenostar.zapfast.core.model.PhotoEdit
+import com.xenostar.zapfast.core.model.PixelSize
 import com.xenostar.zapfast.core.model.SendBatch
 import com.xenostar.zapfast.core.model.SendItem
 import com.xenostar.zapfast.core.model.UploadFailure
@@ -55,6 +56,10 @@ class FakeSendQualityStore(initial: Boolean = false) : SendQualityStore {
     }
 }
 
+/** The sizes the two fakes below report. */
+private val Prepared = PixelSize(width = 4, height = 3)
+private val Shown = PixelSize(width = 3, height = 2)
+
 /** Writes a small file for each item, or fails as told. */
 class FakeMediaPreparer : MediaPreparer {
     data class Call(val source: String, val hd: Boolean)
@@ -76,7 +81,7 @@ class FakeMediaPreparer : MediaPreparer {
         check(item.source !in broken) { "broken" }
         failures[item.source]?.let { return it }
         val file = File(outputDir, "ready.jpg").apply { writeText(input.readText()) }
-        return PrepareResult.Ready(file, item.mime, false, 4, 3, null, file.length())
+        return PrepareResult.Ready(file, item.mime, false, Prepared.width, Prepared.height, null, file.length())
     }
 }
 
@@ -85,10 +90,11 @@ class FakePreviewMaker : PreviewMaker {
     val sources = mutableListOf<String>()
     var works = true
 
-    override suspend fun make(source: String, kind: UploadKind, edit: PhotoEdit?, output: File): Boolean {
+    override suspend fun make(source: String, kind: UploadKind, edit: PhotoEdit?, output: File, side: Int): PixelSize? {
         sources += source
-        if (works) output.writeText("preview")
-        return works
+        if (!works) return null
+        output.writeText("preview")
+        return Shown
     }
 }
 

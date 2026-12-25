@@ -14,6 +14,7 @@ import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.CoreUploadFailure
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.PendingUpload
+import com.xenostar.zapfast.core.model.PixelSize
 import com.xenostar.zapfast.core.model.SendBatch
 import com.xenostar.zapfast.core.model.SendItem
 import com.xenostar.zapfast.core.model.SendRules
@@ -82,6 +83,7 @@ private class Entry(
     var copied = false
     var prepared: PrepareResult.Ready? = null
     var preview: File? = null
+    var previewSize: PixelSize? = null
 
     /** Its first look: copied where that cannot wait, and its preview made. */
     var arrival: Job? = null
@@ -179,6 +181,7 @@ constructor(
             copied = entry.copied
             prepared = entry.prepared
             preview = entry.preview
+            previewSize = entry.previewSize
             state = waiting()
         }
         entries -= entry
@@ -218,10 +221,9 @@ constructor(
         if (copyNow) entry.copied = sources.copy(entry.item.source, entry.source) == null
         val from = if (entry.copied) entry.source.path else entry.item.source
         val file = File(entry.folder, "preview.jpg")
-        if (previews.make(from, entry.kind, entry.item.edit, file)) {
-            entry.preview = file
-            publish()
-        }
+        entry.previewSize = previews.make(from, entry.kind, entry.item.edit, file) ?: return@withLock
+        entry.preview = file
+        publish()
     }
 
     /** Takes one item after the other, for as long as the app runs. */
@@ -390,8 +392,9 @@ constructor(
                     mime = ready?.mime ?: entry.item.mime,
                     sizeBytes = ready?.sizeBytes ?: entry.item.sizeBytes,
                     fileName = entry.item.fileName,
-                    width = ready?.width,
-                    height = ready?.height,
+                    // Its proportions, before it is made ready.
+                    width = ready?.width ?: entry.previewSize?.width,
+                    height = ready?.height ?: entry.previewSize?.height,
                     seconds = ready?.seconds,
                     previewPath = entry.preview?.path
                 ),

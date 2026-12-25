@@ -57,12 +57,8 @@ internal object Samples {
         return picture
     }
 
-    fun photo(
-        file: File,
-        width: Int,
-        height: Int,
-        format: Bitmap.CompressFormat = Bitmap.CompressFormat.JPEG
-    ): File = file.apply { outputStream().use { picture(width, height).compress(format, 95, it) } }
+    fun photo(file: File, width: Int, height: Int, format: Bitmap.CompressFormat = Bitmap.CompressFormat.JPEG): File =
+        file.apply { outputStream().use { picture(width, height).compress(format, 95, it) } }
 
     /** Its place, camera and, unless upright, how to turn it. */
     fun describe(photo: File, orientation: Int = ExifInterface.ORIENTATION_NORMAL) = ExifInterface(photo).run {

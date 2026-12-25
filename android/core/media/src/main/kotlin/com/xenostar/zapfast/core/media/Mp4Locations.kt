@@ -69,8 +69,10 @@ internal object Mp4Locations {
             val header = if (long) LONG_HEADER else HEADER
             val length = when {
                 long -> file.readLong()
+
                 // Inside another box it is a list's end, not a box.
                 size == TO_THE_END && topLevel -> to - at
+
                 else -> size
             }
             // A file cut short: what is left of its last box.

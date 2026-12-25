@@ -1,5 +1,6 @@
 package com.xenostar.zapfast.core.data.upload
 
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.media.PrepareFailure
 import com.xenostar.zapfast.core.media.PrepareResult
 import com.xenostar.zapfast.core.model.ChatId
@@ -38,9 +39,11 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
 import uniffi.zapfast_ffi.FfiCommand
 
 /** AC-9, AC-10, AC-12 to AC-14 and AC-19 (spec 028): one item after the other, each ending once. */
+@RunWith(AndroidJUnit4::class)
 class UploadQueueTest {
     @get:Rule
     val folder = TemporaryFolder()
@@ -411,7 +414,9 @@ class UploadQueueTest {
     @Test
     fun aPreviewIsShownWhenThereIsOne() = runTest {
         val queue = queue()
+        preparer.gate = CompletableDeferred()
         send(queue, item("a"))
+        assertEquals(3 to 2, queue.uploads.value.single().media.let { it.width to it.height })
         assertTrue(File(queue.uploads.value.single().media.previewPath!!).exists())
         previews.works = false
         send(queue, item("b"))

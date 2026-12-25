@@ -90,7 +90,13 @@ internal object JpegCleaner {
             var next: Int? = null
             while (next == null) {
                 val byte = input.read()
-                if (byte == PREFIX) next = afterPrefix() else if (byte < 0) next = EOI else output.write(byte)
+                if (byte == PREFIX) {
+                    next = afterPrefix()
+                } else if (byte < 0) {
+                    next = EOI
+                } else {
+                    output.write(byte)
+                }
             }
             return next
         }

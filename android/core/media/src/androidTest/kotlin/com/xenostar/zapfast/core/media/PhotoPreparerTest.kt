@@ -80,8 +80,7 @@ class PhotoPreparerTest {
         val input = photo(1_200, 900).also { Samples.describe(it, ExifInterface.ORIENTATION_ROTATE_90) }
         for (hd in listOf(false, true)) {
             assertEquals(900 to 1_200, ready(input, hd).size)
-            val (red, green, blue, yellow) = Samples.Corners
-            assertEquals(listOf(yellow, red, green, blue), Samples.corners(output))
+            assertEquals(Samples.Corners.takeLast(1) + Samples.Corners.dropLast(1), Samples.corners(output))
         }
     }
 

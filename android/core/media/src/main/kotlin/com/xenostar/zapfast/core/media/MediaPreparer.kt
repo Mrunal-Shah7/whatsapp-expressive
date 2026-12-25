@@ -1,6 +1,7 @@
 package com.xenostar.zapfast.core.media
 
 import com.xenostar.zapfast.core.model.PhotoEdit
+import com.xenostar.zapfast.core.model.PixelSize
 import com.xenostar.zapfast.core.model.SendItem
 import com.xenostar.zapfast.core.model.UploadKind
 import java.io.File
@@ -34,8 +35,13 @@ interface MediaPreparer {
 /** Makes the small picture an upload's bubble shows. */
 interface PreviewMaker {
     /**
-     * Reads [source], a content URI or a path, as the owner edited it, and writes a JPEG to [output]; false when
-     * there is nothing to show.
+     * Reads [source], a content URI or a path, as the owner edited it, and writes a JPEG of at most [side] pixels
+     * each way to [output]. Returns its size, whose proportions are the file's; null when there is nothing to show.
      */
-    suspend fun make(source: String, kind: UploadKind, edit: PhotoEdit?, output: File): Boolean
+    suspend fun make(source: String, kind: UploadKind, edit: PhotoEdit?, output: File, side: Int = SMALL): PixelSize?
+
+    companion object {
+        /** Enough for a bubble. */
+        const val SMALL = 480
+    }
 }

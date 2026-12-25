@@ -23,8 +23,10 @@ internal class PhotoPreparer(private val space: FreeSpace = FreeSpace.Phone) {
         val header = headerOf(input)
         val result = when {
             header == null -> PrepareResult.Failed(PrepareFailure.Unreadable)
+
             !space.holds(input.length(), output.absoluteFile.parentFile!!) ->
                 PrepareResult.Failed(PrepareFailure.StorageFull)
+
             else -> made(input, header, edit, hd, output)
         }
         if (result !is PrepareResult.Ready) output.delete()

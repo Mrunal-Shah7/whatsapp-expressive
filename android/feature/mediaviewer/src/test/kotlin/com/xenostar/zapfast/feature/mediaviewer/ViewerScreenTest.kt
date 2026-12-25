@@ -297,7 +297,10 @@ class ViewerScreenTest {
         rule.onNodeWithText("Delete for everyone").assertDoesNotExist()
         rule.onNodeWithText("Delete for me").performClick()
         rule.onNodeWithText("Cancel").performClick()
-        assertEquals(listOf("reply p2", "forward p2", "share p2", "save p2", "star p2", "delete p2", "me", "keep"), done)
+        assertEquals(
+            listOf("reply p2", "forward p2", "share p2", "save p2", "star p2", "delete p2", "me", "keep"),
+            done
+        )
         shown = shown.copy(deleting = null, canReply = false)
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Reply").assertDoesNotExist()

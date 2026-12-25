@@ -36,8 +36,9 @@ class PreviewMakerTest {
     }
 
     private fun make(source: File, kind: UploadKind, edit: PhotoEdit? = null): Pair<Int, Int>? = runBlocking {
-        if (!maker.make(source.path, kind, edit, output)) return@runBlocking null
+        val said = maker.make(source.path, kind, edit, output) ?: return@runBlocking null
         BitmapFactory.decodeFile(output.path).let { it.width to it.height }
+            .also { assertEquals(it, said.width to said.height) }
     }
 
     @Test
@@ -47,8 +48,7 @@ class PreviewMakerTest {
         assertEquals(Samples.Corners, Samples.corners(output))
         val edit = PhotoEdit(1, CropRect(0f, 0f, 1f, 0.5f))
         assertEquals(480 to 320, make(photo, UploadKind.Photo, edit))
-        val (_, green, blue, _) = Samples.Corners
-        assertEquals(listOf(green, blue, blue, green), Samples.corners(output))
+        assertEquals(listOf(1, 2, 2, 1).map { Samples.Corners[it] }, Samples.corners(output))
     }
 
     @Test
