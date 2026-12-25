@@ -235,7 +235,8 @@ The plan may build these one after another; each works without the next.
     clear: "The phone cleared this chat, but ZapFast could not clear it here";
   - phone refused: "The phone did not delete this chat. Try again when connected" ("clear").
   The core sends the delete and clear messages in these words; the archive ones are ZapFast's, taken from ZapFast
-  desktop, and so are the two "Could not confirm" lines for delete and clear. A batch shows the first failure once, not one message per chat.
+  desktop, and so are the two "Could not confirm" lines for delete and clear. A batch shows the first failure once,
+  not one message per chat.
 
 ### Clear and delete
 
@@ -423,3 +424,11 @@ The plan may build these one after another; each works without the next.
 - 2026-12-25 (plan part 2 EGM review): the overflow menu is item 11's menu, with "Labels" dimmed until the core has
   sent the labels; M3E's expressive menu style (DESIGN §15 row 29) moves to a later item (owner, 2026-12-25, plan
   question 6). "Selecting chats" is read with this.
+- 2026-12-25 (plan part 2, second EGM review round): two labels lines are added. "Labels aren't ready yet. Try again"
+  shows when "Labels" is tapped, or a label is saved, before the core has sent the labels; "Couldn't make the label. Try
+  again" shows when a label made from the labels sheet has not come back within 5 seconds. "Labels on chats" and "Labels
+  screen" are read with this. Taken on the owner's go-ahead of 2026-12-25 to proceed on the thread's recommendations.
+- 2026-12-25 (plan part 2, second EGM review round): "swipe right" and "swipe left" are the left-to-right case; in a
+  right-to-left layout both swipes mirror, as "Accessibility" already says, so a swipe from the start edge archives (or
+  unarchives) and one from the end edge marks read or unread. "Swipes" and "Archived row and screen" are read with this.
+  Taken on the owner's go-ahead of 2026-12-25 to proceed on the thread's recommendations.

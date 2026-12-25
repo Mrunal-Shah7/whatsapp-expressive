@@ -1,14 +1,15 @@
 # Plan: chat-list actions and organization
 
-**Status:** Agreed (part 1: owner, 2026-12-22); part 2 drafted (2026-12-25), waiting on the owner
+**Status:** Agreed (part 1: owner, 2026-12-22; part 2: owner, 2026-12-25, PR 144)
 **Triage:** [TR-059](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/chat-actions-data` from
 `main`; part 2 on `feature/chat-actions-screens` (see "Two parts")
 **EGM review:** plan 2026-12-22: 1 blocker, 13 major, 22 nit (from 3 reviewers); 34 fixed with the owner's yes, 2
 escalated and decided by the owner (a 60-second wait ends with "Could not confirm"; a delete that races a new message
-keeps the chat), 0 contested, 0 declined; part 2 reviewed 2026-12-25 (implementation readiness, codebase details,
-style): 4 blockers and about 30 major findings, all fixed; owner's four decisions recorded.
+keeps the chat), 0 contested, 0 declined; part 2: see "Part 2: the screens".
 **Revisions:** 2026-12-25: part 2 amended part 1's `ChatActionRepository` interface and its fake with `labelsKnown`,
-with the owner's yes (2026-12-25; question 6).
+with the owner's yes (2026-12-25; question 6). 2026-12-25: part 2 narrowed `confirmCount`'s comment and rule to
+archive and unarchive, as spec "Large selections" says (Delete's own dialog gives the number), taken on the owner's
+go-ahead of 2026-12-25 to proceed on the thread's recommendations.
 
 <!-- Status becomes: Agreed (engineer, YYYY-MM-DD) | Building | Built | Merged (PR n) | Dropped: reason.
      EGM review becomes the result line written by the egm-gate skill, or: skipped (role, YYYY-MM-DD): reason.
@@ -222,7 +223,7 @@ data class SelectionActions(
     val read: ReadChoice,
     val favorite: FavoriteChoice,
     val clear: Boolean, // exactly one chat
-    val confirmCount: Int?, // the selection's size when above 20, for archive, unarchive and delete
+    val confirmCount: Int?, // the selection's size when above 20, for archive and unarchive
 )
 ```
 
@@ -321,8 +322,8 @@ java.time.Clock)`:
   - `read` is `MarkRead` when any chat looks unread, else `MarkUnread`;
   - `favorite` is `Remove` when every chat is a favorite, else `Add`;
   - `clear` is true when exactly one chat is selected;
-  - `confirmCount` is `selected.size` when it is above 20, else null; the screen asks with it before archive,
-    unarchive and delete (spec AC-17).
+  - `confirmCount` is `selected.size` when it is above 20, else null; the screen asks with it before archive and
+    unarchive; Delete's own dialog gives the number (spec "Large selections", AC-17).
 - **`pinCheck(crossed: Collection<ChatSummary>, lockedPins: Int, selected: List<ChatSummary>, limit: Int): Boolean`:**
   `pinned = crossed.count { it.pinnedAtMs != null && !it.archived } + lockedPins`; `adding = selected.count {
   it.pinnedAtMs == null }`; true when `pinned + adding <= limit` (spec "Pin limit": all or none).
@@ -436,15 +437,18 @@ and delete only on a test group the owner makes (intent question 7).
 
 ### Part 2: the screens
 
-**Status of part 2:** Draft (2026-12-25), waiting on the owner. **EGM review of part 2:** part 2 reviewed 2026-12-25
-(implementation readiness, codebase details, style): 4 blockers and about 30 major findings, all fixed; owner's four
-decisions recorded. **Branch:** `feature/chat-actions-screens` from `main`.
+**Status of part 2:** Agreed (owner, 2026-12-25, PR 144: the owner's go-ahead to proceed on the thread's recommendations). **EGM review of part 2:** 2026-12-25, two rounds
+from 3 reviewers (implementation readiness, codebase details, style). Round 1: 4 blocker, 47 major (about 30 distinct
+once the three reports' overlaps are merged), 54 nit; all fixed with the owner's yes, 4 decided by the owner
+(question 6), 0 contested, 0 declined. Round 2: 0 blocker, 18 major, 25 nit; every major and the nits fixed, each
+open choice taken as the reviewer recommended on the owner's go-ahead of 2026-12-25 to proceed on the thread's
+recommendations, 0 contested, 0 declined. **Branch:** `feature/chat-actions-screens` from `main`.
 
 Checked against `main` at `24a1b72`, after the overhaul (PR 130) and item 11's build (PR 133, PR 138); the code is the
-same at this plan's commit `9f8f73c`. Part 1 is agreed and not yet built. Part 2 is built after it and uses its types
-and repositories as part 1 names them, with one addition to part 1's interface, `labelsKnown` (owner's yes,
-2026-12-25; question 6). The Kotlin blocks below are sketches of the types: names, fields and defaults are binding,
-the layout of the code is not.
+same at `7ce5a84`, where the second review round checked it. Part 1 is agreed and not yet built. Part 2 is built after
+it and uses its types and repositories as part 1 names them, with one addition to part 1's interface, `labelsKnown`
+(owner's yes, 2026-12-25; question 6). The Kotlin blocks below are sketches of the types: names, fields and defaults are
+binding, the layout of the code is not.
 
 **Words of this part:** *dimmed* is `ToolbarItem.dimmed` and `MenuItem.dimmed`: drawn at `DIMMED_ALPHA`, it still
 takes a tap, and the tap says why nothing comes of it. *Disabled* takes no tap. `ZapNavBar` is the app's floating nav
@@ -489,49 +493,59 @@ Tests are in the same module's `src/test/kotlin/`, same package path.
 
 | File | Change |
 |---|---|
-| `chats/ChatsUiState.kt` | edited: `ChatsUiState` gains `filters`, `filter`, `archivedRow`, `selection`, `panel`, `empty`; `ChatRowUi` gains `selected: Boolean?` (null outside selection), `quietBadge: Boolean` and `looksUnread: Boolean`; the new types under "The state"; every `toString` hides names, ids and label names |
+| `chats/ChatsUiState.kt` | edited: `ChatsUiState` gains `filters`, `filter`, `archivedRow`, `selection`, `panel`, `empty`; `ChatRowUi` gains `selected: Boolean?` (null outside selection), `quietBadge: Boolean` and `looksUnread: Boolean`; every new field has the default given under "The state", so `MainShellTest`'s `ChatsUiState(rows = …)` and `RowDescriptionTest`'s `ChatRowUi(...)` still build; the new types under "The state"; every `toString` hides names, ids and label names |
 | `chats/ChatRows.kt` | edited: `toRow(..., quietBadge: Boolean = false)` fills `quietBadge` and `looksUnread` (part 1's rule); `selected` stays null there and the view model sets it |
-| `chats/ChatRow.kt` | edited: the new signature under "The row"; `UnreadBadge` reads `quietBadge`; the selected background, `SelectedAvatar`, the long press, the swipe and the TalkBack actions |
-| `chats/ChatsViewModel.kt` | edited: takes `ChatActionRepository` and `ChatNoticeCenter`; the filter, the sticky Unread set, the selection, the panels and the actions; its minute ticker moves to `ListClock.kt` |
-| `chats/ListClock.kt` | new: `minuteClock(clock, zones, ticks)` (the ticker taken out of `ChatsViewModel`) and `rememberIs24Hour(onTick)` (the resume tick and the receiver taken out of `ChatsRoute`), shared by Chats and Archived |
-| `chats/ChatSelection.kt` | new: `ChatSelectionController`, `chatSelectionUi(...)` and `dialogName(name)` |
-| `chats/ChatNotices.kt` | new: `ChatNotice`, `ChatNoticeCenter`, `ChatNotice.text(resources)` and `ChatNoticeHost` |
+| `chats/ChatRow.kt` | edited: the new signature under "The row"; `UnreadBadge` reads `quietBadge`; the selected background, `SelectedAvatar`, the long press, the swipe and the TalkBack actions; the class doc (lines 76-80) and `tapOnly`'s doc (238-242), which say a long press does nothing and the list scrolls after it, are rewritten for the rule under "The row" |
+| `chats/ChatsViewModel.kt` | edited: the constructor under "The actions", with `ChatActionRepository` and `ChatNoticeCenter`; the filter, the sticky Unread set, the selection, the panels, the actions, `notices`, `takeNotice` and `undo`; its minute ticker moves to `ListClock.kt` |
+| `chats/ListClock.kt` | new: `fun minuteClock(clock: Clock, zones: ZoneProvider, ticks: Flow<Int>): Flow<Pair<Instant, ZoneId>>` (the ticker taken out of `ChatsViewModel`) and `@Composable fun rememberIs24Hour(onTick: () -> Unit): Boolean` (the resume tick and the receiver taken out of `ChatsRoute`), shared by Chats and Archived |
+| `chats/ChatSelection.kt` | new: `ChatSelectionController`, `RowAction`, `chatSelectionUi(...)` and `dialogName(name)` |
+| `chats/ChatNotices.kt` | new: `ChatNotice`, `PendingNotice`, `ChatNoticeCenter`, `ChatNotice.text(resources)` and `ChatNoticeHost` (signatures under "Notices") |
 | `chats/ChatListCallbacks.kt` | new: `ChatListCallbacks` (below) |
-| `chats/ChatsScreen.kt` | edited: `ChatsRoute` and `ChatsScreen` signatures under "The screen"; the selection bar, the filter row, the Archived row (a private composable here), the toolbar, the overflow, the panels, the notice host, the empty results |
-| `chats/RowMoves.kt` | edited: `leading` and `reset()` under "Row moves" |
-| `chats/RowSwipe.kt` | new: `SwipeAction`, `SwipeOwner`, `Modifier.rowSwipe(...)` and the layer under the row |
+| `chats/ChatsScreen.kt` | edited: `ChatsRoute` and `ChatsScreen` signatures under "The screen"; the selection bar, the filter row, the Archived row (a private composable here), the toolbar, the overflow, the panels, the `SnackbarHost`, the empty results; `ChatsRoute` calls `ChatNoticeHost` |
+| `chats/RowMoves.kt` | edited: `leading`, `filter`, `reset()` and `partly` under "Row moves" |
+| `chats/RowSwipe.kt` | new: `SwipeAction`, `SwipeOwner`, `RowSwipeState`, `rememberRowSwipeState(...)`, `RowSwipeHooks`, `Modifier.rowSwipe(...)` and `SwipeLayer`, the layer under the row |
 | `chats/SelectionBar.kt` | new: the top bar while selecting |
 | `chats/ChatPanels.kt` | new: the mute, delete, clear and count dialogs, and the labels sheet |
 | `chats/RowDescription.kt` | edited: "selected" / "not selected"; the Archived row's words |
 | `chats/archived/ArchivedViewModel.kt` | new: `ArchivedUiState` and `ArchivedViewModel` |
-| `chats/archived/ArchivedScreen.kt` | new: `ArchivedRoute`, `ArchivedScreen` and its private banner |
+| `chats/archived/ArchivedScreen.kt` | new: `ArchivedRoute`, the stateless `ArchivedScreen`, its private banner and `ARCHIVED_BANNER_KEY` |
 | `chats/labels/LabelsViewModel.kt` | new: `LabelsUiState`, `LabelRowUi` and `LabelsViewModel` |
-| `chats/labels/LabelsScreen.kt` | new: `LabelsRoute` and `LabelsScreen` |
-| `chats/labels/LabelEditor.kt` | new: the stateless `LabelEditor` sheet and `LabelEditorUi`, used by the Labels screen and the labels sheet |
+| `chats/labels/LabelsScreen.kt` | new: `LabelsRoute` and the stateless `LabelsScreen` |
+| `chats/labels/LabelEditor.kt` | new: the stateless `LabelEditor` sheet, `LabelEditorUi` and `LabelEditorEvent`, used by the Labels screen and the labels sheet |
 | `android/feature/chats/src/main/res/values/strings.xml` | edited: every text under "Notices" and "Strings" |
 | `testing/FakeChatActionRepository.kt` | edited: `awaitResults: MutableMap<String, Label?>` sets what `awaitLabel(name)` returns, at once; a name not in it gives null at once |
 | `ds/expressive/FilterRow.kt` | new: `ZapFilterRow` and `FilterOption` |
 | `ds/expressive/SelectionToolbar.kt` | edited: a pressed button pushes its neighbours aside (below); item 11's conversation bar and the viewer's bar get it too |
 | `ds/expressive/Buttons.kt` | edited: `ZapIconButton` gains `interactionSource: MutableInteractionSource? = null`, used in place of its own when given |
 | `ds/component/SelectedAvatar.kt` | new: `SelectedAvatar` |
-| `ds/component/ZapSubScreenBar.kt` | new: `ZapSubScreenBar`, `ZapSubScreenBarState`, `rememberZapSubScreenBarState()`; items 18 and 28 reuse it |
+| `ds/component/ZapSubScreenBar.kt` | new: `ZapSubScreenBar`, `ZapSubScreenBarState`, `rememberZapSubScreenBarState()`; items 18 and 28 reuse it. If another item built it first, it is reused: "The sub-screen bar" is checked against it, and any difference goes to "Decided while building" |
+| `ds/component/ZapPullToRefresh.kt` | edited: `ZapPullToRefreshBox` gains `enabled: Boolean = true` (see "The screen"); with it true, its look and its tests are unchanged |
+| `ds/type/CollapsingTitle.kt` | edited: `collapsingLetters` and `collapsingTitle` gain letter parameters that default to today's (see "The sub-screen bar"), so `ZapLargeTitleBar` is unchanged |
+| `ds/type/ZapType.kt` | edited: a public overload `fun TextStyle.withAxes(weight: Int, width: Float, opsz: Float): TextStyle`, beside today's `withAxes(weight, width)`, for the count's weight (see "The screen") |
 | `ds/component/ZapTextField.kt` | new: `ZapTextFieldDefaults.shape` (radius 16) and `ZapTextFieldDefaults.colors()`, moved from `LinkScreen.kt` |
 | `android/feature/onboarding/src/main/kotlin/com/xenostar/zapfast/feature/onboarding/link/LinkScreen.kt` | edited: uses `ZapTextFieldDefaults`; its private `fieldColors()` and `FIELD_RADIUS` go; its look and screenshots are unchanged |
 | `ds/theme/LabelColors.kt` | new: `LABEL_COLORS`, `labelColor(hex)`, `isPaletteColor(hex)` and `labelIconColor(color)` |
 | `ds/type/ZapTypography.kt` | edited: `headlineSmallEmphasized = base.headlineSmallEmphasized.flex(24f, 30f, 700, 110f, 28f)` (DESIGN §4's `.hs` at the emphasized weight, as `titleMediumEmphasized` is) |
-| `android/core/designsystem/tools/fetch-assets.mjs` | edited: `keep_off unarchive mark_chat_read` added to `ICONS`; the count check 143 → 146, and its comment names change 032's three toolbar icons |
+| `android/core/designsystem/tools/fetch-assets.mjs` | edited: `keep_off unarchive mark_chat_read` added to `ICONS`; the count check 143 → 146, and its comment names change 032's three toolbar icons; the `SOURCES.md` template gains today's hand-written "**Libraries**" paragraph (MaterialKolor, change 024; `SOURCES.md` lines 14-16), word for word, so a run reproduces it |
 | `android/core/designsystem/src/main/res/drawable/zap_ic_{keep_off,unarchive,mark_chat_read}{,_filled}.xml` | new, written by `fetch-assets.mjs` |
 | `ds/generated/ZapIcons.kt` | regenerated by `fetch-assets.mjs`: `KeepOff`, `Unarchive`, `MarkChatRead` |
-| `android/core/designsystem/third_party/SOURCES.md` | regenerated by `fetch-assets.mjs`: 292 files, 146 icons, today's date, the same pinned commits |
-| `shell/MainShell.kt` | edited: `ArchivedKey`, `LabelsKey`, `ChatsHooks`, `ArchivedExits`, the new lambdas, `chatsSelecting`, `open(chat)` and `ZapNavBar`'s rule (below); the class doc's stack description |
-| Tests in `android/feature/chats/src/test/.../feature/chats/` | edited: `ChatsViewModelTest.kt` (the constructor gains `FakeChatActionRepository` and the notice center), `ChatsScreenTest.kt`, `ChatsScreenshotTest.kt`, `ChatsSamples.kt` (`SampleChatsScreen` passes the new parameters), `RowDescriptionTest.kt`, `RowMovesTest.kt`, `ChatRowsTest.kt`; new: `ChatsUiStateTest.kt`, `ChatNoticesTest.kt`, `RowSwipeTest.kt`, `archived/ArchivedViewModelTest.kt`, `labels/LabelsViewModelTest.kt` |
+| `android/core/designsystem/third_party/SOURCES.md` | regenerated by `fetch-assets.mjs`: 292 files, 146 icons, today's date, the same pinned commits, and the Libraries paragraph unchanged |
+| `shell/MainShell.kt` | edited: `ArchivedKey`, `LabelsKey`, `ChatsHooks`, `ArchivedExits`, the new lambdas, `chatsSelecting`, `open(chat)`, the `Shared` wrapper on the two new entries and `ZapNavBar`'s rule (below); the class doc's stack description |
+| Tests in `android/feature/chats/src/test/.../feature/chats/` | edited: `ChatsViewModelTest.kt` (the constructor call by named arguments, with `FakeChatActionRepository` and the notice center; step 2), `ChatsScreenTest.kt`, `ChatsScreenshotTest.kt`, `ChatsSamples.kt` (`SampleChatsScreen` passes the new parameters), `RowDescriptionTest.kt`, `RowMovesTest.kt`, `RowPressTest.kt` (the long-hold case, under "The row"), `ChatRowsTest.kt`; new: `ChatsUiStateTest.kt`, `ChatNoticesTest.kt`, `ChatNoticeHostTest.kt`, `RowSwipeTest.kt`, `archived/ArchivedViewModelTest.kt`, `labels/LabelsViewModelTest.kt` |
 | `android/feature/chats/src/test/snapshots/*.png` | new: the screenshots under "Proof, part 2" |
-| Tests in `android/core/designsystem/src/test/.../core/designsystem/` | new: `expressive/FilterRowTest.kt`, `component/ZapSubScreenBarTest.kt`, `component/SelectedAvatarTest.kt`, `theme/LabelColorsTest.kt`; edited: `component/SelectionComponentsTest.kt` (the neighbour cases), `type/TypographyTest.kt` (`headlineSmallEmphasized` at 700); new snapshots for each |
-| `android/app/src/test/kotlin/com/xenostar/zapfast/shell/MainShellTest.kt`, `ChatsReturnTest.kt` | edited: the `chats` lambda takes `ChatsHooks`; the new cases under "Proof, part 2" |
+| Tests in `android/core/designsystem/src/test/.../core/designsystem/` | new: `expressive/FilterRowTest.kt`, `component/ZapSubScreenBarTest.kt`, `component/SelectedAvatarTest.kt`, `theme/LabelColorsTest.kt`; edited: `component/SelectionComponentsTest.kt` (the neighbour cases), `component/ZapPullToRefreshTest.kt` (`enabled = false`), `type/CollapsingTitleTest.kt` (the sub-screen letters), `type/TypographyTest.kt` (`headlineSmallEmphasized` at 700, the three-axis `withAxes`) |
+| `android/core/designsystem/src/test/snapshots/*.png` | new: the snapshots of the new `:core:designsystem` tests above |
+| `android/app/src/test/kotlin/com/xenostar/zapfast/shell/ChatsReturnTest.kt` | edited: step 2, `ChatsViewModel(...)` by named arguments with `actions = FakeChatActionRepository()` and `notices = ChatNoticeCenter(actions, clock, Dispatchers.Main)`, and `@After` calls `notices.stop()` beside cancelling `viewModelScope`; step 3, `ChatsRoute(scroll, bottom, open, viewModel = viewModel)`; step 5, the `chats` lambda takes `ChatsHooks` |
+| `android/app/src/test/kotlin/com/xenostar/zapfast/shell/MainShellTest.kt` | edited: the `chats` lambda takes `ChatsHooks`; the new cases under "Proof, part 2" |
 | `docs/design/DESIGN.md` | edited when built: see "Document changes, part 2" |
 | `docs/system-review/02-chat-list-and-organization.md` | edited when built: the screens |
 
 #### The state (`ChatsUiState.kt`)
+
+The new fields and their defaults: `ChatsUiState(..., filters: List<FilterUi> = emptyList(), filter: ChatFilter =
+ChatFilter.All, archivedRow: ArchivedRowUi? = null, selection: ChatSelectionUi? = null, panel: ChatPanel? = null,
+empty: EmptyKind? = null)` and `ChatRowUi(..., selected: Boolean? = null, quietBadge: Boolean = false, looksUnread:
+Boolean = false)`, each after today's fields.
 
 ```kotlin
 data class FilterUi(val filter: ChatFilter, val title: FilterTitle, val count: Int?, val colorHex: String?)
@@ -549,7 +563,10 @@ data class ChatSelectionUi(
     val labelsKnown: Boolean, // part 1's labelsKnown: false until the core has sent the labels
 )
 sealed interface ChatPanel {
-    data class Mute(val choice: MuteFor = MuteFor.EightHours) : ChatPanel
+    data class Mute(
+        val choice: MuteFor = MuteFor.EightHours,
+        val only: ChatId? = null, // set when opened from one row's TalkBack action, with no selection
+    ) : ChatPanel // toString: the choice and whether `only` is set, never the id
     data class Delete(val count: Int, val name: String?) : ChatPanel // name only for one chat; toString: the count
     data class Clear(val name: String) : ChatPanel // toString "Clear"
     data class Confirm(val action: ChatAction, val count: Int) : ChatPanel // Archive or Unarchive, above 20
@@ -573,7 +590,20 @@ data class LabelEditorUi(
     val error: LabelResult?,
     val deleteCount: Int?, // non-null while "Delete label?" is open
 ) // toString: whether it edits, and the error
+sealed interface LabelEditorEvent {
+    data class Name(val text: String) : LabelEditorEvent // toString "Name(<redacted>)"
+    data class Swatch(val hex: String) : LabelEditorEvent // not `Color`, which would hide Compose's inside the type
+    data object Save : LabelEditorEvent
+    data object Cancel : LabelEditorEvent
+    data object Delete : LabelEditorEvent // the editor's "Delete": opens "Delete label?"
+    data object ConfirmDelete : LabelEditorEvent // "Delete label?"'s Delete
+    data object CancelDelete : LabelEditorEvent // "Delete label?"'s Cancel
+}
 ```
+
+The editor is opened from outside it, not by an event: "New label" calls `openNew()` and a row of the Labels screen
+calls `openEdit(id)` (Labels screen), and the sheet's "New label" sets `ChatPanel.Labels.editor` (labels sheet). The
+sheet's editor never shows "Delete", since `editing` is null there.
 
 `dialogName(name)` cuts a name longer than 60 code points to its first 60 and "…", and is applied when `Delete` and
 `Clear` are built (spec "Very long names"). Code points, as part 1's `labelCheck` counts them.
@@ -610,14 +640,36 @@ data class LabelEditorUi(
   `setLabels`), at once. A refused action (`NotConnected`, `PinLimit`, `JoinedGroup`) keeps the selection and posts
   its notice.
 - **Large selections:** Archive and Unarchive on more than 20 chats open `Confirm` first. Delete always opens
-  `Delete`, whose words already give the number, so it ignores `confirmCount`.
+  `Delete`, whose words already give the number, so it ignores `confirmCount` (part 1's revision of 2026-12-25).
+- **One row's TalkBack actions:** `enum class RowAction { Pin, Unpin, Mute, Unmute, Archive, Unarchive, MarkRead,
+  MarkUnread, Select }`, in `ChatSelection.kt`. `rowAction(id, action)`, on both view models, looks the chat up in the
+  same list as `keep(present)` and calls the same part 1 function with a one-chat list; nothing is selected, so a
+  refusal posts its notice and nothing else changes. `Select` starts the selection with that chat, as a long press does.
+  `Mute` opens `ChatPanel.Mute(only = id)` with the selection still empty: the dialog shows, the selection bar does not
+  (`chatSelectionUi` stays null, so `onSelecting` stays false), and its "Mute" calls `actions.mute(listOf(only),
+  choice)`. While `only` is set, `Mute` mutes that chat; otherwise it mutes the selection. Closing the dialog clears the
+  panel and touches no selection.
 
 #### The actions (view model functions)
+
+`ChatsViewModel @Inject constructor(chats: ChatRepository, link: LinkRepository, composer: ComposerRepository,
+actions: ChatActionRepository, notices: ChatNoticeCenter, clock: Clock, zones: ZoneProvider, @ChatsDispatcher
+dispatcher: CoroutineDispatcher)`: today's order with the two new ones after `composer`. Tests call it with named
+arguments, so a later parameter cannot shift them.
+
+Its public functions, one for each `ChatListCallbacks` entry (the route wires each entry to the one beside it):
+`toggle(id)` (`onToggle`), `startSelection(id)` (`onLongPress`), `swipe(id, action)` (`onSwipe`), `rowAction(id,
+action)` (`onRowAction`), `setFilter(filter)` (`onFilter`), `selectAll()`, `close()`, `act(action)` (`onAction`),
+`read(choice)` (`onRead`), `favorite(choice)` (`onFavorite`), `openLabelsSheet()`, `showAll()`, `closePanel()`,
+`setMuteChoice(choice)` (`onMuteChoice`), `confirmPanel()`, `toggleTick(labelId)` (`onTick`) and `editor(event)`
+(`onEditor`). `onOpenArchived` and `onOpenLabels` go to the shell (see "The dialogs and the labels sheet" for the
+latter). Beside them: today's `tick()` and `refresh()`, and for the notices `val notices: StateFlow<PendingNotice?>`,
+`fun takeNotice(p: PendingNotice): ChatNotice?` and `fun undo(moved: ChatNotice.Moved)` (see "Notices").
 
 | Toolbar or menu | Calls (part 1) | Then |
 |---|---|---|
 | Pin / Unpin | `actions.pin(selected, pinned)` | `PinLimit(n)`: its notice |
-| Mute | opens `ChatPanel.Mute()`; a radio sets `choice`; "Mute" calls `actions.mute(ids, choice)` | |
+| Mute | opens `ChatPanel.Mute()`; a radio sets `choice`; "Mute" calls `actions.mute(ids, choice)`, or `actions.mute(listOf(only), choice)` from a row's action | |
 | Unmute | `actions.mute(ids, null)` | |
 | Archive / Unarchive | above 20, `Confirm` first; then `actions.archive(ids, archived)` | rows move on `Moved` (below) |
 | Mark read / unread | `actions.markRead` / `markUnread` | at once, any connection |
@@ -650,15 +702,30 @@ data class PendingNotice(val notice: ChatNotice, val atMs: Long)
   open (part 1's `outcomes` is not replayed). It holds `pending: StateFlow<PendingNotice?>`: the newest notice and its
   time from the `Clock`; a newer one replaces it. `post(notice)` puts a view model's refusal there the same way.
   `take(pending)` clears it if it is still that one, and returns the notice, or null when it is older than 60
-  seconds (question 2; owner, 2026-12-25). `internal fun stop()` cancels the scope, for tests.
-- **Where they show:** only the screen on top is composed, so only it collects. `ChatNoticeHost` collects
-  `pending` while the screen is resumed (`repeatOnLifecycle(RESUMED)`), calls `take`, and shows what it gets. A notice
-  that came while a conversation was open is shown when Chats or Archived comes back, once, by whichever is on top.
+  seconds (question 2; owner, 2026-12-25). `@VisibleForTesting fun stop()` is public and cancels the scope, so tests
+  in `:app` can stop a center they build; the app's center lives as long as the process (the reviewer's first
+  choice, over an injected scope).
+- **The view models' side:** both `ChatsViewModel` and `ArchivedViewModel` expose `val notices:
+  StateFlow<PendingNotice?>` (the center's `pending`), `fun takeNotice(p: PendingNotice): ChatNotice?` (the center's
+  `take`) and `fun undo(moved: ChatNotice.Moved)`. `undo` calls `actions.archive(moved.chats.toList(),
+  !moved.archived)`; a `NotConnected` result posts `Failed(Archive or Unarchive, NotConnected, n)`. Refusals of their
+  own actions are posted with `notices.post(...)`.
+- **The host:** `@Composable fun ChatNoticeHost(pending: StateFlow<PendingNotice?>, take: (PendingNotice) ->
+  ChatNotice?, snackbars: SnackbarHostState, onTop: Boolean, onUndo: (ChatNotice.Moved) -> Unit)`, in
+  `ChatNotices.kt`. `ChatsRoute` and `ArchivedRoute` call it with `viewModel.notices`, `viewModel::takeNotice`, the
+  screen's `snackbars`, their `onTop` and `viewModel::undo`. `ChatsScreen` and `ArchivedScreen` draw only
+  `SnackbarHost(snackbars)`, at the place under "Where the host sits", so their screenshot tests need no center.
+- **Where they show:** only the screen on top is resumed, so only its host collects. During a side transition both
+  screens are composed, and the one leaving could take a notice and lose it, so the host collects only while `onTop`
+  is true and the screen is resumed: `LaunchedEffect(onTop) { if (onTop) lifecycle.repeatOnLifecycle(RESUMED) {
+  pending.collect { … } } }`. The shell passes `onTop` as `viewModel.top == ChatsKey` or `== ArchivedKey`, as the
+  conversation gets `viewModel.top == key`. The host calls `take` and shows what it gets. A notice that came while a
+  conversation was open is shown when Chats or Archived comes back, once, by whichever is on top.
 - **Showing one:** one `SnackbarHostState` per screen. A new notice first dismisses the shown one
-  (`currentSnackbarData?.dismiss()`). `Moved` shows with Undo, `SnackbarDuration.Indefinite`, dismissed after 5
-  seconds by `withTimeoutOrNull(5.seconds)`; the others show `Short`. Undo calls `archive(moved.chats.toList(),
-  !moved.archived)`; its own `Moved` shows again with its own Undo. Every notice but `Moved` plays the `Reject` haptic
-  when shown, also one shown on return.
+  (`currentSnackbarData?.dismiss()`). `Moved` shows with Undo, `SnackbarDuration.Indefinite`, dismissed after 5 seconds
+  by `withTimeoutOrNull(5.seconds)`; the others show `Short`. Undo calls `onUndo(moved)`; the `Moved` that comes back
+  shows again with its own Undo. Every notice but `Moved` plays the `Reject` haptic (through `rememberZapHaptics()`,
+  which reads `LocalHapticFeedback`, so `RecordingHaptics` can record it) when shown, also one shown on return.
 - **Words:** `fun ChatNotice.text(resources: Resources): String`. The several-chats form is used when `count` is
   above 1. A pair the table marks as not reachable maps to the same action's not-connected line, and
   `ChatNoticesTest` lists those pairs, so a change in part 1 is noticed.
@@ -689,8 +756,8 @@ spec's "(or 'these chats')" rule for every line that names "this chat". The othe
 | Undo on `Moved` | `notice_undo` | "Undo" |
 | `PinLimit(n)` | plurals `pin_limit` | "You can only pin {n} chats" |
 | `JoinedGroup` | `delete_joined_group` | "Exit this group first to delete it" |
-| `LabelsNotReady` | `labels_not_ready` | "Labels aren't ready yet. Try again" |
-| `LabelNotMade` | `label_not_made` | "Couldn't make the label. Try again" |
+| `LabelsNotReady` | `labels_not_ready` | "Labels aren't ready yet. Try again" (spec revision, 2026-12-25) |
+| `LabelNotMade` | `label_not_made` | "Couldn't make the label. Try again" (spec revision, 2026-12-25) |
 
 - **Where the host sits:** on Chats, above `ZapNavBar` (the `bottomPadding` the shell passes, as the list uses
   today); while selecting, 24 dp above the toolbar (the system navigation bar inset, plus 24 dp, plus the toolbar's
@@ -708,7 +775,8 @@ fun ChatsRoute(
     onOpenArchived: () -> Unit = {},
     onOpenLabels: () -> Unit = {},
     onSelecting: (Boolean) -> Unit = {},
-    viewModel: ChatsViewModel = hiltViewModel(), // last, so ChatsReturnTest's positional call keeps working
+    onTop: Boolean = true, // the shell's `viewModel.top == ChatsKey`, for the notice host
+    viewModel: ChatsViewModel = hiltViewModel(), // last, with defaults before it; callers pass it by name
 )
 
 @Composable
@@ -729,18 +797,21 @@ fun ChatsScreen(
 
 class ChatListCallbacks( // each with a default that does nothing, as item 11's SelectionCallbacks
     val onToggle: (ChatId) -> Unit, val onLongPress: (ChatId) -> Unit, val onSwipe: (ChatId, SwipeAction) -> Unit,
-    val onFilter: (ChatFilter) -> Unit, val onSelectAll: () -> Unit, val onClose: () -> Unit,
-    val onAction: (ChatAction) -> Unit, val onRead: (ReadChoice) -> Unit, val onFavorite: (FavoriteChoice) -> Unit,
+    val onRowAction: (ChatId, RowAction) -> Unit, val onFilter: (ChatFilter) -> Unit, val onSelectAll: () -> Unit,
+    val onClose: () -> Unit, val onAction: (ChatAction) -> Unit, val onRead: (ReadChoice) -> Unit,
+    val onFavorite: (FavoriteChoice) -> Unit,
     val onOpenLabelsSheet: () -> Unit, val onOpenArchived: () -> Unit, val onOpenLabels: () -> Unit,
     val onShowAll: () -> Unit, val onClosePanel: () -> Unit, val onMuteChoice: (MuteFor) -> Unit,
     val onConfirmPanel: () -> Unit, val onTick: (String) -> Unit, val onEditor: (LabelEditorEvent) -> Unit,
 )
 ```
 
-`LabelEditorEvent` is the editor's callbacks as one sealed type (`Open`, `Name(text)`, `Color(hex)`, `Save`,
-`Cancel`), so `ChatPanels.kt` and `LabelsScreen.kt` drive the same stateless `LabelEditor`. `ChatsRoute` reports
-`LaunchedEffect(state.selection != null) { onSelecting(it) }` and never clears it on dispose, so `ZapNavBar` does not
-flash when Chats comes back with the selection still on (Labels opened from "Manage labels").
+`LabelEditorEvent` (under "The state") is the editor's callbacks as one sealed type, so `ChatPanels.kt` and
+`LabelsScreen.kt` drive the same stateless `LabelEditor`. `ChatsRoute` reports the selection with `val selecting =
+state.selection != null; LaunchedEffect(selecting) { onSelecting(selecting) }` and never clears it on dispose, so
+`ZapNavBar` does not flash when Chats comes back with the selection still on (Labels opened from "Manage labels").
+`ChatsRoute` also calls `ChatNoticeHost` (see "Notices") and builds its `ChatListCallbacks`
+with `onOpenLabels = { viewModel.closePanel(); onOpenLabels() }`.
 
 - **Order:** title bar (item 18's search bar goes under it later) → `ZapFilterRow`, fixed under the title bar (it does
   not scroll away with the collapse) → the list, whose first item under All is the Archived row → the toolbar while
@@ -749,19 +820,28 @@ flash when Chats comes back with the selection still on (Labels opened from "Man
   (at once under reduced motion). The list keeps its first visible item; the header's change of height moves it, as
   the title bar's collapse does today. The Archived row fades and closes its 56 dp at the same time
   (`AnimatedVisibility` with `shrinkVertically`), so the list does not jump. `SelectionBar`: `close` spoken "Cancel
-  selection"; "1 selected" / "{n} selected" in `headlineSmallEmphasized`; `select_all`; the overflow. Pull to
-  reconnect is off: `ChatsScreen` drops `ZapPullToRefreshBox` from around the list while selecting (the list stays,
-  so its state is kept), and `ZapPullToRefresh.kt` does not change. `onSelecting(true)` tells the shell to hide
+  selection"; "1 selected" / "{n} selected" in `headlineSmallEmphasized`; `select_all`; the overflow.
+- **Pull to reconnect is off while selecting:** the list stays inside `ZapPullToRefreshBox` in both modes, and
+  `ChatsScreen` passes `enabled = state.selection == null`. Taking the box away would move the `LazyColumn` to another
+  composition group, so every row and the Archived row would be composed afresh and the selection's first avatar morph
+  and the Archived row's collapse would not animate. `ZapPullToRefresh.kt` is edited for this: `ZapPullToRefreshBox(
+  refreshing, onRefresh, modifier, enabled: Boolean = true, content)` is built from `Box(modifier.pullToRefresh(
+  refreshing, state, enabled, onRefresh = onRefresh))` with the same `LoadingIndicator` and `watchPull`, in place of
+  `PullToRefreshBox`, and plays no Threshold haptic while not enabled. `onSelecting(true)` tells the shell to hide
   `ZapNavBar`.
 - **The count's weight** rests at 700 (`headlineSmallEmphasized`, edited above) and springs to 800 and back on each
-  change (DESIGN §15 row 10): `animateIntAsState` on `zapSpatial(ZapSpeed.Fast)`, rounded to steps of 25, applied with
-  `style.withAxes(weight, 110f)`, so the cached Roboto Flex families are reused rather than a new `Font` each frame.
-  None under reduced motion. The count is a polite live region.
+  change (DESIGN §15 row 10): `val weight = remember { Animatable(700f) }`, and a `LaunchedEffect(count)` that, after
+  the first count, runs `weight.animateTo(800f)` then `weight.animateTo(700f)` on `zapSpatial(ZapSpeed.Fast)`. The
+  value is rounded to steps of 25 and applied with `style.withAxes(weight, 110f, 28f)`, the new three-axis overload, so
+  the animated frames keep `headlineSmallEmphasized`'s optical size of 28 and the cached Roboto Flex families are
+  reused rather than a new `Font` each frame. None under reduced motion. The count is a polite live region.
 - **The overflow** is item 11's `MessageMenu` (owner, 2026-12-25; question 6): "Add to favorites" or "Remove from
   favorites" (`favorite`), "Labels" (`label`, `MenuItem(dimmed = !labelsKnown)`), and "Clear chat" (`chat`) for one
   chat. DESIGN §15 row 29, the expressive menu, moves to a later item (see "Document changes, part 2").
 - **The toolbar:** `ZapSelectionToolbar`. It floats 24 dp above the system navigation bar inset; the list's bottom
-  padding is that inset plus the toolbar's height plus 48 dp. No button uses `iconFilled`.
+  padding is that inset plus the toolbar's height plus 48 dp. No button uses `iconFilled`. Unpin is `keep_off`, as
+  the spec names it; item 11's conversation bar draws Unpin as `keep` filled. The difference is on purpose: each
+  follows its own spec, and neither changes the other.
 
 | Button | Icon | Word (tooltip and TalkBack) | `filled` |
 |---|---|---|---|
@@ -785,15 +865,25 @@ flash when Chats comes back with the selection still on (Labels opened from "Man
 
 #### Row moves (`RowMoves.kt`)
 
-- `rememberDrawnRows(rows, moves, list, still, leading: Int = 0)` and `RowMoves.change(next, list, still, leading)`:
-  `leading` is the number of items above the rows (1 with the Archived row or Archived's banner, else 0). `stand`
-  compares `firstVisibleItemIndex - leading` with the rows' places and calls `requestScrollToItem(stands + leading,
-  …)`; at the very top (index 0, the Archived row) the list stays there. `keysInView()` leaves out keys that are not
-  rows, so `wouldFollow`'s "first row in view" is the first chat row, also with the Archived row in view. A change of
-  `leading` alone (the first chat archived, the last unarchived) is drawn at once.
-- **A filter change** is drawn at once and starts at the top: the view model's filter change makes `ChatsScreen`
-  call `moves.reset()`, which forgets `order` and the marks, so the next list counts as a first list
-  (`RowChange(atOnce = true)`), and `listState.requestScrollToItem(0)`.
+- `rememberDrawnRows(rows, moves, list, still, leading: Int = 0, filter: Any? = null)` and `RowMoves.change(next,
+  list, still, leading)`: `leading` is the number of items above the rows (1 with the Archived row or Archived's
+  banner, else 0). `stand` compares `firstVisibleItemIndex - leading` with the rows' places and calls
+  `requestScrollToItem(stands + leading, …)`; at the very top (index 0, the Archived row) the list stays there.
+  `keysInView()` leaves out keys that are not rows (`ARCHIVED_ROW_KEY`, `ARCHIVED_BANNER_KEY`), so `wouldFollow`'s
+  "first row in view" is the first chat row, also with the Archived row in view. A change of `leading` alone (the
+  first chat archived, the last unarchived) is drawn at once.
+- **`partly`** becomes `firstVisibleItemIndex <= leading && firstVisibleItemScrollOffset > 0`: the first item, the
+  Archived row or the first chat row, is partly hidden, and a leaving row would be drawn over it (`RowMoves.kt`'s
+  `shows`), so the change is drawn at once, as at the top today. This is the reviewer's suggestion, taken over
+  leaving `== 0` as is, which would miss a partly hidden first chat row under the Archived row.
+- **A filter change** is drawn at once and starts at the top. `RowMoves` remembers the filter, since it outlives the
+  screen (it is `ChatsViewModel.moves`): `internal var filter: Any? = null`. Inside `rememberDrawnRows`, before the
+  `remember(moves, order)` that calls `moves.change`, it runs `if (moves.filter != null && moves.filter != filter) {
+  moves.reset(); list.requestScrollToItem(0) }; moves.filter = filter`. `reset()` forgets `order` and the marks, so
+  the next list counts as a first list (`RowChange(atOnce = true)`). The first composition and every return with the
+  same filter do nothing, so the list keeps its place on coming back (spec 026, "Where the list stands"). This runs in
+  the same composition that first sees the new filter's rows; an effect would run too late, and a reset in the view
+  model could run before the rows are rebuilt. `ChatsScreen` passes `state.filter`; Archived passes nothing (null).
 - **A selection toggle** changes no order, so it moves no row.
 
 #### The filter row (`ds/expressive/FilterRow.kt`)
@@ -809,8 +899,11 @@ flash when Chats comes back with the selection still on (Labels opened from "Man
   motion a press changes nothing, as `optionShapes` does.
 - A tap plays `SegmentTick` when the option changes and scrolls the selected button into view. A label's dot is 8 dp
   in `labelColor(colorHex)`.
-- TalkBack reads each as a tab with its `spoken` text, which the caller builds from its own strings: "Unread, 3 chats,
-  selected" (spec "Accessibility"). `:core:designsystem` gets no new strings.
+- TalkBack reads each as a tab: the row has `Modifier.selectableGroup()`, and each button `Modifier.semantics { role
+  = Role.Tab; selected = isSelected; contentDescription = spoken }` in place of the toggle's own checkable state.
+  `spoken` is built by the caller from its own strings and holds no "selected", which the tab state adds: TalkBack
+  then reads "Unread, 3 chats, selected" (spec "Accessibility") without saying "selected" twice. `:core:designsystem`
+  gets no new strings.
 
 #### The toolbar's neighbours (`ds/expressive/SelectionToolbar.kt`)
 
@@ -837,6 +930,8 @@ flash when Chats comes back with the selection still on (Labels opened from "Man
 
 #### The sub-screen bar (`ds/component/ZapSubScreenBar.kt`)
 
+- If another item has already built `ZapSubScreenBar` when this part is built, it is reused: this section is checked
+  against it, and any difference goes to "Decided while building". Otherwise this part makes it as below.
 - Built like `ZapLargeTitleBar`, not on `MediumFlexibleTopAppBar`, which cannot run DESIGN §4's collapsing title
   (DESIGN §8: "otherwise a custom bar").
 - `class ZapSubScreenBarState internal constructor(internal val behavior: TopAppBarScrollBehavior)` with
@@ -845,10 +940,18 @@ flash when Chats comes back with the selection still on (Labels opened from "Man
   `TopAppBarDefaults.exitUntilCollapsedScrollBehavior()`.
 - `@Composable fun ZapSubScreenBar(title: String, onBack: () -> Unit, backLabel: String, state:
   ZapSubScreenBarState, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {})`. Expanded: a
-  64 dp row with `arrow_back` (spoken `backLabel`) and the actions, and under it the title in
-  `headlineMediumEmphasized`. Collapsed: one 64 dp row with back, the title in `titleLarge`, and the actions. The
-  title's style is `collapsingTitle(from = headlineMediumEmphasized, to = titleLarge, fraction = collapsedFraction,
-  smooth = !reduceMotion)`. Archived and Labels add `state.nestedScrollConnection` to their lists.
+  64 dp row with `arrow_back` (spoken `backLabel`) and the actions, and under it the title in `ZapType.subScreenTitle`
+  (32/38, 650, 115, 32: DESIGN §4's `.hl` on sub-screens and §8's "Sub-screen title"; `headlineMediumEmphasized` is
+  28/34 and is not used here). Collapsed: one 64 dp row with back, the title in `titleLarge`, and the actions.
+- The title's style is `collapsingTitle(from = ZapType.subScreenTitle, to = titleLarge, fraction = collapsedFraction,
+  smooth = !reduceMotion, fromLetters = LetterShape(650, 115f, 32f), toLetters = CollapsedLetters)`. Today
+  `collapsingTitle` takes only size and line height from `from` and `to`, and its letters always run from
+  `screenTitle`'s `ExpandedLetters`. `CollapsingTitle.kt` is edited: `collapsingLetters(fraction, smooth, from:
+  LetterShape = ExpandedLetters, to: LetterShape = CollapsedLetters)` and `collapsingTitle(from, to, fraction, smooth,
+  fromLetters: LetterShape = ExpandedLetters, toLetters: LetterShape = CollapsedLetters)`, so `ZapLargeTitleBar`'s
+  calls and screenshots are unchanged. `CollapsingTitleTest` gains the sub-screen letters at 0, 0.5 and 1, and under
+  reduced motion.
+- Archived and Labels add `state.nestedScrollConnection` to their lists.
 
 #### Label colours (`ds/theme/LabelColors.kt`)
 
@@ -857,8 +960,25 @@ flash when Chats comes back with the selection still on (Labels opened from "Man
 - `fun labelColor(hex: String): Color?` parses `#rrggbb` in any case and gives null for anything else; a null colour
   is drawn in `outline`. `fun isPaletteColor(hex: String): Boolean` compares with `lowercase(Locale.ROOT)`.
 - `@Composable fun labelIconColor(color: Color): Color`: of `surface` and `onSurface`, the one with the higher
-  contrast against `color` (`Color.luminance()`). The seven palette colours then get a light icon in both themes, as
-  the mock draws it, with no literal white, and an off-palette colour still gets a readable one.
+  contrast against `color` (WCAG contrast from `Color.luminance()`), with no literal white; an off-palette colour
+  gets a readable one too. With the preview schemes (`PreviewSchemes.kt`), the seven get the icon below; each cell
+  gives the icon picked, then the contrast of the light candidate against that of the dark one:
+
+| Colour | Light theme (`surface` #FFF8F8 light, `onSurface` #22191B dark) | Dark theme (`onSurface` #EFDFE2 light, `surface` #191113 dark) |
+|---|---|---|
+| `#b3261e` | light (6.2:1 against 2.6:1) | light (5.1:1 against 2.8:1) |
+| `#c25e1e` | light (4.1:1 against 4.0:1) | dark (4.3:1 against 3.3:1) |
+| `#8a6d00` | light (4.7:1 against 3.5:1) | light (3.8:1 against 3.8:1, a near tie) |
+| `#2e7d32` | light (4.9:1 against 3.4:1) | light (4.0:1 against 3.6:1) |
+| `#00696e` | light (6.2:1 against 2.7:1) | light (5.0:1 against 2.9:1) |
+| `#3f5aa9` | light (6.2:1 against 2.7:1) | light (5.0:1 against 2.9:1) |
+| `#7d4e9e` | light (5.8:1 against 2.8:1) | light (4.7:1 against 3.1:1) |
+
+  So in the dark theme orange (`#c25e1e`) gets the dark icon, unlike the mock, which draws a light one on all seven;
+  the other thirteen cases match it. `#8a6d00` in the dark theme is within 0.1 of a tie, so a dynamic scheme can
+  flip it. Whichever is picked contrasts at least 3.8:1, above the 3:1 an icon needs. This is the reviewer's
+  recommendation, taken over a rule that differs by theme. `LabelColorsTest` checks all seven against both preview
+  schemes, as in the table.
 
 #### Swipes (`RowSwipe.kt`)
 
@@ -871,20 +991,32 @@ enum class SwipeAction(val icon: ZapIcon, @StringRes val word: Int) {
 }
 ```
 
-- `Modifier.rowSwipe(owner: SwipeOwner, key: String, enabled: Boolean, startToEnd: SwipeAction, endToStart:
-  SwipeAction, onAct: (SwipeAction) -> Unit)`. `startToEnd` is a swipe from the start edge toward the end edge
-  (rightward in a left-to-right layout); in a right-to-left layout both mirror through `LocalLayoutDirection`.
+- **One state, shared by the row and the layer:** `class RowSwipeState` holds `offset: Animatable<Float,
+  AnimationVector1D>`, `action: SwipeAction?` (the side being dragged, null at rest) and `past: Boolean` (beyond 64
+  dp), all read by both. `@Composable fun rememberRowSwipeState(key: String, owner: SwipeOwner): RowSwipeState` makes
+  it, in the list item's `Box`. `class RowSwipeHooks(val state: RowSwipeState, val startToEnd: SwipeAction, val
+  endToStart: SwipeAction, val onAct: (SwipeAction) -> Unit)`.
+- `fun Modifier.rowSwipe(hooks: RowSwipeHooks, enabled: Boolean): Modifier` moves the row by `state.offset`.
+  `@Composable fun SwipeLayer(state: RowSwipeState, startToEnd: SwipeAction, endToStart: SwipeAction, modifier:
+  Modifier = Modifier)` draws the layer from the same state.
+- `startToEnd` is a swipe from the start edge toward the end edge (rightward in a left-to-right layout); in a
+  right-to-left layout both mirror through `LocalLayoutDirection` (spec revision, 2026-12-25: the spec's "swipe
+  right" is the left-to-right case).
 - It claims a drag only once it moves horizontally more than the touch slop and more than vertically, so scrolling
   and pull to reconnect keep working. Drags that start within the system gesture insets
   (`WindowInsets.systemGestures`) are ignored: an edge swipe is the system's back gesture.
-- The row follows the finger (an `Animatable` offset); past 96 dp it moves at a third of the finger's speed. Under it,
+- The row follows the finger (`state.offset`); past 96 dp it moves at a third of the finger's speed. Under it,
   a `secondaryContainer` layer shows the action's icon and word. At 64 dp the icon scales in and `Threshold` plays
   once; back under 64 dp it scales out. On release the row springs back; past the threshold it also calls `onAct`.
   It leaves later, when the phone agrees (spec "Phone-first actions").
 - **Reduced motion:** the row does not move; the layer appears once the drag passes 64 dp, the haptic plays, and
   release past it calls `onAct`.
 - `SwipeOwner` holds the key of the row being swiped; a new swipe springs the old one back (AC-10).
-- **Stacking:** `Box(Modifier.rowMove(...)) { SwipeLayer(...); ChatRow(modifier = Modifier.rowSwipe(...)) }`.
+- **Stacking, the one wiring path:** `Box(Modifier.rowMove(...)) { val swipe = rememberRowSwipeState(key, owner);
+  SwipeLayer(swipe, startToEnd, endToStart); ChatRow(row, formats, swipe = RowSwipeHooks(swipe, startToEnd,
+  endToStart, onAct), …) }`. `ChatRow` applies `Modifier.rowSwipe(hooks, enabled = !selecting)` itself, as its
+  outermost modifier; no caller passes `rowSwipe` through `modifier`. `rowMove` stays on the item's root `Box`, as
+  `animateItem` needs.
 - **Actions:** on Chats, under All and the filters, `startToEnd` = Archive and `endToStart` = Read or Unread by
   `looksUnread`. On Archived, `startToEnd` = Unarchive and `endToStart` = Read or Unread. A swiped Archive or
   Unarchive while not connected posts "Connect to WhatsApp to archive this chat" ("unarchive").
@@ -893,16 +1025,24 @@ enum class SwipeAction(val icon: ZapIcon, @StringRes val word: Int) {
 
 - `ChatRow(row: ChatRowUi, formats: TimeFormats, modifier: Modifier = Modifier, selecting: Boolean = false,
   swipe: RowSwipeHooks? = null, actions: List<CustomAccessibilityAction> = emptyList(), onClick: () -> Unit = {},
-  onLongPress: () -> Unit = {})`. `RowSwipeHooks(owner, startToEnd, endToStart, onAct)` is in `RowSwipe.kt`; null,
-  or `selecting`, turns the swipe off.
-- Modifier order from the outside in: `rowSwipe` offset → `longPressFirst` → `tapOnly` → `zapPressScale` →
-  semantics. `rowMove` is on the `Box` around the row (above).
+  onLongPress: () -> Unit = {})`. `RowSwipeHooks` is in `RowSwipe.kt` (above); null, or `selecting`, turns the swipe
+  off.
+- Modifier order from the outside in: `modifier` (the caller's, which never carries a swipe) → `rowSwipe` offset →
+  `longPressFirst` → `tapOnly` → `zapPressScale` → semantics. `rowMove` is on the `Box` around the row (above).
 - `longPressFirst` stays on in both modes: outside selection `onLongPress` starts the selection with the `LongPress`
   haptic; while selecting it toggles the row with `SegmentTick`. `tapOnly` stays for the tap: it opens the chat, or
   toggles while selecting.
+- **A new rule for the rest of a long press:** once a long press starts or toggles the selection, the rest of that
+  gesture belongs to it: moving the finger afterwards scrolls nothing and opens nothing, as in the conversation
+  (change 022), because `longPressFirst` consumes every event until the fingers lift. Today a long hold does nothing
+  and the list still scrolls after it (spec 026). `RowPressTest.afterALongHoldTheListScrolls` is replaced by
+  `aLongHoldSelectsAndMovingAfterItScrollsNothing` (a long hold selects; moving the finger after it neither scrolls
+  the list nor opens the chat); `aLongHoldLetGoOpensNothing` stays.
+  `ChatsScreenTest.aTapOpensTheChatAndALongPressDoesNothing` becomes `aTapOpensTheChatAndALongPressSelects`.
+  `ChatRow`'s class doc and `tapOnly`'s doc are rewritten to say so.
 - Custom actions on every row outside selection: Pin or Unpin (not on Archived), Mute or Unmute, Archive or
-  Unarchive, Mark read or Mark unread, Select. Each runs the same view model function with that one chat; Mute opens
-  the dialog.
+  Unarchive, Mark read or Mark unread, Select. Each calls `onRowAction(id, RowAction)` (`ChatListCallbacks`), which
+  runs the view model's `rowAction` with that one chat (see "Selection"); Mute opens the dialog for that chat alone.
 - While selecting, the row is read as a checkbox-like item: its `selected` state ("selected" / "not selected"), and a
   tap toggles.
 
@@ -925,25 +1065,37 @@ enum class SwipeAction(val icon: ZapIcon, @StringRes val word: Int) {
   `actions.awaitLabel(name)`. While `waitingFor` is set, the sheet's Save and "New label" are disabled and a
   `ZapLoadingIndicator` shows in the "New label" row. The label that comes back is ticked; if none comes in 5 seconds,
   `LabelNotMade` is posted. Closing the sheet cancels the job.
-- **Manage labels** closes the sheet, drops its ticks, keeps the selection, and calls `onOpenLabels`.
+- **Manage labels** closes the sheet, drops its ticks, keeps the selection, and calls `onOpenLabels`: the route builds
+  it as `{ viewModel.closePanel(); onOpenLabels() }` (see "The screen"), so the panel is closed in the view model
+  before the shell pushes Labels.
 - The open panel, its choice, its ticks and its editor live in `ChatSelectionController`, so they survive rotation
   (AC-21); the wait runs in `viewModelScope` and survives it too.
 
 #### The Archived screen (`archived/`)
 
-- `ArchivedRoute(onBack: () -> Unit, onOpenChat: (ChatId) -> Unit, onOpenLabels: () -> Unit, viewModel:
-  ArchivedViewModel = hiltViewModel())`, opened from the Archived row. `ZapSubScreenBar("Archived")` with back (item
-  18 adds search to its actions).
-- `ArchivedUiState(rows: List<ChatRowUi>?, selection: ChatSelectionUi?, panel: ChatPanel?, empty: Boolean)`.
-  `ArchivedViewModel @Inject constructor(chats: ChatRepository, composer: ComposerRepository, actions:
-  ChatActionRepository, notices: ChatNoticeCenter, clock: Clock, zones: ZoneProvider, @ChatsDispatcher dispatcher:
-  CoroutineDispatcher)`. It builds rows from `chats.archived`, `chats.typing`, `composer.drafts`, `composer.blocked`
-  and `minuteClock(...)` with `toRow(..., quietBadge = true)` (DESIGN Archived). Its functions are Chats' minus pin and
-  the filters: `tick()`, `toggle`, `startSelection`, `selectAll`, `close`, the toolbar and menu actions, `swipe(id,
-  action)`, and the panel functions. It keeps its own `RowMoves()`.
+- `ArchivedRoute(onBack: () -> Unit, onOpenChat: (ChatId) -> Unit, onOpenLabels: () -> Unit, onTop: Boolean = true,
+  viewModel: ArchivedViewModel = hiltViewModel())`, opened from the Archived row. `ZapSubScreenBar("Archived")` with
+  back (item 18 adds search to its actions). It calls `ChatNoticeHost` as `ChatsRoute` does, and builds
+  its `ChatListCallbacks` with `onOpenLabels = { viewModel.closePanel(); onOpenLabels() }`.
+- The stateless screen, for the screenshot and UI tests: `@Composable fun ArchivedScreen(state: ArchivedUiState,
+  is24Hour: Boolean, barState: ZapSubScreenBarState, listState: LazyListState, onBack: () -> Unit, modifier: Modifier
+  = Modifier, onOpenChat: (ChatId) -> Unit = {}, moves: RowMoves = remember { RowMoves() }, callbacks:
+  ChatListCallbacks = ChatListCallbacks(), snackbars: SnackbarHostState = remember { SnackbarHostState() })`. It
+  reuses `ChatListCallbacks`; the entries it has no use for (`onFilter`, `onShowAll`, `onOpenArchived`) keep their
+  defaults that do nothing.
+- `ArchivedUiState(rows: List<ChatRowUi>? = null, selection: ChatSelectionUi? = null, panel: ChatPanel? = null, empty:
+  Boolean = false)`. `rows` is null while `chats.archived` is null; the screen then draws `ZapLoadingIndicator` centred
+  under the bar, as `ChatsScreen` does today (`ChatsScreen.kt` 143-149). `ArchivedViewModel @Inject constructor(chats:
+  ChatRepository, composer: ComposerRepository, actions: ChatActionRepository, notices: ChatNoticeCenter, clock: Clock,
+  zones: ZoneProvider, @ChatsDispatcher dispatcher: CoroutineDispatcher)`. It builds rows from `chats.archived`,
+  `chats.typing`, `composer.drafts`, `composer.blocked` and `minuteClock(...)` with `toRow(..., quietBadge = true)`
+  (DESIGN Archived). Its functions are `ChatsViewModel`'s (under "The actions") minus pin, the filters, `showAll` and
+  `refresh`: one per `ChatListCallbacks` entry it uses, plus `tick()`, `notices`, `takeNotice` and `undo`. It keeps its
+  own `RowMoves()`.
 - `ArchivedRoute` calls `rememberIs24Hour { viewModel.tick() }`, as `ChatsRoute` does.
 - The banner is a private composable in `ArchivedScreen.kt` (not `ConnectionBanner`, which is `tertiaryContainer`
-  and animated): `surfaceContainerHigh`, radius 16, `info` icon, the spec's line. It is the list's first item, so the
+  and animated): `surfaceContainerHigh`, radius 16, `info` icon, the spec's line. It is the list's first item, under
+  the key `ARCHIVED_BANNER_KEY = "archived-banner"` (a `String`, as `keysInView()` casts every key to one), so the
   rows' moves use `leading = 1`. With no archived chats the screen shows `EmptyState(archive, "No archived chats",
   body = "")` with no banner; `EmptyState`'s empty body line is accepted (`Cards.kt` does not change).
 - Selection, the toolbar (Unarchive, no Pin), the dialogs, swipes and notices work as on Chats, through the same
@@ -956,12 +1108,22 @@ enum class SwipeAction(val icon: ZapIcon, @StringRes val word: Int) {
 
 - `LabelsRoute(onBack: () -> Unit, viewModel: LabelsViewModel = hiltViewModel())`, opened from "Manage labels" (item
   28 adds its Settings row). `ZapSubScreenBar("Labels")`.
-- `LabelsUiState(rows: List<LabelRowUi>?, atLimit: Boolean, editor: LabelEditorUi?)`, `LabelRowUi(id, name,
-  colorHex, count)` (`toString` hides the name). `LabelsViewModel @Inject constructor(chats: ChatRepository, actions:
-  ChatActionRepository, @ChatsDispatcher dispatcher: CoroutineDispatcher)`. `count` is `labelCount(chats.chats +
-  chats.archived, id)`: unlisted strangers carry no labels, so that sum is exact. Its functions: `openNew()`,
-  `openEdit(id)`, `setName(text)`, `setColor(hex)`, `save()`, `askDelete()`, `confirmDelete()`, `cancelDelete()`,
-  `close()`.
+- `LabelsUiState(rows: List<LabelRowUi>? = null, atLimit: Boolean = false, editor: LabelEditorUi? = null)`,
+  `LabelRowUi(id, name, colorHex, count)` (`toString` hides the name). `LabelsViewModel @Inject constructor(chats:
+  ChatRepository, actions: ChatActionRepository, @ChatsDispatcher dispatcher: CoroutineDispatcher)`. `count` is
+  `labelCount(chats.chats + chats.archived, id)`: unlisted strangers carry no labels, so that sum is exact. Its
+  functions: `openNew()`, `openEdit(id)`, `setName(text)`, `setColor(hex)`, `save()`, `askDelete()`,
+  `confirmDelete()`, `cancelDelete()`, `close()`, and `editor(event: LabelEditorEvent)`, which calls the one of them
+  that the event names (`Name` → `setName`, `Swatch` → `setColor`, `Save` → `save`, `Cancel` → `close`, `Delete` →
+  `askDelete`, `ConfirmDelete` → `confirmDelete`, `CancelDelete` → `cancelDelete`).
+- `rows` is null while `actions.labelsKnown` is false, or while `chats.chats` or `chats.archived` is null: `labels` is
+  empty until the core sends them, and the screen must not say "No labels yet" to an owner who has labels. While
+  `rows` is null the screen draws `ZapLoadingIndicator` centred under the bar, as `ChatsScreen` does today.
+- The stateless screen: `@Composable fun LabelsScreen(state: LabelsUiState, barState: ZapSubScreenBarState, onBack:
+  () -> Unit, onNew: () -> Unit, onEdit: (String) -> Unit, onEditor: (LabelEditorEvent) -> Unit, modifier: Modifier =
+  Modifier)`; `LabelsRoute` wires `onNew` to `openNew`, `onEdit` to `openEdit` and `onEditor` to `editor`. The
+  editor: `@Composable fun LabelEditor(state: LabelEditorUi, atLimit: Boolean, onEvent: (LabelEditorEvent) -> Unit)`;
+  `atLimit` gives the limit line for `AtLimit`.
 - Rows: a 40 dp Cookie6 in `labelColor(colorHex)` with a filled `label` icon in `labelIconColor(...)`, the name in
   `titleMedium`, "1 chat" / "{n} chats"; a tap opens the editor. Then a tonal "New label", disabled at 20 with "You
   can have up to 20 labels" under it, then the `bodySmall` line "Labels stay on this device. WhatsApp and your phone
@@ -989,16 +1151,25 @@ data object LabelsKey : ShellKey
 class ChatsHooks(
     val scroll: NestedScrollConnection, val bottom: Dp, val onOpenChat: (ChatId) -> Unit,
     val onOpenArchived: () -> Unit, val onOpenLabels: () -> Unit, val onSelecting: (Boolean) -> Unit,
+    val onTop: Boolean, // viewModel.top == ChatsKey
 )
-class ArchivedExits(val onBack: () -> Unit, val onOpenChat: (ChatId) -> Unit, val onOpenLabels: () -> Unit)
+class ArchivedExits(
+    val onBack: () -> Unit, val onOpenChat: (ChatId) -> Unit, val onOpenLabels: () -> Unit,
+    val onTop: Boolean, // viewModel.top == ArchivedKey
+)
 ```
 
+- `ChatsHooks` and `ArchivedExits` are built in their entries on each composition, so `onTop` follows
+  `viewModel.top`.
 - `MainShell`'s parameters: `chats: @Composable (ChatsHooks) -> Unit = { ChatsRoute(it.scroll, it.bottom,
-  it.onOpenChat, it.onOpenArchived, it.onOpenLabels, it.onSelecting) }`, new `archived: @Composable (ArchivedExits)
-  -> Unit = { ArchivedRoute(it.onBack, it.onOpenChat, it.onOpenLabels) }` and new `labels: @Composable (() -> Unit) ->
-  Unit = { onBack -> LabelsRoute(onBack) }`, so `MainShellTest` can inject all three.
+  it.onOpenChat, onOpenArchived = it.onOpenArchived, onOpenLabels = it.onOpenLabels, onSelecting = it.onSelecting,
+  onTop = it.onTop) }`, new `archived: @Composable (ArchivedExits) -> Unit = { ArchivedRoute(it.onBack,
+  it.onOpenChat, it.onOpenLabels, onTop = it.onTop) }` and new `labels: @Composable (() -> Unit) -> Unit = { onBack ->
+  LabelsRoute(onBack) }`, so `MainShellTest` can inject all three.
 - `entry<ArchivedKey>(metadata = fromTheSide)` and `entry<LabelsKey>(metadata = fromTheSide)`: on the shared X axis
-  (DESIGN §15 row 30), as conversations do. Their back is `viewModel.leave(key)`.
+  (DESIGN §15 row 30), as conversations do. Their back is `viewModel.leave(key)`. Both wrap their content in
+  `Shared(shared) { … }`, as `ChatsKey` and `ConversationKey` do (`MainShell.kt` 237, 360-365); without it
+  `sharedAvatar` does nothing there, and a chat opened from Archived would lose its shared avatar.
 - `MainShellViewModel`: `openArchived()` pushes `ArchivedKey` over Chats and does nothing when the top is already
   `ArchivedKey`; `openLabels()` pushes `LabelsKey` and does nothing when the top is already `LabelsKey` (a double tap
   pushes once). Labels may sit over Chats or over Archived.
@@ -1025,15 +1196,25 @@ spoken text are here too.
 
 #### Order of work, part 2
 
-1. **Shared pieces:** the three icons (run `fetch-assets.mjs`, which needs the network), `ZapSubScreenBar`,
+1. **Shared pieces:** the three icons, `ZapSubScreenBar` with `CollapsingTitle.kt`'s letter parameters,
    `ZapFilterRow`, `SelectedAvatar`, `ZapTextField.kt` with `LinkScreen.kt` on it, `LabelColors.kt`, the toolbar's
-   neighbours (`Buttons.kt`, `SelectionToolbar.kt`) and `headlineSmallEmphasized`, each with its test.
+   neighbours (`Buttons.kt`, `SelectionToolbar.kt`), `ZapPullToRefreshBox`'s `enabled`, `headlineSmallEmphasized` and
+   the three-axis `withAxes`, each with its test. The icons need the network. From
+   `android/core/designsystem/tools/`, run `node fetch-assets.mjs 38f49ace70adb7c6cfa5953562eba3fd59a01cb7
+   10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7 <a new, empty folder outside the repository>`, the commits `SOURCES.md`
+   names today. `roboto_flex.ttf`, `OFL.txt`, `MATERIAL-SYMBOLS-LICENSE` and the 286 drawables already there must
+   come out byte for byte the same: `git diff --stat` then shows only the six new drawables, `ZapIcons.kt` and
+   `SOURCES.md`, whose diff is the date, the counts, the new icons' hashes, and nothing in the Libraries paragraph.
 2. **State and logic:** `ChatsUiState`, `ChatRows`, `ListClock.kt`, `ChatSelection.kt`, `ChatNotices.kt` with the
-   notice center, the view model and `FakeChatActionRepository.awaitResults`, with their unit tests.
-3. **The Chats screen:** `RowMoves`' `leading` and `reset()`, the filter row, the Archived row, the empty results,
-   the selection bar, the toolbar, the overflow, the panels and the notice host. `ChatsRoute`'s new parameters have
-   defaults, so the shell builds unchanged.
-4. **Gestures:** `RowSwipe.kt`, the long press and the TalkBack actions.
+   notice center, the view model and `FakeChatActionRepository.awaitResults`, with their unit tests. The same step
+   edits `ChatsViewModelTest` and `:app`'s `ChatsReturnTest` to the new constructor, by named arguments, with
+   `FakeChatActionRepository()` and a `ChatNoticeCenter(actions, clock, Dispatchers.Main)` that `@After` stops, so
+   `:app`'s tests keep compiling.
+3. **The Chats screen:** `RowMoves`' `leading`, `filter`, `reset()` and `partly`, the filter row, the Archived row,
+   the empty results, the selection bar, the toolbar, the overflow, the panels and the notice host. `ChatsRoute`'s new
+   parameters have defaults, so the shell builds unchanged; in this step `ChatsReturnTest`'s call becomes
+   `ChatsRoute(scroll, bottom, open, viewModel = viewModel)`, since the fourth place is now `onOpenArchived`.
+4. **Gestures:** `RowSwipe.kt`, the long press with its new rule and `RowPressTest`, and the TalkBack actions.
 5. **Shell and sub-screens:** the shell keys, `ChatsHooks`, `ArchivedExits`, `chatsSelecting` and `ZapNavBar`'s rule;
    the Archived screen; the Labels screen and the editor.
 6. **Checks:** screenshot tests, UI tests, then the hands-on runs.
@@ -1055,6 +1236,9 @@ Each step leaves detekt, the unit tests and `verifyRoborazziDebug` passing.
   (Chats → Archived → chat), and Labels can sit over Archived. `MainShellTest` covers Back from each.
 - **Actions on the real account:** a stray swipe or toolbar tap archives, mutes or pins a real chat. Hands-on runs use
   only "You", the owner's contact test chat and the owner's test group; every change is put back. Riskiest step: 4.
+- **A long press now keeps its gesture:** after a long press on a row the list no longer scrolls until the finger
+  lifts, which changes spec 026's behaviour for a long hold. Noticed by `RowPressTest`, whose long-hold case is
+  rewritten for it, and by the hands-on run.
 - **Item 18 part 2** adds the search bar between the title and the filter row, and search on Archived. Whichever is
   built second puts its piece into the other's layout.
 
@@ -1062,31 +1246,32 @@ Each step leaves detekt, the unit tests and `verifyRoborazziDebug` passing.
 
 | Criterion | Shown by |
 |---|---|
-| AC-1 | `ChatsScreenTest`: a long press starts the selection (`LongPress` recorded by `RecordingHaptics`, as `ConversationRouteTest` does), two taps, one off, "3 selected" then "2 selected"; a long press while selecting toggles with `SegmentTick`; close and Back leave; no chat opens |
+| AC-1 | `ChatsScreenTest`: a long press starts the selection (`LongPress` recorded by `RecordingHaptics`, as `ConversationRouteTest` does), two taps, one off, "3 selected" then "2 selected"; a long press while selecting toggles with `SegmentTick`; close and Back leave; no chat opens; on the long press that starts it, the avatar's morph progress moves between 0 and 1 over frames and the Archived row closes over frames (the list stays in `ZapPullToRefreshBox`, so nothing is composed afresh); `RowPressTest.aLongHoldSelectsAndMovingAfterItScrollsNothing` |
 | AC-2 (screen half) | `ChatsViewModelTest` on `FakeChatActionRepository`: select all under All, Unread and a label selects every row shown |
 | AC-3 (screen half) | `ChatsViewModelTest`: the toolbar's buttons and the menu's entries for each mix; `ArchivedViewModelTest`: Unarchive, no Pin, Unarchive `filled` |
 | AC-4 (screen half) | `ChatsViewModelTest`: `PinLimit(3)` and `PinLimit(20)` post their notices and keep the selection |
-| AC-5 (screen half) | `ChatsViewModelTest`: Mute opens `Mute(EightHours)`; each choice calls `mute(ids, choice)`; Unmute calls `mute(ids, null)`; `ChatsScreenTest`: "8 hours" is preselected; `ChatRowsTest`: a chat with `mutedUntilMs` set shows the mute icon and the quiet badge at once |
-| AC-6 (screen half) | `ChatsScreenTest`: an emitted `Moved` shows "Chat archived" and "3 chats archived" with Undo, gone after 5 s on the test clock; Undo calls `archive(…, false)`; the Archived row's number follows; `ArchivedViewModelTest`: unarchiving shows "Chat unarchived" |
-| AC-7 (screen half) | `ChatsViewModelTest`: each `NotConnected` posts `Failed(action, NotConnected, n)`, plays `Reject` when shown, keeps the selection |
-| AC-8 (screen half) | `ChatNoticesTest`: every row of the notice table, for one chat and for three; the pairs that cannot occur; `ChatsViewModelTest`: a `Failed` outcome shows once and changes no row |
+| AC-5 (screen half) | `ChatsViewModelTest`: Mute opens `Mute(EightHours)`; each choice calls `mute(ids, choice)`; Unmute calls `mute(ids, null)`; a row's Mute action with no selection opens `Mute(only = id)`, shows no selection, and "Mute" calls `mute(listOf(id), choice)`; `ChatsScreenTest`: "8 hours" is preselected; `ChatRowsTest`: a chat with `mutedUntilMs` set shows the mute icon and the quiet badge at once |
+| AC-6 (screen half) | `ChatNoticeHostTest` (Robolectric, the host driven by a `MutableStateFlow<PendingNotice?>` and `RecordingHaptics`): a `Moved` shows "Chat archived" and "3 chats archived" with Undo, gone after 5 s on `mainClock`; Undo calls `onUndo` with that `Moved`; `ChatsViewModelTest`: an emitted `Moved` reaches `notices`, `undo(moved)` calls `archive(…, false)` on `FakeChatActionRepository`, and a `NotConnected` Undo puts `Failed(Unarchive, NotConnected, n)` in `notices`; the Archived row's number follows; `ArchivedViewModelTest`: unarchiving puts `Moved(false, …)` in `notices` |
+| AC-7 (screen half) | `ChatsViewModelTest`: each `NotConnected` puts `Failed(action, NotConnected, n)` in `notices` and keeps the selection; `ChatNoticeHostTest`: every notice but `Moved` plays `Reject` when shown, also one shown on return |
+| AC-8 (screen half) | `ChatNoticesTest`: every row of the notice table, for one chat and for three; the pairs that are not reachable; `ChatsViewModelTest`: a `Failed` outcome changes no row; `ChatNoticeHostTest`: each notice is shown once |
+| Notices (question 2) | `ChatNoticesTest` on a fixed `Clock`: `take` gives the notice at 59 s and null at 61 s; a newer notice replaces the older; `take` of a replaced notice gives null; `ChatNoticeHostTest`: a notice pending when the host starts is shown (the return), and nothing is collected while `onTop` is false; `MainShellTest`: one outcome with Archived over Chats is shown once |
 | AC-9 (screen half) | `ChatsViewModelTest`: mark read, mark unread and favorite while not connected end the selection and post nothing |
 | AC-10 | `RowSwipeTest`: 60 and 70 dp, `startToEnd` and `endToStart`, left to right and right to left, reduced motion, `Threshold` once, a second swipe springs the first back, a drag from the system gesture inset is ignored, drags at 30° (swipes) and 60° (scrolls) |
-| AC-11 (screen half) | `ChatsViewModelTest`: the sticky Unread set; All after a new view model; `ChatsScreenTest`: `SegmentTick` on each change; `RowMovesTest`: a filter change is drawn at once from the top |
+| AC-11 (screen half) | `ChatsViewModelTest`: the sticky Unread set; All after a new view model; `ChatsScreenTest`: `SegmentTick` on each change; `RowMovesTest`: a filter change is drawn at once from the top, a return with the same filter keeps the place, and `partly` with `leading = 1` |
 | AC-12 | Screenshots `ChatsEmptyUnread`, `…Favorites`, `…Groups`, `…Label`, `ChatsOnlyArchived` (every chat archived: the Archived row and nothing under it); `ChatsScreenTest`: "Show all chats" turns All on; the Archived row is reachable with every chat archived |
 | AC-13 | Screenshots `ChatsArchivedRow` (none, read, 1 unread), `Archived` and `ArchivedEmpty`, light and dark; `ArchivedViewModelTest`: order, quiet badges, empty; `ChatsViewModelTest`: `archivedRow`'s number |
 | AC-14 (screen half) | `ChatsViewModelTest`: ticks, Save, New label coming back ticked (`awaitResults`), none in 5 s posts `LabelNotMade`, closing the sheet cancels the wait, Manage labels keeps the selection and drops the ticks |
-| AC-15 (screen half) | `LabelsViewModelTest`: each `LabelResult`, Save disabled for a blank name, the 21st (disabled, the line), an off-palette colour kept with no swatch, the delete line's count; `LabelColorsTest`: the palette in any case, a malformed value; screenshots `Labels`, `LabelsEmpty`, `LabelEditor`, `LabelEditorOffPalette` |
+| AC-15 (screen half) | `LabelsViewModelTest`: each `LabelResult`, Save disabled for a blank name, the 21st (disabled, the line), an off-palette colour kept with no swatch, the delete line's count; `LabelsViewModelTest`: no labels sent yet (`labelsKnown` false) gives null rows, not the empty state, and the loading indicator; `LabelsViewModelTest`: each `LabelEditorEvent` reaches its function, `Delete` and `ConfirmDelete` included; `LabelColorsTest`: the palette in any case, a malformed value, and `labelIconColor` for all seven in both preview schemes as the table under "Label colours" gives; screenshots `Labels`, `LabelsEmpty`, `LabelEditor`, `LabelEditorOffPalette` |
 | AC-16 (screen half) | `ChatsViewModelTest`: `JoinedGroup` posts its notice and keeps the selection; the delete dialog for one and two chats; a 61-code-point name cut to 60 and "…"; the clear dialog |
 | AC-17 (screen half) | `ChatsViewModelTest`: Archive on 21 chats opens `Confirm`, Cancel sends nothing; Delete on 21 opens `Delete` with the number |
 | AC-18 (screen half) | `ChatsViewModelTest`: `FakeChatRepository` lists the stranger (part 1's `ChatRepositoryTest` proves the rule) and `FakeComposerRepository` holds its draft: the row's preview is `Preview.Draft` |
 | AC-19 | Part 1's tests. Item 15's top chats: item 15's `TopChatsTest` runs unchanged once item 15 is built; nothing reads them before |
 | AC-20 | Screenshots `ChatsSelect`, `ChatsMuteDialog`, `ChatsDeleteDialog`, `ChatsClearDialog`, `ChatsLabelsSheet`, each light, dark, right to left and 200 % text, against DESIGN ChatsSelect, Archived, Labels and ChatsEmpty; `FilterRowTest`, `ZapSubScreenBarTest` and `SelectedAvatarTest` screenshots against DESIGN §6 and §8 |
-| AC-21 | `ChatsScreenTest`: the custom actions' labels, the spoken filter ("Unread, 3 chats, selected") and Archived row ("Archived, 2 unread"; "Archived" at 0); `ChatsViewModelTest`: the panel, the mute choice, the ticks and the editor are in the view model's state, which a rotation keeps; `ChatsScreenTest` with `StateRestorationTester`: the screen's own saved state (the list's place) comes back mid-selection; hands-on rotation with TalkBack |
+| AC-21 | `ChatsScreenTest`: the custom actions' labels, each calling `onRowAction` with its `RowAction`; the filters as tabs (`Role.Tab`, `selected` on one) whose spoken text is "Unread, 3 chats" with no "selected" of its own, so TalkBack reads "Unread, 3 chats, selected"; the Archived row ("Archived, 2 unread"; "Archived" at 0); `ChatsViewModelTest`: the panel, the mute choice, the ticks and the editor are in the view model's state, which a rotation keeps; `ChatsScreenTest` with `StateRestorationTester`: the screen's own saved state (the list's place) comes back mid-selection; hands-on rotation with TalkBack |
 | AC-22 (screen half) | `ChatsUiStateTest` and `ChatNoticesTest`: every new `toString` hides names, ids and label names; logcat during the hands-on run shows kinds and counts only |
 | AC-23 | Hands-on (below) |
-| Shell | `MainShellTest`: Archived → chat → Back → Archived → Back → Chats; Labels over Chats and over Archived; a double tap on the Archived row leaves one `ArchivedKey`; `ZapNavBar` hidden at once while selecting and back after; `chatsSelecting` kept across a new composition of Chats; `ChatsReturnTest` passes with `ChatsHooks` |
-| Shared pieces | `FilterRowTest`: 44 dp, `primary` selected, a press changes only that button's corners, `SegmentTick`, scrolls the selected button into view; `SelectionComponentsTest`: a pressed toolbar button widens and its neighbours give way, never below 40 dp, nothing under reduced motion; `SelectedAvatarTest`: progress 0 at rest with no morph built, 1 when selected; `TypographyTest`: `headlineSmallEmphasized` at 700 |
+| Shell | `MainShellTest`: Archived → chat → Back → Archived → Back → Chats; Labels over Chats and over Archived; a double tap on the Archived row leaves one `ArchivedKey`; `ZapNavBar` hidden at once while selecting and back after; `chatsSelecting` kept across a new composition of Chats; a chat opened from Archived keeps its shared avatar (`Shared`); `ChatsReturnTest` passes with `ChatsHooks`, its view model built by named arguments and its notice center stopped in `@After` |
+| Shared pieces | `FilterRowTest`: 44 dp, `primary` selected, a press changes only that button's corners, `SegmentTick`, scrolls the selected button into view; `SelectionComponentsTest`: a pressed toolbar button widens and its neighbours give way, never below 40 dp, nothing under reduced motion; `SelectedAvatarTest`: progress 0 at rest with no morph built, 1 when selected; `TypographyTest`: `headlineSmallEmphasized` at 700, `withAxes(weight, 110f, 28f)` keeps opsz 28; `ZapPullToRefreshTest`: a pull with `enabled = false` refreshes nothing and plays nothing; `CollapsingTitleTest`: the sub-screen letters at 0, 0.5 and 1 and under reduced motion, and today's cases unchanged; `ZapSubScreenBarTest`: the expanded title at 32/38 |
 
 **Commands:** the core build only if it is not built yet (`checkCoreBuilt` says so); no Rust checks, since nothing
 under `rust/` changes. Module first (`:core:designsystem`, `:feature:chats`, `:feature:onboarding`, `:app`: compile,
@@ -1111,14 +1296,22 @@ Agreeing to this part also approves these:
 
 - **DESIGN §9:** the icon list gains `keep_off`, `unarchive`, `mark_chat_read` (edited when built).
 - **DESIGN §8:** the "Filters and every connected toggle" row names `ZapFilterRow` for the chat filters (a scrolling
-  row of connected toggle buttons; a press changes only its own corners); the "Sub-screen title" row names
-  `ZapSubScreenBar`, the custom bar (edited when built).
+  row of connected toggle buttons; a press changes only its own corners), and its "neighbours make room (§7)" gains
+  "except in `ZapFilterRow`, which scrolls"; the "Sub-screen title" row names `ZapSubScreenBar`, the custom bar,
+  with `ZapType.subScreenTitle` (edited when built).
+- **DESIGN §15 row 3** (neighbour reactions): "Link tabs; later 12, 17, 19, 25" says that 17's is the selection
+  toolbar (the shared `ZapSelectionToolbar`, so item 11's bar and the viewer's get it too) and not the chat filters
+  (owner, 2026-12-25; questions 3 and 6). Edited when built.
 - **DESIGN §15 row 29** (expressive menus): "9, 17 overflow; 11 replaces `MessageMenu`" becomes "9 overflow; a later
   item replaces `MessageMenu` for the selection bars of items 11 and 17", and §8's "Candidates for later items" says
   the same (owner, 2026-12-25; question 6). Edited when built, as §8 and §9 are.
-- **Spec:** three Revisions lines are added now (2026-12-25): the filter row (question 3), the two "Could not confirm"
-  lines for delete and clear (question 6), and the overflow on item 11's menu (question 6). The "Phone-first actions"
-  failure list gains the delete and clear line.
+- **Spec:** five Revisions lines are added now (2026-12-25): the filter row (question 3), the two "Could not confirm"
+  lines for delete and clear (question 6), the overflow on item 11's menu (question 6), and, from the second review
+  round on the owner's go-ahead of 2026-12-25 to proceed on the thread's recommendations, the two labels lines
+  ("Labels aren't ready yet. Try again" and "Couldn't make the label. Try again") and swipes mirroring in right-to-left
+  layouts. The "Phone-first actions" failure list gains the delete and clear line.
+- **Plan part 1:** one Revisions line (2026-12-25) for `confirmCount`, which part 1's comment and rule now give for
+  archive and unarchive only.
 
 #### Rejected alternatives, part 2
 
@@ -1134,6 +1327,15 @@ Agreeing to this part also approves these:
   moved it to a later item (question 6).
 - **`MediumFlexibleTopAppBar` for the sub-screen bar:** it cannot move the title's weight, width and optical size
   together, which is why `ZapLargeTitleBar` is custom too.
+- **Taking `ZapPullToRefreshBox` away while selecting:** the list would be composed afresh, so the first avatar morph
+  and the Archived row's collapse would not animate; `enabled` keeps the list where it is.
+- **Resetting `RowMoves` in an effect, in the view model or in `remember(filter)`:** an effect runs after the change
+  is marked, the view model can reset before the rows are rebuilt, and `remember(filter)` runs again on every return
+  and jumps to the top. Remembering the filter in `RowMoves` avoids all three.
+- **A label icon rule that differs by theme, to keep the mock's light icon on orange in the dark theme:** the only
+  fixed light token there is `inverseOnSurface`, and one case of fourteen is not worth a second rule.
+- **Starting a one-chat selection for a row's Mute action:** the selection bar would flash in and the shell would hide
+  `ZapNavBar` for a dialog; `ChatPanel.Mute.only` shows the dialog alone.
 
 ## Concerns
 
@@ -1144,10 +1346,13 @@ Agreeing to this part also approves these:
 - **Overlaps, part 2** (2026-12-25): item 18's part 2 puts the search bar between the title and the filter row
   and search on Archived; item 28 reuses `ZapSubScreenBar` and adds the Labels row in Settings; item 21 adds the
   new-chat button. Plan part 2 of other items may also add a sub-screen bar: whichever is built first makes
-  `ZapSubScreenBar` and the others use it. None of their documents is edited here.
+  `ZapSubScreenBar` and the others use it, checking their own text against it as "The sub-screen bar" says. None of
+  their documents is edited here.
 - **Shared pieces changed for others, part 2** (2026-12-25): the toolbar's neighbour reaction reaches item 11's
   conversation bar and the media viewer's bar; `ZapIconButton` gains an optional interaction source; onboarding's
-  `LinkScreen` moves to the shared text field style. None changes how they look at rest. Item 11's `MessageMenu`
+  `LinkScreen` moves to the shared text field style; `ZapPullToRefreshBox` gains `enabled`, `collapsingTitle` gains
+  letter parameters and `withAxes` a three-axis overload, each defaulting to today's behaviour. None changes how they
+  look at rest. Item 11's `MessageMenu`
   stays as it is, and DESIGN §15 row 29 now names a later item for the expressive menu.
 
 ## Questions for the owner
