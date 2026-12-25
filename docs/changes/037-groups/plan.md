@@ -2,7 +2,7 @@
 
 **Status:** Agreed (owner, 2026-12-24)
 **Triage:** [TR-065](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/groups-data` from `main`;
-part 2 on `feature/groups-screens` (see "Two parts")
+part 2 on `feature/groups-info`, `feature/groups-admin` and `feature/groups-new` (see "Part 2: the screens")
 **EGM review:** plan 2026-12-24: 6 blocker, 19 major, 32 nit; 55 fixed, 0 contested, 0 escalated, 2 declined
 
 <!-- Status becomes: Agreed (engineer, YYYY-MM-DD) | Building | Built | Merged (PR n) | Dropped: reason.
@@ -628,20 +628,605 @@ for about 3 minutes).
 **Hands-on:** none in part 1, which changes nothing on screen ("Risks"). Part 2's run uses the test group with only
 the test contact (its name and number stay out of the repo); the owner is told first.
 
-### Part 2 (outline; detailed after steps 3a and 3b merge)
+### Part 2: the screens
 
-- **Where the screens live:** group info, Edit group, Group permissions, Invite via link, Pending requests, Add
-  members, the member sheet and its dialogs in `:feature:chatinfo` beside item 21's contact info; New group's two
-  steps in `:feature:chats` beside New chat; the mention popup in `:feature:conversation`'s composer.
-- **View models:** `GroupInfoViewModel` (details, members, search, requests count, leave), `EditGroupViewModel`
-  (fields, touched-field rule, photo), `GroupPermissionsViewModel`, `InviteLinkViewModel` (the link held only while
-  open), `JoinRequestsViewModel`, `AddMembersViewModel`, `NewGroupViewModel` (both steps, the discard rule, the late
-  group), and the composer's mention state (spans, the one-unit backspace, paste as plain text).
-- **The photo:** item 13's picker, camera and crop editor locked square, then `GroupPhotoMaker`.
-- **Copy link:** the clip marked sensitive (`ClipDescription.EXTRA_IS_SENSITIVE`), "Link copied" below Android 13.
-- **Strings, screenshots and UI tests** for every word and AC above, against DESIGN GroupInfo, GroupPerms,
-  NewGroupMembers, NewGroupDetails, ConvGroup and ComposerReply (light, dark, right to left, 200 % text), the screens
-  with no design reviewed by the owner, and AC-28's hands-on run in the test group.
+**Status of part 2:** Draft. **EGM review of part 2:** not yet run. **Branches:** `feature/groups-info` (slices A
+and E: group info, the member sheet, leaving, the header tap, mentions), then `feature/groups-admin` (slices B and C:
+Edit group, the photo, Add members, Group permissions, the invite link and sheet, Pending requests), then
+`feature/groups-new` (slice D: New group), each from `main` after the one before merges and after what it needs
+("What part 2 needs from earlier work") has merged (part 2 question 1).
+
+Checked against `main` at `53ccf5a` (the UI overhaul merged in PR 130; item 11 built; item 13's bridge merged in PR
+140) and the core's `android-core` at `8cddfb9`. Line numbers are that `main`'s. Part 1 is agreed and not built, so
+this part names its pieces as its agreed text does. Items 13, 17, 18 and 21 are not built either: item 13's part 2
+is not written; the part 2s of items 17, 18 and 21 are open drafts ([PR
+144](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/144), [PR
+147](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/147), [PR
+148](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/148)). This part uses the names those documents give and
+is checked again against each as merged before building; a name that moved is corrected here first (part 2 question
+2). Part 2 changes no bridge command and the core does not change again.
+
+Folders:
+
+| Short | Folder |
+|---|---|
+| `info/` | `android/feature/chatinfo/src/main/kotlin/com/xenostar/zapfast/feature/chatinfo/` |
+| `chats/` | `android/feature/chats/src/main/kotlin/com/xenostar/zapfast/feature/chats/` |
+| `conv/` | `android/feature/conversation/src/main/kotlin/com/xenostar/zapfast/feature/conversation/` |
+| `ds/` | `android/core/designsystem/src/main/kotlin/com/xenostar/zapfast/core/designsystem/` |
+| `shell/` | `android/app/src/main/kotlin/com/xenostar/zapfast/shell/` |
+| `data/`, `model/`, `media/`, `testing/`, `samples/` | as in part 1 |
+
+Tests are in the same module's `src/test/kotlin/`, same package path, on Robolectric, as `ChatsScreenTest` and
+`ChatsScreenshotTest` are.
+
+**Words of this part:** *the group* is the one whose group info is open; *the owner* is the account's owner, as in the
+spec; *the picker* is the member picker that Add members and New group's step one share; *the popup* is the mention
+popup; *a span* is part 1's `MentionSpan` in the composer's text.
+
+#### What part 2 needs from earlier work
+
+| From | Pieces this part uses | If it is not merged first |
+|---|---|---|
+| Part 1 (this plan) | `GroupRepository`, `GroupMembers`, `GroupLimits`, `MentionText`, `InviteSender`, `JoinRequestRepository`, `NewGroupRepository`, `GroupPhotoMaker`, the fakes and samples | Part 2 waits |
+| Item 21 part 2 (PR 148) | `:feature:chatinfo`'s Hilt build file, `ContactInfoKey` and `openContactInfo`, `ChatMediaKey` and the media screen, `PhotoKey` and the photo view, `LocalAvatars` and `AvatarRequests`, `ZapSegmentedAction`, `ZapActionGroup`, `ZapCarousel`, `ZapFastScroller`, `ZapFabMenu`, the moved `MuteDialog` and `DeleteChatDialog`, the header tap in `TopBar`, the shell's `pendingSearch` and `notice`, New chat's top rows; part 1's `ContactRepository`, `ChatStarter`, `SharedRepository`, `NumberCheckFactory` | `feature/groups-info` waits; it is the base this part builds on |
+| Item 17 part 2 (PR 144) | `ChatActionRepository` (`mute`, `delete`), `ChatRepository.chat(id)`, `ZapSubScreenBar`, `ZapTextFieldDefaults`, the snackbar rule ("one host per screen; a new notice dismisses the shown one") | `feature/groups-info` waits |
+| Item 18 part 2 (PR 147) | `ZapMenu`, `ZapSearchField`, `openStarred(chat)`, in-chat search started through `pendingSearch` | `feature/groups-info` waits |
+| Item 13 part 2 (not written) | the photo picker and camera launchers, the crop editor with a square lock | `feature/groups-admin` waits for it; New group's photo too (part 2 question 3) |
+| Item 15 | the number check words that New chat reuses | already in item 21's part 2 |
+
+#### Files that change, part 2
+
+Migrations: none. Libraries: none new (Coil comes with item 21's part 2). Icons: `group`, `groups`, `logout`,
+`person_remove`, `add_moderator`, `remove_moderator` added to `ds/../tools/fetch-assets.mjs`'s `ICONS` (18-33), its
+count guard (46) and `IconsTest` (30) moved up by six, `ZapIcons.kt` regenerated (the script needs the network).
+
+| File | PR | Change |
+|---|---|---|
+| `ds/component/MentionPopup.kt` | info | new: `ZapMentionPopup` ("New components, part 2") |
+| `ds/component/Composer.kt` | info | edited: `ComposerPill` gains `visualTransformation: VisualTransformation = VisualTransformation.None` and `popup: (@Composable () -> Unit)? = null`, drawn above the reply card |
+| `ds/component/SensitiveCopy.kt` | admin | new: `copySensitive(context, label, text): Boolean`, moved from `feature/onboarding/…/link/CopyCode.kt` (part 2 question 6) |
+| `ds/expressive/SwitchRow.kt` | admin | new: `ZapSwitchRow` |
+| `ds/component/CountedField.kt` | admin | new: `ZapCountedField` |
+| `ds/expressive/LargeFab.kt` | admin | new: `ZapLargeFab` |
+| `ds/component/ChipRow.kt` | admin | new: `ZapChipRow` of removable avatar chips |
+| `android/core/designsystem/src/main/res/values/strings.xml` | info, admin | edited: `ds_mention_suggestions`, `ds_mention_row`, `ds_remove_chip`, `ds_counter` |
+| `feature/onboarding/…/link/CopyCode.kt`, `RoutesTest.kt` | admin | edited: call the moved `copySensitive`; its test moves to `SensitiveCopyTest` in `core:designsystem` |
+| `data/groups/GroupPhotos.kt` | admin | new: `GroupPhotos` ("The photo") |
+| `data/DataModule.kt` | admin | edited: binds `GroupPhotos` |
+| `testing/FakeGroupPhotos.kt` | admin | new |
+| `android/core/data/build.gradle.kts` | admin | edited: `implementation(project(":core:media"))`, unless item 13 added it |
+| `shell/MainShell.kt` | each | edited: the keys, opens and slots ("The shell") |
+| `shell/ScopedViewModels.kt` | admin | new: the overlay's view model scope ("The shell") |
+| `info/group/GroupInfoViewModel.kt`, `GroupInfoScreen.kt`, `GroupInfoUiState.kt`, `GroupInfoRows.kt`, `MemberSheet.kt`, `LeaveDialogs.kt` | info | new |
+| `info/group/edit/EditGroupViewModel.kt`, `EditGroupScreen.kt`, `PhotoSheet.kt` | admin | new |
+| `info/group/perms/GroupPermissionsViewModel.kt`, `GroupPermissionsScreen.kt`, `PermissionRows.kt` | admin | new; `PermissionRows` is shared with New group |
+| `info/group/link/InviteLinkViewModel.kt`, `InviteLinkScreen.kt` | admin | new |
+| `info/group/invite/RefusedDialog.kt`, `InviteSheet.kt`, `InviteViewModel.kt` | admin | new |
+| `info/group/requests/JoinRequestsViewModel.kt`, `JoinRequestsScreen.kt` | admin | new |
+| `info/picker/MemberPicker.kt`, `PickerState.kt` | admin | new: the picker, used by Add members and New group |
+| `info/group/add/AddMembersViewModel.kt`, `AddMembersScreen.kt` | admin | new |
+| `info/newgroup/NewGroupViewModel.kt`, `NewGroupScreen.kt`, `NewGroupDetails.kt`, `NewGroupUiState.kt` | new | new |
+| `android/feature/chatinfo/src/main/res/values/strings.xml` | each | edited: the `group_`, `newgroup_` and `picker_` words ("Words, part 2") |
+| `chats/ChatsScreen.kt` | new | edited: the menu's New group item; `ChatsRoute` gains `onNewGroup` |
+| `chats/newchat/NewChatScreen.kt`, `NewChatRows.kt` | new | edited: the New group row above New contact; `NewChatExits` gains `onNewGroup` |
+| `android/feature/chats/src/main/res/values/strings.xml` | new | edited: `chats_new_group` |
+| `conv/TopBar.kt` | info | edited: the header tap in a group |
+| `conv/mention/MentionEditing.kt`, `MentionHighlight.kt` | info | new ("Mentions in the composer") |
+| `conv/ComposerUi.kt`, `conv/ComposerController.kt`, `conv/Composer.kt` | info | edited: spans, the popup state, send and edit with mentions |
+| `conv/ConversationViewModel.kt`, `conv/ConversationScreen.kt` | info | edited: the group's members for the popup; `ConversationExits.onOpenGroupInfo`; the popup's place |
+| `android/feature/conversation/src/main/res/values/strings.xml` | info | edited: `conv_group_info`, `conv_mention_everyone` |
+| `samples/SampleGroups.kt` | info | new: screen states over part 1's sample groups |
+| `app/src/debug/kotlin/com/xenostar/zapfast/sample/SamplePages.kt` | each | edited: a page per new screen |
+| tests | each | see "Proof, part 2" |
+| `docs/design/DESIGN.md` | each, when built | §8 names the new components; §15 row 14 marked built; §11's lines are already set (part 1 question 3) |
+| `docs/system-review/05-chat-info-groups-and-contacts.md`, `03-conversation-and-messaging.md`, `02-chat-list-and-organization.md` | each, when built | the screens, the popup, the menu item |
+| `CLAUDE.md` | each, when built | the test and image counts |
+
+#### The shell (`shell/MainShell.kt`)
+
+- **Keys** (all `fromTheSide`; each `toString` hides names): `GroupInfoKey(chat: ChatId, opening: Int)`,
+  `EditGroupKey(chat: ChatId, focus: EditFocus)` with `enum EditFocus { None, Description }`,
+  `GroupPermsKey(chat: ChatId)`, `InviteLinkKey(chat: ChatId)`, `JoinRequestsKey(chat: ChatId)`,
+  `AddMembersKey(chat: ChatId)`, `NewGroupKey(opening: Int)`. DESIGN §10's `NewGroupKey(step)` becomes one key whose
+  steps are pages inside it (part 2 question 4).
+- **`openGroupInfo(chat)`** pushes `GroupInfoKey(chat, ++openings)` when the top is that chat's `ConversationKey`.
+  **`openEditGroup`, `openGroupPerms`, `openInviteLink`, `openJoinRequests`, `openAddMembers`** push their key when the
+  top is that chat's `GroupInfoKey`. **`openNewGroup()`** pushes `NewGroupKey` when the top is `ChatsKey` or item 21's
+  `NewChatKey` (replacing `NewChatKey`, so back from New group returns to Chats).
+- **Item 21's opens** gain the group keys: `openContactInfo(person)` also pushes over a `GroupInfoKey` (its `chat` is
+  the group, so Message there opens the person's chat); `openMedia(chat)` and `openPhoto(id, name)` also push over a
+  `GroupInfoKey` for that chat, and `PhotoKey` gains `clover: Boolean = false` (the group's photo is drawn clipped to
+  Clover, spec "Group info"); `openViewer` also opens over a `ChatMediaKey` reached from group info (item 21's rule
+  covers it, since the key's chat is the request's).
+- **`open(chat)`** (item 18's `open(chat, at)`) also pops the seven new keys before it pushes, as item 21's do. So
+  Message on a member opens that chat in place of the group's, and New group's Made opens the new group over Chats.
+- **Search and Starred** from group info: Search pops to the group's conversation (`back()`) and sets item 21's
+  `pendingSearch`; Starred calls item 18's `openStarred(chat)` after the same pop.
+- **`pendingRefused: StateFlow<PendingRefused?>`** with `PendingRefused(chat: ChatId, name: String, refused:
+  List<Refused>, mayShareLink: Boolean)` and `takeRefused()`: set by New group's "made, some people not added" (which
+  then opens the group) and by Add members' refusals (which then pops back to group info). The shell draws
+  `refusedOverlay(pending)` (the slot below) while the top is that chat's `ConversationKey` or `GroupInfoKey`, so the
+  dialog shows where the spec puts it, and calls `takeRefused()` when it closes (part 2 question 7). Rotation keeps
+  `pendingRefused` (the shell view model's `SavedStateHandle`, ids and reasons only).
+- **The overlay's view models:** `refusedOverlay` runs inside `ScopedViewModels(key)` (`shell/ScopedViewModels.kt`):
+  a `ViewModelStoreOwner` that also implements `HasDefaultViewModelProviderFactory` by handing on the activity's Hilt
+  factory and creation extras, provided through `LocalViewModelStoreOwner`, with `store.clear()` on dispose. So the
+  invite sheet's view model, and the link it holds, end when the overlay closes. After a rotation the link is asked
+  for again.
+- **Notices:** New group's follow-up words ("The group was made, but these settings didn't change: …") go through item
+  21's `notice`, which the conversation's snackbar host shows once.
+- **Leaving a screen when the group changes:** each group screen's view model closes it with `onBack()` when the
+  rule under "Rules for every group screen" says so; the shell needs nothing more.
+- **Slots** (each with its route as the default, as item 18's and 21's slots do): `groupInfo: @Composable
+  (GroupInfoKey, GroupExits) -> Unit`, `editGroup`, `groupPerms`, `inviteLink`, `joinRequests`, `addMembers`,
+  `newGroup: @Composable (NewGroupKey, NewGroupExits) -> Unit`, `refusedOverlay: @Composable (PendingRefused, () ->
+  Unit) -> Unit`. `GroupExits(onBack, onEdit: (EditFocus) -> Unit, onPerms, onInviteLink, onRequests, onAddMembers,
+  onMedia, onStarred, onSearch, onPhoto, onOpenChat: (ChatId) -> Unit, onContactInfo: (String) -> Unit, onViewer,
+  onLeftAndDeleted)`; `onLeftAndDeleted` returns to Chats with `select(ChatsKey)`. `AddMembersExits(onBack,
+  onRefused: (PendingRefused) -> Unit)`. `NewGroupExits(onBack, onMade:
+  (ChatId, PendingRefused?, String?) -> Unit)` (the string is the follow-up notice). `ConversationExits` gains
+  `onOpenGroupInfo: (ChatId) -> Unit`.
+- **The nav bar** is hidden on every new key, as item 21's rule already says (it shows only for a `TopLevelKey`).
+- **Class doc:** the stack rule gains: over a group's conversation, group info, over which Edit group, Group
+  permissions, Invite via link, Pending requests, Add members, contact info, the media screen or the photo view may sit;
+  New group over Chats.
+- **Tests:** `MainShellTest` gains each open's allowed and refused tops, `open(chat)` popping the new keys, Message on a
+  member, New group from Chats and from New chat, `pendingRefused` shown over its chat only and taken once, and
+  `onLeftAndDeleted`.
+
+#### Rules for every group screen
+
+- **Live:** each view model reads `GroupRepository.group(chat)` and recomposes on every change (AC-20).
+- **The owner removed:** when the summary turns `left = true` while a screen other than group info is open, that screen
+  shows "You're no longer a member of this group." once and calls `onBack()`; group info becomes the left group's.
+- **A role drop:** when `mayManage`, `mayEditInfo` or `mayAdd` turns false while a dialog, sheet or screen that needs it
+  is open, it closes with "You're no longer an admin of this group." (one snackbar, on group info's host), and Edit
+  group, Group permissions, Pending requests and Add members call `onBack()`. Invite via link closes only when
+  `mayShareLink` turns false.
+- **The chat gone** (`group(chat)` emits `null`): every group screen calls `onBack()` until group info is gone too.
+- **Failure words:** one `fun failureText(failure: GroupFailure, adding: Boolean): Int` in `info/group/` maps part 1's
+  `GroupFailure` to the spec's member sheet words; every screen uses it.
+- **Names in words:** `firstName(name)` cuts at 20 characters with "…", `groupName(name)` at 40, counted in code
+  points; both in `info/group/Names.kt`, with a test.
+- **Snackbars:** one `SnackbarHost` per screen fed by a `SharedFlow<GroupNotice>` of string ids and arguments, as the
+  conversation's; failures play `ZapHaptic.Reject`, done actions `Confirm`.
+- **Unlink (AC-26):** every new key sits inside `MainShell`, which `OnboardingHost` removes on unlink; `UnlinkTest`
+  opens each screen on the fake and unlinks.
+- **Logs:** the screens log nothing; the view models' `toString`s and the UI states' hide names, numbers, the link and
+  the description.
+
+#### The header tap (`conv/TopBar.kt`)
+
+- Item 21 made `TitleRow` one `clickable` in a direct chat. In a group (`ChatKind.Group`, left or not) the same
+  `clickable` is spoken "Group info" and calls `onOpenGroupInfo(chatId)`. Broadcast lists and the "You" chat stay not
+  tappable. The avatar keeps `sharedAvatar("avatar-$chatId")`, so it moves to group info's hero on the shared X axis;
+  under reduced motion only the fade (spec "Opening group info").
+- `ConversationRoute` passes `exits.onOpenGroupInfo`. `TopBarTest` gains: a group's header opens group info, a left
+  group's too, a broadcast list's does nothing.
+
+#### Group info (`info/group/`, PR info)
+
+**`GroupInfoViewModel`** (`@HiltViewModel` with assisted `chat`, as `ConversationViewModel`) over `GroupRepository`,
+`GroupMembers`, `JoinRequestRepository`, `ContactRepository` (`saved`), `ConversationRepository` (`ownIds`, the names),
+`SharedRepository`, `ChatActionRepository`, `ChatStarter`, `LocaleProvider` and `ZoneProvider`, on `Dispatchers.Default`
+for the member work:
+
+- **State** (`GroupInfoUiState`): `name`, `memberCount: Int`, `left: Boolean`, `photo: Boolean`, `description:
+  String?`, `descriptionExpanded`, `created: CreatedLine?` (`ByYou(date)`, `ByName(name, date)`, `DateOnly(date)`; null
+  when the date is not known), `mayEdit`, `mayAdd`, `mayShareLink`, `mayManage`, `onlyAdminsEdit: Boolean` (the
+  "Only admins can edit this group's info" line), `media: MediaRowUi`, `carousel`, `mute: MuteUi` (item 21's types),
+  `requests: Int?` (null: leave the row out), `members: List<MemberRowUi>`, `search: String?` (null while the field is
+  closed), `sheet: MemberSheetUi?`, `dialog: GroupDialog?`, `busy: Set<GroupBusy>`. `MemberRowUi(id, name, second:
+  String?, admin, own)`. `GroupDialog { Exit; ExitDelete; Delete; Remove(member); Mute; Unmute }`. `GroupBusy {
+  Leaving; Member(id) }`.
+- **Members:** `GroupMembers.ordered(summary, ownIds, saved, locale, names)`, recomputed with `mapLatest` when the
+  summary, `saved` or `ownIds` changes; `second` is the member's number when not saved; the header counts
+  `memberCount`. **Search:** `GroupMembers.search(members, query)` with `mapLatest`; the field shows when `memberCount
+  > 10`; the Add and Invite rows hide while `search` is not blank. `search` lives in the `SavedStateHandle`.
+- **Requests:** `JoinRequestRepository.requests(chat)` collected only while `mayManage && !left`; `requests` is its
+  size, null on `null` or 0 (spec: row only with at least one).
+- **Created:** `GroupDetails.createdAtMs` in the phone's medium date format (`DateTimeFormatter.ofLocalizedDate(MEDIUM)`
+  in the zone); `creator` equal to an own id gives `ByYou`.
+- **Media, Notifications:** as item 21's contact info, for the group's chat: `SharedRepository.lists(chat)`, the mute
+  values and dialogs, `ChatActionRepository.mute`.
+- **The member sheet:** `openSheet(id)` for any row but the owner's; `MemberSheetUi(member, showAdminRows =
+  mayManage && !member.creator && !left, showRemove = mayManage && !left)`. `message(id)`: `ChatStarter.open(ChatId(id),
+  name)`, `Open` calls `onOpenChat`. `view(id)`: `onContactInfo(id)`. `promote(id)` and `dismiss(id)`:
+  `changeMember(chat, id, Promote / Demote)`; `Done` closes the sheet with "{first name} is now an admin" / "… is no
+  longer an admin"; `Failed` keeps it with `failureText`. `remove(id)` opens `Remove(member)`; its Remove calls
+  `changeMember(…, Remove)`, `Done` closes both with "{first name} removed".
+- **Leaving:** `Exit` calls `leave(chat)`: `Done` leaves the screen as the left group's (the summary turns `left`);
+  `Failed(NotConnected)` "Connect to WhatsApp to leave this group."; other "Couldn't leave the group. Try again."
+  `ExitDelete` calls `leaveAndDelete(chat)`: `Deleted` calls `onLeftAndDeleted()`; `LeftNotDeleted(f)` shows item 17's
+  delete failure words for `f` and stays on the left group; `NotLeft(f)` as Exit's failures. `Delete` (a left group)
+  is item 21's moved `DeleteChatDialog` and `ChatActionRepository.delete`, done when the chat leaves the list. Each
+  runs in `viewModelScope`, so rotation does not cancel it.
+- **Live:** a removed owner turns the screen into the left group's in place; open dialogs and the sheet close when the
+  role drop rule says so.
+
+**`GroupInfoScreen`** (`LazyColumn`, `contentPadding` for the bars, keyed by row):
+
+- **Top bar:** a plain 64 dp `TopAppBar` with back and no title, as item 21's contact info; actions:
+  `ZapIconButton(edit)` spoken "Edit group" when `mayEdit && !left`; `MoreVert` spoken "More options" opening `ZapMenu`
+  with "Group permissions" when `mayManage && !left` (not drawn otherwise).
+- **Hero:** `ShapeAvatar(chat, name, 132.dp, hero = true, heroShape = HeroShape.Clover4, modifier =
+  Modifier.sharedAvatar("avatar-$chat"))`; with no photo the group icon (`group`) on `tertiaryContainer`, never
+  initials (`ShapeAvatar` gains `groupIcon: Boolean`, drawn in place of initials when there is no photo). Tappable,
+  spoken "View photo", only while `LocalAvatars.current.small(chat) != null`; a tap calls `onPhoto`.
+  `AvatarRequests(setOf(chat))`.
+- **Name** `headlineMedium`, two lines then "…"; under it `bodyMedium` "Group · 5 members" (plurals
+  `group_count`), or "Group · You're no longer a member".
+- **Description card** (`surfaceContainerHigh`, radius 24): `markupText` of the description with links tappable and no
+  mentions, `maxLines = 3` unless expanded, with "more" when it overflows; then the created line in `bodySmall
+  onSurfaceVariant`. With no description: "Add group description" as `ZapButton(style = Text)` (calls
+  `onEdit(Description)`) when `mayEdit && !left`, else only the created line; the card is left out when both are
+  empty. Under it, "Only admins can edit this group's info" when `onlyAdminsEdit`.
+- **Actions:** item 21's `ZapActionGroup` with Add (`person_add`, when `mayAdd && !left`, calls `onAddMembers`) and
+  Search (`search`, calls `onSearch`).
+- **Rows:** item 21's media row and carousel; Starred messages (`star`); Notifications (`notifications`, the mute text,
+  not when left); Pending requests (`how_to_reg`, the count at its end, when `requests != null`, calls `onRequests`).
+  Each is a `ZapSegmentedAction`.
+- **Members:** a header "5 members" (`labelLarge`, `heading()`) with a 48 dp search `ZapIconButton` (spoken "Search
+  members") when `memberCount > 10`; the button turns the header into item 18's `ZapSearchField(container = true)`,
+  placeholder "Search members", clear spoken "Clear search", with a back button spoken "Close search"; back closes it
+  first. Then `ZapSegmentedAction`s: Add members and Invite via link (40 dp `primary` icon circles) when allowed, not
+  left and not searching; one per member: 40 dp `ShapeAvatar`, the name, the number line when `second`, an "Admin"
+  chip (`secondaryContainer`, `labelSmall`) at its end; spoken "{name}, admin" for an admin. The owner's row reads
+  "You" and takes no tap. "No members match “{query}”" when a search finds none. `AvatarRequests(listState) { it.key
+  … }` covers the rows (keys are `member-$id`).
+- **Danger:** `ZapSegmentedAction`s in `error`: Exit group (`logout`) and Exit and delete (`delete`) while a member;
+  Delete group (`delete`) when left. While `Leaving`, the pressed row shows a 24 dp `ZapLoadingIndicator` and both
+  rows are disabled.
+- **The member sheet** (`MemberSheet.kt`, `ZapSheet`): 56 dp avatar, name (`titleMedium`) and number or "~profile
+  name" (`bodyMedium`); rows Message {first name} (`chat`), View {first name} (`person`), Make group admin
+  (`add_moderator`) or Dismiss as admin (`remove_moderator`), Remove {first name} (`person_remove`, `error`). A row
+  busy shows a 24 dp loader at its end; the others are disabled meanwhile.
+- **Dialogs** (`LeaveDialogs.kt`; M3 `AlertDialog` with `ZapButton(style = Text)` buttons, the confirming one in
+  `error`, as item 17's): "Exit {group}?" / "Only group admins will be notified that you left the group." / Cancel,
+  Exit; "Exit and delete {group}?" / "You'll leave the group and its messages will be deleted on this device and on your
+  phone." / Cancel, Exit and delete; "Remove {first name} from {group}?" / Cancel, Remove. Delete group, Mute and
+  Unmute are item 21's moved dialogs. Every dialog and the sheet live in the UI state, so rotation keeps them.
+
+#### Mentions in the composer (`conv/mention/`, PR info)
+
+- **The span list:** `ComposerUi` gains `mentions: List<MentionSpan>` beside its `TextFieldValue` (Compose's
+  `TextFieldValue` annotations do not survive `ComposerController.cap()`, 417-427, so spans are kept apart) and
+  `popup: MentionPopupUi?` with `MentionPopupUi(rows: List<Mentionable>, query: MentionQuery)`.
+- **`MentionEditing`** (pure functions, `conv/mention/MentionEditing.kt`):
+  - `fun reconcile(old: TextFieldValue, new: TextFieldValue, spans: List<MentionSpan>): Pair<TextFieldValue,
+    List<MentionSpan>>`. It finds the one changed range between `old.text` and `new.text` (common prefix and suffix).
+    Spans wholly before it stay; spans wholly after it shift by the length change; a span the change touches is
+    dropped and its text stays plain (spec "typing inside it turns it back into plain text"), except **one character
+    removed at a span's end with the cursor there**, which removes the whole span's text and puts the cursor at its
+    start (spec "backspace at its end removes the whole"). Text inserted adds no span, so paste holds no mentions.
+  - `fun query(value: TextFieldValue, spans: List<MentionSpan>): MentionQuery?` with `MentionQuery(start: Int, typed:
+    String)`: the collapsed cursor's "@" word: an "@" at index 0 or after a space or new line, not inside a span, with
+    the cursor after it and at most 40 characters between; `typed` may hold spaces (the popup stays while `typed` still
+    matches, "@Ada L").
+  - `fun pick(value, spans, query, pick: Mentionable): Pair<TextFieldValue, List<MentionSpan>>`: replaces "@" and
+    `typed` with "@{name} " (Everyone: "@all "), adds a span over "@{name}" (without the space) with the member's id
+    (Everyone: part 1's everyone id), and puts the cursor after the space.
+  - `fun cut(spans, length): List<MentionSpan>`: keeps spans that end within `length`, for `cap()`.
+- **`ComposerController`:** `onValueChange` runs `reconcile` before `cap()` and `cut` after it; then `query`, and when
+  the chat is a group the owner may send in and a query exists, `GroupMembers.mentionable(members, typed, everyone =
+  mayMentionEveryone)` off the main thread (`withContext(Dispatchers.Default)`, the latest query wins with
+  `mapLatest`); an empty result closes the popup (spec). `pickMention(index)` applies `pick` and closes the popup.
+  `closePopup()` is system back while the popup is open (`BackHandler(popup != null)` in the screen), so back does
+  not leave the conversation.
+- **Send and edit:** `send` calls `MentionText.encode(text, spans)` and passes `encoded.text` and `encoded.ids` to
+  part 1's `send(…, mentions)`; Edit mode (item 11) fills the field from `MentionText.decode(message.text,
+  message.mentions, names)` and sends through `edit(…, mentions)` the same way. A quoted reply adds no span.
+- **Drafts** keep the shown text only: a draft brought back has no spans, so its "@Ada" is plain text (part 2 question
+  5). Rotation keeps the spans (`SavedStateHandle`, ids and offsets only).
+- **The members:** `ConversationViewModel` collects `GroupRepository.group(chat)` and `GroupMembers.ordered` for a
+  group and hands the list to the controller; in a 1:1 chat the controller never opens the popup.
+- **The look:** `MentionHighlight(spans, color)` is a `VisualTransformation` with `OffsetMapping.Identity` that adds
+  `SpanStyle(color = colorScheme.primary, fontWeight = W600)` over each span; `ConversationComposer` passes it to
+  `ComposerPill`. The popup is drawn through `ComposerPill`'s new `popup` slot, above the reply card, so it sits over
+  the list and directly above the composer (ConversationScreen 371-413).
+- **TalkBack:** the popup's container is a polite live region announcing "{n} suggestions"; rows read "{name},
+  mention"; the first row comes first in reading order.
+
+#### Edit group and the photo (`info/group/edit/`, PR admin)
+
+- **`GroupPhotos`** (`data/groups/GroupPhotos.kt`, `@Inject constructor(maker: GroupPhotoMaker, groups:
+  GroupRepository)`): `suspend fun set(chat, source: String, edit: PhotoEdit): GroupOutcome` (`maker.make`, then
+  `groups.setPhoto(chat, jpeg)`; an unreadable photo gives `Failed(Failed)` and sends nothing); `suspend fun
+  remove(chat)
+  = groups.setPhoto(chat, null)`; `suspend fun bytes(source, edit): ByteArray?` for New group. Feature modules cannot
+  reach `:core:media` (TRD §6.2), so this is the one way in. `FakeGroupPhotos` records each call.
+- **`EditGroupViewModel`** (assisted `chat`, `focus`): state `name: TextFieldValue`, `description: TextFieldValue`,
+  `touched: Set<Field>`, `saving`, `nameError: Int?`, `descriptionError: Int?`, `photo: PhotoUi` (`None`, `Shown`,
+  `Sending`), `sheet`, `crop: CropRequest?` (the picked source while the crop editor is open), `discard: Boolean`.
+  - **Fields** start from the summary; a later summary updates a field not in `touched` (spec "Changes made
+    elsewhere"); typing adds it to `touched`. Input past `GroupLimits` is not taken (the change is dropped, counted with
+    `GroupLimits.length`).
+  - **Save** is enabled when the name is not blank and at least one field differs from the summary. It sends `rename`
+    and then `describe`, only for what changed; both `Done` returns with `onBack()`; a failed part keeps the screen with
+    its words ("Couldn't change the name. Try again." / "… the description. …"), `Refused` with "Only admins can edit
+    this group's info.". Not connected: "Connect to WhatsApp to edit this group." and nothing sent.
+  - **The photo:** the sheet's Take photo and Choose from gallery start item 13's camera and picker; a picked source
+    opens item 13's crop editor with the square lock; Done calls `GroupPhotos.set` at once (`Sending`, the hero's
+    loader); Remove photo opens "Remove group photo?", then `remove`. Failures as the spec's words. Discard does not
+    undo a photo already sent.
+  - **Back** with a field changed opens "Discard changes?" (Keep editing, Discard).
+- **`EditGroupScreen`:** `ZapSubScreenBar("Edit group")` with a Save `ZapButton(style = Text)` (a 20 dp loader while
+  saving); the Clover 140 hero with a `photo_camera` badge, spoken "Change group photo"; `ZapCountedField` "Group name"
+  with an emoji `ZapIconButton` that opens item 19's emoji panel when built (an IME switch until then) and the counter
+  "14 / 100"; `ZapCountedField` "Description", multi-line, counter only within 100 of 2,048. `focus = Description`
+  requests focus there. `PhotoSheet` is a `ZapSheet` with the three rows.
+
+#### Running the group (`info/group/`, PR admin)
+
+- **Add members** (`AddMembersViewModel`, assisted `chat`, over `ContactRepository`, `NumberCheckFactory`,
+  `GroupRepository`): the picker (below) with the group's members as `locked` (ticked, greyed, "Already in the group");
+  `ZapLargeFab(check)` spoken "Add members" once one is picked, a loader while waiting. `add(chat, picked)`: `Added(all,
+  [])` closes with "Ada added" / "3 people added" (through item 21's `notice`, shown on group info); with `refused` it
+  calls `onRefused(PendingRefused(…))`, and the shell pops to group info and shows `RefusedDialog` there (with "Ada
+  added" first when some were added); `Failed` keeps the picker with `failureText(…, adding = true)`.
+- **`RefusedDialog`:** an `AlertDialog` "Couldn't add everyone" with one section per `AddRefusal` that has people, in
+  the spec's order and words, each listing names; under the privacy section "Invite via link" (`ZapButton(Text)`) when
+  `mayShareLink`; "OK" closes it.
+- **The invite sheet** (`InviteViewModel` over `GroupRepository.inviteLink`, `InviteSender`): opened from the dialog's
+  Invite via link; `ZapSheet` titled "Invite via link" with each `invitable(refused, known)` person ticked (`PickRow`),
+  the preview "Join my WhatsApp group {group}: {link}" (a loader until the link arrives, the invite link screen's
+  failure words when it fails), and Send (`ZapButton(Filled)`, spoken "Send invite link"), enabled once the link is in
+  and one is ticked. Send calls `InviteSender.send(text, ticked)` and closes with "Invite sent to Ada" / "Invite sent to
+  3 people" (the count `send` returns). The link and text live only in this view model, cleared in `onCleared`.
+- **Group permissions** (`GroupPermissionsViewModel`): `PermissionRows` draws "Members can" with four `ZapSwitchRow`s
+  (Edit group settings, Send messages, Add other members, Invite via link, with the spec's supporting lines) and
+  "Admins" with Approve new members; then an "Invite link" `ZapSegmentedAction` (`link`, `chevron_right`). A change
+  moves the switch and shows its loader; `setPermission` `Done` keeps it, `Failed` moves it back with the failure words.
+  Turning approval off while `JoinRequestRepository.requests` holds at least one opens "Turn off approval?" ("Everyone
+  waiting will be added to the group.", Cancel, Turn off) first. The switches read `GroupDetails` (`!infoLocked`,
+  `!announce`, `membersAdd`, `membersShareLink`, `approval`); while `settingsKnown` is false they are disabled. Each
+  switch plays `ToggleOn` / `ToggleOff`.
+- **Invite via link** (`InviteLinkViewModel`): asks `inviteLink(chat, reset = false)` in `init`; state `link:
+  InviteLink?`, `loading`, `failure: Int?`. Copy link: `copySensitive`, "Link copied" only when it returns true (below
+  API 33). Share link: `Intent.ACTION_SEND` with `EXTRA_TEXT` "Join my WhatsApp group {group}: {link}" through
+  `Intent.createChooser`. Reset link (when `mayManage`): "Reset this link?" dialog, then `inviteLink(chat, reset =
+  true)`,
+  "Link reset". Failures: "Couldn't get the link." with Try again; not connected "Connect to WhatsApp to see this
+  group's
+  link."; `Refused` "Only admins can see this link." then `onBack()` after the snackbar. The screen:
+  `ZapSubScreenBar("Invite via link")`, the 72 dp avatar and name, the link in `bodyLarge primary`, the warning text,
+  Copy and Share as `ZapButton(Tonal)` with icons, Reset as `ZapButton(Text)` in `error`. The link lives only in this
+  view
+  model, cleared in `onCleared`; it never enters a `SavedStateHandle`, so rotation keeps it only through the view model.
+- **Pending requests** (`JoinRequestsViewModel` over `JoinRequestRepository`): rows newest first (the repository's
+  order), each the 48 dp avatar, the name (the number when not saved) and the time ("2 hours ago", "Yesterday",
+  through `DateUtils.getRelativeTimeSpanString`, the conversation's existing relative words where they exist);
+  Reject (`ZapButton(Text)`) and Approve (`ZapButton(Tonal)`); a busy row shows its loader. `Done` approve: "{first
+  name} added"; reject: "Request rejected"; `AlreadyAnswered`: "This request was already answered"; `Failed`:
+  `failureText`. A row another admin answered leaves with the next read, with no snackbar. An empty list (all
+  answered) calls `onBack()`; `null` (not connected) shows "Connect to WhatsApp to see requests." in place of the list.
+
+#### The picker (`info/picker/`, PR admin)
+
+`MemberPicker(state: PickerUi, onToggle, onQuery, onRemoveChip, …)`, stateless, used by Add members and New group's
+step one; `PickerState` (plain class held by each view model) builds `PickerUi(chips, sections, letters, query,
+results, numberRow, locked: Set<String>)` from item 21's `ContactRepository.saved`, `sections`, `contactResults` and
+the number check:
+
+- **Top:** `ZapChipRow` of the picked people (avatar, first name, `close` spoken "Remove {name}"), newest at the end,
+  scrolling sideways and to the newest on each pick; then `ZapSearchField(container = true)` "Search name or number".
+- **List:** item 21's sections with letter headers and `ZapFastScroller`, each row a `PickRow` with its checkbox; the
+  owner is not listed; a locked row is ticked, disabled, with "Already in the group". A tap toggles and plays
+  `ZapHaptic.SegmentTick` (DESIGN §8).
+- **A typed number:** item 21's `readNumber` and the number check give the first row "Add +91 98765 43210" with item
+  21's check words; once on WhatsApp it is picked by the number WhatsApp returns.
+- **Rotation:** the picked ids and the query in the `SavedStateHandle` (AC-21).
+- **1,024 contacts:** the list is lazy and keyed by id; the chips row is lazy too.
+
+#### New group (`info/newgroup/`, PR new)
+
+- **Opened from** item 21's `ZapFabMenu` (New group, `group_add`, second after New chat) and New chat's top rows (a
+  New group row, `group_add`, above New contact); both call the shell's `openNewGroup()`. New group lives in
+  `:feature:chatinfo` beside Add members because both draw the picker, and feature modules cannot share code (part 2
+  question 4).
+- **`NewGroupViewModel`** (`@HiltViewModel`) over `ContactRepository`, `NumberCheckFactory`, `NewGroupRepository`,
+  `GroupPhotos`: state `page: NewGroupPage { Members, Details, Permissions }`, the picker, `name: TextFieldValue`,
+  `photo: PickedPhoto?` (source and edit), `timer: Timer { Off, Day, Week, NinetyDays }`, `permissions:
+  NewGroupPermissions` (part 1's defaults), `creating`, `error: Int?`, `noAnswer: Boolean`, `discard`. All but the photo
+  bytes in the `SavedStateHandle`.
+- **Pages:** inside one key, an `AnimatedContent` with item 21's `fromTheSide` spec (fade only under reduced motion);
+  back from Details goes to Members, from Permissions to Details, from Members leaves (with the discard rule). The top
+  bar's subtitle on Members: "Add members" or "3 of 214 selected" (plurals).
+- **Members:** the picker; `ZapLargeFab(arrow_forward)` spoken "Next" once one is picked.
+- **Details** (DESIGN NewGroupDetails): Cookie9 140 `ZapHero` with `add_a_photo` and "Add group photo" (the picked
+  photo once picked), which opens `PhotoSheet` (Remove photo only once picked; it only unpicks); `ZapCountedField`
+  "Group name" (required, emoji button, "0 / 100"); `ZapSegmentedAction`s Disappearing messages (the chosen time) and
+  Group permissions (`chevron_right`, opens the Permissions page); "Members · 3" with the picked avatars in a row; and
+  `ZapButton(Filled, Large)` "Create group" at the bottom with `imePadding()`, enabled when the name is not blank,
+  showing a loader while creating.
+- **Disappearing messages:** item 21's moved `MuteDialog` layout (radio rows), as `TimerDialog` in
+  `info/newgroup/`, choices Off, 24 hours, 7 days, 90 days;
+  `expirationS` 0, 86,400, 604,800 and 7,776,000. Item 23 reuses these choices.
+- **Permissions page:** the same `PermissionRows` over local state; nothing is sent; no "Invite link" row.
+- **Create:** `GroupPhotos.bytes(photo)` then `NewGroupRepository.create(NewGroup(…))`; a second tap while `creating`
+  does nothing (and part 1's `InFlight` sends once anyway).
+  - `Made(chat, [], [])`: `onMade(chat, null, null)`.
+  - `Made(chat, unadded, notSet)`: `onMade(chat, pending, notice)`, where `pending` lists `unadded` as privacy refusals
+    (part 1 question 1) and `notice` is "The group was made, but these settings didn't change: {list}. Change them in
+    group info." with `notSet` named "Edit group settings", "Send messages", "Group photo", joined by the locale's list
+    words; null when `notSet` is empty.
+  - `NotMade(failure)`: the spec's five words under the button.
+  - `NoAnswer`: "WhatsApp didn't answer. Check your chats before trying again. The group may have been made."; the view
+    model collects `NewGroupRepository.late` while alive, and a `Made` for this screen's request goes on as Made.
+- **Discard:** leaving Details or Members with a name typed or a photo picked opens "Discard this group?" (Keep
+  editing, Discard).
+
+#### New components, part 2
+
+Each in `core:designsystem` with a test and screenshots (light, dark, right to left, 200 % text), under DESIGN's
+tokens; none uses an experimental API outside `ds/` (`expressiveOptInCheck`).
+
+- **`ZapMentionPopup(rows: List<MentionRowUi>, announcement: String, onPick: (Int) -> Unit, modifier)`**, with
+  `MentionRowUi(key: String, name: String, avatarId: String?, everyone: Boolean)`: a `surfaceContainerHigh` card,
+  radius 20, 8 dp padding, rows 48 dp, radius 16, at most 4 visible then scrolling (`heightIn(max = 4 × 48 dp + 16
+  dp)`), the first on `secondaryContainer`; each row a 32 dp `ShapeAvatar` (or `groups` for Everyone) and the name in
+  `bodyLarge`, one line with "…". As DESIGN §8's mention popup (DESIGN.md 350).
+- **`ZapSwitchRow(title, supporting, checked, busy, enabled, onChange, position: SegmentPosition)`:** a segmented row
+  (item 21's `ZapSegmentedAction` shapes) with an M3 `Switch` at its end, its thumb icon `check` when on (DESIGN.md
+  246);
+  `busy` adds a 20 dp `ZapLoadingIndicator` before the switch; the whole row is `toggleable`, reading its title and
+  state.
+- **`ZapCountedField(value, onValueChange, label, count: Int, max: Int, showCountFrom: Int = 0, error: String?,
+  trailing, singleLine)`:** a filled `TextField` with item 17's `ZapTextFieldDefaults` (DESIGN.md 243) and the counter
+  "{count} / {max}" as supporting text from `showCountFrom` on; the error replaces it.
+- **`ZapLargeFab(icon, label, onClick, loading: Boolean)`:** M3 `LargeFloatingActionButton`, 72 dp, radius 24 per
+  DESIGN's FAB 72; a loader in place of the icon while `loading`.
+- **`ZapChipRow(chips: List<ChipUi>, onRemove)`:** a `LazyRow` of `InputChip`s with a 24 dp avatar and a trailing
+  `close`; scrolls to the end when a chip is added.
+- **`ShapeAvatar`** gains `groupIcon: Boolean = false` (the `group` icon on `tertiaryContainer` in place of initials).
+
+#### Words, part 2
+
+Every text is a string resource; plurals where a count is shown; the right-to-left order comes from the resources.
+Group info side (`group_`): "Group info", "Edit group", "More options", "Group permissions", "View photo", "Group ·
+{n} members" / "Group · 1 member", "Group · You're no longer a member", "more", "Created by {name}, {date}", "Created by
+you, {date}", "Created {date}", "Add group description", "Only admins can edit this group's info", "Add", "Search",
+"Pending requests", "{n} members" / "1 member", "Search members", "Close search", "Clear search", "Add members",
+"Invite via link", "Admin", "{name}, admin", "You", "No members match “{query}”", "Exit group", "Exit and delete",
+"Delete group", the member sheet's rows and every dialog, snackbar and failure word quoted in spec "The member sheet",
+"Leaving", "Editing", "Add members", "Group permissions", "The invite link", "Inviting people WhatsApp won't add" and
+"Join requests", plus "Couldn't add everyone", "OK", "Connect to WhatsApp to see requests.", "You're no longer a member
+of this group.", "You're no longer an admin of this group.". New group side (`newgroup_`): "New group", "Add members",
+"{n} of {total} selected", "Next", "Add group photo", "Group name", "Disappearing messages", "Off", "24 hours", "7
+days", "90 days", "Members · {n}", "Create group", spec "New group"'s outcome words, "Edit group settings", "Send
+messages", "Group photo", "Discard this group?", "Keep editing", "Discard". Picker (`picker_`): "Search name or number",
+"Remove {name}", "Already in the group", "Add {number}". Chats side: "New group". Conversation side: "Group info",
+"Everyone", "{n} suggestions", "{name}, mention".
+
+#### Screenshots, part 2
+
+`captureScreen` with the five variants (`Dark`, `Light`, `Amoled`, `DarkLargeFont`, `DarkRtl`) over `SampleGroups`'s
+states (DESIGN §12 names, test images from `src/test/resources`, never a real name, number, photo or link; the link
+shown is "https://chat.whatsapp.com/SAMPLE0000"):
+
+| Image | States | Against |
+|---|---|---|
+| `GroupInfo` | admin with photo, description and created line; member when only admins edit; left group; 11 members with search open and no match | DESIGN GroupInfo, as DESIGN §11 now reads |
+| `GroupMemberSheet` | admin on a member, admin on an admin, on the creator, member on anyone | no design: owner reviews |
+| `GroupLeaveDialogs` | Exit, Exit and delete, Remove | no design: owner reviews |
+| `EditGroup` | filled, near the description limit, a field error, saving, the photo sheet | no design: owner reviews |
+| `GroupPerms` | admin, a switch busy, settings not known, the approval dialog | DESIGN GroupPerms |
+| `InviteLink` | link shown, loading, failed | no design: owner reviews |
+| `InviteSheet`, `RefusedDialog` | three people, link loading; four sections | no design: owner reviews |
+| `JoinRequests` | three requests, one busy | no design: owner reviews |
+| `AddMembers` | two picked, members locked, number row | no design (New group's step one) |
+| `NewGroupMembers`, `NewGroupDetails` | none picked, three picked; empty, filled with photo and timer, a create failure | DESIGN NewGroupMembers, NewGroupDetails |
+| `ConvGroup`, `ComposerReply` | the header with the tap target; the popup with 4 rows and Everyone, a mention in the field | DESIGN ConvGroup, ComposerReply |
+| Components | `MentionPopup`, `SwitchRow`, `CountedField`, `LargeFab`, `ChipRow`, the group icon avatar | DESIGN §8 |
+
+Each image differing from its design lists the difference in build.md; the screens with no design go to the owner
+with the pull request (spec "Screens with no design of their own"). `CLAUDE.md`'s image count grows by the new images.
+
+#### Order of work, part 2
+
+1. **`feature/groups-info`:** the six icons; `ZapMentionPopup`, `ShapeAvatar.groupIcon`, `ComposerPill`'s two
+   parameters; the shell's group info key and opens; the header tap; group info, the sheet and leaving; the composer's
+   spans, popup, send and edit; screenshots and tests; system reviews 03 and 05.
+2. **`feature/groups-admin`** (after item 13's part 2 merges): `copySensitive` moved, `ZapSwitchRow`,
+   `ZapCountedField`, `ZapLargeFab`, `ZapChipRow`; `GroupPhotos`; the picker; Edit group and the photo; Add members,
+   the refused dialog and the invite sheet; Group permissions; Invite via link; Pending requests; their keys.
+3. **`feature/groups-new`:** New group, its key and `pendingRefused`, the menu item and New chat's row; system review
+   02; then the hands-on run (AC-28).
+
+Each step: module first (`:core:designsystem`, `:feature:chatinfo`, `:feature:conversation`, `:feature:chats`,
+`:app`: compile, detekt, unit tests), then `spotlessCheck detekt lint test verifyRoborazziDebug` once (CLAUDE.md
+"Module first, then everything"). No Rust check: part 2 changes nothing in `rust/`, `core/` or `scripts/`. Phone tests
+are not needed for part 2's own tests; the hands-on run is on the phone.
+
+#### Risks, part 2
+
+- **The composer's spans drifting from the text:** every edit path (typing, paste, IME composition, `cap()`, Edit mode,
+  a picked row, a draft) must pass through `reconcile`. Limited by `MentionEditingTest`'s table of edits and a property
+  test that runs 1,000 random edits on a text with three spans and checks that each span still covers "@" plus its name.
+- **IME composition** (a Gboard word being composed over a span's end) can report a replace of several characters; the
+  rule treats it as a touch, so the span turns plain rather than being kept wrongly.
+- **Typing speed in large groups:** `mentionable` over 1,024 members runs per keystroke off the main thread with the
+  latest query winning; `MentionPopupSpeedTest` types 20 characters on the 1,024-member sample and checks each popup
+  update lands within one frame budget after part 1's 16 ms.
+- **Many names on group info:** 1,024 rows in a lazy list with stable keys; `GroupInfoScrollTest` scrolls the sample
+  end to end in Robolectric with no recomposition of off-screen rows (a recomposition counter), and the hands-on run
+  looks at it on the phone (AC-25).
+- **Item 13's crop editor:** its square lock is item 13's to add; if item 13's part 2 lands without it, step 2 adds the
+  `square` parameter in item 13's file first, with item 13's tests kept green.
+- **Other items' names moving** before this is built: checked first (part 2 question 2).
+- **The real account:** every admin action changes a real group; the hands-on run touches only the test group.
+
+#### Proof, part 2
+
+| AC | Checked by |
+|---|---|
+| AC-1 | `TopBarTest` (group, left group, broadcast); `MainShellTest` (`openGroupInfo` over its conversation only) |
+| AC-2 | `GroupInfoViewModelTest` on the fakes: rows per role (admin, members-edit member, admins-only member, creator, left), with and without photo, description and created date; `GroupInfoScreenTest`: each row present or absent; screenshots `GroupInfo` |
+| AC-3 | `GroupInfoViewModelTest`: counts, order You, admins, rest, chips, second lines, privacy id only, one row per member, search by name, accents and digits, Add and Invite rows hidden while searching, the no-match words; the search button only above 10 |
+| AC-4 | `MemberSheetTest`: rows per member kind as admin and as member; the owner's row opens nothing; no admin rows on the creator |
+| AC-5 | `GroupInfoViewModelTest` on `FakeGroupRepository`: promote, dismiss, remove with its dialog, each `GroupFailure`'s words, two taps sending once, the role drop closing the sheet with its words |
+| AC-6 | `GroupInfoViewModelTest`: Exit, Exit and delete with each `LeaveDelete`, Delete group, not connected; `MainShellTest`: `onLeftAndDeleted` returns to Chats; screenshots `GroupLeaveDialogs` |
+| AC-7 | `EditGroupViewModelTest`: blank name, 100 and 101 code points, emoji and right-to-left names, 2,048, removing the description, one of two failing, refused, not connected, discard, the touched-field rule on a live change; screenshots `EditGroup` |
+| AC-8 (screen half) | `EditGroupViewModelTest` on `FakeGroupPhotos`: take, choose, crop Done sends at once, remove with its dialog, each failure and refusal; `NewGroupViewModelTest`: a picked photo goes in the create request; Remove only unpicks |
+| AC-9 | `AddMembersViewModelTest`: members locked, two picked, all added, each refusal reason, the group full, not connected; `RefusedDialogTest`: sections, Invite via link only with `mayShareLink` |
+| AC-10 | `GroupPermissionsViewModelTest`: each switch on and off, done and failed (moves back), the approval dialog with requests waiting and not without, disabled while not known; `MainShellTest`: not offered to a member (the menu item hidden) |
+| AC-11 | `InviteLinkViewModelTest`: link, loading, each failure, refused closing, reset with its dialog; `InviteLinkScreenTest`: Copy calls `copySensitive` and "Link copied" only when it returns true, Share's intent text; `SensitiveCopyTest` (moved): the extra set from API 33; `InviteLinkLogTest`: no state, `toString` or log line holds the link |
+| AC-12 | `InviteViewModelTest` on `FakeInviteSender`: untick one, Send sends to the ticked only, nothing before Send, Send off until the link, the count from `send`, a privacy id without a chat left out |
+| AC-13 (screen half) | `JoinRequestsViewModelTest`: 0, 1, 3, approve, reject, already answered, another admin answering, a change while open, not connected; group info's row and count |
+| AC-14 | `PickerStateTest` and `NewGroupViewModelTest`: pick, unpick, chips, search, a typed number on and not on WhatsApp, back and forth between pages keeping picks; screenshots `NewGroupMembers` |
+| AC-15 | `NewGroupViewModelTest`: no name, 100 code points, photo picked and unpicked, timer, permissions, discard; screenshots `NewGroupDetails` |
+| AC-16 (screen half) | `NewGroupViewModelTest` on `FakeNewGroupRepository`: Made, Made with `notSet` (the notice words), Made with `unadded` (the pending dialog), each `CreateFailure`'s words, `NoAnswer` then a late `Made` while open, two taps; `MainShellTest`: `pendingRefused` over the new chat |
+| AC-17 | `ChatsFabTest` (item 21's) gains New group second; `NewChatScreenTest` gains the row above New contact; screenshots `ChatsFab`, `NewChat` updated |
+| AC-18 | `MentionEditingTest`: "@" at the start, after a space and a new line, inside a word (no popup), letters, accents, digits, "@Ada L", Everyone by prefix, pick, backspace at the end, typing inside, paste, `cut`, the property test; `ComposerControllerTest`: Everyone in groups of 32 and 33 as admin and not, back closes only the popup, no popup in a 1:1; `MentionPopupTest`: TalkBack's announcement and row labels; screenshots `ComposerReply` |
+| AC-19 (screen half) | `ComposerControllerTest`: send with two mentions and "@all" passes `encoded.text` and ids; Edit mode decodes and a removed span is not sent |
+| AC-20 | each view model's test: a rename, photo, description, member joining, leaving, promoted, a permission change and the owner removed while open, with the screens' rules |
+| AC-21 | `StateRestorationTester` on each new screen: picks, typed name and description, timer, permissions, member search, scroll, open dialog and sheet, the spans; spoken labels with `onNodeWithContentDescription`; TalkBack on the phone in the hands-on run |
+| AC-24 (screen half) | `GroupLogTest` gains the view models' and UI states' `toString`s |
+| AC-25 (screen half) | `GroupInfoScrollTest`, `MentionPopupSpeedTest`; a look on the phone in the hands-on run |
+| AC-26 | `UnlinkTest` with each new key open |
+| AC-27 | the screenshots above; build.md lists each difference |
+| AC-28 | the hands-on run below |
+
+**Hands-on (AC-28, intent question 13):** the owner is told before the run and names the test contact for it. On the
+phone, a test group made with only that contact (its name and number stay out of the repository): made with a photo,
+a timer and the five permissions (Invite via link on, Send messages off); then the name, description and photo edited;
+each permission switched; the contact made admin, dismissed, removed and added back; the invite link copied, shared to
+only to a chat the owner names for the run, and reset; mentions of the contact and "@all" sent and one edited; group
+info, member search
+and the popup typed in the debug app's sample host on the 1,024-member sample (made-up data, no account); the approval
+dialog only if the
+owner names a second number to ask to join (part 1 question 2, else listed as not checked); then Exit and delete, which
+ends the test group. Also checked first in this run, before `feature/groups-new` merges: the create request's three
+settings and the "Invite via link" switch (part 1's EGM choice); if WhatsApp refuses either, the run stops and the owner
+is asked. Each step is checked on the primary phone. The run's notes go in `docs/runs/` without names, numbers or links.
+
+#### Document changes, part 2
+
+- DESIGN §8 names `ZapMentionPopup`, `ZapSwitchRow`, `ZapCountedField`, `ZapLargeFab`, `ZapChipRow` and the group icon
+  avatar; §15 row 14 (group info) marked built. §11 already holds the lines part 1 set.
+- System reviews 05 (group info and its screens), 03 (the popup and spans), 02 (the menu item and New chat's row), each
+  in the pull request that changes the module.
+- `CLAUDE.md`'s test and image counts in each pull request.
+- Item 13's plan gains nothing from here; if its part 2 has no square lock, step 2 adds it (Risks).
+
+#### Rejected alternatives, part 2
+
+- **New group in `:feature:chats`** (part 1's outline): the picker would be copied into two modules, since Add members
+  must be in `:feature:chatinfo` with group info. One module holds both.
+- **`NewGroupKey(step)` with one shell key per step:** the picks, name and photo would need a store shared between
+  three keys' view models; one key with pages keeps them in one view model.
+- **Mentions as `TextFieldValue` annotations:** `cap()` and every `copy()` drop them, and the IME rewrites the
+  annotated string; a span list beside the text is checked by one function.
+- **Keeping the spans in the draft:** the draft goes to the core as text; spans there would need a core change for a
+  small gain (question 5).
+- **The invite link in the `SavedStateHandle`:** that writes it to the saved state bundle on disk when the app is
+  stopped; the spec holds it in memory only.
+- **The refused dialog on the New group screen:** the spec opens the conversation first and shows the dialog there;
+  the shell's `pendingRefused` does that without the conversation module knowing about groups' dialogs.
+- **A custom crop for groups:** item 13's editor with a square lock, so one editor exists.
+- **The refused dialog and invite sheet as shell keys:** a key draws a full screen; the spec asks for a dialog over
+  the screen the owner is on, which the overlay gives.
 
 ### Rejected alternatives
 
@@ -685,6 +1270,52 @@ the test contact (its name and number stay out of the repo); the owner is told f
    **Answer (owner, 2026-12-24):** yes; the lines are in DESIGN §11 in this pull request.
 4. **EGM review.** Run the EGM review on this plan before you agree to it? Recommendation: run it, as for the spec.
    **Answer (owner, 2026-12-24):** yes.
+
+### Part 2 questions
+
+1. **Three pull requests.** Part 2 is large. Build it as three branches in order: `feature/groups-info` (group info, the
+   member sheet, leaving, the header tap and mentions), `feature/groups-admin` (Edit group, the photo, Add members,
+   permissions, the invite link and sheet, requests) and `feature/groups-new` (New group)? Recommendation: yes; the
+   first needs only items 17, 18 and 21, the second also waits for item 13's crop editor, and each stays small enough to
+   review.
+   **Answer (owner, 2026-12-25):** recommendation taken; the owner asked for every open suggestion to be taken and EGM
+   reviews kept.
+2. **Other items' names.** Items 13, 17, 18 and 21 are not built, and the part 2s of 17, 18 and 21 are drafts.
+   Recommendation: this part uses the names their documents give, and is checked again against each as merged before
+   building; a moved name is fixed here first.
+   **Answer (owner, 2026-12-25):** recommendation taken; the owner asked for every open suggestion to be taken and EGM
+   reviews kept.
+3. **Item 13's crop editor.** The group photo needs item 13's crop editor locked to a square, and `:feature:chatinfo`
+   must be able to reach it. Recommendation: item 13's part 2 puts the editor where every feature module can use it
+   (`core:designsystem`) with a square lock; if it lands elsewhere or without the lock, `feature/groups-admin` moves it
+   or adds the lock first, keeping item 13's tests green.
+   **Answer (owner, 2026-12-25):** recommendation taken; the owner asked for every open suggestion to be taken and EGM
+   reviews kept.
+4. **Where New group lives.** Add members and New group's step one draw the same picker, and feature modules cannot
+   share code. Recommendation: New group goes in `:feature:chatinfo` beside Add members, as one shell key whose steps
+   are pages inside it; the menu item and New chat's row only call the shell. This replaces part 1's outline, which put
+   New group in `:feature:chats`.
+   **Answer (owner, 2026-12-25):** recommendation taken; the owner asked for every open suggestion to be taken and EGM
+   reviews kept.
+5. **Mentions in drafts.** Drafts go to the core as plain text. Recommendation: a draft keeps the text only, so a
+   mention in a draft comes back as plain "@Ada"; rotation keeps mentions. Keeping them would need a core change for
+   little gain.
+   **Answer (owner, 2026-12-25):** recommendation taken; the owner asked for every open suggestion to be taken and EGM
+   reviews kept.
+6. **Sensitive copy.** Copy link must mark the clip sensitive, as onboarding's link code does, but that code is in
+   `:feature:onboarding`. Recommendation: move it to the design system (`copySensitive`) with its test, and have
+   onboarding call it; its look and words do not change.
+   **Answer (owner, 2026-12-25):** recommendation taken; the owner asked for every open suggestion to be taken and EGM
+   reviews kept.
+7. **The "couldn't add" dialog.** The spec shows it in the new group's conversation after New group, and on group info
+   after Add members. Recommendation: the shell holds the refused people once and draws the dialog and the invite sheet
+   over that chat's conversation or group info, with their own view model scope, so the conversation module needs no
+   group code and the link is dropped when the sheet closes.
+   **Answer (owner, 2026-12-25):** recommendation taken; the owner asked for every open suggestion to be taken and EGM
+   reviews kept.
+8. **EGM review of part 2.** Recommendation: run it (owner's standing rule, 2026-12-25).
+   **Answer (owner, 2026-12-25):** recommendation taken; the owner asked for every open suggestion to be taken and EGM
+   reviews kept.
 
 ## Decided while building
 
