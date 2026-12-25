@@ -58,8 +58,9 @@ message and can unstar it.
 - Under the "Chats" title, above item 17's filter row, the search bar as DESIGN §7 draws it, with a search icon
   and the placeholder **"Search chats and messages"**. Its trailing own-avatar chip is left off until item 28 (spec
   question 1).
-- It scrolls away with the list and the title as step 3b's collapsing title does, and comes back when the list is
-  pulled down.
+- It scrolls away with the list and the title as step 3b's collapsing title does, and comes back as soon as the
+  list is scrolled back down by any amount, while the large title only returns at the top (owner, 2026-12-25, plan
+  part 2 question 2).
 - A tap expands it into expanded search with the keyboard up and the field focused.
 - The Archived screen's search icon (item 17's screen) opens the same expanded search.
 
@@ -152,7 +153,12 @@ message and can unstar it.
   newest messages shows (owner, 2026-12-22, plan review).
 - If the message is no longer in the archive (deleted, or the chat was cleared), the chat opens at the newest
   message with the snackbar **"This message isn't available anymore"**.
-- Back from the chat returns to where the owner came from (expanded search, the Starred screen).
+- If the message cannot be read from the archive, the chat opens at the newest message with the snackbar
+  **"Couldn't open this message. Try again."** (owner, 2026-12-22, plan question 2).
+- Back from the chat returns to where the owner came from (expanded search, the global Starred screen). From a
+  chat's own Starred screen, which is opened over that chat, a tap closes the Starred screen and the chat under it
+  moves to the message, so Back from the chat goes where the chat was opened from (owner, 2026-12-25, plan part 2
+  question 3).
 - Item 11 needs the same behaviour for quote taps (see "Risks and limits", shared pieces).
 
 ### The Starred screens (F-ORG-2)
@@ -368,3 +374,7 @@ The EGM review raised three more, answered together with its fixes:
 - 2026-12-22: from the plan's EGM review, owner's yes to both: opening an old message loads in one step of up to
   2000 messages, not a chain; one character under a scope shows what an empty field shows (AC-4, AC-11 and "Risks
   and limits" updated).
+- 2026-12-25: from plan part 2, owner's yes: the search bar comes back on any scroll down; a tap on a chat's own
+  Starred screen moves the chat under it to the message ("Opening a chat at a message").
+- 2026-12-25: "Opening a chat at a message" now states the words for a target that cannot be read, the owner's
+  answer 2 on plan part 1, which the plan already used.
