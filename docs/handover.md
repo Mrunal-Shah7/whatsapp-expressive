@@ -9,6 +9,8 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
+- `docs/037-groups-plan-2` (TR-065, change 037): item 22's plan part 2 (the screens), documents only; EGM review,
+  then merge on green under the owner's standing rule (2026-12-25).
 - `feature/media-send-bridge` (TR-055, change 028): item 13, plan part 1 (agreed: owner, 2026-12-22): the core change in the
   fork (`feature/android-media-send`), then the bridge, then `feature/media-send-data`. Part 2, the screens, still needs its plan.
 - `docs/042-video-calls-plan` (TR-076, change 042): intent and spec accepted and merged (owner, 2026-12-24, PRs 108 and 120; the call window and the camera-off start for item 31 included); plan part 1 agreed (owner, 2026-12-24, PR 129; yes to all six, EGM review done and its fixes applied); part 2 is written after part 1 is built and its frame copy benchmark passes on both phones. Documents only: built after item 25 and the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22). The merged branches `docs/042-video-calls-spec` and `docs/042-video-calls-plan` are left for the owner to delete.
