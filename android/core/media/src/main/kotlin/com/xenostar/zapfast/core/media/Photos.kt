@@ -6,6 +6,8 @@ import android.graphics.Color
 import android.graphics.ImageDecoder
 import android.graphics.Matrix
 import android.os.Build
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
 import com.xenostar.zapfast.core.model.CropRect
 import com.xenostar.zapfast.core.model.PhotoEdit
 import com.xenostar.zapfast.core.model.PixelSize
@@ -64,13 +66,13 @@ internal object Photos {
 
     private fun shrunk(photo: Bitmap, target: ((PixelSize) -> PixelSize)?): Bitmap {
         val size = target?.invoke(PixelSize(photo.width, photo.height)) ?: return photo
-        return Bitmap.createScaledBitmap(photo, size.width, size.height, true)
+        return photo.scale(size.width, size.height)
     }
 
     /** JPEG has no see-through pixels: left alone they turn black (owner, 2026-12-22). */
     private fun onWhite(photo: Bitmap): Bitmap {
         if (!photo.hasAlpha()) return photo
-        val opaque = Bitmap.createBitmap(photo.width, photo.height, Bitmap.Config.ARGB_8888)
+        val opaque = createBitmap(photo.width, photo.height)
         Canvas(opaque).apply {
             drawColor(Color.WHITE)
             drawBitmap(photo, 0f, 0f, null)

@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.core.net.toUri
 import com.xenostar.zapfast.core.media.isStorageFull
 import com.xenostar.zapfast.core.model.UploadFailure
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -19,7 +20,7 @@ interface UploadSources {
     /** Asks that [source] may still be read at its turn; false when it must be copied now, and is not held. */
     fun hold(source: String): Boolean
 
-    /** Asks that [source] may still be read at its turn; false when it must be copied now: it is not held then. */
+    /** A holder does not need it any more. The last one lets go of it; a file of ZapFast's own is deleted then. */
     fun release(source: String)
 
     /** Copies [source] to [to]; null when done. */
@@ -92,6 +93,5 @@ constructor(@param:ApplicationContext private val context: Context) : UploadSour
         }
     }
 
-    private fun contentUri(source: String): Uri? =
-        Uri.parse(source).takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
+    private fun contentUri(source: String): Uri? = source.toUri().takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
 }

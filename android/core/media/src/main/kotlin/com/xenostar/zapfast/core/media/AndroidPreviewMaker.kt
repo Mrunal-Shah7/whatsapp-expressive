@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import androidx.core.net.toUri
 import com.xenostar.zapfast.core.model.PhotoEdit
 import com.xenostar.zapfast.core.model.PixelSize
 import com.xenostar.zapfast.core.model.UploadKind
@@ -81,8 +82,7 @@ constructor(@param:ApplicationContext private val context: Context) :
         return size.takeIf { written }
     }
 
-    private fun contentUri(source: String): Uri? =
-        Uri.parse(source).takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
+    private fun contentUri(source: String): Uri? = source.toUri().takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
 
     private fun small(size: PixelSize, side: Int): PixelSize {
         val longer = max(size.width, size.height)

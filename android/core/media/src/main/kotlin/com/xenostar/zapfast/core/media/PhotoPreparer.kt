@@ -1,5 +1,9 @@
+// Android 12 and later read a photo's orientation themselves; the library lint asks for is for older ones.
+@file:SuppressLint("ExifInterface")
+
 package com.xenostar.zapfast.core.media
 
+import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
