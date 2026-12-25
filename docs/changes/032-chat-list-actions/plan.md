@@ -439,7 +439,7 @@ Tests are in the same module's `src/test/kotlin/`, same package path.
   scrolls when too wide), `ZapSheet`, `ChoiceDialog`, `longPressFirst` and the conversation's selection bar. Item 17
   reuses the toolbar, the sheet and `longPressFirst`; the conversation's bar stays its own.
 - `ZapButtonGroup` (`ds/expressive/ButtonGroup.kt`) is a fixed number of equal options that cannot scroll, so it
-  cannot hold up to 24 filters (question 2 below).
+  cannot hold up to 24 filters (question 3; owner, 2026-12-25: a new scrolling row).
 - The icons `keep_off`, `unarchive` and `mark_chat_read` are not vendored; no sub-screen top bar exists yet.
 
 #### Files that change, part 2
@@ -459,7 +459,7 @@ Tests are in the same module's `src/test/kotlin/`, same package path.
 | `chats/labels/LabelsViewModel.kt`, `LabelsScreen.kt`, `LabelEditor.kt` | new: the Labels screen and the editor sheet, which the labels sheet's "New label" opens too |
 | `chats/RowDescription.kt` | edited: "selected" / "not selected"; the Archived row's words |
 | `android/feature/chats/src/main/res/values/strings.xml` | edited: every text in the spec (below) |
-| `ds/expressive/FilterRow.kt` | new: `ZapFilterRow` (question 2) |
+| `ds/expressive/FilterRow.kt` | new: `ZapFilterRow` (question 3) |
 | `ds/component/ZapSubScreenBar.kt` | new: back, the title in `headlineMediumEmphasized`, optional actions, on M3E `MediumFlexibleTopAppBar`, collapsing as DESIGN §8 says; items 18 and 28 reuse it |
 | `android/core/designsystem/tools/fetch-assets.mjs` | edited: `keep_off unarchive mark_chat_read` added; the generated `ZapIcons.kt` and drawables regenerated (146 icons) |
 | `shell/MainShell.kt` | edited: `ArchivedKey`, `LabelsKey`; the nav bar hides while Chats selects; `open(chat)` keeps Archived under a chat opened from it |
@@ -543,7 +543,7 @@ action's verb, plays `Reject`, and keeps the selection.
 - One snackbar at a time; a new notice replaces the shown one. Refusals and failures play `Reject`; none plays on
   `Moved`.
 - **Where they show:** Chats and Archived each collect while on screen. An outcome that comes while neither is on
-  screen is kept, the newest only, and shown on return if it is less than a minute old (question 1).
+  screen is kept, the newest only, and shown on return if it is less than a minute old (question 2; owner, 2026-12-25).
 - The host sits 24 dp above the toolbar while selecting, else above the nav bar's room; on Archived, above the
   navigation bar inset.
 
@@ -763,13 +763,17 @@ the filters and the Archived row; rotation mid-selection.
 2. **Part 2, results that come while you're in a chat:** a "Chat archived" or a failure can arrive after you've
    opened a chat. Show the newest one when you come back to the list, if it is under a minute old? Recommendation:
    yes; a failure is otherwise lost, and an older one is no longer news.
+   **Answer (owner, 2026-12-25):** yes.
 3. **Part 2, the filter row:** the overhaul's button group can't scroll, and with labels there can be 24 filters.
    Build a new scrolling row with the same connected shapes, where a pressed button changes only its own corners?
    Recommendation: yes; it keeps DESIGN's look, and neighbours can't make room in a row that scrolls.
+   **Answer (owner, 2026-12-25):** yes.
 4. **Part 2, back from a chat opened on Archived:** go back to the Archived screen, as WhatsApp does?
    Recommendation: yes; the shell then keeps Archived under the chat.
+   **Answer (owner, 2026-12-25):** yes.
 5. **Part 2, EGM review:** run it on part 2 before you agree to it? Recommendation: run it, since it adds swipes
    and actions on the real account.
+   **Answer (owner, 2026-12-25):** run it.
 
 ## Decided while building
 
