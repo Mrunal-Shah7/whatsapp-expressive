@@ -85,13 +85,17 @@ private fun Thumb(item: SendPage, index: Int, state: SendUiState, callbacks: Sen
         // Not under the bin: two icons on each other read as neither.
         if (!shown) Icon(kindIcon(item), null, tint = colors.onSecondaryContainer)
         item.picture?.let { AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-        if (shown) {
+        // A video's picture alone would pass for a photo.
+        val mark = if (shown) ZapIcons.Delete else ZapIcons.Videocam.takeIf { item.isPicturedVideo }
+        if (mark != null) {
             Box(Modifier.size(28.dp).background(MediaScrim, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(ZapIcons.Delete.painter(), null, Modifier.size(18.dp), tint = Color.White)
+                Icon(mark.painter(), null, Modifier.size(18.dp), tint = Color.White)
             }
         }
     }
 }
+
+private val SendPage.isPicturedVideo: Boolean get() = kind == UploadKind.Video && picture != null
 
 @Composable
 private fun kindIcon(item: SendPage) = when (item.kind) {

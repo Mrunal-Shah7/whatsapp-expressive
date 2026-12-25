@@ -6,9 +6,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import com.xenostar.zapfast.core.designsystem.component.AttachPage
+import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Reaction
@@ -24,6 +27,7 @@ import com.xenostar.zapfast.feature.conversation.ConversationUiState
 import com.xenostar.zapfast.feature.conversation.OpenAt
 import com.xenostar.zapfast.feature.conversation.Session
 import com.xenostar.zapfast.feature.conversation.StatusLine
+import com.xenostar.zapfast.feature.conversation.send.SendPage
 import java.time.Clock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -38,7 +42,7 @@ private const val STEP_MS = 1_000L
  */
 // Its functions are what can happen in a chat, one each.
 @Suppress("TooManyFunctions")
-internal class SampleConversation(private val group: Boolean) {
+internal class SampleConversation(private val group: Boolean, picks: () -> List<SendPage> = { emptyList() }) {
     private var messages by mutableStateOf(
         if (group) {
             SampleConversations.groupMessages
@@ -56,10 +60,13 @@ internal class SampleConversation(private val group: Boolean) {
     val failures = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val selection = SampleSelection({ messages }, { messages = it }, ::reply, ::edit)
 
+    val sending =
+        SampleSending(ChatId(id), picks) { message, content -> add(own("").copy(id = message, content = content)) }
+
     val items by derivedStateOf {
         val sample = if (group) SampleConversations.groupConversation else SampleConversations.mayaConversation
         val typist = if (typing) SampleConversations.JONAS to "Jonas" else null
-        sampleItems(sample.copy(messages = messages), group, typist, selection.marks)
+        sampleItems(sample.copy(messages = messages), group, typist, selection.marks.copy(uploads = sending.uploads))
     }
 
     fun state(chatId: String, title: String) = ConversationUiState(
@@ -104,6 +111,8 @@ internal class SampleConversation(private val group: Boolean) {
             "preview" -> preview()
 
             "fail" -> fail()
+
+            "uploads" -> sending.showStates()
         }
     }
 
@@ -189,6 +198,21 @@ internal class SampleConversation(private val group: Boolean) {
         }
     }
 
+    fun attach(page: AttachPage?) {
+        composer = composer.copy(attach = page)
+    }
+
+    /** Files are "picked": the send preview opens with what was typed as the first one's caption. */
+    fun pick() {
+        attach(null)
+        sending.pick(composer.value.text)
+    }
+
+    /** What was typed went with the files. */
+    fun clear() {
+        composer = ComposerUi()
+    }
+
     fun closePreview() {
         composer = composer.copy(preview = null)
     }
@@ -213,6 +237,7 @@ internal fun SampleConversationPage(
         SampleInfoPage(chat, message) { chat.selection.info = null }
         return
     }
+    val scope = rememberCoroutineScope()
     ConversationScreen(
         state = chat.selection.on(chat.state(chatId, title), selected),
         chatId = chatId,
@@ -231,17 +256,22 @@ internal fun SampleConversationPage(
                 onValueChange = chat::type,
                 onSend = chat::send,
                 onCancel = chat::closeCard,
-                onClosePreview = chat::closePreview
+                onClosePreview = chat::closePreview,
+                onAttach = chat::attach
             ),
+        attach = chat.attachActions(),
         bubbleActions = BubbleActions(
             onReply = chat::reply,
             onSelect = { chat.selection.toggle(it.id) },
             onDelete = chat.selection::ask,
             onQuoteTap = chat.selection::goToQuote,
-            onReactionsTap = chat.selection::whoReacted
+            onReactionsTap = chat.selection::whoReacted,
+            onCancelUpload = chat.sending::cancel,
+            onRetryUpload = { scope.launch { chat.sending.carry(it) } }
         ),
         selectionCallbacks = chat.selection.callbacks,
         onJumped = chat.selection::jumped,
         failures = chat.failures
     )
+    SampleSendPreview(chat)
 }

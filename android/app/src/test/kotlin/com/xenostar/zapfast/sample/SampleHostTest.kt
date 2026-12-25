@@ -121,6 +121,21 @@ class SampleHostTest {
     private fun bubbles(text: String) =
         rule.onAllNodes(hasContentDescription(text, substring = true, ignoreCase = true)).fetchSemanticsNodes().size
 
+    /** Change 028: from the attach button over the preview to the bubble in the chat, on made-up files. */
+    @Test
+    fun filesAreSentInTheSampleChat() {
+        open("conversation")
+        rule.onNodeWithContentDescription("Attach").performClick()
+        rule.onNodeWithText("Gallery").performClick()
+        rule.onNodeWithText("Add a caption").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Send").performClick()
+        rule.mainClock.advanceTimeBy(20_000)
+        rule.waitForIdle()
+        rule.onNodeWithText("Trail map.pdf", substring = true, useUnmergedTree = true).assertIsDisplayed()
+        event("uploads")
+        assertTrue(bubbles("Waiting for connection") > 0)
+    }
+
     // --- The chat list's events (change 026) ---
 
     /** The rows in view from the top down, as TalkBack reads them. */

@@ -62,13 +62,26 @@ private const val CODE_SECONDS = 180
 /** One of the host's pages (plan 023); an unknown name is Chats. Whatever is typed or tapped is forgotten on close. */
 @Composable
 internal fun SamplePage(page: String, files: SampleFiles, events: Flow<String>, onExit: () -> Unit) = when (page) {
-    "conversation" -> SampleConversationPage(remember { SampleConversation(group = false) }, events, onExit)
-    "group" -> SampleConversationPage(remember { SampleConversation(group = true) }, events, onExit)
+    "conversation" -> SampleConversationPage(
+        remember {
+            SampleConversation(group = false, files::picks)
+        },
+        events,
+        onExit
+    )
+
+    "group" -> SampleConversationPage(remember { SampleConversation(group = true, files::picks) }, events, onExit)
+
     "link" -> LinkPage(onExit)
+
     "onboarding" -> SampleOnboardingPage(events, onExit) { ChatsPage(events) }
+
     "viewer" -> ViewerPage(files.album, onExit)
+
     "player" -> ViewerPage(listOf(files.video), onExit)
+
     "motion" -> MotionPage()
+
     else -> ChatsPage(events)
 }
 
