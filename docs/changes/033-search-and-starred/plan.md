@@ -925,16 +925,20 @@ From part 2 (2026-12-25):
   as it was (spec question 4). Recommendation: draw it as its own screen (`SearchKey`) that grows out of the bar with
   a shared-element animation, looks the same as the mock, and keeps its results and scroll under an opened chat;
   DESIGN's screen table and §8 are corrected when it is built.
+  **Answer (owner, 2026-12-25):** yes.
 - **P2-2. The search bar when scrolling.** The spec says it scrolls away with the title and "comes back when the list
   is pulled down". Recommendation: it comes back as soon as the list scrolls down by any amount, like the nav bar,
   while the large title only returns at the top, so search is one short scroll away from anywhere in the list.
+  **Answer (owner, 2026-12-25):** yes; the spec's wording is made plain, with a Revisions entry.
 - **P2-3. A tap on a chat's own Starred screen.** The chat is already open under that screen. Recommendation: the
   Starred screen closes and that same chat moves to the message, as part 1 planned, so the chat keeps what it has
   loaded and there is never a second copy of it. Back from the chat then goes to wherever the chat was opened from,
   not back to Starred; the spec's "Back returns to where the owner came from" gets a revision for this one case. The
   global Starred screen is unchanged: Back from a chat opened there returns to it.
+  **Answer (owner, 2026-12-25):** yes; the spec is revised, with a Revisions entry.
 - **P2-4. EGM review of part 2:** run it in this cloud session before you agree part 2, as for part 1 (the add-on is
   installed for this session only)? Recommendation: yes.
+  **Answer (owner, 2026-12-25):** yes; run before part 2 is agreed.
 
 ## Decided while building
 
