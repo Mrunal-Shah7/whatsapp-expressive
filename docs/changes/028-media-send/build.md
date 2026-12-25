@@ -23,8 +23,9 @@ Not a bug: the bridge had no command for files, and the core told a sender only 
 ## How it was checked
 
 - **Core:** 1,463 tests (15 new), `clippy` with and without the desktop, `fmt`.
-- **Bridge:** BRIDGE
-- **Android:** ANDROID
+- **Bridge:** 72 tests (5 new), `clippy`, `fmt`; the core built for arm64.
+- **Android:** `spotlessCheck detekt lint test verifyRoborazziDebug :app:assembleDebug`: 1184 tests in 152 classes, 0 failures; 261
+  images, none changed.
 - **Review of the core and the bridge** (a fresh reader): 5 important, 3 small; all fixed but one small one (plan, "Decided while
   building"), each important one with a test but the archive failing in the middle of a delete.
 - **Hands-on:** none: nothing can be reached from the screen.
