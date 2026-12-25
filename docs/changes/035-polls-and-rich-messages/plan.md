@@ -528,8 +528,8 @@ core's English error words for a refused poll pass through `PollCreated.error` u
    and their tests; `SensitiveClip` (with `CopyCode.kt` calling it); `RichRepository`; `LocationReader` and the manifest
    permissions; `PickedContactReader`; `Handoffs`; `DataModule`; the fakes; the samples; the TRD, the system reviews and
    `CLAUDE.md`. Still nothing new shows.
-4. **Part 2:** written into this plan when "Two parts" says, and agreed. Steps 1 to 4 are built only after the UI
-   overhaul is done, in the owner's own session.
+4. **Part 2:** its steps 4 to 8 ("Order of work, part 2") take this step's place. Every step is built in the owner's
+   own session, after the UI overhaul (done, PR 130).
 
 ### Risks
 
@@ -611,327 +611,498 @@ Hands-on: part 1 changes nothing on screen. After step 2, open a chat with a pol
 
 ### Part 2: the screens
 
-**Status of part 2:** Draft. **EGM review of part 2:** not run.
-
 Part 2 draws what part 1 delivers, on the conversation as the UI overhaul left it on main (PR 130). It adds the poll,
 location, contact and interactive bubbles and their sheets, Create poll, Send location, Send contact, the link dialog
-and the attach sheet's Location, Contact and Poll tiles. It changes no bridge, model or repository type of part 1, and
-the core does not change again.
+and the attach sheet's Location, Contact and Poll tiles. It changes no bridge or model type of part 1, and the core
+does not change again. Its steps 4 to 8 replace part 1's step 4 ("Order of work").
 
 #### What part 2 needs from earlier work
 
 - **Part 1 of this plan, built:** `Rich.kt`, `PollRules`, `RichRepository`, `LocationReader`, `PickedContactReader`,
-  `Handoffs.kt`, `Coordinates`, `LinkHost` and the samples. Nothing of part 2 is built before part 1 merges.
-- **Item 13's part 2** (the attach button and the attach sheet, not written yet): steps 7 and 8 below add three tiles to
-  its sheet, so they are built after it merges (part 2 question 1). Steps 4 to 6 need nothing of item 13.
-- **Item 15's part 1** (`LinkRouter` and the open-chat-by-number path, agreed, not built): the contact bubble's Message
-  for a number with no chat yet (part 2 question 3).
+  `Handoffs.kt`, `SensitiveClip.kt`, `Coordinates`, `LinkHost`, `MediaKey.card` and the samples. Nothing of part 2 is
+  built before part 1 merges.
+- **Item 13's part 2** (the attach button and the attach sheet, not written yet): step 7 adds three tiles to its sheet
+  and step 6's screen is opened only by one of them, so steps 6 and 7 are built after it merges (part 2 question 1).
+  Steps 4 and 5 need nothing of item 13.
+- **Item 15** (`LinkRouter` in part 1, the shell that acts on its `state` in part 2; agreed, not built): the contact
+  bubble's Message for a number with no chat yet (part 2 question 3).
 - **Item 21** (profile photos, not built): until it is, faces and contact avatars show initials through `ShapeAvatar`,
   which already draws them.
 
-What the overhaul gives this part, on main today:
-- `ConvBubble` (`BubbleContent.kt`) draws a bubble's body in one `when (content)`; part 1 leaves the new kinds drawn
-  through `asLabelled()`. Part 2 gives each kind its own arm.
-- `MessageBubble` (`core/designsystem/component`) takes the picture slot (`mediaContent`, `media = true`) that the
-  location bubble's picture uses, as a photo bubble's does.
-- `PanelUi` (`Selection.kt`) and `ConversationPanel` (`ConversationPanels.kt`) hold the conversation's sheets and
-  dialogs; `PinsController` and `MediaController` show how a part of the screen's state lives outside the view model.
-- `ShellKey` and its entries in `MainShell.kt` open full screens over the conversation; `ForwardKey` and
-  `MessageInfoKey` carry an `opening` count so a second opening is a new entry.
-- `ZapSheet`, `ChoiceDialog`, `ZapButton` (`Filled`, `Tonal`, `Text`), `ShapeAvatar`, `SegmentedRows`, `ZapHaptic`
-  (`Reject`, `Confirm`, `ToggleOn`, `ToggleOff`), `ZapTheme.state.reduceMotion`, and the icons `Ballot`, `LocationOn`,
-  `PersonPin`, `MyLocation`, `Person`, `PersonAdd`, `DragIndicator`, `Close`, `Send`, `ContentCopy`, `OpenInNew`,
-  `Add` and `Check` in `ZapIcons`.
-- The shapes `Sunny`, `Cookie6Sided` and `Circle` (`shape/HeroShape.kt`), for the tiles.
+What the overhaul gives this part, on main today (checked 2026-12-25 at 24a1b72):
+- `ConvBubble` (`BubbleContent.kt`) draws a bubble's body in one `when (content)` and puts one
+  `clearAndSetSemantics` on the whole `MessageBubble`: TalkBack reads the bubble as one item, from
+  `bubbleDescription` (`BubbleWords.kt`), with its gestures as custom actions. Part 2 keeps that model.
+- `MessageBubble` (`<ds>/component`) takes `media`, `mediaContent`, `metaOnMedia`, `onClick` and `onClickLabel`, which
+  `ConvBubble` computes above the `when` from `content as? MessageContent.Media`.
+- `MediaController` (`MediaUi` by message id), `MediaPicture(id, content: MessageContent.Media, …)` (`MediaBubble.kt`)
+  and `MediaRepository.shown`, which starts automatic downloads for `MessageContent.Media` only.
+- `PanelUi` (`Selection.kt`), drawn by `ConversationPanel(panel, callbacks: SelectionCallbacks, moment)`
+  (`ConversationPanels.kt`), and `Panel`, the saved form of an open panel, held in `SelectionController`'s `Selected`.
+- `ConversationExits(onBack, onOpenViewer, onForward, onInfo)` and `MainShellViewModel.openInfo`, which adds
+  `MessageInfoKey(ref, ++openings)` only while that conversation is on top (`MainShell.kt`).
+- `ComposerController`, which holds a reply's quote as `Mode.Reply(id, …)` and clears it with `cancel()`.
+- `ConvFormats.moment(ms, nowMs, zone)` (`Words.kt`) for times, as pins and Message info use.
+- In `core:designsystem`: `ZapSheet`, `ChoiceDialog`, `ZapButton` (`Filled`, `Tonal`, `Text`; `ZapButtonSize.Primary`
+  for 64 dp), `ZapIconButton`, `ShapeAvatar(chatId, name, size)`, `PickRow`, `ZapLoadingIndicator`,
+  `zapSpatial(ZapSpeed)`, `ZapHaptic` (`Reject`, `Confirm`, `SegmentTick`, `ToggleOn`, `ToggleOff`),
+  `ZapTheme.state.reduceMotion`, `HeroShape` (`Cookie9`, `Cookie6`, `Sunny`, …) with `HeroShape.toShape()`, and the
+  icons `Ballot`, `Checklist`, `LocationOn`, `PersonPin`, `MyLocation`, `Person`, `PersonAdd`, `DragIndicator`,
+  `Close`, `Send`, `ContentCopy`, `OpenInNew`, `Add` and `Check` in `ZapIcons`.
+- `TextClipboard` is not used here: part 1's `copySensitive` returns whether to show "copied" itself.
 
 #### Files that change, part 2
 
 `<pkg>` and `<test>` as in "Files that change"; `<conv>` stands for
-`android/feature/conversation/<pkg>/feature/conversation` and `<convtest>` for its `<test>`; `<ds>` for
-`android/core/designsystem/<pkg>/core/designsystem`.
+`android/feature/conversation/src/main/kotlin/com/xenostar/zapfast/feature/conversation`, `<convtest>` for
+`android/feature/conversation/src/test/kotlin/com/xenostar/zapfast/feature/conversation`, `<convdevice>` for the same
+path under `src/androidTest`, `<ds>` for
+`android/core/designsystem/src/main/kotlin/com/xenostar/zapfast/core/designsystem` and `<shell>` for `android/app/src/main/kotlin/com/xenostar/zapfast/shell`.
 
 | File | Step | Change |
 |---|---|---|
-| `<ds>/component/PollBody.kt` | 4 | new: "The poll bubble": rows, radios or checks, bars, faces, the lines; stateless |
+| `<ds>/component/PollBody.kt` | 4 | new: "The poll bubble": rows, radios or checks, bars, faces, the lines; stateless; words as parameters |
 | `<ds>/component/VoterFaces.kt` | 4 | new: up to three overlapping 20 dp `ShapeAvatar`s with a 2 dp ring in the bubble's colour |
 | `<ds>/component/MapCard.kt` | 4 | new: "The map card", drawn on a `Canvas` |
 | `<ds>/component/ContactCardBody.kt` | 4 | new: "The contact bubble": one contact, several, no number |
 | `<ds>/component/CardButtons.kt` | 4 | new: "The interactive bubble": the full-width tonal buttons and the line under them |
 | `<ds>/component/CardCarousel.kt` | 4 | new: the sideways cards on a `HorizontalPager` |
-| `<conv>/BubbleContent.kt` | 4 | edited: arms for `Poll`, `Location`, `LiveLocation`, `ContactCard` and `Interactive` with a card; `BubbleActions` gains `rich: RichActions` |
-| `<conv>/RichBubbles.kt` | 4 | new: the five bubbles, between `ConvBubble` and the stateless bodies |
+| `<ds>/component/RichSheets.kt` | 5 | new: the stateless View votes, Contacts, list, Send location and Send contact sheets, as `PinsSheet` and `ReactionsSheet` are |
+| `<ds>/component/ZapSwitchRow.kt` | 6 | new: a segmented row with a leading icon, a title, a supporting line and a `Switch`, one TalkBack node with the role switch |
+| `<conv>/BubbleContent.kt` | 4 | edited: "Bubbles and TalkBack"; `BubbleActions` gains `rich: RichActions` |
+| `<conv>/BubbleWords.kt` | 4 | edited: `bubbleDescription` for the five kinds ("Bubbles and TalkBack"); `Interactive` with a card no longer adds "on your phone" |
+| `<conv>/RichBubbles.kt` | 4 | new: `RichBody`, the bodies with their words from `strings.xml`; `RichActions`; `LocalConvRich` |
+| `<conv>/RichRules.kt` | 4 | new: `replyLine` and `buttonTap` ("The interactive bubble") |
 | `<conv>/RichController.kt` | 5 | new: "The rich controller" |
-| `<conv>/RichPanels.kt` | 5 | new: View votes, View all, the list sheet, the link dialog, the coordinates dialog, Send location, Send contact and the location dialogs |
-| `<conv>/Selection.kt` | 5 | edited: `PanelUi` gains `Votes`, `Contacts`, `ListChoice`, `Link`, `Coordinates`, `Location`, `LocationRefused`, `LocationOff`, `SendContact` |
-| `<conv>/ConversationPanels.kt` | 5 | edited: draws the new panels from `RichPanels.kt` |
-| `<conv>/ConversationViewModel.kt`, `ConversationUiState.kt` | 5 | edited: owns a `RichController`; the UI state gains `rich: RichUi` |
-| `<conv>/ConversationScreen.kt` | 5, 7 | edited: collects `RichEffect`s (snackbars, hand-overs, the permission request, the pickers) |
+| `<conv>/RichPanels.kt` | 5 | new: draws each rich `PanelUi` with the `<ds>` sheets and the dialogs |
+| `<conv>/Selection.kt` | 5 | edited: `PanelUi` gains the rich cases ("One panel at a time") |
+| `<conv>/ConversationPanels.kt` | 5 | edited: `ConversationPanel(panel, callbacks, rich: RichCallbacks, moment)` draws the rich cases from `RichPanels.kt` |
+| `<conv>/ConversationViewModel.kt`, `ConversationUiState.kt` | 5 | edited: new injected `RichRepository`, `LocationReader`, `PickedContactReader`; owns a `RichController`; `rich: RichUi`; "One panel at a time" |
+| `<conv>/ComposerController.kt` | 5 | edited: `quoteId(): String?` and `clearQuote()` for a location or contact sent from the sheet |
+| `<conv>/MediaController.kt`, `MediaBubble.kt` | 4 | edited: "Card pictures" |
+| `android/core/data/src/main/kotlin/com/xenostar/zapfast/core/data/media/MediaRepository.kt` | 4 | edited: `shown` also starts card pictures under the photo rules ("Card pictures") |
+| `<conv>/ConversationScreen.kt` | 5, 6, 7 | edited: collects `RichEffect`s (snackbars, hand-overs, the permission request, the pickers, `OpenChat`, `CreatePoll`); both `ConversationRoute` overloads take `onOpenChat` and `onCreatePoll` |
 | `<conv>/poll/CreatePollScreen.kt`, `CreatePollViewModel.kt`, `OptionList.kt` | 6 | new: "Create poll" |
-| `app/src/main/kotlin/com/xenostar/zapfast/shell/MainShell.kt` | 6 | edited: `CreatePollKey(chat, opening)` and its entry, opened from the conversation as `ForwardKey` is |
+| `<shell>/MainShell.kt` | 5, 6 | edited: `ConversationExits` gains `onOpenChat(ChatId)` (step 5, to `open(chat)`) and `onCreatePoll(ChatId)` (step 6); `CreatePollKey(chat, opening)`, `MainShellViewModel.openCreatePoll(chat)` (only while that conversation is on top, as `openInfo`) and its `createPoll` entry |
 | `<conv>/attach/RichTiles.kt` | 7 | new: the three tiles as entries of item 13's tile list |
-| `android/app/src/main/AndroidManifest.xml` | 7 | edited: a `<queries>` `<intent>` for `ACTION_VIEW` with `geo` |
+| `android/app/src/main/AndroidManifest.xml` | 5 | edited: a `<queries>` `<intent>` for `ACTION_VIEW` with `geo`, so `canOpen` sees a maps app on Android 11 and later |
 | `android/feature/conversation/src/main/res/values/strings.xml` | 4 to 7 | edited: "Words, part 2" |
-| `<convtest>/RichBubblesTest.kt`, `RichControllerTest.kt`, `RichPanelsTest.kt` | 4, 5 | new: see "Proof, part 2" |
+| `android/core/samples/src/main/kotlin/com/xenostar/zapfast/core/samples/SampleConversations.kt` | 4 | edited: `g2` becomes a `Poll` (part 1 adds the sample polls; this makes the ConvGroup mock's poll a real one) |
+| `<convtest>/RichBubblesTest.kt`, `RichRulesTest.kt`, `RichControllerTest.kt`, `RichPanelsTest.kt` | 4, 5 | new: see "Proof, part 2" |
+| `<convtest>/ConversationViewModelTest.kt`, `ColourChangeTest.kt`, `ConversationRouteTest.kt`, `MessageActionsViewModelTest.kt` | 5 | edited: build the view model with the three new fakes |
+| `<convtest>/BubbleWordsTest.kt`, `MediaControllerTest.kt` | 4 | edited: the new descriptions; card picture keys |
 | `<convtest>/poll/CreatePollViewModelTest.kt`, `CreatePollScreenTest.kt` | 6 | new |
+| `<convtest>/attach/RichTilesTest.kt` | 7 | new |
 | `<convtest>/RichScreenshotTest.kt` | 4 to 7 | new: "Screenshots" |
-| `android/feature/conversation/src/test/snapshots/*.png` | 4 to 7 | new golden images |
-| `android/feature/conversation/src/androidTest/.../RichHandoffTest.kt` | 7 | new: instrumented, the hand-overs and the log check |
+| `android/feature/conversation/src/test/snapshots/*.png` | 4 to 7 | new golden images; `ConvGroup-*` and `ConvGroupRaised-*` (7 images) recorded again, since `g2` is now drawn as a poll |
+| `android/app/src/test/kotlin/com/xenostar/zapfast/shell/MainShellTest.kt` | 5, 6 | edited: `openCreatePoll` only over its conversation; `onOpenChat` replaces the conversation |
+| `<convdevice>/RichDeviceTest.kt`, `<convdevice>/RichTestHost.kt` | 5, 7 | new: "Device tests" |
+| `android/feature/conversation/src/androidTest/AndroidManifest.xml` | 5 | new: `GeoStubActivity` with an `ACTION_VIEW` `geo` filter ("Device tests") |
+| `android/feature/conversation/build.gradle.kts` | 5 | edited: `testInstrumentationRunner`; `androidTestImplementation` of the test runner, `ext.junit`, Compose `ui-test-junit4` and `:core:testing`, `debugImplementation` of `ui-test-manifest` |
+| `scripts/phone-tests.ps1`, `.github/workflows/ci.yml` | 5 | edited: `:feature:conversation:connectedDebugAndroidTest` beside the two modules they run; the CI job's path filter takes `android/feature/conversation/**` |
 | `docs/design/DESIGN.md` | 4 | edited: "Document changes, part 2" |
-| `CLAUDE.md`, `docs/changes/035-polls-and-rich-messages/build.md`, `docs/handover.md`, `docs/triage.md`, `docs/system-review/03-conversation-and-messaging.md` | 4 to 8 | edited, as the cycle asks |
+| `CLAUDE.md`, `docs/changes/035-polls-and-rich-messages/build.md`, `docs/handover.md`, `docs/triage.md`, `docs/system-review/03-conversation-and-messaging.md` | 4 to 8 | edited, as the cycle asks; `CLAUDE.md`'s device-test line names `RichDeviceTest` and its count |
+
+#### Bubbles and TalkBack
+
+`ConvBubble` keeps one `MessageBubble` and one `clearAndSetSemantics` for every kind. For the five new kinds:
+
+- **Body:** the `when` gains arms for `Poll`, `Location`, `LiveLocation` with a position, `ContactCard` (not
+  `tooLarge`) and `Interactive` with a `card`, each calling `RichBody(item, rich, actions.rich, inert || selecting)`.
+  A live location with no position, a too-large card and an `Interactive` with no card keep part 1's labelled arm.
+- **Picture slot:** `media = true` and `mediaContent` for a location (its picture or `MapCard`, "The location bubble")
+  and for an interactive card with an `image` ("Card pictures"); `metaOnMedia` stays `false` for both, since text
+  follows the picture.
+- **Whole-bubble tap:** `onClick` and `onClickLabel` are "Open in maps" for a location and Message for a one-contact
+  card that shows Message ("The contact bubble"); `null` otherwise. Retry of a failed send still wins.
+- **Inert or selecting:** `RichBody` gets `enabled = false`: no row, button or picture takes a tap and no custom action
+  below is added, as with media today. Message info (`inert = true`) draws the bodies with the state they have.
+- **Swipe to reply:** `replyable` stays as `Items.kt` sets it. A carousel's pager takes sideways drags that start on
+  it, so a swipe there moves cards; Reply on a carousel bubble is in the long-press menu and in TalkBack's actions.
+- **Description** (`bubbleDescription`, with the words of "Words, part 2"):
+  - poll: "Poll: <question>", then for each answer "<answer>, <n> votes" (plural) with ", your vote" when chosen, then
+    the vote line and the earlier-votes line when shown;
+  - location: "Location: <name or coordinates>", the address, and for live "Live location, updated <time>" or "Live
+    location ended";
+  - contact: "Contact: <name>, <shown number>", or "<first name> and N others", or "No phone number";
+  - interactive: the card's body, then each button's label, then "Card <i> of <n>" for a carousel's shown card, then
+    the line under the buttons.
+- **Custom actions**, added after today's reply, react, forward and delete actions while `enabled`:
+  - poll rows: "Vote for <answer>", or "Remove vote for <answer>" when chosen, one per answer, calling `onAnswer`;
+    "View votes"; "Load earlier votes" when that line is `Failed`;
+  - location: the whole-bubble tap above, as `onClick`;
+  - contact: "Message <name>" and "Add <name> to contacts" per contact shown, or "View all";
+  - interactive: one action per enabled button, named by its label (a link button "<label>, opens a link"), and
+    "Next card" and "Previous card" on a carousel;
+  - none for a disabled row or button.
+- **Live region:** none; the vote line's change is read through a snackbar only on failure, as part 1's words say, and
+  "Sending vote…" is part of the description when TalkBack next reads the bubble.
+
+`RichActions` (in `RichBubbles.kt`, built once by the screen from `RichController`):
+`onAnswer(ChatMessage, Int)`, `onViewVotes(ChatMessage)`, `onHistory(ChatMessage)`, `onShown(ChatMessage)`,
+`onButton(ChatMessage, card: Int?, button: Int)`, `onLocation(ChatMessage)`, `onMessage(ChatMessage, contact: Int)`,
+`onAdd(ChatMessage, contact: Int)`, `onViewAll(ChatMessage)`. `card` is `null` for the top card and the carousel index
+otherwise, as `MediaKey.card`.
+
+The per-message state that bubbles read comes through `LocalConvRich` (a `CompositionLocal` of `RichUi`, provided by
+`ConversationScreen` beside `LocalConvMedia`), so `BubbleActions` stays callbacks only.
 
 #### The rich controller (`RichController.kt`)
 
-Plain Kotlin owned by `ConversationViewModel`, as `PinsController` is, so it is tested without Compose.
+Plain Kotlin owned by `ConversationViewModel`, as `PinsController` is, so it is tested without Compose but with
+Robolectric where it builds an `Intent` (`RichControllerTest` runs under Robolectric for that).
 
-- **Inputs:** the chat, `RichRepository`, the view model's `connected` and the composer's `writable`, and the visible
-  messages.
-- **State, `RichUi`:** `sending: Set<String>` (message ids, from `RichRepository.sending` for this chat),
-  `shakes: Map<String, Int>` (a count per poll, raised on a tap past the limit), `replyTapped: Map<String, Int>` (which
-  button is sending), and `panel: PanelUi?` for its own panels. `toString`s hide text, as part 1's do.
-- **Votes:** `onAnswer(message, index)` runs `PollRules.toggle` on the choices shown. `null` raises the shake and sends
-  nothing. Otherwise it calls `vote` with the new set; while it waits the bubble shows the new set (the owner's tap is
-  seen at once) and `voteLine` gives `Sending`. `Failed` or `TimedOut` put the shown set back to the core's
-  `state.selected` and send the snackbar "Couldn't send your vote. Try again."; `Accepted` shows the core's state as it
-  arrives.
-- **Earlier votes:** `onShown(message)` is called by the poll bubble's first composition in a session (a
-  `LaunchedEffect(message.id)`); it calls `refresh` when `historyLine` is `Missing`, and `RichRepository` keeps it to
-  once per message per process. "Couldn't load earlier votes. Tap to try again." calls `retry`.
-- **Replies:** `onButton(message, button)` acts by `ButtonAction`: `Reply` calls `reply(…, choice = null)`; `Select`
-  opens `PanelUi.ListChoice`; `Copy` calls `copySensitive` and shows "Code copied" when it returns true; a button with a
-  `url` opens `PanelUi.Link` when `LinkHost.parts` reads it, and does nothing otherwise; `Unavailable` takes no tap.
-  `Failed` or `TimedOut` of a reply show "Couldn't send your reply. Try again." (words the spec leaves to the plan).
-- **Locations:** `onLocationTap(content)` asks `canOpen(mapsIntent(…))` and emits `RichEffect.Open(intent)`, or opens
-  `PanelUi.Coordinates`.
-- **Contacts:** `onMessage(contact)` and `onAdd(contact)` ("The contact bubble").
-- **Sending a location or a contact:** "Send location" and "Send contact" below. `Refused(Offline)` shows "Not
-  connected. Nothing was sent."; `Refused(Blocked)` and `Refused(ReadOnly)` show "You can't send messages to this chat";
-  `Refused(QuoteUnavailable)` and `Refused(Invalid)` show "Couldn't send. Try again." (words the spec leaves to the
-  plan); `Accepted` closes the sheet.
-- **Effects, `RichEffect`:** `Snackbar(words)`, `Open(intent)` (maps, new contact, browser, settings), `AskLocation`
-  (the permission request), `PickContact`, `PickNumber`, `OpenChat(chat)`, `CreatePoll`. The screen starts every intent
-  in a `try` and shows "No app can open this." on `ActivityNotFoundException`.
+- **Constructor:** `RichController(chat: ChatId, scope: CoroutineScope, repository: RichRepository, location:
+  LocationReader, picked: PickedContactReader, context: Context, composer: ComposerController, chats:
+  StateFlow<Set<ChatId>>)`. The view model passes its `viewModelScope`, its `@ApplicationContext`, its composer, and
+  the ids in the chat list (from the chat list's flow it already reads for names). `context` is used only for
+  `canOpen` and `copySensitive`.
+- **Inputs it reads each time:** `connected` and `writable` (the view model's), and the window's messages.
+- **State, `RichUi`:**
+  - `sending: Set<String>` (message ids, from `RichRepository.sending` for this chat);
+  - `shown: Map<String, Set<Int>>` (a poll's choices as the owner just tapped them, shown until the core's
+    `state.selected` equals them, or put back on failure);
+  - `shakes: Map<String, Int>` (a count per poll, raised on a tap past the limit);
+  - `replying: Map<String, Pair<Int?, Int>>` (message id to the card and button whose reply is sending);
+  - `chatsWithAccount: Set<ChatId>` (for Message);
+  - `panel: RichPanel?` ("One panel at a time").
+  `toString`s hide text, as part 1's do.
+- **Votes:** `onAnswer(message, index)` runs `PollRules.toggle` on `shown[message] ?: state.selected`. `null` raises
+  the shake and sends nothing. Otherwise it sets `shown[message]` and calls `vote` with the new set; `voteLine` gives
+  `Sending` while `sending` holds the id. `Failed` or `TimedOut` drop `shown[message]` and emit the snackbar "Couldn't
+  send your vote. Try again."; `Accepted` leaves `shown` until the core's state matches it.
+- **Earlier votes:** `onShown(message)` is called by the poll body's `LaunchedEffect(message.id)`; it calls `refresh`
+  when `historyLine` is `Missing`, and `RichRepository` keeps it to once per message per process. `onHistory`, from
+  "Couldn't load earlier votes. Tap to try again.", calls `retry`.
+- **Replies:** `onButton(message, card, button)` acts by `buttonTap` ("The interactive bubble"). A reply sets
+  `replying` and calls `reply(…, choice = null)`; its `Failed` or `TimedOut` emit "Couldn't send your reply. Try
+  again." and clear `replying`, as `Accepted` does.
+- **Locations:** `onLocation(message)` emits `RichEffect.Open(mapsIntent(…))` when `canOpen` is true, otherwise opens
+  `RichPanel.Coordinates(message)`. Its Copy calls `copySensitive(context, "Coordinates", Coordinates.copied)` and
+  shows "Coordinates copied" when it returns true, as part 1 says.
+- **Contacts:** `onMessage`, `onAdd` and `onViewAll` ("The contact bubble").
+- **Tiles:** `onLocationTile()`, `onContactTile()` and `onPollTile()` (step 7); `onPollTile` emits
+  `RichEffect.CreatePoll`.
+- **Sheets:** `onPermission(granted: Map<String, Boolean>)`, `onLocationRetry()`, `onSendLocation()`,
+  `onContactPicked(uri: String?)`, `onNumberPicked(uri: String?)`, `onToggleNumber(index)`, `onSendContact()`,
+  `onListChoose(index)`, `onListSend()`, `onLinkOpen()`, `onCopyCoordinates()`, `onOpenSettings()`,
+  `onTurnOnLocation()` and `onClose()`, each named for what calls it in the sections below.
+- **Sending a location or a contact** closes the sheet at once (spec "Send location", step 5) and takes the composer's
+  quote (`quoteId()`, then `clearQuote()`), as a sent text does. The send runs in `scope`. `Refused(Offline)` emits
+  "Not connected. Nothing was sent."; `Refused(Blocked)` and `Refused(ReadOnly)` emit "You can't send messages to this
+  chat"; `Refused(QuoteUnavailable)` and `Refused(Invalid)` emit "Couldn't send. Try again."; the bubble the core adds
+  is the only sign of success. A second Send cannot happen, since the sheet is gone.
+- **Effects, `RichEffect`:** `Snackbar(words: Int)`, `Open(intent)` (maps, new contact, browser, settings),
+  `AskLocation`, `PickContact`, `PickNumber`, `OpenChat(chat)`, `OpenLink(link: String)` (item 15's router),
+  `CreatePoll`. The screen starts every intent in a `try` and shows `media_no_app` ("No app on this phone can open this
+  file"), the words item 12 already uses, on `ActivityNotFoundException`.
 - **A poll or card that goes away:** when the message that a panel shows leaves the window or is deleted, the panel
   closes (spec "View votes").
 
+#### One panel at a time
+
+The screen shows one panel. Rich panels are `RichPanel` ids held by `RichController` (`Votes(id)`, `Contacts(id)`,
+`ListChoice(id, card, button, chosen)`, `Link(id, card, button)`, `Coordinates(id)`, `Location(state)`,
+`LocationRefused(approximate)`, `LocationOff`, `SendContact(name, numbers, checked)`), since the location sheet's
+state and the picked contact live there. `ConversationViewModel` builds `ConversationUiState.panel` as the selection's
+panel when there is one, else the rich one; opening a rich panel ends selection mode first
+(`SelectionController.clear()`), and a long press that selects closes any rich panel (`RichController.onClose()`).
+`PanelUi` gains the drawn forms: `Votes(question, sections, hidden, history)`, `Contacts(rows)`,
+`ListChoice(title, sections, chosen)`, `Link(parts)`, `Coordinates(shown)`, `Location(state)`,
+`LocationRefused(approximate)`, `LocationOff`, `SendContact(name, numbers, checked)`. Every `toString` that would show
+a question, a name, a number, a link or coordinates hides it. `ConversationPanel` takes `rich: RichCallbacks` (the
+sheet functions above) beside `SelectionCallbacks`.
+
+Rich panels are not kept across process death; the selection's are not either (`Selected` lives in the view model).
+
 #### The poll bubble
 
-`PollBody(question, options, rows: List<PollRowUi>, line: VoteLine, history: HistoryLine?, shake: Int, onAnswer,
-onViewVotes, onHistory)`, inside `MessageBubble` with the sender's name and the meta as any bubble.
+`PollBody(question, rows: List<PollRowUi>, line: String?, history: String?, historyFailed: Boolean, shake: Int,
+enabled: Boolean, viewVotes: String, onAnswer, onViewVotes, onHistory)`, inside `MessageBubble` with the sender's name
+and the meta as any bubble. `PollRowUi(answer: String, count: Int, chosen: Boolean, share: Float, faces:
+List<Face>)`, `Face(id: String, name: String)`; `RichBody` builds the rows from the message, `shown` and `PollRules`
+at composition, and maps `voteLine` and `historyLine` to their words.
 
 - **Rows:** a 20 dp `RadioButton` when `selectable == 1`, else a 20 dp `Checkbox`, the answer in `bodyLarge`, the count
   at the end in `labelMedium`, `VoterFaces` before the count, and under them a 6 dp bar with full rounded ends:
-  `surfaceContainerHighest` track, `primary` fill at `PollRules.share`. On an outgoing bubble the track and fill take
-  the outgoing bubble's scheme (DESIGN §3.5), as the quote block does. The whole row is the tap target (at least 48 dp
-  tall), disabled unless `voteLine` is one of the select lines.
-- **Bars:** `animateFloatAsState` with the standard spatial spring (DESIGN §7); with reduce motion the bar jumps.
-- **The shake:** on each new `shake` count the line under the question moves 6 dp left and right twice within 250 ms
-  and `ZapHaptic.Reject` plays; with reduce motion only the haptic plays.
-- **Lines:** `voteLine` and `historyLine` map to the spec's words ("Words, part 2"); `Failed` is a text button that
-  calls `onHistory`. "View votes" is a `ZapButton(Text)` above the meta.
-- **TalkBack:** each row is one node with the role radio button or checkbox, its selected state, and the description
-  "<answer>, <n> votes"; bars and faces are hidden from it. The line under the question is a live region, so "Sending
-  vote…" and the failure are read out.
+  `surfaceContainerHighest` track, `primary` fill at `share`. On an outgoing bubble the track and fill take the
+  outgoing bubble's scheme (DESIGN §3.5), as the quote block does. The whole row is the tap target (at least 48 dp
+  tall), enabled only when `enabled` and the line is a select line.
+- **Bars:** `animateFloatAsState(share, zapSpatial(ZapSpeed.Default))`; with reduce motion `zapSpatial` already gives
+  the reduced scheme, and the bar moves at its speed.
+- **The shake:** on each new `shake` count after the first composition (a `LaunchedEffect` that skips the count it
+  started with, so a recycled item does not shake) the line under the question moves 6 dp left, right, left and back
+  with `zapSpatial(ZapSpeed.Fast)` springs and `ZapHaptic.Reject` plays; with reduce motion only the haptic plays.
+- **Lines:** `line` under the question in `bodySmall`; `history` above the meta, a `ZapButton(Text)` when
+  `historyFailed`. "View votes" is a `ZapButton(Text)` above the meta.
 
-**View votes** (`PanelUi.Votes(message)`): a `ZapSheet` titled with the question in `titleLarge`; one section per
-answer in screen order with the answer as a heading and "1 vote"/"N votes", then its voters as rows of a 40 dp
-`ShapeAvatar`, the name ("You" for `fromMe`) and the time in the chat list's time words, newest first; "No votes" for an
-empty answer; "This poll doesn't show who voted." under the title for a hidden-voter poll, with counts only; "Earlier
-votes may be missing. Results update as they arrive." first while `historyLine` is not `null`. It reads the message's
-live state from the window, so it updates as votes arrive.
+**View votes** (`RichPanel.Votes`): `VotesSheet` in `RichSheets.kt`, a `ZapSheet` titled with the question in
+`titleLarge`; one section per answer in screen order with the answer as a heading and "1 vote"/"N votes", then its
+voters as rows of a 40 dp `ShapeAvatar(voter id, name)`, the name ("You" for `fromMe`) and the time in
+`ConvFormats.moment`, newest first; "No votes" for an empty answer; "This poll doesn't show who voted." under the
+title for a hidden-voter poll, with counts only; "Earlier votes may be missing. Results update as they arrive." first
+while `historyLine` is not `null`. It reads the message's live state from the window, so it updates as votes arrive.
 
 #### Create poll
 
-`CreatePollKey(chat: ChatId, opening: Int)`, opened by the Poll tile (step 7) through a `MainShell` callback as
-`ForwardKey` is, and only while that conversation is on top. `CreatePollViewModel` (assisted by the chat) holds
-`question`, `options: List<OptionUi(id, text)>` (ids kept across reordering), `multiple = true` (answer 7), `sending`
-and `discardAsked`.
+`CreatePollKey(chat: ChatId, opening: Int)`, added by `MainShellViewModel.openCreatePoll(chat)` from
+`ConversationExits.onCreatePoll`, only while that conversation is on top. `CreatePollViewModel` (assisted by the chat)
+holds `question`, `options: List<OptionUi>` with `OptionUi(id: Long, text: String)` (ids kept across reordering),
+`multiple = true` (spec answer 7), `sending` and `discardAsked`. Its draft is kept across rotation by the view model;
+it is not kept across process death, since the shell's stack is not.
 
-- **Layout** (DESIGN CreatePoll, `screens/CreatePoll-*.png`): `ZapLargeTitleBar` with Close; the Question field (radius
-  20, 72 dp) focused with the keyboard up on first open; "Options"; one field per option with `DragIndicator` at the
-  start and Close at the end, and the outlined empty field labelled "Add option" last; "+ Add option" as
-  `ZapButton(Text)`; the "Allow multiple answers" switch row with "People can pick more than one" as one segmented row (`SegmentedRows`);
-  the full-width filled "Send poll" button with `Send`, kept above the keyboard with `imePadding`.
-- **Typing:** the rules are `PollRules`' (counters from 225 and 90, input stops at 255 and 100 by code points, the
-  repeat line under each repeated option, no empty field at 12, Remove hidden while two options have text). Typing in
-  the empty field makes it an option and adds a new empty field; the new field is not focused, so the keyboard stays.
+- **Layout** (DESIGN CreatePoll, `screens/CreatePoll-*.png`): a 72 dp bar drawn as `ForwardScreen`'s header is,
+  `ZapIconButton(Close)` and "Create poll" in `titleLarge` as a heading; the Question field (radius 20, 72 dp) focused
+  with the keyboard up on first open; "Options"; one field per option with `DragIndicator` at the start and Close at
+  the end, and the outlined empty field labelled "Add option" last, with no handle (an empty field does not move);
+  "+ Add option" as `ZapButton(Text)`, which moves focus to the empty field and is hidden at 12 options;
+  `ZapSwitchRow(Checklist, "Allow multiple answers", "People can pick more than one")`, with `ZapHaptic.ToggleOn` or
+  `ToggleOff` on change; the full-width `ZapButton(Filled, ZapButtonSize.Primary)` "Send poll" with `Send`, kept above
+  the keyboard with `imePadding`. The screen has its own `SnackbarHost`.
+- **Typing:** the rules are `PollRules`' (counters from 225 and 90 shown as "<used>/<limit>" at the field's end, input
+  stops at 255 and 100 by code points, the repeat line under each repeated option, no empty field at 12, Remove
+  hidden while two options have text). Typing in the empty field makes it an option and adds a new empty field; the
+  new field is not focused, so the keyboard stays.
 - **Reordering** (part 2 question 2): `OptionList.kt` holds the options in a `Column` (at most 12, so no lazy list). A
-  long press, or a press on the handle, picks a row up: it rises with the shadow of DESIGN §7's "lift" and follows the
-  finger; crossing half of the next row swaps the two in the view model with `ZapHaptic.SegmentTick`; letting go drops
-  it with a spring. The empty field does not move and nothing moves past it. TalkBack gets the custom actions "Move up"
-  and "Move down" on each option. Reduce motion swaps rows with no spring.
+  long press, or a press on the handle, picks a row up: it rises to 6 dp `shadowElevation` with `zapSpatial` and
+  follows the finger; crossing half of the next row swaps the two in the view model with `ZapHaptic.SegmentTick`;
+  letting go drops it with `zapSpatial`. The empty field does not move and nothing moves past it. TalkBack gets the
+  custom actions "Move up" and "Move down" on each option. With reduce motion rows swap without the rise.
 - **Sending:** "Send poll" calls `createPoll` with `PollRules.draft`; while it waits the button shows a 24 dp
-  `LoadingIndicator`, the fields are read-only and Back asks nothing. `Accepted` closes the screen and the conversation
-  scrolls to its newest message; `Failed(words)` keeps everything and shows `words`, or "Couldn't send the poll. Try
-  again." when they are `null`. A create has no time limit (part 1), so Close stays live while it waits and closes the
-  screen without asking.
+  `ZapLoadingIndicator`, the fields are read-only and Back asks nothing. `Accepted` closes the screen; the poll bubble
+  then arrives at the bottom of the conversation, which follows its newest message as for any sent message (the
+  composer's own scroll is not used, since the poll was not sent from it). `Failed(words)` keeps everything and shows
+  `words`, or "Couldn't send the poll. Try again." when they are `null`, in the screen's snackbar. A create has no
+  time limit (part 1), so Close stays live while it waits and closes the screen without asking; the create goes on in
+  the repository, and its result is then not shown.
 - **Discard:** Close or Back with anything typed opens `ChoiceDialog` "Discard this poll?" with "Discard" and "Keep
   editing"; with nothing typed it closes.
-- **Process death:** the question, options and switch are kept in `SavedStateHandle`.
 
 #### The location bubble
 
-- **The picture:** `preview` (the sender's JPEG, part 1) decoded once with `BitmapFactory` off the main thread and kept
-  per message id, drawn in the bubble's picture slot at the photo bubble's width (`MediaSize`) with
-  `ContentScale.Crop` at 16:9 and the bubble's inner radius. With no preview, or one that does not decode, the
-  `MapCard` at the same size with `LocationOn`.
+- **The picture:** `preview` (the sender's JPEG, part 1) decoded with `BitmapFactory` in a
+  `produceState(message.id)` on `Dispatchers.Default`, kept by `remember(message.id)` as `BlurredPreview` keeps its
+  picture, drawn in the bubble's picture slot at the photo bubble's width (`mediaSize(width, height, maxWidth)` with
+  16:9) with `ContentScale.Crop` and the slot's own 14 dp corner (`MessageBubble`'s media corner; the spec's 20 dp is
+  the bubble's outer radius). With no preview, or one that does not decode, `MapCard(LocationOn, small = true)` at the
+  same size.
 - **Under it:** the name in `titleSmall` and the address in `bodySmall`, or `Coordinates.shown`, then the meta.
-- **Live location:** above the picture a row with `MyLocation` and "Live location"; under it "Updated <time>" in the
-  chat list's time words and "See newer positions on your phone" when `newerOnPhone`; "Live location ended" when
-  `ended`. A live location with no position keeps part 1's labelled bubble.
-- **Tap:** the whole bubble, as `RichController.onLocationTap`; TalkBack's click label "Open in maps".
-  `PanelUi.Coordinates` is a dialog with `Coordinates.shown`, "Copy" (`copySensitive` is not used: coordinates are not
-  a secret; `ClipboardManager.setPrimaryClip` with `Coordinates.copied`, and "Coordinates copied" below Android 13) and
-  "Close".
+- **Live location:** above the picture a row with `MyLocation` and "Live location"; under it "Updated <time>"
+  (`ConvFormats.moment`) and "See newer positions on your phone" when `newerOnPhone`; "Live location ended" when
+  `ended`.
+- **Tap:** the whole bubble, "Bubbles and TalkBack". `RichPanel.Coordinates` is a `CoordinatesDialog`, an
+  `AlertDialog` (since `ChoiceDialog` has no body text) with `Coordinates.shown`, "Copy" and "Close".
 
 #### The map card
 
-`MapCard(marker: ZapIcon, modifier)`, drawn with `Canvas` from the theme so it follows light, dark, the owner's scheme
-and raised contrast, and the same for every place (DESIGN §11 SendLocation):
-- `surfaceContainerHigh` fill, clipped to the given shape (radius 24 in the sheet, the bubble's inner radius in a
-  bubble);
-- four straight roads in `surfaceContainerHighest`, 10 dp wide with round caps, at fixed angles and offsets given as
-  fractions of the card's size (so the pattern scales and is the same on every phone);
-- two rounded blocks (radius 12) in `tertiaryContainer` and `secondaryContainer` at 40 % alpha;
-- the marker in the centre: a 40 dp `primaryContainer` `Cookie9Sided` shape with `PersonPin` (the sheet), or a 32 dp
-  circle with `LocationOn` (a bubble), the icon in `onPrimaryContainer`.
-Nothing is loaded, so it never waits, and TalkBack reads "Map".
+`MapCard(marker: ZapIcon, small: Boolean, contentDescription: String, modifier)`, drawn with `Canvas` from the theme
+so it follows light, dark, the owner's scheme and raised contrast, and the same for every place (DESIGN §11
+SendLocation). The caller clips it (radius 24 in the sheet, the picture slot in a bubble). With `w` and `h` the card's
+size:
+- `surfaceContainerHigh` fill;
+- two rounded blocks (radius 12) under the roads: `tertiaryContainer` at 40 % alpha from (0.06w, 0.40h) to
+  (0.24w, 0.66h), and `secondaryContainer` at 40 % alpha from (0.52w, 0.26h) to (0.68w, 0.54h);
+- four straight roads in `surfaceContainerHighest`, 10 dp wide with round caps: (0, 0.30h) to (w, 0.18h),
+  (0, 0.80h) to (w, 0.64h), (0.30w, 0) to (0.40w, h), (0.72w, 0) to (0.86w, h);
+- the marker in the centre: with `small = false` (the sheet), a 64 dp `primaryContainer` circle at 30 % alpha with a
+  40 dp `primaryContainer` `HeroShape.Cookie9` on it holding `PersonPin`; with `small = true` (a bubble), a 32 dp
+  `primaryContainer` circle with `LocationOn`; the icon in `onPrimaryContainer`.
+Nothing is loaded, so it never waits; TalkBack reads `contentDescription` ("Map").
 
 #### Send location
 
 From the Location tile (step 7), in `RichController`:
 1. `LocationReader.access()`: `None` or `ApproximateOnly` emits `AskLocation`; the screen asks with
-   `RequestMultiplePermissions` for fine and coarse together. On the answer, `Precise` goes on to step 2,
-   `ApproximateOnly` opens `PanelUi.LocationRefused(approximate = true)` and `None` opens
-   `PanelUi.LocationRefused(approximate = false)`: the spec's two dialogs, with "Open settings"
-   (`Settings.ACTION_APPLICATION_DETAILS_SETTINGS` for ZapFast) and "Cancel". Android may answer at once without a
+   `RequestMultiplePermissions` for fine and coarse together and passes the answer to `onPermission`. Then `Precise`
+   goes on to step 2, `ApproximateOnly` opens `RichPanel.LocationRefused(approximate = true)` and `None` opens
+   `LocationRefused(approximate = false)`: the spec's two dialogs, with "Open settings" (`onOpenSettings`,
+   `Settings.ACTION_APPLICATION_DETAILS_SETTINGS` for ZapFast) and "Cancel". Android may answer at once without a
    dialog after two refusals; the same dialogs show.
-2. `enabled()` false opens `PanelUi.LocationOff`: "Your phone's location is off. Nothing was sent." with "Turn on"
-   (`Settings.ACTION_LOCATION_SOURCE_SETTINGS`) and "Cancel".
-3. Otherwise `PanelUi.Location(state)` opens the sheet and `read()` starts in the controller's scope. `state` is
-   `Finding`, `Found(reading)` or `NotFound`; the row reads "Finding your location…", "Current location" with "Accurate
-   to N m" (`accuracyM`, whole metres), or "Couldn't find your location." with "Try again" (a new `read()`). "Send
-   location" is enabled only in `Found`.
-4. "Send location" calls `sendLocation` with the reading and the composer's quote, if any (and clears it on
-   `Accepted`, as a sent text does). The reading is dropped when the sheet closes; it is never kept or logged.
-- **The sheet** (DESIGN SendLocation, `screens/SendLocation-*.png`): `ZapSheet` with "Send location" in `titleLarge`,
-  `MapCard(PersonPin)` 250 dp tall at radius 24, the current-location row (a 40 dp `primaryContainer` circle with
-  `MyLocation`), and the full-width filled "Send location" button with `Send`. Dismissing it sends nothing and cancels
-  the read.
+2. `enabled()` false opens `RichPanel.LocationOff`: "Your phone's location is off. Nothing was sent." with "Turn on"
+   (`onTurnOnLocation`, `Settings.ACTION_LOCATION_SOURCE_SETTINGS`) and "Cancel".
+3. Otherwise `RichPanel.Location(Finding)` opens the sheet and `read()` starts in `scope`. The state is `Finding`,
+   `Found(reading)` or `NotFound`; the row reads "Finding your location…", "Current location" with "Accurate to N m"
+   (`accuracyM`, whole metres), or "Couldn't find your location." with "Try again" (`onLocationRetry`, a new `read()`).
+   "Send location" is enabled only in `Found`.
+4. "Send location" (`onSendLocation`) closes the sheet and sends, as "The rich controller" says. The reading is dropped
+   when the sheet closes; it is never kept or logged.
+- **The sheet** (DESIGN SendLocation, `screens/SendLocation-*.png`, with §14's note): `SendLocationSheet` in
+  `RichSheets.kt`, a `ZapSheet` with "Send location" in `titleLarge`, `MapCard(PersonPin, small = false)` 250 dp tall
+  at radius 24, the current-location row (a 40 dp `primaryContainer` circle with `MyLocation`), and the full-width
+  `ZapButton(Filled, ZapButtonSize.Primary)` "Send location" with `Send`. Dismissing it sends nothing and cancels the
+  read.
+- The dialogs are `AlertDialog`s with their body text, as `CoordinatesDialog` is.
 
 #### The contact bubble
 
-`ContactCardBody(contacts, tooLarge, actions)`.
+`ContactCardBody(rows: List<ContactRowUi>, more: String?, noNumber: String, message: String, add: String, viewAll:
+String, enabled, onMessage, onAdd, onViewAll)`, with `ContactRowUi(key: String, name: String, number: String?,
+canMessage: Boolean)`; `key` is the shown number's digits, or the name when there is none, so `ShapeAvatar(key, name)`
+has a steady tone.
 - **One contact:** a 40 dp `ShapeAvatar` with initials, the name in `titleMedium`, the shown number in `bodyMedium`
-  (the first number with an `account`, written as the chat list writes numbers, else the first number), a divider, and
-  `ZapButton(Text)` "Message" (when the shown number has an `account` or starts with `+`) and "Add contact".
-- **Several:** up to three overlapping 32 dp avatars, the first name and "and 1 other" or "and N others", and one
-  "View all" opening `PanelUi.Contacts(message)`: a `ZapSheet` titled "Contacts" with one row per contact, each with its
-  own Message and Add contact.
+  (the first number with an `account`, else the first number; written by `Names.display("<digits>@s.whatsapp.net")`
+  when no contact name is saved for it, which gives the chat list's form), a divider, and `ZapButton(Text)` "Message"
+  (when `canMessage`) and "Add contact".
+- **Several:** up to three overlapping 32 dp avatars, the first name and "and 1 other" or "and N others" (plural), and
+  one "View all" opening `RichPanel.Contacts`: `ContactsSheet` in `RichSheets.kt`, titled "Contacts", one row per
+  contact with its own Message and Add contact.
 - **No number:** the name and "No phone number", with Add contact only.
 - **Too large:** part 1's labelled bubble ("Contact card", "Open on your phone").
-- **Message** (`RichController.onMessage`): the account, or else the `+` number, to a chat id; if a chat with that id is
-  in the chat list it emits `OpenChat`; otherwise it goes through item 15's open-chat-by-number path, which checks the
-  number and opens or starts the chat, or shows "This number isn't on WhatsApp.". Until item 15's part 1 is built,
-  Message shows only when such a chat is in the chat list (part 2 question 3).
+- **Message:** the chat id is `<digits>@s.whatsapp.net`, the digits of the account or else of the `+` number.
+  `canMessage` is true when that id is in `chats`; then `onMessage` emits `OpenChat(id)` and the shell's `open(chat)`
+  replaces the conversation. Once item 15's router and its shell are on main, `canMessage` is also true for any
+  account or `+` number not in `chats`, and `onMessage` emits `OpenLink("https://wa.me/<digits>")`, which the screen
+  hands to `LinkRouter.open`; item 15's shell then opens the chat or shows its own words ("This number isn't on
+  WhatsApp.", "Connect to WhatsApp to open this chat" and the rest of `LinkOpen`). Until then Message shows only for a
+  chat in the list (part 2 question 3); `build.md` records which applied, and the follow-up is step 8's note.
 - **Add contact:** `Open(newContactIntent(contact))`.
-- **A tap elsewhere** on a one-contact bubble does what Message does; on the others nothing (spec "Contact bubble").
+- **A tap elsewhere** on a one-contact bubble does what Message does when it shows; on the others nothing (spec
+  "Contact bubble").
 
 #### Send contact
 
-From the Contact tile (step 7): `PickContact` starts `ActivityResultContracts.PickContact`. A `null` result does
-nothing. Otherwise `PickedContactReader.read(uri)`:
-- `Picked` with numbers opens `PanelUi.SendContact(name, numbers, checked)`: a `ZapSheet` with a 56 dp avatar and the
-  name, one row per number with a checkbox, all checked, and the full-width "Send" (enabled while one is checked).
-  "Send" calls `sendContact` with the name and the checked numbers in the order shown, and the composer's quote.
+From the Contact tile (step 7): `PickContact` starts `ActivityResultContracts.PickContact`; the result goes to
+`onContactPicked`. A `null` result does nothing. Otherwise `PickedContactReader.read(uri)`:
+- `Picked` with numbers opens `RichPanel.SendContact(name, numbers, checked = all)`: `SendContactSheet` in
+  `RichSheets.kt`, a `ZapSheet` with a 56 dp avatar and the name, one `PickRow` per number (`onToggleNumber`), all
+  checked, and the full-width "Send" (`onSendContact`, enabled while one is checked). Send closes the sheet and sends
+  the name and the checked numbers in the order shown, as "The rich controller" says.
 - `Picked` with no numbers: the snackbar "This contact has no phone number to send."
-- `NeedsNumberPick` emits `PickNumber`: `ACTION_PICK` on `Phone.CONTENT_URI`, read the same way.
-- `Unreadable`: "Couldn't read that contact." (words the spec leaves to the plan).
+- `NeedsNumberPick` emits `PickNumber`: `ACTION_PICK` on `Phone.CONTENT_URI`, its result to `onNumberPicked`, read the
+  same way.
+- `Unreadable`: "Couldn't read that contact."
 
 #### The interactive bubble
 
 For `Interactive` with a `card` (part 1); one without stays as today.
-- **Body:** the card's picture in the picture slot as an item 12 photo (the preview blurred until downloaded, through
-  `MediaRepository` with the card's index), the text, then `CardButtons`.
-- **`CardButtons(buttons, enabled, tapped, line)`:** one full-width `ZapButton(Tonal)` per button, 8 dp apart; a link
-  button has `OpenInNew` at the end, a copy button `ContentCopy`, a list button the list icon of DESIGN §9. The tapped
-  reply button reads "Sending reply…" with a 16 dp `LoadingIndicator`. `Unavailable` and carousel reply buttons are
-  disabled with "Works on your phone" under them in `bodySmall`. The line under all the buttons: "Connect to WhatsApp to
-  reply" or "You can't send messages to this chat", or none (spec rule for the owner's own and edited messages).
-- **Carousel:** `CardCarousel` on `HorizontalPager` with `pageSize` the bubble's width less 32 dp and 8 dp between, so
-  the next card peeks in; each card is a `surfaceContainerHigh` card at radius 20 with its own picture, text and
-  buttons. The pager takes sideways drags only, so the conversation still scrolls; TalkBack reads "Card 1 of 3".
-- **The list sheet** (`PanelUi.ListChoice(message, button)`): a `ZapSheet` titled with the button's label, each
-  section's title as a heading, each option as a radio row with its title and description, and "Send" enabled once one
-  is chosen; Send calls `reply(…, choice)` and closes.
-- **The link dialog** (`PanelUi.Link(parts, url)`): an `AlertDialog` "Open this link?" with the text
-  `scheme://` + `host` in bold and `rest` after them, wrapping, never ellipsised, and "Open" (`browserIntent(url)`) and
-  "Cancel". The dialog shows `LinkHost.parts`, never the button's label.
+- **Body:** the card's picture in the picture slot ("Card pictures"), then `card.body` drawn with `spansOf` as text
+  is, then `CardButtons`. `Interactive.text` is the core's label and is used only for the chat list and notifications.
+  A card with `needsPhone` (a form or a flow) draws its body and, instead of buttons, "Open on your phone" in
+  `bodySmall` (AC-17).
+- **`buttonTap(button)`** (`RichRules.kt`): a button with a `url` is a link button, whatever its action, and opens
+  `RichPanel.Link` when `LinkHost.parts(url)` reads it, and does nothing otherwise; else `Reply` sends, `Select` opens
+  `RichPanel.ListChoice`, `Copy` calls `copySensitive` and shows "Code copied" when it returns true, and `Unavailable`
+  takes no tap.
+- **`replyLine(connected, writable, fromMe, edited, inCarousel)`** (`RichRules.kt`), checked in this order: the
+  owner's own or an edited message: reply buttons disabled, no line (spec); a carousel card: reply buttons disabled
+  with "Works on your phone" under each (part 1 question 1); not connected: disabled, "Connect to WhatsApp to reply";
+  not writable: disabled, "You can't send messages to this chat"; else enabled, no line. Copy and link buttons are
+  never disabled by it.
+- **`CardButtons(buttons: List<CardButtonUi>, line: String?, onTap)`:** one full-width `ZapButton(Tonal)` per button,
+  8 dp apart; a link button has `OpenInNew` at the end, a copy button `ContentCopy`, a list button `Checklist`. The
+  tapped reply button reads "Sending reply…" with a 16 dp `ZapLoadingIndicator`. `Unavailable` buttons are disabled
+  with "Works on your phone" under them in `bodySmall`. `line` goes under all the buttons.
+- **Carousel:** `CardCarousel` on `HorizontalPager` with `pageSize = PageSize.Fixed(width - 32.dp)` and 8 dp between,
+  `width` being the photo bubble's width from `mediaSize`, so the next card peeks in; each card is a
+  `surfaceContainerHigh` card at radius 20 with its own picture, body and buttons.
+- **The list sheet** (`RichPanel.ListChoice`): `ListChoiceSheet` in `RichSheets.kt`, a `ZapSheet` titled with the
+  button's label, each section's title as a heading, each option as a radio row with its title and description, laid
+  out as `PinTimeSheet`'s rows are, and "Send" enabled once one is chosen (`onListChoose`, `onListSend`); Send calls
+  `reply(…, choice)` and closes.
+- **The link dialog** (`RichPanel.Link`): an `AlertDialog` "Open this link?" with the text `scheme://` + `host` in
+  bold and `rest` after them, wrapping, never cut, and "Open" (`onLinkOpen`, `browserIntent(url)`) and "Cancel". The
+  dialog shows `LinkHost.parts`, never the button's label.
+
+#### Card pictures
+
+A card's `image` downloads as an item 12 photo does, under the same automatic-download rules and the same tap.
+- `MediaRepository.shown` also walks `Interactive` cards, the top card with `MediaKey(chat, id, card = null)` and
+  carousel card `i` with `card = i`, and starts each under the photo rule.
+- `MediaUi` gains `cards: Map<CardRef, DownloadState>` with `CardRef(id: String, card: Int?)`; `MediaController`
+  fills it from the keys with a `card`, and `downloads` keeps only keys without one, so nothing collides.
+  `onCardTap(message, card)` downloads, as `onTap` does for a photo.
+- `MediaBubble.kt` gains `CardPicture(id, card, image: CardImage, preview)`, which draws what `MediaPicture` draws for a
+  photo (blurred preview, progress, the file once downloaded) from a `CardImage`.
 
 #### The attach tiles
 
 Three entries in item 13's tile list (step 7), after Document and before item 19's Sticker (spec "The attach sheet"):
-Location (`Sunny`, `primary`, `LocationOn`), Contact (`Circle`, `tertiary`, `Person`), Poll (`Cookie6Sided`,
-`surfaceContainerHighest`, `Ballot`), each with its `labelMedium` label. A tap closes the sheet and calls
-`RichController.onLocationTile`, `onContactTile` or `onPollTile`. The sheet is item 13's, so it is hidden where the chat
-cannot be sent to.
+Location (`HeroShape.Sunny`, `primary` with `onPrimary`, `LocationOn`), Contact (`CircleShape`, `tertiary` with
+`onTertiary`, `Person`), Poll (`HeroShape.Cookie6`, `surfaceContainerHighest` with `onSurface`, `Ballot`), each with its
+`labelMedium` label. A tap closes the sheet and calls `onLocationTile`, `onContactTile` or `onPollTile`. The sheet is
+item 13's, so it is hidden where the chat cannot be sent to.
 
 #### Words, part 2
 
-Every word the spec quotes, in `strings.xml` with the prefix `rich_`, counts as plurals (`rich_votes`,
-`rich_and_others`), and the times through the chat list's existing time words. Words the spec leaves to the plan:
-"Couldn't send your reply. Try again.", "Couldn't send. Try again.", "Couldn't read that contact.", "No app can open
-this.", "Contacts" (the View all title), "Move up", "Move down", "Open in maps", "Map", "Card %1$d of %2$d" and
-"%1$s, %2$d votes" (TalkBack). The core's poll error words pass through as they come.
+Every word the spec quotes, in `feature/conversation`'s `strings.xml` with the prefix `rich_`. The `<ds>` components
+take their words as parameters, as `ReactionsSheet` and `PinTimeSheet` do; `RichBubbles.kt` and `RichPanels.kt` read
+them. Counts are plurals (`rich_votes`, `rich_and_others`, `rich_answer_votes`); times use `ConvFormats.moment`. Words
+the spec leaves to the plan:
+- "Couldn't send your reply. Try again.", "Couldn't send. Try again." and "Couldn't read that contact.";
+- "Contacts" (the View all title), "Move up", "Move down", "Open in maps", "Map", "Next card", "Previous card";
+- TalkBack: "Card %1$d of %2$d", "%1$s, %2$d votes" (plural), "Vote for %1$s", "Remove vote for %1$s", "Message %1$s",
+  "Add %1$s to contacts", "%1$s, opens a link", "Load earlier votes".
+"No app on this phone can open this file" is item 12's `media_no_app`. The core's poll error words pass through as
+they come.
 
 #### Screenshots
 
 `RichScreenshotTest`, Roborazzi at 390×844 dp and density 2.0 as DESIGN §13 sets, dark and light, on §12 sample data
 from part 1's `SampleConversations`:
-- **Against a mock:** `CreatePoll`, `SendLocation`, the poll bubble against `ConvGroup` (the poll part), and the
-  attach sheet with the three tiles against `AttachSheet` (step 7, once item 13's sheet exists).
-- **No mock** (spec "Concerns"; checked against "Document changes, part 2"): `ConvPolls` (one-answer, many, limited,
-  hidden voters, sending, "on your phone", earlier votes loading and failed), `ViewVotes`, `ConvLocations` (picture,
-  map card, coordinates only, live, live ended), `CoordinatesDialog`, `LocationRefused`, `ConvContacts` (one, several,
-  no number), `ViewAllContacts`, `SendContact`, `ConvInteractive` (replies, a list, copy, link, unavailable, offline
-  line, sending), `ConvCarousel`, `ListChoice`, `LinkDialog` (a long address).
+- **Against a mock:** `CreatePoll`, `SendLocation` (with §14's note), the poll bubble in `ConvGroup` (whose goldens are
+  recorded again, "Files that change, part 2"), and the attach sheet with the three tiles against `AttachSheet`
+  (step 7).
+- **No mock**, each against its DESIGN §11 entry ("Document changes, part 2"): `ConvPolls` (one-answer, many,
+  limited, hidden voters, sending, "on your phone", earlier votes loading and failed), `ViewVotes`, `ConvLocations`
+  (picture, map card, coordinates only, live, live ended), `CoordinatesDialog`, `LocationRefused`, `ConvContacts`
+  (one, several, no number, too large), `ViewAllContacts`, `SendContact`, `ConvInteractive` (replies, a list, copy,
+  link, unavailable, offline line, sending, a form), `ConvCarousel`, `ListChoice`, `LinkDialog` (a long address).
 - **Also:** right to left and 200 % text for `ConvPolls`, `ConvContacts`, `ConvInteractive`, `CreatePoll` and
   `SendLocation`; raised contrast for `ConvPolls` and `SendLocation`, as `RaisedContrastScreenshots` does.
 
+#### Device tests
+
+`RichDeviceTest` runs on the OnePlus through `scripts/phone-tests.ps1` and on CI's emulator, offline as those runs
+are. `RichTestHost` builds `ConversationViewModel` with `core:testing`'s fakes (`FakeCoreBridge` and the rest, as
+`ConversationRouteTest` does under Robolectric), a fake `LocationReader` and a fake `PickedContactReader`, and hosts
+`ConversationRoute(viewModel, …)` in `createAndroidComposeRule<ComponentActivity>()`; no Hilt. The test manifest
+declares `GeoStubActivity`, which takes `ACTION_VIEW` on `geo` and records the intent, so the maps test needs no maps
+app; a second case disables it with `PackageManager.setComponentEnabledSetting` to test the coordinates dialog. A
+`ContactsContract` insert is caught with `Intents` from `espresso-intents`. The log check reads `logcat -d` for the
+app's process after each flow.
+
 #### Order of work, part 2
 
-On `feature/rich-messages-screens`, from `main` after part 1 merges, in two pull requests (part 2 question 1):
-4. **The bubbles:** the components in `<ds>`, `RichBubbles.kt`, the `ConvBubble` arms, and their screenshots and tests.
-5. **The sheets and the controller:** `RichController`, View votes, View all, the list sheet, the link and coordinates
-   dialogs, the hand-overs from the bubbles. Steps 4 and 5 are the first pull request; the app then shows and acts on
-   every received kind, and sends votes and replies.
-6. **Create poll**, with `CreatePollKey`, its tests and screenshots. It is opened only by step 7's tile.
-7. **The tiles, Send location and Send contact**, after item 13's part 2 merges: the tiles, the permission flow, the
-   location sheet and dialogs, the pickers, the `<queries>` entry, the instrumented hand-over test. Steps 6 and 7 are
-   the second pull request.
-8. **Hands-on** (spec AC-22, answer 9), in the owner's "You" chat and usual test chat: a poll created, voted and unvoted
-   on this device and the phone; a location sent and opened in a maps app; a contact sent from each phone's picker and
-   its Message tried; a business message's buttons where one arrives. The picker's path on each phone (contact row or
-   number pick) goes into `build.md`. The owner's own chats and numbers never go into the repo, the screenshots or the
-   build note.
+On `feature/rich-messages-screens`, from `main` after part 1 merges, for the first pull request; the second on
+`feature/rich-messages-screens-2`, from `main` after the first and item 13's part 2 merge (part 2 question 1):
+4. **The bubbles:** the `<ds>` bodies, `RichBubbles.kt`, `RichRules.kt`, "Bubbles and TalkBack", "Card pictures", the
+   sample's `g2`, their screenshots and tests.
+5. **The sheets and the controller:** `RichController`, "One panel at a time", View votes, View all, the list sheet,
+   the link and coordinates dialogs, the hand-overs from the bubbles, `onOpenChat`, the `<queries>` entry, and the
+   device-test set with its maps, Add contact and log cases. Steps 4 and 5 are the first pull request; the app then
+   shows and acts on every received kind, opens maps, and sends votes and replies.
+6. **Create poll**, with `CreatePollKey`, `onCreatePoll`, `ZapSwitchRow`, its tests and screenshots.
+7. **The tiles, Send location and Send contact:** the tiles, the permission flow, the location sheet and dialogs, the
+   pickers, and the device cases for them. Steps 6 and 7 are the second pull request, since only step 7's tile opens
+   step 6's screen.
+8. **Hands-on** (spec AC-22, spec answer 9), in the owner's "You" chat and usual test chat: a poll created, voted and
+   unvoted on this device and the phone; a location sent and opened in a maps app; a contact sent from each phone's
+   picker and its Message tried; a business message's buttons where one arrives. The picker's path on each phone
+   (contact row or number pick) and whether Message used item 15's path go into `build.md`; if item 15 was not on main,
+   `build.md` names the follow-up that turns on Message for new numbers. The owner's own chats and numbers never go
+   into the repo, the screenshots or the build note.
 
 #### Risks, part 2
 
-- **Item 13's sheet is not written:** step 7 waits for it; if its tile list takes another shape, step 7 follows it and
-  `build.md` says so.
-- **Nested scrolling:** a sideways pager in a vertical list can catch diagonal drags; the pager takes drags only past
-  its own slop sideways, and a UI test drags the list across a carousel.
-- **Drag to reorder** written by hand: tested by moving each row up and down, by TalkBack's actions and on both phones.
-- **Many polls on screen:** each poll bubble reads its state from the message, with no flow of its own; faces are
-  three avatars at most.
-- **The permission dialog** differs between Android versions and the two phones' builds; the hands-on run checks both.
-- **Live location bubbles** show only the position the core has; an old one says "Updated <time>".
+- **Item 13's sheet is not written:** if its tile list takes another shape, step 7 could not add the tiles as planned;
+  step 7 follows it and `build.md` says so.
+- **Nested scrolling:** a sideways pager in a vertical list can catch a diagonal drag and stop the list scrolling; the
+  pager takes drags only past its own slop sideways, and a UI test drags the list across a carousel.
+- **Drag to reorder written by hand** can drop or repeat a row when two swaps cross; the view model swaps by id, and
+  tests move each row up and down by drag and by TalkBack's actions, and the hands-on run does it on both phones.
+- **Many polls on screen** could drop frames if each held work of its own; each poll bubble reads its state from the
+  message and `RichUi`, with no flow of its own, and faces are three avatars at most.
+- **The permission dialog** differs between Android versions and the two phones' builds, so a flow could show the
+  wrong dialog; the device test and the hands-on run check both.
+- **TalkBack in one node:** a poll with many answers gives a long description; the custom actions keep every answer
+  reachable, and the screenshot test at 200 % text and the hands-on run with TalkBack check it.
 
 #### Proof, part 2
 
-| AC | Test |
+| Criterion | Shown by |
 |---|---|
 | AC-1 | `RichScreenshotTest.attachSheet` against `AttachSheet`; `RichTilesTest.theTilesFollowDocument` |
-| AC-2 | `RichScreenshotTest.convPolls`; `RichBubblesTest.aPollShowsItsLineAndBars` |
+| AC-2 | `RichScreenshotTest.convPolls`; `RichBubblesTest.aPollShowsItsLineAndBars`; `BubbleWordsTest.aPollIsReadWithItsCounts` |
 | AC-3 | `RichControllerTest.aTapSendsTheWholeSet`, `.aTapPastTheLimitShakesAndSendsNothing`, `.aTapOnTheOnlyChoiceTakesItBack` |
 | AC-4 | `RichControllerTest.aFailedVotePutsTheChoicesBack`; `RichBubblesTest.rowsAreDisabledWhileSendingOfflineOnPhoneOrReadOnly` |
 | AC-5 | `RichControllerTest.aPollAsksForEarlierVotesOncePerSession`, `.tapToTryAgainRetries` |
@@ -939,42 +1110,53 @@ On `feature/rich-messages-screens`, from `main` after part 1 merges, in two pull
 | AC-7 | `CreatePollViewModelTest` (counters, limits, repeats, twelve options, reorder, remove); `CreatePollScreenTest.dragAndTalkBackMoveRows` |
 | AC-8 | `CreatePollViewModelTest.sendsInScreenOrder`, `.staysWithTheCoresWords`, `.closeAsksToDiscard` |
 | AC-9 | `RichScreenshotTest.convLocations`; `RichBubblesTest.coordinatesShowWithNoName` |
-| AC-10 | `RichHandoffTest.aTapOpensMaps`, `.withNoMapsAppTheDialogCopies` |
+| AC-10 | `RichDeviceTest.aTapOpensMaps`, `.withNoMapsAppTheDialogCopies` |
 | AC-11 | `RichScreenshotTest.convLocations` (live, ended); `RichBubblesTest.liveLines` |
-| AC-12 | `RichControllerTest.askOnlyAtTheTile`, `.approximateAndRefusedShowTheirDialog`, `.locationOffShowsTurnOn` |
+| AC-12 | `RichDeviceTest.askOnlyAtTheTile`, `.approximateAndRefusedShowTheirDialog`, `.locationOffShowsTurnOn` (fake location service); `RichControllerTest` for the same states |
 | AC-13 | `RichControllerTest.sendLocationStates` (fresh, finding, not found, try again, dismiss) |
 | AC-14 | `RichScreenshotTest.convContacts`; `RichBubblesTest.theShownNumberIsTheAccount` |
-| AC-15 | `RichControllerTest.messageOpensOrStartsTheChat`, `.notOnWhatsApp`; `RichHandoffTest.addContactFillsTheForm` |
-| AC-16 | `RichControllerTest.pickedNumbersAllChecked`, `.noNumberSendsNothing`, `.needsNumberPickPicksANumber` |
-| AC-17 | `RichScreenshotTest.convInteractive`, `.convCarousel`; `RichControllerTest.eachButtonActsByKind` |
-| AC-18 | `RichBubblesTest.replyButtonsDisabledWithTheirLine`, `.copyAndLinkAlwaysWork` |
-| AC-19 | existing screenshots, unchanged |
-| AC-20, AC-23 | part 1 (core tests) |
-| AC-21 | `RichHandoffTest.logsHoldNoRichText` (logcat read while every flow runs on sample data) |
+| AC-15 | `RichDeviceTest.messageOpensTheChat`, `.addContactFillsTheForm`; `RichControllerTest.messageUsesTheRouterForNewNumbers` |
+| AC-16 | `RichDeviceTest.pickedNumbersAllChecked`, `.noNumberSendsNothing` (fake picker); `RichControllerTest.needsNumberPickPicksANumber` |
+| AC-17 | `RichScreenshotTest.convInteractive` (with a form), `.convCarousel`; `RichRulesTest.buttonTap` |
+| AC-18 | `RichRulesTest.replyLine` (offline, read-only, own, edited, carousel); `RichControllerTest.copyAndLinkAlwaysWork` |
+| AC-19 | `RichScreenshotTest` and the existing conversation screenshots other than `ConvGroup-*` and `ConvGroupRaised-*`, unchanged |
+| AC-20 | part 1 (fork tests) |
+| AC-21 | `RichDeviceTest.logsHoldNoRichText` (logcat after every flow above) |
 | AC-22 | step 8, recorded in `build.md` |
-| AC-24 | `RichBubblesTest.aTapOnAContactDoesWhatMessageDoes`; part 1's notification rule |
+| AC-23 | part 1 (core tests); `RichScreenshotTest.convContacts` (too large) |
+| AC-24 | `RichBubblesTest.aTapOnAContactDoesWhatMessageDoes`; part 1's `a_poll_vote_maps_as_message_updated` |
 | AC-25 | `RichControllerTest.offlineSendsAreRefused`, `.aVoteOrReplyWithNoAnswerFails` |
 | AC-26 | `RichPanelsTest.theLinkDialogShowsTheRealHostUncut` |
 
 #### Document changes, part 2
 
 - **DESIGN §11** gains entries for the screens with no mock, as this section describes them: `ConvPolls` (states of the
-  poll bubble), `ViewVotes`, the location bubble, `ConvContacts`, `ViewAllContacts`, `SendContact`, `ConvInteractive`,
-  `ConvCarousel`, `ListChoice` and `LinkDialog` (part 2 question 4). §8 Poll gains "faces" and the shake.
-- **DESIGN §10** gains the rows for `ViewVotes`, `SendContact`, `ListChoice` and `LinkDialog`.
+  poll bubble), `ViewVotes`, `ConvLocations`, `CoordinatesDialog`, `LocationRefused` (with `LocationOff`),
+  `ConvContacts`, `ViewAllContacts`, `SendContact`, `ConvInteractive`, `ConvCarousel`, `ListChoice` and `LinkDialog`
+  (part 2 question 4). §8 Poll gains "faces" and the shake. SendLocation's entry gains the map card's fractions and the
+  marker's halo from "The map card".
+- **DESIGN §10** gains the rows for `ViewVotes`, `ViewAllContacts`, `SendContact`, `ListChoice`, `CoordinatesDialog`
+  and `LinkDialog`.
+- **DESIGN §12**: the "map drawing" row's real form becomes "ZapFast's own map card (§11 SendLocation), or the
+  sender's picture" in place of map tiles.
+- **DESIGN §14**: the SendLocation PNG shows a map credit and a place name; the text wins (spec answer 4, no place
+  lookup).
 - **`docs/system-review/03-conversation-and-messaging.md`**: the bubbles, sheets and Create poll, at merge.
-- **`CLAUDE.md`**: the test counts, at merge.
+- **`CLAUDE.md`**: the test counts and the device-test line, at merge.
 
 #### Rejected alternatives, part 2
 
 - **A reorder library** for Create poll: a new dependency for at most 12 rows (part 2 question 2).
-- **Google's static map or any map picture:** the owner chose ZapFast's own card (answer 4).
+- **Google's static map or any map picture:** the owner chose ZapFast's own card (spec answer 4).
 - **A full-screen location picker** to choose another place: the spec sends only the current position.
 - **Showing the attach tiles before item 13's sheet** in a menu of their own: two ways to attach, and the spec puts
   them in the sheet.
 - **A view model per poll bubble:** many polls on screen would each hold a flow; the controller reads the window once.
-- **Hiding Message until item 15 is built:** cards from people already in the chat list could still open their chat
-  (part 2 question 3).
+- **Hiding Message on every card until item 15 is built:** cards from people already in the chat list could still
+  open their chat (part 2 question 3).
+- **Taking rich bubbles out of the one-node TalkBack model:** every other bubble is read as one item with actions;
+  rows and buttons as custom actions keep that, and keep selection mode's double tap working.
+- **Robolectric for the five device checks:** the spec asks for instrumented tests (owner, 2026-12-25).
 
 ## Questions for the owner
 
