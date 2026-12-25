@@ -212,7 +212,10 @@ pub enum FfiPinFor {
 impl std::fmt::Debug for FfiCommand {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         if let Self::SendUpload { caller, .. } = self {
-            return f.debug_struct("SendUpload").field("caller", caller).finish();
+            return f
+                .debug_struct("SendUpload")
+                .field("caller", caller)
+                .finish();
         }
         f.write_str(match self {
             Self::PairWithPhone { .. } => "PairWithPhone",
