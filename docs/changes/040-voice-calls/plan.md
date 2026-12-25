@@ -642,20 +642,562 @@ then `spotlessCheck detekt lint test verifyRoborazziDebug`.
 
 Hands-on: none in part 1; part 2 holds AC-27's runs.
 
-### Part 2
+### Part 2: the screens
 
-Written at the time "When" gives. It will hold:
-- **the screens:** the call screen, the ringing screen in `IncomingCallActivity` (show when locked, turn the screen
-  on), the Audio sheet, the return bar in step 3b's slot, the Calls tab, New call, the full-screen card, and the call
-  buttons in the conversation's top bar and contact info, after a `DESIGN:` pull request for DESIGN §11's lines;
-- **the microphone request** (item 14's), the which-app sheet with item 16's store and once-rule, the full
-  `UnlockGate`, and `ServiceCallIntents` pointed at the new screens;
-- **starting** `CallRepository`, `CallLogRepository`, `PhoneOnlyCalls`, `MissedCalls`, `CallsLifecycle`,
-  `CallPoster`, `CallRinging`, `TelecomCalls`' registration and `CallChannels.create()` from `ZapFastApplication`;
-- **the manifest:** `MANAGE_OWN_CALLS`, `FOREGROUND_SERVICE_PHONE_CALL`, `FOREGROUND_SERVICE_MICROPHONE`,
-  `USE_FULL_SCREEN_INTENT`, `WAKE_LOCK`, and `CallService` with `foregroundServiceType="phoneCall|microphone"`;
-- **`MobileCallWarning`** filled from AC-9's run;
-- **the screenshots** and the hands-on runs (AC-27's rules), with the checks under "Risks".
+**Status of part 2:** Draft. **EGM review of part 2:** not yet run. **Branch:** `feature/calls-screens`, from
+`main`, once part 1 (`feature/calls-bridge`, `feature/calls-data`) and the part 2s of items 16, 21 and 23 have merged.
+
+Checked against `main` at `ea4f0c8` (the overhaul merged in PR 130; item 11 built; item 13's bridge merged in PR 140;
+the part 2s of items 16 to 20 merged in PRs 142 to 147) and the core at `f3e6f0b`. Part 1 is agreed and not built, so
+this part names its pieces as its text above does. Of the other items' part 2s: item 16's is merged (PR 142:
+`NotificationsStarter`, `startsNotifications`, `AnnounceSheet`, `AnnounceAskStore`, `OfficialApp`,
+`NotificationSettings`); items 21's and 23's are open drafts ([PR
+148](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/148), [PR
+150](https://github.com/Mrunal-Shah7/whatsapp-expressive/pull/150)); item 14's is not written yet. This part uses the
+names those documents give (item 17: `ZapSubScreenBar`; item 18: `ZapMenu` and the conversation's overflow; item 21:
+`ContactInfoKey`, `InfoExits`, `ZapActionGroup`, `NewChatRoute`, `NewChatExits`, `LocalAvatars`; item 23: `AppLock`,
+`Authenticator`, `PromptHost`, `LocalScreenCovered`, the shell's `SnackbarHost`, the Privacy screen and
+`PrivacyKind.Calls`). Before this part is built it is checked again against each of them as merged, and any name
+that moved is corrected here first (part 2 question 8).
+
+Folders:
+
+| Short | Folder |
+|---|---|
+| `calls/` | `android/feature/calls/src/main/kotlin/com/xenostar/zapfast/feature/calls/` |
+| `chats/`, `info/`, `conv/`, `settings/` | the matching `android/feature/<module>/src/main/kotlin/com/xenostar/zapfast/feature/<module>/` |
+| `ds/` | `android/core/designsystem/src/main/kotlin/com/xenostar/zapfast/core/designsystem/` |
+| `shell/`, `app/` | `android/app/src/main/kotlin/com/xenostar/zapfast/shell/`, `…/zapfast/` |
+| `data/`, `model/`, `media/`, `notify/`, `service/`, `testing/` | as in part 1 ("Files that change") |
+
+Tests are in the same module's `src/test/kotlin/`, same package path, on Robolectric, as `ChatsScreenTest` and
+`ChatsScreenshotTest` are.
+
+**Words of this part:** *the call window* is `CallActivity`, which holds the ringing screen and the call screen; *the
+starter* is the shell's `CallStarter`; *the bar* is the "Return to call" bar.
+
+#### What is on `main` today
+
+| Place | Today | What this part needs |
+|---|---|---|
+| `MainActivity` (`app/MainActivity.kt` 39-118) | A `ComponentActivity`; `setContent { ZapTheme { OnboardingHost(…, main = { ShowOnline(); MainShell() }) } }`; no `onNewIntent`, no extras read, no window flags; default `launchMode` | Item 16's and 23's part 2 add the route and the cover; this part adds the `destination` extra ("Ways in") |
+| App manifest (`app/src/main/AndroidManifest.xml`) | One activity, `.MainActivity`; one permission, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | `CallActivity` ("The manifests") |
+| `service/src/main/AndroidManifest.xml` | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_REMOTE_MESSAGING`, `RECEIVE_BOOT_COMPLETED`, `POST_NOTIFICATIONS`, `ACCESS_NETWORK_STATE`; `ConnectionService` (`remoteMessaging`) and its receiver | The call permissions and `CallService` |
+| `ZapFastApplication.onCreate` (`app/…/ZapFastApplication.kt` 24-27) | `foreground.observe()` only (item 16's part 2 adds `NotificationsStarter.start()`) | `CallsStarter.start()` after it ("Starting it") |
+| `MainShell` (`shell/MainShell.kt`) | `CallsKey` draws `PlaceholderDestination(nav_calls, ZapIcons.Call, placeholder_calls)` (268-274); `ZapNavItem(ZapIcons.Call, nav_calls)` with no badge (211); the root `Box` holds `NavDisplay` and `FadingNavBar` (226-295) | The Calls tab, the badge, the bar, the starter |
+| `ZapNavItem` (`ds/component/ZapNavBar.kt` 54) | `badge: String? = null`, drawn as an `error` `Badge` (188-189) | Used as it is |
+| `TopBar` (`conv/TopBar.kt` 53-168) | Back, avatar, title and status; no actions (item 18's part 2 adds the overflow) | The call button before the overflow |
+| `ConversationUiState` (`conv/ConversationUiState.kt` 46) | `group: Boolean` | `callable: Boolean` |
+| `:feature:calls` | Only `build.gradle.kts` (`core:designsystem`, `core:model`, `core:data`), no Hilt plugin | The Calls tab, the call window's screens, the Audio sheet |
+| `:feature:chatinfo` | Only `build.gradle.kts` (item 21's part 2 builds contact info) | Voice in its action group |
+| `ds/` | `FloatingOngoingCard` (`component/Cards.kt` 110), `ZapButtonGroup` (`expressive/ButtonGroup.kt` 39), `ZapTonalIconButton` (`expressive/Buttons.kt` 110), `ZapSmallFab`, `ZapSheet`, `EmptyState`, `ZapLargeTitleBar`, `ZapHero`, `ShapeAvatar`, `rememberZapRotation`, `rememberZapBreathing`, `ZapTheme.state.reduceMotion`, `ZapHaptic.Confirm`, `ToggleOn`, `ToggleOff`; no Medium FAB, no call controls | `ZapMediumFab`, `ZapCallControls`, `ZapReturnBar` |
+| Icons (`ds/generated/ZapIcons.kt`, from `ds/../tools/fetch-assets.mjs` line 18) | `call`, `call_end`, `mic`, `mic_off`, `volume_up`, `keyboard_arrow_down`, `lock`, `call_received`, `call_made`, `call_missed`, `add_call`, `edit`, `bolt`, `bluetooth_audio`, `check` are vendored | `headphones` added; the count check at line 46 moves from 143 to 144 (part 2 question 7) |
+| Microphone | No `RECORD_AUDIO` anywhere; the only runtime request is onboarding's `POST_NOTIFICATIONS` (`PermissionsRoute.kt` 50, 79-99) | The request ("The microphone") |
+
+#### Additions to part 1
+
+Small pieces this part needs that part 1 did not name. They go in `feature/calls-screens` with their tests.
+
+- **`data/calls/CallAudioState.kt`:** `interface CallAudioState { val route: StateFlow<CallRoute?>; val routes:
+  StateFlow<List<CallRoute>>; val level: StateFlow<Float>; fun request(route: CallRoute) }`, so the screens in
+  `:feature:calls` read routes and loudness without depending on `:service` or `:core:media`. `:service` binds it
+  with `TelecomCallAudio(telecom: TelecomCalls, engine: CallAudioEngine)`, which passes `currentRoute`,
+  `availableRoutes`, `requestRoute` and `engine.level` through (`service/calls/TelecomCallAudio.kt`, bound in
+  `CallsServiceModule`). With no call up, `route` is null, `routes` empty and `level` 0.
+- **`data/calls/Callable.kt`:** `fun callable(chat: ChatId, ownIds: Set<String>): Boolean`, the first check of
+  `place` (a person by id and not the owner), so the buttons show exactly where `place` would not answer `NoButton`.
+  `place` calls it.
+- **`data/calls/ActivityUnlockGate.kt`:** the full `UnlockGate` ("The unlock"), bound in `CallsModule` in place of
+  `KeyguardUnlockGate`, which stays as its keyguard check.
+- **`data/calls/MobileCallWarning.kt`:** `object MobileCallWarning { fun shows(manufacturer: String, model: String,
+  inMobileCall: Boolean): Boolean }` over a list of `(manufacturer, model)` rows where answering ends a mobile call,
+  empty until AC-9's run fills it; `inMobileCall` false answers false.
+- **`ServiceCallIntents`** (part 1): pointed at the new screens ("Ways in").
+
+#### Files that change
+
+Module paths (`app/`, `core/`, `feature/`, `service/`) are under `android/`; `docs/` and `CLAUDE.md` are at the
+repository root.
+
+| File | Change |
+|---|---|
+| `calls/window/CallActivity.kt` | new: the call window ("The call window") |
+| `calls/window/CallHost.kt` | new: `CallHost(onLeave, onFinish)`, which picks the ringing screen or the call screen from the session |
+| `calls/call/CallViewModel.kt`, `CallScreen.kt`, `CallUi.kt`, `CallWords.kt` | new: the call screen |
+| `calls/call/AudioSheet.kt` | new: the Audio sheet |
+| `calls/ringing/RingingViewModel.kt`, `RingingScreen.kt`, `RingingUi.kt` | new: the ringing screen |
+| `calls/list/CallsViewModel.kt`, `CallsScreen.kt`, `CallsUi.kt`, `CallRowText.kt` | new: the Calls tab |
+| `calls/list/FullScreenAccess.kt` | new: `interface FullScreenAccess { fun allowed(): Boolean; fun settingsIntent(): Intent }` and its Android version |
+| `android/feature/calls/build.gradle.kts` | edited: the Hilt plugin; `androidx.activity.compose`, `hilt.lifecycle.viewmodel.compose`, `lifecycle.runtime.compose`, `kotlinx.coroutines.android`; the test libraries as `:feature:chats` has |
+| `android/feature/calls/src/main/AndroidManifest.xml` | new: `CallActivity` ("The manifests") |
+| `android/feature/calls/src/main/res/values/strings.xml` | new: "Words of part 2" |
+| `ds/expressive/CallControls.kt` | new: `ZapCallControls` |
+| `ds/expressive/MediumFab.kt` | new: `ZapMediumFab` |
+| `ds/component/ReturnBar.kt` | new: `ZapReturnBar` |
+| `ds/component/MicRequest.kt` | new: `rememberMicRequest` ("The microphone"); item 14's part 2 uses it |
+| `android/core/designsystem/build.gradle.kts` | edited: `implementation(libs.androidx.activity.compose)` for the permission launcher |
+| `android/core/designsystem/tools/fetch-assets.mjs` | edited: `headphones` in `ICONS`; the count check to 144; `ZapIcons.kt` regenerated |
+| `data/calls/CallAudioState.kt`, `Callable.kt`, `ActivityUnlockGate.kt`, `MobileCallWarning.kt` | new: "Additions to part 1" |
+| `data/calls/CallsModule.kt`, `CallRepository.kt` (part 1) | edited: the `UnlockGate` binding; `place` calls `callable` |
+| `data/notify/CallAppAskStore.kt` | new: the which-app sheet's flag ("Which app rings") |
+| `data/DataModule.kt` | edited: binds `CallAppAskStore` |
+| `testing/FakeCallRepository.kt`, `FakeCallLogRepository.kt`, `FakeCallAudioState.kt`, `FakeUnlockGate.kt`, `FakeCallAppAskStore.kt`, `FakeFullScreenAccess.kt` | new |
+| `service/calls/TelecomCallAudio.kt`, `CallsStarter.kt` | new: "Additions to part 1", "Starting it" |
+| `service/calls/CallsServiceModule.kt`, `ServiceCallIntents.kt` (part 1) | edited: the `CallAudioState` binding; "Ways in" |
+| `service/src/main/AndroidManifest.xml` | edited: "The manifests" |
+| `core/media/src/main/AndroidManifest.xml` | `RECORD_AUDIO` and `MODIFY_AUDIO_SETTINGS`, if item 14 has not added them |
+| `app/ZapFastApplication.kt`, `app/StartPolicy.kt` | edited: "Starting it" |
+| `app/MainActivity.kt` | edited: the `destination` extra ("Ways in") |
+| `shell/MainShell.kt` | edited: the Calls tab, the badge, the bar, `onCall` in each route, `openContactInfo` from Calls ("The shell") |
+| `shell/CallStarter.kt` | new: the starter ("Placing a call") |
+| `conv/TopBar.kt`, `conv/ConversationUiState.kt`, `conv/ConversationViewModel.kt`, `conv/ConversationScreen.kt` | edited: the call button |
+| `info/ContactInfoScreen.kt`, `info/ContactInfoUiState.kt`, `info/ContactInfoViewModel.kt` (item 21) | edited: Voice |
+| `chats/newchat/NewChatScreen.kt`, `NewChatViewModel.kt`, `NewChatUiState.kt` (item 21) | edited: `NewChatMode.Call` ("New call") |
+| `chats/AnnounceSheet.kt`, `chats/ChatsViewModel.kt`, `chats/ChatsUiState.kt`, `chats/ChatsScreen.kt` (item 16) | edited: the which-app sheet ("Which app rings") |
+| `android/feature/chats/src/main/res/values/strings.xml` | edited: the sheet's and New call's words |
+| `settings/privacy/PrivacyScreen.kt` (item 23) | edited: the "Who can call me" row ("Who can call me") |
+| `android/feature/settings/src/main/res/values/strings.xml` | edited: the row's words |
+| `app/src/debug/kotlin/com/xenostar/zapfast/sample/SamplePages.kt` | edited: sample pages for the call screen, the ringing screen and the Calls tab |
+| tests | each listed by path in "Proof of part 2" |
+| `docs/design/DESIGN.md` | edited in its own `DESIGN:` pull request before this part is built ("Document edits of part 2") |
+| `TRD.md` | edited: "Document edits of part 2" |
+| `docs/system-review/06-calls.md`, `08-notifications-and-system.md`, `10-platform.md` | edited: the screens, the starter, the call window, the manifests |
+| `docs/changes/040-voice-calls/build.md`, `docs/handover.md`, `docs/triage.md` | edited, as every build does |
+| `CLAUDE.md` | edited: the test and image counts |
+
+#### The call window (`calls/window/CallActivity.kt`; part 2 question 1)
+
+- **One activity for both call screens,** in its own task: `taskAffinity="${applicationId}.calls"`,
+  `launchMode="singleTask"`, `configChanges` as `MainActivity`'s, not exported. It is a `FragmentActivity`, so item
+  23's `PromptHost` can attach for the quick replies' unlock. Item 26's part 2 adds video to this window instead of
+  moving a call screen out of `MainActivity` (plan 042, "Part 2").
+- **Over the lock screen:** `onCreate` calls `setShowWhenLocked(true)` and, while the session is ringing,
+  `setTurnScreenOn(true)`; both are cleared when the session is `null`. Nothing but the call shows here, so nothing
+  of ZapFast shows over the lock screen.
+- **Outside app lock:** item 23's cover belongs to `MainActivity`, so this window shows without unlocking ZapFast
+  (spec "Leaving the call screen": "App lock").
+- **What it shows:** `setContent { ZapTheme { CallHost(…) } }`. `CallHost` collects `CallRepository.session`: a
+  session with `incoming` and phase `Incoming` shows the ringing screen; any other live session, or one showing its
+  end, shows the call screen; `null` finishes the window. The ringing screen's "Write your own" field keeps the window
+  open after the call stops ("The ringing screen").
+- **The screen stays on:** `Modifier.keepScreenOn()` on the call screen's root (Compose's `keepScreenOn`, which sets
+  `FLAG_KEEP_SCREEN_ON` while it is composed). The ear is part 1's `ProximityLock`, held by the service.
+- **`callScreenShown`:** `onStart` and `onStop` call `calls.callScreenShown(true)` and `(false)` while the call screen
+  is the one showing, so the "another device" words show only with it (part 1, "Ends").
+- **Leaving** (minimize, system back): when `KeyguardManager.isKeyguardLocked` is true, `finish()`, which shows the
+  lock screen (spec "Over the lock screen"); otherwise `finish()` and start `MainActivity` with
+  `FLAG_ACTIVITY_NEW_TASK`, so the owner lands on ZapFast, where item 23's cover asks for app lock if it is on. Home
+  stops the window; the call goes on. Rotation keeps the state in the view models.
+- **The unlock:** `onCreate` calls `ActivityUnlockGate.attach(this)` and, when item 23 is built, `PromptHost.attach`;
+  `onDestroy` detaches both.
+- **Starting it:** from `ServiceCallIntents.ringing` and `openCall` ("Ways in"), from the starter after `Placed`, and
+  from `CallsStarter` for an incoming call while ZapFast is in front ("Starting it"). It reads no chat from its intent;
+  the session is the only source.
+
+#### Placing a call (`shell/CallStarter.kt`; part 2 question 2)
+
+- **One starter for every call button:** `@Composable fun rememberCallStarter(snackbars: SnackbarHostState):
+  CallStarter` in the shell, with `CallStarter.call(chat: ChatId)`. Routes get it as `onCall: (ChatId) -> Unit`: the
+  conversation, contact info (`InfoExits`), the Calls tab (`CallsExits`) and New call (`NewChatExits`). No feature
+  module depends on another for it.
+- **The order:** `rememberMicRequest` first ("The microphone"); refused shows "Allow the microphone to make calls"
+  with the action "Settings", which starts `Settings.ACTION_APPLICATION_DETAILS_SETTINGS` for ZapFast's package. Then
+  `calls.place(chat)`: `Placed` starts the call window; `NotConnected` shows "Connect to WhatsApp to make a call";
+  `CallUp` shows "You're already on a call"; `Blocked(firstName)` shows "Unblock {first name} to call them";
+  `NoButton` does nothing. A second `call` while one is waiting for the microphone answer does nothing.
+- **Refusals after placing** (part 1's `placeErrors`): a `ShellViewModel`-held collector, started with the shell and
+  not tied to its lifecycle, keeps the newest as `callNotice: StateFlow<PlaceResult?>`; the shell's `SnackbarHost`
+  (item 23's) shows it once ZapFast is in front again, after the call window has closed, and calls `takeCallNotice()`.
+  The words are the ones above, so the core's own text never shows.
+- **Haptics:** none on the call buttons; the call screen's End and the ringing screen's Answer play `Confirm`.
+
+#### The microphone (`ds/component/MicRequest.kt`)
+
+- `@Composable fun rememberMicRequest(): MicRequest` with `fun granted(): Boolean` (`ContextCompat.checkSelfPermission`
+  for `RECORD_AUDIO`) and `suspend fun ask(): Boolean`, over `rememberLauncherForActivityResult(RequestPermission())`.
+  `ask()` answers at once when granted; otherwise it launches and suspends until the result. Asked each time it is
+  needed and not granted, so a refused request asks again on the next call, and Android answers false at once when
+  the owner chose "Don't allow" twice; both show the same words (spec "The microphone").
+- Item 14's part 2 uses the same function for voice notes; whichever of the two parts is built first writes it.
+
+#### The call screen (`calls/call/`)
+
+**`CallViewModel`** (`@HiltViewModel`) over `CallRepository`, `CallAudioState`, `Clock`:
+
+- **State** (`CallUi`): `who: CallWho`, `line: StateLine`, `muted: Boolean`, `held: Boolean`, `route: CallRoute?`,
+  `control: RouteControl` (part 1's `routeControl(routes)`), `routes: List<CallRoute>`, `note: CallNote?`, `level:
+  Float`, `sheet: Boolean`. `sealed interface StateLine { Calling; Ringing; Connecting; Timer(seconds: Long); OnHold;
+  End(end: CallEnd) }`: `Placing` and `Dialing` are `Calling`, `Ringing` is `Ringing`, `Accepted` and `Connecting`
+  are `Connecting`, `Active` is `Timer` (or `OnHold` while `held`), `Ended` and `Failed` are `End`. The timer counts
+  from `activeSinceMs` and ticks each second on the clock while active, held too. `toString`s hide the name.
+- **Actions:** `toggleMute()` (`setMuted(!muted)`), `route()` (`Toggle`: `request` the speaker or the earpiece;
+  `Sheet`: `sheet = true`), `choose(route)` (`request(route)`, `sheet = false`), `end()`.
+- **`callTimer(seconds): String`** in `CallWords.kt`: `m:ss` under an hour, `h:mm:ss` from an hour, with the
+  locale's digits.
+
+**`CallScreen`** (DESIGN VoiceCall, as the `DESIGN:` pull request changes it):
+
+- **Background:** `surfaceContainerLow`, with a `ZapHero(HeroShape.SoftBurst, primaryContainer.copy(alpha = 0.35f))`
+  1.6 times the screen's shorter side, centred behind the hero and turned by `rememberZapRotation(40_000)`, which
+  stops under reduced motion.
+- **Top row:** a 48 dp `ZapIconButton(keyboard_arrow_down, "Back to ZapFast")`, then `lock` (16 dp) and "End-to-end
+  encrypted" in `labelLarge onSurfaceVariant`, centred.
+- **Hero:** a 220 dp `ZapHero(HeroShape.Cookie9, primary)` with a 196 dp `ZapHero(Cookie9, primaryContainer)` inside
+  holding the photo (item 21's `LocalAvatars`) or the initials in `displaySmall`; a locked chat shows a filled 72 dp
+  `lock` in `onPrimaryContainer`. While the line is `Timer`, `graphicsLayer { scaleX = s; scaleY = s }` with `s = 1 +
+  0.06 × level` (part 1's loudness); no scale under reduced motion or while held.
+- **Name:** `ZapType.screenTitle` at 38 sp, `maxLines = 1` (2 when the font scale is 2 or more), `TextOverflow.Ellipsis`;
+  "Locked chat" for a locked chat.
+- **State line:** `titleLarge` with `fontFeatureSettings = "tnum"`; the words of "Words of part 2".
+- **Route chip:** an `AssistChip` with the route's icon (`call` for the earpiece, `volume_up`, `bluetooth_audio`,
+  `headphones`) and words ("Phone", "Speaker", the headset's name or "Bluetooth", "Wired headset"); not tappable
+  (the route button changes it); hidden while `route` is null.
+- **Note:** under the chip, `bodyMedium onSurfaceVariant`, centred, `liveRegion = Polite`, one at a time (part 1's
+  `CallNotes`).
+- **Controls:** `ZapCallControls(muted, onMute, route: RouteButton, onRoute, onEnd)` in a `surfaceContainerHigh`
+  container with radius 40 and 16 dp padding: an M3E connected `ButtonGroup` of two 72 dp toggle buttons, Mute (`mic`,
+  "Mute"; muted: filled `mic_off` on `primaryContainer`, "Unmute") and the route button (`Toggle`: `volume_up`,
+  "Speaker", checked on `primaryContainer` while on the speaker; `Sheet`: the current route's icon, "Audio"; `None`:
+  disabled `call`, "Phone"); under it a full-width 72 dp pill in `error` with filled `call_end` and "End call". Mute
+  and the speaker toggle play `ToggleOn` or `ToggleOff`; End plays `Confirm`.
+- **The end:** while the line is `End`, the controls are disabled and the window closes after part 1's
+  `END_SHOW_MS`, when the session turns `null`.
+- **Landscape:** when the width is more than the height, a `Row`: the hero, name, line, chip and note on the start
+  half, the controls on the end half; the same order for TalkBack.
+- **TalkBack:** a hidden `liveRegion = Polite` node reads "Calling", "Ringing", "Connecting", "Call started", "On
+  hold" and each end word as the line changes; the timer itself is not a live region, so it is read only when focused.
+
+**`AudioSheet`:** a `ZapSheet` titled "Audio" in `titleLarge`; one row per route from `routes`, in Android's order,
+each a `selectable` row with `Role.RadioButton`, the route's icon and words, and a `RadioButton` checked on the
+current route; a tap calls `choose(route)`. The sheet closes by itself if the routes become two or fewer.
+
+#### The ringing screen (`calls/ringing/`)
+
+**`RingingViewModel`** (`@HiltViewModel`) over `CallRepository`, `QuickReplies`, `AudioManager` (through a
+`MobileCall` wrapper so tests use a fake), `Clock`:
+
+- **State** (`RingingUi`): `who: CallWho`, `generation: Long`, `micRefused: Boolean`, `warning: Boolean`, `writing:
+  Boolean`, `draft: String`, `ended: Boolean`. `warning` is `MobileCallWarning.shows(Build.MANUFACTURER, Build.MODEL,
+  inMobileCall)`, where `inMobileCall` is `AudioManager.mode == MODE_IN_CALL`, read when the screen opens and on each
+  `OnModeChangedListener` call (part 2 question 5; no phone-state permission).
+- **Answer:** `micRequest.ask()` first; false sets `micRefused` and the call keeps ringing; true calls
+  `calls.answer()`, and the session's next phase swaps the window to the call screen.
+- **Decline:** `calls.decline()`; the window closes when the session clears.
+- **A preset chip:** `quickReplies.reply(chat, generation, text)`, then the window closes once that job has passed
+  the unlock (a cancelled unlock leaves the screen ringing). **Write your own:** `writing = true` shows the field;
+  back returns to the chips; Send calls `reply` with the draft and closes the same way; Send is disabled while the
+  draft is blank. The draft is in `SavedStateHandle`, so rotation keeps it.
+- **The call stops while writing:** `ended = true` when the session for `generation` is no longer ringing; `CallHost`
+  keeps the ringing screen while `writing` is true, with the state "Call ended"; Send then only sends (part 1's
+  `reply` does that by itself), and back closes the window.
+
+**`RingingScreen`** (DESIGN IncomingCall, as the `DESIGN:` pull request changes it):
+
+- `surfaceContainerLowest`, with a `ZapHero(HeroShape.Sunny, primaryContainer)` halo 1.4 times the hero's size behind
+  it, turned by `rememberZapRotation(24_000)`; the chip "ZapFast · voice call" (`AssistChip`, filled `bolt` in
+  `primary`); a 200 dp `ZapHero(HeroShape.Clover4, primaryContainer)` holding the photo or initials (or `lock`),
+  scaled by `rememberZapBreathing()`; both still under reduced motion.
+- The name in `displayHero` (`maxLines = 2`, ellipsis); "Incoming voice call" in `bodyLarge`.
+- **Quick replies:** a `FlowRow` of `SuggestionChip`s with the four presets and "Write your own" (`edit`); writing
+  swaps them for an `OutlinedTextField` with a trailing `ZapIconButton(send, "Send")` and a back `ZapIconButton`.
+- **Lines above the buttons:** "Allow the microphone to answer calls" (`error`) while `micRefused`; "Answering ends
+  your mobile call" (`onSurfaceVariant`) while `warning`.
+- **Buttons:** Decline, an 88 dp tall pill in `error` with filled `call_end`, and Answer, 88 dp tall with radius 30 in
+  `primary` with filled `call`, side by side with 16 dp between; each is a plain button (spec "Accessibility").
+
+#### The unlock (`data/calls/ActivityUnlockGate.kt`)
+
+- `@Singleton class ActivityUnlockGate(keyguard: KeyguardUnlockGate, appLock: AppLock?, authenticator:
+  Authenticator?)` with `attach(activity: Activity)` and `detach(activity)`, holding a `WeakReference`. `locked` is
+  the keyguard's `locked` or, when item 23 is built, `AppLock.locked`.
+- `unlock()`: with the keyguard locked, `KeyguardManager.requestDismissKeyguard(activity, callback)`, suspended until
+  `onDismissSucceeded` (go on), `onDismissCancelled` or `onDismissError` (answer false); no activity attached answers
+  false. Then, while `AppLock.locked`, `authenticator.authenticate()`. True only when both pass.
+- Item 23's `AppLock` and `Authenticator` are optional bindings (`@BindsOptionalOf`) until item 23 is built; whichever
+  of the two parts is built second wires them (item 23's plan, "Ways in that later parts add").
+
+#### The bar (`ds/component/ReturnBar.kt`, `shell/MainShell.kt`; part 2 question 3)
+
+- **`ZapReturnBar(text: String, onClick: () -> Unit)`:** 40 dp tall plus the status bar's inset, full width,
+  `primaryContainer`, `call` (filled, 18 dp) and the text in `labelLarge` with `tnum`, centred; one `clickable` with
+  `Role.Button`, spoken as its text.
+- **In the shell:** the root `Box` becomes a `Column`: the bar, then the `Box` with `NavDisplay` and the nav bar,
+  which takes `consumeWindowInsets(WindowInsets.statusBars)` while the bar shows, so each screen's top bar (which pads
+  by the status bar) moves down by the bar's height and nothing is covered. It shows whenever a session is live and
+  ZapFast is not covered by item 23's lock; the call window is another activity, so it never shows there.
+- **Words:** "Return to call · 2:14" while active (the timer from `callTimer`), "Return to call" before; a tap starts
+  the call window. It slides in and out with `zapSpatial` (a fade under reduced motion).
+
+#### The Calls tab (`calls/list/`)
+
+**`CallsViewModel`** (`@HiltViewModel`) over `CallLogRepository`, `CallsSeen`, `MissedCalls`, `FullScreenAccess`,
+`Clock`, `ZoneProvider`:
+
+- **State** (`CallsUi`): `filter: CallFilter` (`All`, `Missed`), `rows: List<CallRowUi>?` (null until the first
+  answer), `card: Boolean`, `empty: CallsEmpty?`. `CallRowUi(entry, who, icon, missed, time: CallTime, length:
+  CallLength?, callable: Boolean)`; `length` only for answered calls (`Answered`, `AnsweredElsewhere` with a
+  duration over 0); `callable` for 1:1 rows. `Missed` keeps rows with `missed`.
+- **Opening:** the tab's `LifecycleResumeEffect`, while `CallsKey` is on top, calls `opened()`: `seen.callsOpened()`,
+  `missed.callsOpened()`, `filter = All`, and `card = !fullScreen.allowed()`. Leaving the tab sets nothing; the next
+  opening resets the filter (spec "All is the default each time the tab opens").
+- **`FullScreenAccess`:** `allowed()` is `NotificationManager.canUseFullScreenIntent()` on Android 14 and later, true
+  before; `settingsIntent()` is `Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT` with `package:` ZapFast, falling
+  back to the app's notification settings on `ActivityNotFoundException`.
+- **Delete:** `delete(row)` asks first through `dialog = row`; confirm calls part 1's `CallDeletions.delete(entry)`.
+
+**`CallsScreen`** (DESIGN Calls):
+
+- `ZapLargeTitleBar("Calls")`; under it `ZapButtonGroup(2, …)` with "All" and "Missed", 16 dp from the edges.
+- **The card,** first in the list while `card`: a `surfaceContainerHigh` card with radius 24: "Calls can't show on
+  your lock screen" in `titleMedium`, the line in `bodyMedium`, and `ZapButton(style = Tonal)` "Allow", which starts
+  `settingsIntent()`.
+- **Rows** (`LazyColumn` keyed by `entry.id`, 72 dp): a 48 dp `ShapeAvatar` (photo through `LocalAvatars`, a group's
+  for a group row, `lock` never needed since locked chats are left out); the name in `bodyLarge`, `error` when
+  `missed`, one line with ellipsis (two at 200 % text); under it a 16 dp icon (`call_received` in `tertiary`,
+  `call_made` in `primary`, `call_missed` in `error`) and the time line in `bodyMedium onSurfaceVariant`; at the end,
+  on `callable` rows, `ZapTonalIconButton(call, "Call {name}")`. A tap opens contact info for a 1:1 row
+  (`openContactInfo(person)` from `CallsKey`, "The shell") or `open(chat)` for a group row; a long-press opens the
+  delete dialog (`AlertDialog`, the spec's title and text, "Cancel" and "Delete").
+- **The time line** (`CallRowText.kt`): part 1's `callTime` and `callLength` in words: "Today, 09:15", "Yesterday,
+  21:02", the short weekday ("Mon, 14:30"), "12 Dec, 10:00", "12 Dec 2025, 10:00", with the time in the phone's 12-
+  or 24-hour setting (`DateFormat.is24HourFormat`, read on each resume, as `ChatsRoute` does); " · 12 min", " · 45
+  sec", " · 1 hr 5 min" after it; "Video · " before it for a video call.
+- **Spoken row:** "{name}, {kind}, {time}", where kind is "missed call", "incoming call", "outgoing call", or the same
+  with "video" ("missed video call"), and the time as the line reads.
+- **The button:** `ZapMediumFab(add_call, "New call")` at the bottom end, above the nav bar's room; a tap calls
+  `onNewCall`. The list's bottom room grows by the button's 80 dp plus 16 dp.
+- **Empty:** `EmptyState` (icon `call`) with "No calls yet" and its line under All; "No missed calls" under Missed;
+  while `rows` is null, a centred `ZapLoadingIndicator`.
+- **Live:** rows come from part 1's `rows`; `LazyColumn` keys keep the first visible row in place when rows are added
+  above it, as Compose does for keyed items.
+
+**`ZapMediumFab(icon, label, onClick)`** (`ds/expressive/MediumFab.kt`): M3E `MediumFloatingActionButton`, 80 dp,
+`primaryContainer`, the icon at 28 dp, spoken by `label`.
+
+#### New call (`chats/newchat/`, item 21)
+
+- **`NewChatMode { Chat, Call }`** on item 21's `NewChatRoute` (item 23's part 2 adds `PickToBlock` the same way;
+  whichever is built first adds the parameter). `Call`: the title "New call"; the subtitle as New chat's ("{n}
+  contacts"); no top rows, no own row, no "Message" row; each row ends with `ZapTonalIconButton(call, "Call {name}")`;
+  a tap on the row or its button calls `exits.onCall(ChatId(contact.id))` and then `exits.onBack()`, so back from the
+  call returns to the Calls tab. Search and the fast scroller are New chat's.
+- **The shell:** `data object NewCallKey : ShellKey` (`fromTheSide`), pushed over `CallsKey` by `openNewCall()`, draws
+  `NewChatRoute(mode = NewChatMode.Call, …)`.
+- **Empty:** item 21's words.
+
+#### The conversation and contact info
+
+- **Conversation:** `ConversationUiState.callable` is `callable(chatId, ownIds)` (direct, not the owner's own chat).
+  `TopBar` gains `onCall: (() -> Unit)?`; when set, a 48 dp `ZapIconButton(call, "Voice call")` sits before item
+  18's overflow. `ConversationRoute` passes `{ onCall(chatId) }` when `callable`. A blocked person keeps the button;
+  the starter shows the snackbar.
+- **Contact info:** item 21's `ZapActionGroup` gains Voice (`call`) after Message and Search (spec "Placing a call"),
+  shown when `callable(person)`; a tap calls `exits.onCall(chat or ChatId(person))`. `InfoExits` gains `onCall`.
+  The owner's own contact info has none.
+
+#### Which app rings (`chats/`; spec "Which app rings")
+
+- **`CallAppAskStore`:** `interface CallAppAskStore { val asked: Flow<Boolean>; suspend fun markAsked() }` in
+  `filesDir/datastore/calls_app_asked.pb`, with item 16's rules (missing is false; corrupt or unreadable is true; kept
+  on unlink).
+- **When:** in `ChatsViewModel`, with item 16's inputs, once item 16's `AnnounceAskStore.asked` is true and its sheet
+  is not open: the first time `linked`, `CallAppAskStore.asked` false, `OfficialApp.installed()` known, `onTop` true
+  and `LinkRouter.state` null all hold, it writes `markAsked()` at once and, when installed, sets `callAppOpen`. So it
+  never shows in the same opening as item 16's, and a phone with no official app is never asked. Item 16's sheet
+  writes its flag whether the official app is installed or not, so "after item 16's sheet" also covers "item 16
+  never asked".
+- **The sheet:** item 16's `AnnounceSheetContent` takes its words as parameters (`AnnounceWords`), and
+  `CallAppSheet` calls it with the calls words. Open WhatsApp settings and Open ZapFast settings use item 16's
+  `NotificationSettings` intents as they are; Not now closes it. `onCallAppClosed()` clears `callAppOpen`.
+
+#### Who can call me (`settings/privacy/`, item 23; part 2 question 4)
+
+- Item 23's Privacy screen leaves its "Calls" section to this part. One `ZapSegmentedAction` "Who can call me" with
+  the choice's words as its subtitle ("Everyone" or "Silence unknown callers"), opening item 23's
+  `PrivacyChoiceKey(PrivacyKind.Calls)` choice screen, titled "Who can call me", with those two choices from
+  `kind.choices()`. Reading, saving, greying out and the failure words are item 23's; the failure reads "Couldn't
+  change who can call you. Try again.".
+
+#### Starting it (`service/calls/CallsStarter.kt`, `app/ZapFastApplication.kt`)
+
+- **`@Singleton class CallsStarter`** with `fun start()`, guarded by an `AtomicBoolean`, injecting `CallChannels`,
+  `TelecomCalls`, `CallRepository`, `CallLogRepository`, `PhoneOnlyCalls`, `MissedCalls`, `CallsLifecycle`,
+  `CallPoster`, `CallRinging`, `AppForeground` and `@ApplicationScope`. Order: `CallChannels.create()`;
+  `telecom.register()`; the repositories are already collecting from construction; `lifecycle.start()`,
+  `poster.start()`, `ringing.start()`; then one collector of `calls.session`: a session that appears starts
+  `CallService.start(context, session)` (part 1's fallback covers a refused start), and an incoming one while
+  `AppForeground.inFront` is true also starts the call window (spec "as a full screen inside ZapFast").
+- **Where:** `ZapFastApplication.onCreate`, after item 16's `NotificationsStarter.start()`, under the same
+  `startsNotifications(processName, packageName, fingerprint)` check, so it runs in the main process only and never
+  under Robolectric. The KDoc names what starts.
+
+#### Ways in (`service/calls/ServiceCallIntents.kt`, `app/MainActivity.kt`)
+
+- **`ringing(generation)`** and **`openCall()`**: `PendingIntent.getActivity` for `CallActivity`
+  (`FLAG_IMMUTABLE`), with `EXTRA_GENERATION` for ringing, which the window only logs.
+- **`answer()`:** built when the ringing notification is built: with the microphone granted, part 1's service action;
+  without it, `getActivity` for `CallActivity` with `EXTRA_ANSWER = true`, which shows the ringing screen and runs
+  its Answer (the request, then `answer()`), since a service cannot ask for a permission and Android 12 and later
+  forbid starting an activity from a notification's service action.
+- **`openCalls()`** and **`openLockedChats()`:** `MainActivity` with `destination` `calls` or `locked_chats`.
+  `MainActivity` (`onCreate` and item 16's `onNewIntent`) hands it to item 15's `LinkRouter` as `LinkOpen.ShowCalls`
+  or item 23's `LinkOpen.ShowLocked`, so it waits behind item 23's cover; the shell does `select(CallsKey)` for
+  `ShowCalls` and item 23's `openLocked()` for `ShowLocked`, then `consume()`. `LinkOpen.ShowCalls` is new in
+  `model/Links.kt`.
+
+#### The shell (`shell/MainShell.kt`)
+
+- **`CallsKey`** draws `CallsRoute(exits = CallsExits(onCall, onNewCall = ::openNewCall, onOpenContactInfo, onOpenChat
+  = ::open))` in place of `PlaceholderDestination`; `placeholder_calls` is removed.
+- **`openContactInfo(person)`** (item 21) also opens when the top is `CallsKey`, with `chat = null`; Message from it
+  then calls `open(personChat)`.
+- **The badge:** `ZapNavItem(ZapIcons.Call, nav_calls, badge = badgeText(seen.badge))` with `badgeText(0) = null`,
+  `1..99` as the number and over 99 "99+" (in the locale's digits).
+- **The starter, the bar and the call notice** as above. `MainShell` gains `calls: @Composable (CallsExits) -> Unit`
+  with `CallsRoute` as the default, as item 18's slots do.
+
+#### The manifests
+
+- **`service/src/main/AndroidManifest.xml`:** `MANAGE_OWN_CALLS`, `FOREGROUND_SERVICE_PHONE_CALL`,
+  `FOREGROUND_SERVICE_MICROPHONE`, `USE_FULL_SCREEN_INTENT`, `WAKE_LOCK`; `<service
+  android:name=".calls.CallService" android:exported="false"
+  android:foregroundServiceType="phoneCall|microphone" />`.
+- **`core/media`:** `RECORD_AUDIO` and `MODIFY_AUDIO_SETTINGS` (item 14's; whichever is built first adds them).
+- **`feature/calls/src/main/AndroidManifest.xml`:** `<activity android:name=".window.CallActivity"
+  android:exported="false" android:taskAffinity="${applicationId}.calls" android:launchMode="singleTask"
+  android:configChanges="…as MainActivity…" android:windowSoftInputMode="adjustResize" />`.
+- `androidx.core.telecom` brings its own service entries; item 15's `MergedManifestTest` also checks every line here.
+
+#### Words of part 2
+
+In `feature/calls/src/main/res/values/strings.xml`, as the spec gives them; an apostrophe is written `\'`.
+
+| Key | Text |
+|---|---|
+| `call_back_to_app` | Back to ZapFast |
+| `call_encrypted` | End-to-end encrypted |
+| `call_calling`, `call_ringing`, `call_connecting`, `call_on_hold` | Calling…, Ringing…, Connecting…, On hold |
+| `call_end_ended`, `call_end_no_answer`, `call_end_busy`, `call_end_declined` | Call ended, No answer, Busy, Declined |
+| `call_end_answered_elsewhere`, `call_end_declined_elsewhere` | Answered on another device, Declined on another device |
+| `call_end_failed`, `call_end_lost` | Couldn't connect, Connection lost |
+| `call_spoken_started` | Call started |
+| `call_route_phone`, `call_route_speaker`, `call_route_bluetooth`, `call_route_wired` | Phone, Speaker, Bluetooth, Wired headset |
+| `call_note_muted` | You're muted |
+| `call_note_no_sound`, `call_note_not_through`, `call_note_video` | No sound is arriving from %1$s · %1$s's audio isn't getting through · %1$s wants to switch to video. Video calls aren't in ZapFast yet. |
+| `call_mute`, `call_unmute`, `call_speaker`, `call_audio`, `call_end` | Mute, Unmute, Speaker, Audio, End call |
+| `call_ringing_chip`, `call_incoming` | ZapFast · voice call, Incoming voice call |
+| `call_write_own`, `call_send`, `call_decline`, `call_answer` | Write your own, Send, Decline, Answer |
+| `call_mic_answer`, `call_mobile_warning` | Allow the microphone to answer calls, Answering ends your mobile call |
+| `call_locked_chat` | Locked chat |
+| `calls_title`, `calls_all`, `calls_missed` | Calls, All, Missed |
+| `calls_empty_title`, `calls_empty_text`, `calls_empty_missed` | No calls yet, Calls you make and get here or on your phone show up here., No missed calls |
+| `calls_card_title`, `calls_card_text`, `calls_card_allow` | Calls can't show on your lock screen, Allow full-screen notifications so calls ring over the lock screen., Allow |
+| `calls_today`, `calls_yesterday`, `calls_video` | Today, %s · Yesterday, %s · Video · %s |
+| `calls_secs`, `calls_mins`, `calls_hours` | %d sec · %d min · %1$d hr %2$d min |
+| `calls_kind_*` | missed call, incoming call, outgoing call, missed video call, incoming video call, outgoing video call |
+| `calls_call_person`, `calls_new_call` | Call %s, New call |
+| `calls_delete_title`, `calls_delete_text`, `calls_delete`, `calls_cancel` | Delete this call from the list?, Removes it from this list on ZapFast only. It stays in the chat and on your phone., Delete, Cancel |
+| `call_return`, `call_return_timer` | Return to call, Return to call · %s |
+| `call_mic_place`, `call_settings`, `call_not_connected`, `call_up`, `call_blocked` | Allow the microphone to make calls, Settings, Connect to WhatsApp to make a call, You're already on a call, Unblock %s to call them |
+| `call_voice` | Voice call |
+
+The starter's words live in `:feature:calls` and the shell reads them from there. In `:feature:chats`:
+`call_app_title` ("Which app should ring for calls?"), `call_app_text`, `call_app_zapfast_text`,
+`call_app_whatsapp_text` (the spec's words), `new_call_title` ("New call"); the button and Not now words are item
+16's. In `:feature:chatinfo`: `info_voice` ("Voice"). In `:feature:settings`: `privacy_calls` ("Who can call me"),
+`privacy_calls_failed`. Each `%s` name is the F-CON-1 name or first name, never logged.
+
+#### Screenshots
+
+Roborazzi, in dark, light, right to left and 200 % text (4 images each), on DESIGN §12 sample data:
+`CallScreenScreenshotTest` (Calling, the timer with a note, On hold, an end, the Audio sheet, landscape: 6 states,
+24 images), `RingingScreenScreenshotTest` (the chips, writing, the two lines, locked: 4 states, 16 images),
+`CallsScreenScreenshotTest` (rows of every kind, Missed, empty, the card: 4 states, 16 images),
+`ReturnBarScreenshotTest` (1 state, 4 images) and `CallControlsScreenshotTest` (muted and not, the three route
+buttons: 4 states, 16 images). 76 images; `CLAUDE.md`'s count moves by that. Each is compared by eye with
+docs/design/screens/ before it is committed.
+
+#### Document edits of part 2
+
+- **DESIGN** (its own `DESIGN:` pull request, merged before this part is built; part 2 question 6): §10 rows 46 to 48
+  name `CallActivity` for VoiceCall, IncomingCall and VideoCall; §11 VoiceCall without add person, camera and more
+  (items 31 and 26), with the notes under the chip and "On hold"; IncomingCall's chips as the four presets and "Write
+  your own"; Calls' trailing button as call only; §8 a "Return bar" row (40 dp plus the status bar, full width,
+  `primaryContainer`, at the top of every screen in the main window) and "active call" taken out of the Floating
+  ongoing card's uses; §8 `ZapCallControls` and `ZapMediumFab`.
+- **TRD §7.10:** `IncomingCallActivity` becomes `CallActivity`, holding both call screens; the navigation list's
+  `InCallKey` is dropped (§6.3).
+- **System reviews** 06, 08 and 10, as "Files that change".
+
+#### Order of work
+
+1. The `DESIGN:` pull request, merged (part 2 question 6).
+2. The design system: `ZapCallControls`, `ZapMediumFab`, `ZapReturnBar`, `rememberMicRequest`, the two icons, with
+   their tests and screenshots.
+3. "Additions to part 1", the fakes, `CallsStarter`, `ServiceCallIntents`, the manifests, `ZapFastApplication`.
+4. The call window, the call screen, the Audio sheet, the ringing screen, the unlock.
+5. The shell: the starter, the call notice, the bar, the Calls tab, New call, the badge, the ways in.
+6. The conversation's and contact info's buttons, the which-app sheet, the Privacy row.
+7. The screenshots, the phone tests, the hands-on runs, `MobileCallWarning` from AC-9, `EchoOverrides` from AC-21,
+   the documents, the pull request.
+
+#### Risks of part 2
+
+- **Items 21 and 23's part 2s are drafts:** their names may move. The check before building (part 2 question 8)
+  renames this part's references; what each screen does stays the same.
+- **The bar and the screens' insets:** a screen that reads the raw status-bar inset, not through
+  `windowInsetsPadding`, would sit under the bar. The screenshot run with the bar showing covers each top-level
+  screen and the conversation; any screen that slips is changed to pad by `WindowInsets.statusBars`.
+- **A second task for calls:** Recents shows the call window as its own card while a call is up. Accepted: it is how
+  phone apps show a call, and it is what item 26 needs for picture in picture.
+- **`requestDismissKeyguard` with a PIN:** some phones show the PIN pad over the call window; the hands-on run checks
+  a quick reply from the lock screen on both phones.
+- **`AudioManager.mode`** may read `MODE_IN_COMMUNICATION` for another app's VoIP call; the warning then does not
+  show. Accepted: the warning is only for mobile calls.
+- **The microphone in the background:** part 1's risk; the hands-on run answers from the notification with ZapFast
+  in the background, with the microphone granted and not.
+
+#### Proof of part 2
+
+Unit and Robolectric tests run in `.\gradlew test`; the rest is the hands-on run on both phones, only with the test
+contact chat named for the run (AC-27).
+
+| AC | Proof |
+|---|---|
+| AC-1 | `shell/CallStarterTest` (Robolectric, fake repository): each button's `onCall` reaches `place`; `Placed` starts `CallActivity`; `conv/TopBarTest`: the button for a direct chat, none for a group and the "You" chat; `info/ContactInfoScreenTest.voice`; `calls/list/CallsScreenTest.rowButton`; `chats/newchat/NewChatScreenTest.callMode`; `data/calls/CallableTest` |
+| AC-2, AC-4, AC-5 | `calls/call/CallViewModelTest` on `FakeCallRepository` and `FakeCallAudioState`: each phase to its line, `Timer` ticking on the clock, `OnHold`, each end, a note, mute; `CallScreenTest` (`StateRestorationTester`, rotation keeps the sheet); `CallWordsTest.callTimer` (0:07, 12:34, 1:02:03); screenshots |
+| AC-3 | `CallStarterTest`: microphone granted, refused, then each `PlaceResult` to its snackbar; a refusal after placing shown once ZapFast is in front; two quick taps place one call |
+| AC-6 | `CallViewModelTest.routes` (toggle, sheet, none); `AudioSheetTest` (radio rows, the current one ticked, a tap requests and closes); hands-on |
+| AC-7 | `calls/window/CallActivityTest` (Robolectric): minimize with the keyguard locked finishes, unlocked starts `MainActivity`; `shell/ReturnBarTest`: shown while live, its words, a tap starts the window, hidden while covered; hands-on for the notification and the status bar chip |
+| AC-10, AC-11 | `CallHostTest`: an incoming session shows the ringing screen, answered shows the call screen; `RingingViewModelTest`: Answer asks first, refused keeps ringing with the line, Decline; `ServiceCallIntentsTest.answerWithoutMic`; `CallsStarterTest.inFrontStartsTheWindow`; hands-on for the lock screen and heads-up |
+| AC-12 | `RingingViewModelTest`: each preset calls `reply`, Write your own with text and empty, the call stopping while writing keeps the field and "Call ended"; `ActivityUnlockGateTest` (keyguard dismissed, cancelled, error, no activity; app lock passed and refused) |
+| AC-16 | `CallScreenTest.locked`, `RingingScreenTest.locked`: "Locked chat" and `lock`, no photo |
+| AC-17 | `ChatsViewModelTest`: the calls sheet opens after item 16's flag, not with it, once, not when not installed (flag still written), not while not on top or a route is pending; `CallAppAskStoreTest` |
+| AC-18 | `CallsViewModelTest`: filters, the reset on opening, the null first answer; `CallRowTextTest`: every span and length in 12- and 24-hour settings; screenshots |
+| AC-19 | `CallsScreenTest`: a 1:1 row opens contact info, a group row its chat, the long-press dialog's Delete calls `delete`, Cancel does nothing |
+| AC-20 | `NewChatScreenTest.callMode`: the title, no top rows, a row and its button call `onCall` then go back |
+| AC-22 | `CallsViewModelTest.card` on `FakeFullScreenAccess`; `FullScreenAccessTest` (Robolectric, API 33 and 34); hands-on on Android 14 |
+| AC-24 | `MainShellTest.callsBadge`: 0 none, 7 "7", 120 "99+"; opening the tab calls `callsOpened` on both |
+| AC-29 | `CallScreenTest` and `RingingScreenTest`: spoken labels by `onNodeWithContentDescription`, the live region's words; `CallControlsTest`: haptics; TalkBack check on the phone |
+| Starting | `CallsStarterTest`: the order, a second `start()` does nothing, a session starts the service; `StartPolicyTest` unchanged |
+| Ways in | `NotificationRouteTest` (item 16's): `destination=calls` gives `[CallsKey]`, `locked_chats` item 23's folder; `LinkRouterTest.showCalls` |
+| Manifest | `MergedManifestTest`: the five permissions, `CallService` with both types, `CallActivity`'s attributes |
+| Hands-on (AC-6 to AC-11, AC-21, AC-27) | on both phones, only with the test contact chat: place, ring locked and unlocked, answer from the notification in the background, decline, each quick reply from the lock screen, mute, each route, the ear, hold with a mobile call for 5 minutes, a ZapFast call during a mobile call (fills `MobileCallWarning`), answered and declined elsewhere with the primary phone, the echo check (fills `EchoOverrides`); logcat for AC-28 |
+
+#### Rejected alternatives (part 2)
+
+- **The call screen as a key in `MainActivity`'s shell** (DESIGN §10's `InCallKey`): item 23's cover would hide it,
+  and showing it over the lock screen would show `MainActivity` there too (part 2 question 1).
+- **A separate `IncomingCallActivity` and an in-shell call screen:** two hosts for one call and a hand-over at Answer;
+  one window does both.
+- **The call notices in each screen's own snackbar host:** the screen that placed the call is stopped under the call
+  window when a refusal arrives (part 2 question 2).
+- **DESIGN's floating ongoing card above the nav bar for the call:** the owner chose a bar at the top (spec question
+  3), and the card is hidden on screens with no nav bar (part 2 question 3).
+- **`TelecomManager.isInCall()` for the warning:** needs the phone-state permission the spec rules out (part 2
+  question 5).
+- **Answering from the notification through the service without the microphone:** a service cannot ask, and Android
+  forbids starting an activity from a service started by a notification's action.
 
 ### Document edits
 
@@ -716,11 +1258,55 @@ In `feature/calls-data` (plan question 4):
 6. **Missed group calls.** A group call that rang on your primary phone and was missed gets a missed-call
    notification, but ZapFast can't place group calls until item 31, so "Call back" can't work. Recommendation: the
    notification has only "Message" for a group.
+   **Answer (owner, 2026-12-24):** yes, as recommended.
 7. **A call that can't start on this phone.** If another app holds the microphone or speaker, or the core never
    answers (it can hold calls back for a moment after linking), the call would sit at "Calling…". Recommendation:
    end it with "Couldn't connect", at once for the microphone or speaker and after 15 seconds for no answer from
    the core.
    **Answer (owner, 2026-12-24):** yes, as recommended.
+
+### Part 2 questions
+
+Each answer is the recommendation, taken under the owner's rule of 2026-12-25 ("continue working autonomously and
+proceed as per your recommendations and suggestions on all questions").
+
+1. **Where the call screens live.** DESIGN puts the call screen inside ZapFast's main window and the ringing screen in
+   its own window. Item 23's app lock covers the main window, so a call there would wait behind the lock, and showing
+   it over the lock screen would show the main window there too. Recommendation: one call window, `CallActivity`, in
+   its own task, for both screens, shown over the lock screen and outside app lock; minimize goes to the lock screen
+   when the phone is locked and to ZapFast otherwise. Item 26 adds video to the same window.
+   **Answer (owner, 2026-12-25; the owner asked for every open suggestion to be taken):** yes, as recommended.
+2. **Where placing a call lives.** Four places have a call button (the conversation, contact info, the Calls tab, New
+   call), each in its own module. Recommendation: one starter in the shell, passed to each as `onCall`, which asks for
+   the microphone, places the call and shows the short messages; refusals that arrive after the call window opened
+   show once ZapFast is in front again.
+   **Answer (owner, 2026-12-25; the owner asked for every open suggestion to be taken):** yes, as recommended.
+3. **The "Return to call" bar.** You chose a bar at the top (spec question 3); DESIGN has a floating card above the
+   nav bar for an active call. Recommendation: a full-width bar at the top of the main window that pushes every
+   screen down by its height, on every screen with or without a nav bar; the `DESIGN:` pull request records it and
+   takes the call out of the floating card's uses.
+   **Answer (owner, 2026-12-25; the owner asked for every open suggestion to be taken):** yes, as recommended.
+4. **Who adds "Who can call me".** The spec says item 23 adds the row; item 23's plan part 2 leaves its Calls section
+   to this part. Recommendation: this part adds the row to item 23's Privacy screen, using item 23's choice screen
+   with Everyone and "Silence unknown callers".
+   **Answer (owner, 2026-12-25; the owner asked for every open suggestion to be taken):** yes, as recommended.
+5. **How ZapFast knows you're in a mobile call** for "Answering ends your mobile call". Android's direct check needs
+   the phone-state permission, which the spec rules out. Recommendation: read the phone's audio mode, which shows a
+   mobile call without a permission; another app's internet call doesn't show, so the line shows only for mobile
+   calls, which is all it is for.
+   **Answer (owner, 2026-12-25; the owner asked for every open suggestion to be taken):** yes, as recommended.
+6. **DESIGN changes** (the call window, the bar, the call screen without the add-person, camera and more buttons,
+   the four quick replies, the Calls tab's call-only button). Recommendation: one `DESIGN:` pull request, merged
+   before this part is built, as items 16 to 19 did.
+   **Answer (owner, 2026-12-25; the owner asked for every open suggestion to be taken):** yes, as recommended.
+7. **A wired headset's icon.** The vendored icons have none. Recommendation: add `headphones` to the icon list, so the
+   icon count moves from 143 to 144.
+   **Answer (owner, 2026-12-25; the owner asked for every open suggestion to be taken):** yes, as recommended.
+8. **Items 21 and 23's part 2s are still drafts.** Recommendation: before building, check this part against each as
+   merged and correct any name here first; what each screen does stays the same.
+   **Answer (owner, 2026-12-25; the owner asked for every open suggestion to be taken):** yes, as recommended.
+9. **EGM review of part 2:** run it, and a second round on the fixes, before the plan is agreed? Recommendation: yes.
+   **Answer (owner, 2026-12-25; the owner asked for every open suggestion to be taken):** yes, as recommended.
 
 ## Decided while building
 
