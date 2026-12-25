@@ -38,7 +38,8 @@ pub struct ZapCore {
 #[derive(Default)]
 pub(crate) struct Uploads {
     gates: HashMap<String, UploadGate>,
-    /// Cancelled before the core told their gate.
+    /// Cancelled before the core told their gate. One cancelled just after its end stays here: a small text, and its
+    /// id is given to nothing else.
     cancelled: HashSet<String>,
 }
 

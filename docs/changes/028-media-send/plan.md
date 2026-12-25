@@ -581,4 +581,15 @@ From the plan's EGM review (2026-12-22).
 
 ## Decided while building
 
-None.
+- 2026-12-25, the fork: from its review (5 important, 3 small; all but one small one fixed):
+  - Item 9 changes: at a sign-out each upload with a stored message ends as `Cancelled`, and its late answer is passed over. "No
+    events" broke item 4's promise of one end for each.
+  - An upload whose connection stands still for two minutes ends as `Network`, and a cancel shows within a fifth of a second:
+    the library waits without a limit, and all later uploads would have waited with it.
+  - An upload follows a chat that moves from its privacy id to its phone number meanwhile.
+  - A message deleted while it is on its way ends as `Cancelled` when it fails, without another try.
+  - Not done: an end for a task that panics. The release build stops the whole process then.
+- 2026-12-25, the fork: an empty file is refused, and the error without a path is used, only for `SendUpload`; the desktop's files
+  behave as before. The delete that part 2 of change 022 added and this one share `drop_message`.
+- 2026-12-25, the model: chats are `ChatId`, as everywhere since change 015, not `String`.
+- 2026-12-25: tests of the pull requests run on the owner's OnePlus overnight, on the owner's word that it is connected for them.

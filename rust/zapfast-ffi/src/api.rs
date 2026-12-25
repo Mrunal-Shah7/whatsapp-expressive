@@ -98,8 +98,8 @@ pub enum FfiCommand {
         quote_id: Option<String>,
         preview: Option<FfiLinkCard>,
     },
-    /// Sends one file (change 028). `caller` is the app's own id for it, never used again: the upload events carry it,
-    /// and exactly one of `UploadSent`, `UploadCancelled` and `UploadFailed` ends it.
+    /// Sends one file (change 028). `caller` is the app's own id for it, and of no other while it is on its way: the
+    /// upload events carry it, and exactly one of `UploadSent`, `UploadCancelled` and `UploadFailed` ends it.
     SendUpload {
         caller: String,
         chat: String,
@@ -212,7 +212,10 @@ pub enum FfiPinFor {
 impl std::fmt::Debug for FfiCommand {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         if let Self::SendUpload { caller, .. } = self {
-            return f.debug_struct("SendUpload").field("caller", caller).finish();
+            return f
+                .debug_struct("SendUpload")
+                .field("caller", caller)
+                .finish();
         }
         f.write_str(match self {
             Self::PairWithPhone { .. } => "PairWithPhone",

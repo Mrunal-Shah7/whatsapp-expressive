@@ -734,7 +734,9 @@ fn upload_failure(failure: UploadFailure) -> FfiUploadFailure {
         UploadFailure::Refused(Refusal::Blocked) => FfiUploadFailure::Blocked,
         UploadFailure::Refused(Refusal::Offline) => FfiUploadFailure::Offline,
         UploadFailure::Refused(Refusal::QuoteUnavailable) => FfiUploadFailure::QuoteUnavailable,
-        UploadFailure::Refused(Refusal::UnsupportedViewOnce) => FfiUploadFailure::ViewOnceNotAllowed,
+        UploadFailure::Refused(Refusal::UnsupportedViewOnce) => {
+            FfiUploadFailure::ViewOnceNotAllowed
+        }
         UploadFailure::Refused(Refusal::ReadOnly) => FfiUploadFailure::ReadOnly,
         UploadFailure::Unreadable => FfiUploadFailure::Unreadable,
         UploadFailure::Network => FfiUploadFailure::Network,

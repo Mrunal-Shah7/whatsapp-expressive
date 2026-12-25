@@ -135,6 +135,13 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   call reports at most one failure. A dropped connection clears nothing; unlinking does. `CopyText.kt`, `DeleteRules.kt`
   and `TextClipboard` hold the rules the screens will use. [code; tested: `MessageActionsRepositoryTest`, `CopyTextTest`,
   `DeleteRulesTest`, `TextClipboardTest`]
+- **Sending a file (change 028):** `SendUpload` gives the core one file under an id of the app's own; `uploads` tells how far it
+  is, that its message is about to come (`Stored`) and how it ended. In the core (fork PR 10) each ends once, as sent, cancelled
+  or failed, whatever happens: a refusal, a cancel, a connection that stands still for two minutes, a sign-out, a chat that
+  moves to its phone number, a message deleted while it is on its way. A message that did not go leaves the archive again. Only
+  a core that stops tells nothing. `cancelUpload` shuts the upload's gate at once (`Uploads` in `core.rs`), not behind the
+  commands before it. [tested: the core's `upload_tests`; Rust `send_upload_is_exposed_and_maps` and what follows it;
+  `RealCoreBridgeTest.uploadEventsArePassedOn`, `.aCancelGoesStraightToTheCore`]
 - **Part 2's data (change 022):** the bridge adds `Forward`, `ForwardLimit`, `PinMessage`, `UnpinMessage`, `LoadPins`,
   `WatchReceipts` and `DeleteHere`, and their events. Reviews 03 and 04 have the screens.
   - `ForwardRepository`: the core names the copies of a forward once for each chat, in the `conversation` flow, so that this
