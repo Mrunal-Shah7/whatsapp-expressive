@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.PlayerSurface
+import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import coil3.compose.AsyncImage
 import com.xenostar.zapfast.core.designsystem.component.ComposerPill
 import com.xenostar.zapfast.core.designsystem.component.DocumentRow
@@ -59,6 +60,7 @@ import com.xenostar.zapfast.feature.conversation.ReplyCard
 import com.xenostar.zapfast.feature.conversation.docDetail
 import com.xenostar.zapfast.feature.conversation.docIcon
 import com.xenostar.zapfast.feature.conversation.extensionOf
+import kotlinx.coroutines.flow.first
 
 private val PageShape = RoundedCornerShape(28.dp)
 
@@ -77,8 +79,10 @@ internal fun FollowCurrent(pager: PagerState, state: SendUiState, onShow: (Strin
         }
     }
     LaunchedEffect(state.items.map { it.id }, state.current) {
-        val index = state.items.indexOfFirst { it.id == state.current }
-        if (index >= 0 && index != pager.currentPage && !pager.isScrollInProgress) pager.scrollToPage(index)
+        // A page that is let go settles first: it may come back to where it was, and nothing would tell of that.
+        snapshotFlow { pager.isScrollInProgress }.first { !it }
+        val index = items.indexOfFirst { it.id == current }
+        if (index >= 0 && index != pager.currentPage) pager.scrollToPage(index)
     }
 }
 
@@ -212,7 +216,12 @@ private fun VideoPage(page: SendPage, player: PreviewPlayer) {
         // The surface stretches what it is given: it takes the video's own shape.
         val size = player.shape
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            PlayerSurface(player.shown, if (size == null) Modifier.fillMaxSize() else Modifier.aspectRatio(size))
+            // Drawn with the page: a surface of its own stays hidden behind the page's rounded, scrolling layers.
+            PlayerSurface(
+                player.shown,
+                if (size == null) Modifier.fillMaxSize() else Modifier.aspectRatio(size),
+                surfaceType = SURFACE_TYPE_TEXTURE_VIEW
+            )
         }
     } else {
         AsyncImage(page.picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)

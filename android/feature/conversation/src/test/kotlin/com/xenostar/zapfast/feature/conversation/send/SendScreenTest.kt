@@ -1,18 +1,24 @@
 package com.xenostar.zapfast.feature.conversation.send
 
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.designsystem.theme.SchemeSource
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
@@ -86,6 +92,51 @@ class SendScreenTest {
         rule.onNodeWithContentDescription("Remove photo 1 of 1").performClick()
         rule.waitForIdle()
         assertEquals(1, done)
+    }
+
+    /** Two taps in a row show a thumbnail; only a later one takes it out. */
+    @Test
+    fun aDoubleTapTakesNothingOut() {
+        show("a", "b")
+        rule.onNode(hasContentDescription("Photo 2 of 2") and hasClickAction()).performClick()
+        rule.onNodeWithContentDescription("Remove photo 2 of 2").performClick()
+        rule.onNodeWithContentDescription("Remove photo 2 of 2").assertIsDisplayed()
+        SystemClock.sleep(1_000)
+        rule.onNodeWithContentDescription("Remove photo 2 of 2").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("a"), drafts.drafts.value.getValue(maya.id).items.map { it.id })
+    }
+
+    private fun assertShown(id: String, words: String) {
+        rule.waitForIdle()
+        assertEquals(id, viewModel.state.value.current)
+        rule.onNodeWithContentDescription("Remove $words").assertIsDisplayed()
+        // The strip's says "Remove": this is the page.
+        rule.onNodeWithContentDescription(words.replaceFirstChar(Char::uppercase)).assertIsDisplayed()
+    }
+
+    /** The page, the ring and the caption are of one item, however it came to be shown. */
+    @Test
+    fun aTurnedPageIsTheCurrentItem() {
+        show("a", "b", "c")
+        rule.onNodeWithContentDescription("Photo 1 of 3").performTouchInput { swipeLeft() }
+        assertShown("b", "photo 2 of 3")
+    }
+
+    /** Review of the screens (change 028): the caption went to an item that was not the one on screen. */
+    @Test
+    fun aTapWhileAPageComesBackIsNotLost() {
+        show("a", "b", "c")
+        val page = rule.onNode(hasContentDescription("Photo 1 of 3") and !hasClickAction())
+        page.performTouchInput {
+            down(center)
+            moveBy(Offset(-60f, 0f))
+            moveBy(Offset(-10f, 0f), delayMillis = 200)
+        }
+        rule.runOnIdle { viewModel.onShow("c") }
+        rule.waitForIdle()
+        page.performTouchInput { up() }
+        assertShown("c", "photo 3 of 3")
     }
 
     @Test

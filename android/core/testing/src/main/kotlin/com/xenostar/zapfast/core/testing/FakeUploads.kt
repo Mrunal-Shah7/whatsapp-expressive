@@ -102,8 +102,12 @@ class FakePreviewMaker : PreviewMaker {
     val sources = mutableListOf<String>()
     var works = true
 
+    /** While set, making one waits for it. */
+    var gate: CompletableDeferred<Unit>? = null
+
     override suspend fun make(source: String, kind: UploadKind, edit: PhotoEdit?, output: File, side: Int): PixelSize? {
         sources += source
+        gate?.await()
         if (!works) return null
         output.writeText("preview")
         return Shown

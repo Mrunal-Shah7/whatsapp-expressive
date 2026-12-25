@@ -100,6 +100,9 @@ constructor(
     private val reading = mutableMapOf<ChatId, Int>()
     private val turns = mutableMapOf<ChatId, Mutex>()
 
+    /** One thumbnail is made at a time. */
+    private val looking = Mutex()
+
     /** The item that carries the chat's typed text. */
     private val typedItem = mutableMapOf<ChatId, String>()
 
@@ -141,8 +144,8 @@ constructor(
                 val result = joined.result.copy(failure = failure)
                 if (result != PickResult(result.added)) mutableResults.update { it + (chat to result) }
                 joined.left.forEach { this@DefaultSendDrafts.sources.release(it.source) }
-                joined.items.forEach { thumbnail(chat, it) }
-            }
+                joined.items
+            }.forEach { item -> looking.withLock { thumbnail(chat, item) } }
         }
     }
 
@@ -195,7 +198,7 @@ constructor(
         )
     }
 
-    /** One at a time, within the pick's turn. One whose item is gone by then goes too. */
+    /** After the pick's turn: the next pick and Send do not wait for it. One whose item is gone by then goes too. */
     private suspend fun thumbnail(chat: ChatId, item: DraftItem) {
         val picture = folders.picked("${item.id}-0.jpg")
         previews.make(item.item.source, SendRules.kindOf(item.item), item.item.edit, picture) ?: return

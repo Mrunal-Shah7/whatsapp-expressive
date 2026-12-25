@@ -26,6 +26,16 @@ class UploadLoggingTest {
             media,
             state,
             PendingUpload(id, chat, UploadKind.Photo, media, "secret", true, false, false, state, 0L),
+            SendDraft(
+                listOf(DraftItem("d1", item, thumbnail = "/files/secret/thumb.jpg")),
+                current = "d1",
+                origin = SendOrigin.Gallery,
+                reply = DraftReply("3EB0SECRET", "Secret name", "secret", null),
+                typed = "secret"
+            ),
+            DraftItem("d1", item, thumbnail = "/files/secret/thumb.jpg"),
+            DraftReply("3EB0SECRET", "Secret name", "secret", null),
+            UploadNotice(chat, UploadFailure.TooLarge),
             UploadEvent.Stored(id, chat, "3EB0SECRET"),
             UploadEvent.Sent(id, "3EB0SECRET")
         )

@@ -104,6 +104,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -186,10 +188,11 @@ internal fun ConversationRoute(
         launch { viewModel.wantsSend.collect { if (it) latestSend() } }
         launch {
             viewModel.sentLast.collectLatest { last ->
-                // Once it is in the list, which would else stay at the message it showed.
+                // Once it is in the list, which would else stay at the message it showed, or a message by now.
                 withTimeoutOrNull(SENT_SHOWS_MS) {
-                    snapshotFlow { state.items }.first { items -> items.any { it.key == UPLOAD_KEY + last.value } }
-                }
+                    val listed = snapshotFlow { state.items.any { it.key == UPLOAD_KEY + last.value } }
+                    merge(listed.filter { it }.map { }, viewModel.sentAway(last)).first()
+                } ?: return@collectLatest
                 listState.requestScrollToItem(0)
             }
         }

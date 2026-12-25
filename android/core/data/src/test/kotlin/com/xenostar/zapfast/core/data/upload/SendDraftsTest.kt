@@ -261,4 +261,31 @@ class SendDraftsTest {
         assertFalse(drafts.draft!!.adding)
         assertEquals("in the order picked", listOf("a", "b", "c"), drafts.names)
     }
+
+    /** Review of the screens (change 028): a cloud file's picture may take long, or never come. */
+    @Test
+    fun aSlowThumbnailHoldsUpNothing() = runTest {
+        val drafts = drafts()
+        previews.gate = CompletableDeferred()
+        add(drafts, "v1", "v2")
+        add(drafts, "b")
+        assertEquals(listOf("v1", "v2", "b"), drafts.names)
+        assertFalse(drafts.draft!!.adding)
+        assertNull(drafts.draft!!.items.first().thumbnail)
+        previews.gate!!.complete(Unit)
+        runCurrent()
+        assertTrue(drafts.draft!!.items.all { it.thumbnail != null })
+    }
+
+    /** AC-19: what is made for an item that is gone by then goes too. */
+    @Test
+    fun aLateThumbnailLeavesNothing() = runTest {
+        val drafts = drafts()
+        previews.gate = CompletableDeferred()
+        add(drafts, "a", "b")
+        drafts.discard(chat)
+        previews.gate!!.complete(Unit)
+        runCurrent()
+        assertNothingLeft()
+    }
 }

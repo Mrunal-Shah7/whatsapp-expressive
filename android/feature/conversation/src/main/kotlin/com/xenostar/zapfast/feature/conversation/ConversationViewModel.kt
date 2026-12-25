@@ -193,6 +193,8 @@ constructor(
     val wantsSend: Flow<Boolean> = attach.wantsSend
     val sentLast: Flow<UploadId> = attach.sentLast
 
+    fun sentAway(id: UploadId): Flow<Unit> = sending.away(id)
+
     private val notSent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /** Selecting messages and what is done with them (change 022). */
@@ -288,6 +290,7 @@ constructor(
                 refused.tryEmit(Unit)
             }
         }
+        viewModelScope.launch { attach.followPicks() }
         viewModelScope.launch {
             attach.followSent { if (conversation.value.newestTrimmed) repository.reopenNewest(chat) }
         }
@@ -604,7 +607,11 @@ constructor(
 
     fun onHd(on: Boolean) = attach.setHd(on)
 
-    fun onAttachProblem(words: Int) = tell(words)
+    /** The sheet it was opened from would hide the words. */
+    fun onAttachProblem(words: Int) {
+        composer.attach(null)
+        tell(words)
+    }
 
     fun onPicked(sources: List<String>, origin: SendOrigin) = attach.picked(sources, origin)
 

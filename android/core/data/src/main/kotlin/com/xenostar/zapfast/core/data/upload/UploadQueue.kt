@@ -313,7 +313,7 @@ constructor(
 
     private fun notReady(entry: Entry, failure: UploadFailure) {
         fail(entry, failure)
-        mutableNotices.tryEmit(UploadNotice(entry.chat, failure))
+        mutableNotices.tryEmit(UploadNotice(entry.chat, failure, SendRules.kindOf(entry.item)))
     }
 
     /** Gives it to the core and waits for what becomes of it. */

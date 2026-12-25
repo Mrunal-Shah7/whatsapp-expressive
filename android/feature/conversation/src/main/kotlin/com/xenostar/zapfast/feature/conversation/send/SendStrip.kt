@@ -1,5 +1,6 @@
 package com.xenostar.zapfast.feature.conversation.send
 
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +44,7 @@ private val ThumbShape = RoundedCornerShape(16.dp)
 private val RingShape = RoundedCornerShape(19.dp)
 private val ThumbSize = 56.dp
 private val RingWidth = 3.dp
+private const val DOUBLE_TAP_MS = 400L
 
 @Composable
 internal fun SendStrip(state: SendUiState, callbacks: SendCallbacks) {
@@ -50,6 +53,21 @@ internal fun SendStrip(state: SendUiState, callbacks: SendCallbacks) {
         val index = state.items.indexOfFirst { it.id == state.current }
         if (index >= 0) list.animateScrollToItem((index - 1).coerceAtLeast(0))
     }
+    // A second tap in a row is meant for the one that was tapped, not for the bin that has come under the finger.
+    val taps = remember { LongArray(1) { -DOUBLE_TAP_MS } }
+    val patient = SendCallbacks(
+        onShow = {
+            taps[0] = SystemClock.uptimeMillis()
+            callbacks.onShow(it)
+        },
+        onRemove = {
+            val now = SystemClock.uptimeMillis()
+            if (now - taps[0] >= DOUBLE_TAP_MS) {
+                taps[0] = now
+                callbacks.onRemove(it)
+            }
+        }
+    )
     LazyRow(
         Modifier.fillMaxWidth(),
         list,
@@ -58,7 +76,7 @@ internal fun SendStrip(state: SendUiState, callbacks: SendCallbacks) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         itemsIndexed(state.items, key = { _, item -> item.id }) { index, item ->
-            Thumb(item, index, state, callbacks, Modifier.animateItem())
+            Thumb(item, index, state, patient, Modifier.animateItem())
         }
         if (state.room > 0) item(key = "add") { AddTile(callbacks.onAdd) }
     }

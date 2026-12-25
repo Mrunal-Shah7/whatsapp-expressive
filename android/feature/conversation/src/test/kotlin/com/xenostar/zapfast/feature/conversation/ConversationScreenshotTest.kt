@@ -182,7 +182,10 @@ class ConversationScreenshotTest {
 
     /** AC-12 (spec 028): on their way, one after the other. */
     @Test
-    fun uploads() = rule.captureScreen("ConvUploads", setOf(Variant.Dark, Variant.Light, Variant.DarkLargeFont)) {
+    fun uploads() = rule.captureScreen(
+        "ConvUploads",
+        setOf(Variant.Dark, Variant.Light, Variant.DarkLargeFont, Variant.DarkRtl)
+    ) {
         SampleConversationScreen(
             uploadsState(
                 upload("a", UploadState.Uploading(40), caption = "The view from *last time*"),

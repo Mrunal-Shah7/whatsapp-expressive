@@ -194,10 +194,16 @@ class ConversationUploadsTest {
         runCurrent()
         uploads.notices.emit(UploadNotice(ChatId("other"), UploadFailure.Unreadable))
         uploads.notices.emit(UploadNotice(maya.id, UploadFailure.StorageFull))
-        uploads.notices.emit(UploadNotice(maya.id, UploadFailure.TooLarge))
+        uploads.notices.emit(UploadNotice(maya.id, UploadFailure.TooLarge, UploadKind.Video))
+        uploads.notices.emit(UploadNotice(maya.id, UploadFailure.TooLarge, UploadKind.Document))
         uploads.notices.emit(UploadNotice(maya.id, UploadFailure.Unreadable))
         runCurrent()
-        val words = listOf(R.string.media_storage_full, R.string.upload_too_large, R.string.upload_unreadable)
+        val words = listOf(
+            R.string.media_storage_full,
+            R.string.upload_too_large,
+            R.string.attach_over_size,
+            R.string.upload_unreadable
+        )
         assertEquals(words, failed())
         felt.clear()
         uploads.uploads.value = listOf(upload("a", UploadState.Uploading(4)))
@@ -212,7 +218,7 @@ class ConversationUploadsTest {
         vm.onScreen(false)
         uploads.notices.emit(UploadNotice(maya.id, UploadFailure.StorageFull))
         runCurrent()
-        assertEquals(3, failed().size)
+        assertEquals(4, failed().size)
     }
 
     /** AC-9 (spec 028): what is picked takes the text and the reply along; the sheet closes. */
@@ -230,6 +236,40 @@ class ConversationUploadsTest {
         assertEquals(listOf("content://a"), added.sources)
         assertEquals("Look" to "m6", added.typed to added.reply?.id)
         assertEquals("the field keeps it until it is sent", "Look", vm.composerUi.value.value.text)
+    }
+
+    /** The sheet would hide the words. */
+    @Test
+    fun aProblemWithAttachingClosesTheSheet() = selecting { vm ->
+        vm.onAttach(AttachPage.Camera)
+        vm.onAttachProblem(R.string.attach_no_app)
+        runCurrent()
+        assertNull(vm.composerUi.value.attach)
+        assertEquals(listOf(R.string.attach_no_app), failed())
+    }
+
+    /** Review of the screens (change 028): a text sent while its files were being read went out twice. */
+    @Test
+    fun aTextSentMeanwhileIsNoCaption() = selecting { vm ->
+        fun arrive() {
+            val item = SendItem("content://a", "image/jpeg", 5L, null, SendOrigin.Gallery, caption = "Look")
+            drafts.drafts.value =
+                mapOf(maya.id to SendDraft(listOf(DraftItem("a", item)), "a", SendOrigin.Gallery, typed = "Look"))
+        }
+
+        fun caption() = drafts.drafts.value.getValue(maya.id).items.single().item.caption
+        vm.onValueChange(TextFieldValue("Look"))
+        vm.onPicked(listOf("content://a"), SendOrigin.Gallery)
+        arrive()
+        runCurrent()
+        assertEquals("Look", caption())
+        drafts.drafts.value = emptyMap()
+        runCurrent()
+        vm.onPicked(listOf("content://a"), SendOrigin.Gallery)
+        vm.onValueChange(TextFieldValue(""))
+        arrive()
+        runCurrent()
+        assertEquals("", caption())
     }
 
     /** Only this chat's, and only when there is no send preview to say it. */

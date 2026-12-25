@@ -45,14 +45,28 @@ internal class AttachController(
     /** The newest upload of a send: the chat goes to it once it is back on screen. */
     val sentLast: Flow<UploadId> = sentChannel.receiveAsFlow()
 
+    /** The text a pick took along, until its draft is there. */
+    private var taken: String? = null
+
     fun setHd(on: Boolean) = attaching.hd.set(on)
 
     /** Files to send: they go to the send preview, with the field's text and reply. */
     fun picked(sources: List<String>, origin: SendOrigin) {
         if (sources.isEmpty()) return
         val (typed, reply) = composer.forMedia()
+        taken = typed
         attaching.drafts.add(chat, sources, origin, typed, reply)
         composer.attach(null)
+    }
+
+    /** A text that was sent, or changed, while its files were still being read is no caption any more. */
+    suspend fun followPicks() {
+        attaching.drafts.drafts.collect { all ->
+            val typed = taken ?: return@collect
+            val first = all[chat]?.items?.firstOrNull() ?: return@collect
+            taken = null
+            if (typed.isNotBlank() && composer.forMedia().first != typed) attaching.drafts.caption(chat, first.id, "")
+        }
     }
 
     /** After each send: the field lets go of what went with it, and [toNewest] has the window hold the newest. */

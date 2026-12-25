@@ -78,8 +78,8 @@ sealed interface UploadEvent {
 enum class UploadFailure { Unreadable, StorageFull, TooLarge, Network, NotWritable, Other }
 
 /** What stopped an item of [chat] before it could go out: its file, or the phone's storage. */
-data class UploadNotice(val chat: ChatId, val failure: UploadFailure) {
-    override fun toString(): String = "UploadNotice($failure)"
+data class UploadNotice(val chat: ChatId, val failure: UploadFailure, val kind: UploadKind = UploadKind.Photo) {
+    override fun toString(): String = "UploadNotice($failure, $kind)"
 }
 
 sealed interface UploadState {

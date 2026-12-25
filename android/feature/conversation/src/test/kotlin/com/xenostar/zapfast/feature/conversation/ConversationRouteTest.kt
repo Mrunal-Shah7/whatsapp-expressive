@@ -81,6 +81,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.update
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -340,6 +341,36 @@ class ConversationRouteTest {
         drafts.drafts.value = mapOf(maya.id to SendDraft(listOf(DraftItem("a", item)), "a", SendOrigin.Gallery))
         rule.waitForIdle()
         assertEquals(1, previews)
+        covering { }
+        assertEquals(2, previews)
+        drafts.drafts.value = emptyMap()
+        covering { }
+        assertEquals("sent or discarded", 2, previews)
+    }
+
+    /** AC-9: also when the window ends before the newest message, after a jump. */
+    @Test
+    fun sendingMediaReopensTheNewest() {
+        show()
+        rule.mainClock.autoAdvance = true
+        conversations.window(maya.id).update { it.copy(newestTrimmed = true) }
+        covering { mediaSent.tell(maya.id, SentMedia(null, null, UploadId("b"))) }
+        assertEquals(1, conversations.count("reopenNewest"))
+    }
+
+    /** It went so fast that it is a message by the time the chat is back. */
+    @Test
+    fun anUploadThatIsAMessageAlreadyIsGoneToAsWell() {
+        show()
+        rule.mainClock.autoAdvance = true
+        rule.onNodeWithTag(LIST_TAG).performScrollToIndex(20)
+        rule.waitForIdle()
+        covering {
+            uploads.uploads.value = listOf(upload("a", UploadState.Sending("n30")))
+            window(List(31) { message(it, mine = it == 30) })
+            mediaSent.tell(maya.id, SentMedia(null, null, UploadId("a")))
+        }
+        rule.onNodeWithText("msg-30.", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test
