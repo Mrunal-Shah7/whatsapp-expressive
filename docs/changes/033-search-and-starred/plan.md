@@ -503,7 +503,7 @@ Hands-on: part 1 changes nothing on screen. Search, the Starred screens and Unst
 
 ### Part 2: the screens
 
-**Status of part 2:** Draft. **EGM review of part 2:** plan 2026-12-25: 7 blocker, 36 major, 40 nit; 81 fixed, 0
+**Status of part 2:** Agreed (owner, 2026-12-25: go ahead on every recommendation). **EGM review of part 2:** plan 2026-12-25: 7 blocker, 36 major, 40 nit; 81 fixed, 0
 contested, 2 escalated (questions E-1, E-2), 0 declined. **Branch:** `feature/search-screens` from `main`, after part
 1's three branches and items 15 and 17 (both parts) have merged.
 
@@ -1095,10 +1095,12 @@ From part 2's EGM review (2026-12-25):
   jump-to-newest button does while in-chat search is open. Recommendation: while searching, a long press on a bubble
   does nothing and the jump-to-newest button is hidden, with the composer, so the search toolbar and the selection
   toolbar never show together; closing search brings both back.
+  **Answer (owner, 2026-12-25):** yes (the owner told us to go ahead on every recommendation).
 - **E-2. Chat rows in search results.** After item 17, a chat row in the list can be long pressed to select, swiped
   and given TalkBack actions such as Pin and Archive. Recommendation: in search results a chat row only opens the
   chat on a tap, and shows the last message as it was when the search ran, with no typing or draft line, so the
   results never move while they are open.
+  **Answer (owner, 2026-12-25):** yes (the owner told us to go ahead on every recommendation).
 
 ## Decided while building
 
