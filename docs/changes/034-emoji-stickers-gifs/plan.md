@@ -1020,16 +1020,21 @@ Agreeing to this part also approves these:
 6. **Part 2 in four pull requests.** Messages first (received stickers, shared packs, round videos, motion photos,
    the pack screen), then the panel, then Sticker packs and the maker, then the keyboard and Gallery. Recommendation:
    this order, so what needs only part 1 lands first.
+   **Answer (owner, 2026-12-25):** yes.
 7. **What waits on other items.** The panel waits for item 13's part 2 (its upload bubbles show a tapped sticker as
    sending, waiting or "Not sent"); the keyboard and Gallery wait for it too; the **Make sticker** share entry waits
    for item 15's part 2. Recommendation: yes, and the share entry goes in a later pull request if item 15's part 2 is
    not merged by then.
+   **Answer (owner, 2026-12-25):** yes.
 8. **A round video's look.** The spec does not say whether it sits in a bubble. Recommendation: no bubble, like a
    sticker, with the time pill under the circle, as WhatsApp draws it.
+   **Answer (owner, 2026-12-25):** yes.
 9. **One drag list for two items.** Sticker packs needs drag to order, and item 20's part 2 (PR 143, draft) writes one
    by hand for poll options. Recommendation: one `DragList` in `core:designsystem`, built by whichever item lands
    first and reused by the other.
+   **Answer (owner, 2026-12-25):** yes.
 10. **EGM review of part 2.** Recommendation: run it here before you agree to part 2.
+    **Answer (owner, 2026-12-25):** yes.
 
 ## Decided while building
 
