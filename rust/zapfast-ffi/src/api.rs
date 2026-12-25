@@ -98,8 +98,8 @@ pub enum FfiCommand {
         quote_id: Option<String>,
         preview: Option<FfiLinkCard>,
     },
-    /// Sends one file (change 028). `caller` is the app's own id for it, never used again: the upload events carry it,
-    /// and exactly one of `UploadSent`, `UploadCancelled` and `UploadFailed` ends it.
+    /// Sends one file (change 028). `caller` is the app's own id for it, and of no other while it is on its way: the
+    /// upload events carry it, and exactly one of `UploadSent`, `UploadCancelled` and `UploadFailed` ends it.
     SendUpload {
         caller: String,
         chat: String,
