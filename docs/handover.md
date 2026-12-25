@@ -31,8 +31,9 @@ removed after it merges._
 - `docs/035-rich-messages-plan-2` (TR-062, change 035): intent and spec merged (PRs 77 and 82); plan part 1 drafted
   (the fork's send-contact and card reader, the bridge, the data side; no screens), the owner's yes to its five
   questions; EGM review done, the owner's yes to two more fork edits, fixes made; plan part 1 agreed (PR 86). Plan
-  part 2 (the screens) drafted on `docs/035-rich-messages-plan-2` (2026-12-25), waiting for the owner's answers.
-  Documents only: built after the UI overhaul, in the owner's own Claude Code session (owner, 2026-12-22).
+  part 2 (the screens) on `docs/035-rich-messages-plan-2`: the owner's yes to its five questions, two EGM passes with
+  the device-test set added, agreed (owner, 2026-12-25, PR 143). Documents only: built in the owner's own Claude Code
+  session (owner, 2026-12-22); step 6 and 7 wait for item 13's part 2.
 - `docs/034-expressions-plan` (TR-061, change 034): intent accepted (owner, 2026-12-22, PR 78); the spec is
   accepted (PR 81); plan part 1 drafted, EGM review done and its fixes applied (owner, 2026-12-22), agreed (owner,
   2026-12-22, PR 87); part 2 (screens) written after step 3a merges. Documents only: built after overhaul step 3a, in the
