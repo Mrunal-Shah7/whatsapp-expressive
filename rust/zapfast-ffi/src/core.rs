@@ -1,5 +1,6 @@
 //! `ZapCore`: starts the core, carries commands in and events out, and stops it (TRD §5.1, §5.5).
 
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -7,8 +8,8 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use zapfast::backend::{Backend, Waker};
-use zapfast::model::AccountId;
+use zapfast::backend::{Backend, Event, UploadResult, Waker};
+use zapfast::model::{AccountId, UploadGate};
 use zapfast::paths::AppDirs;
 
 use crate::api::{CoreConfig, EventSink, FfiCommand, FfiError, SecretStore};
@@ -29,6 +30,52 @@ pub struct ZapCore {
     dispatcher: Mutex<Option<JoinHandle<()>>>,
     /// The result of a shutdown that did not finish in time: every later call returns it too.
     unfinished: Mutex<bool>,
+    uploads: Arc<Mutex<Uploads>>,
+}
+
+/// The gates of the uploads on their way (change 028): a cancel shuts one at once, where as a command it would wait in
+/// the core's queue behind the send it is to stop.
+#[derive(Default)]
+pub(crate) struct Uploads {
+    gates: HashMap<String, UploadGate>,
+    /// Cancelled before the core told their gate.
+    cancelled: HashSet<String>,
+}
+
+impl Uploads {
+    pub(crate) fn hear(&mut self, event: &Event) {
+        if let Event::UploadProgress {
+            caller: Some(caller),
+            gate,
+            ..
+        } = event
+        {
+            if self.cancelled.contains(caller) {
+                gate.cancel();
+            }
+            if !self.gates.contains_key(caller) {
+                self.gates.insert(caller.clone(), gate.clone());
+            }
+        }
+        if let Event::UploadOutcome { caller, result, .. } = event
+            && !matches!(result, UploadResult::Stored { .. })
+        {
+            self.gates.remove(caller);
+            self.cancelled.remove(caller);
+        }
+    }
+
+    pub(crate) fn cancel(&mut self, caller: String) {
+        match self.gates.get(&caller) {
+            // Too late once the core has made its message: it goes out, and says so.
+            Some(gate) => {
+                gate.cancel();
+            }
+            None => {
+                self.cancelled.insert(caller);
+            }
+        }
+    }
 }
 
 /// The dispatcher's loop: each wake drains everything waiting and delivers it in order, with no lock held. It
@@ -88,6 +135,12 @@ impl ZapCore {
         if let Some(backend) = lock(&self.backend).as_ref() {
             backend.send(command);
         }
+    }
+
+    /// Cancels a `SendUpload` that has not ended yet. Its end still comes: `UploadCancelled`, or `UploadSent` when the
+    /// cancel was too late.
+    pub fn cancel_upload(&self, caller: String) {
+        lock(&self.uploads).cancel(caller);
     }
 
     /// Stops the core, waiting up to `deadline_ms`. Every event the core sent before it stopped reaches the sink,
@@ -163,7 +216,9 @@ impl ZapCore {
 
         let backend = Arc::new(Mutex::new(Some(backend)));
         let stopping = Arc::new(AtomicBool::new(false));
+        let uploads = Arc::new(Mutex::new(Uploads::default()));
         let spawned = {
+            let uploads = Arc::clone(&uploads);
             let backend = Arc::clone(&backend);
             let stopping = Arc::clone(&stopping);
             let sink: Arc<dyn EventSink> = Arc::from(sink);
@@ -180,6 +235,7 @@ impl ZapCore {
                                 .unwrap_or_default()
                         },
                         |event| {
+                            lock(&uploads).hear(&event);
                             for event in map::events(event) {
                                 sink.on_event(event);
                             }
@@ -205,6 +261,7 @@ impl ZapCore {
             stopping,
             dispatcher: Mutex::new(Some(dispatcher)),
             unfinished: Mutex::new(false),
+            uploads,
         }))
     }
 }

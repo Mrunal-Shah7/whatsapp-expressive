@@ -19,6 +19,8 @@ import com.xenostar.zapfast.core.model.SendRefusal
 import com.xenostar.zapfast.core.model.StarEvent
 import com.xenostar.zapfast.core.model.SyncState
 import com.xenostar.zapfast.core.model.TypingEvent
+import com.xenostar.zapfast.core.model.UploadEvent
+import com.xenostar.zapfast.core.model.UploadId
 import kotlin.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -35,6 +37,7 @@ class FakeCoreBridge : CoreBridge {
     override val typing = MutableSharedFlow<TypingEvent>(extraBufferCapacity = 64)
     override val conversation = MutableSharedFlow<ConversationEvent>(extraBufferCapacity = 256)
     override val media = MutableSharedFlow<MediaEvent>(extraBufferCapacity = 64)
+    override val uploads = MutableSharedFlow<UploadEvent>(extraBufferCapacity = 64)
     override val album = MutableSharedFlow<AlbumPage>(extraBufferCapacity = 16)
     override val contacts = MutableStateFlow<Map<String, Contact>>(emptyMap())
     override val presence = MutableStateFlow<Map<String, Presence>>(emptyMap())
@@ -53,6 +56,7 @@ class FakeCoreBridge : CoreBridge {
     override val previews = MutableSharedFlow<PreviewAnswer>(extraBufferCapacity = 16)
     override val editFailures = MutableSharedFlow<EditFailure>(extraBufferCapacity = 16)
     val sent = mutableListOf<FfiCommand>()
+    val cancelled = mutableListOf<UploadId>()
     var starts = 0
     var stops = 0
 
@@ -69,6 +73,10 @@ class FakeCoreBridge : CoreBridge {
 
     override fun send(command: FfiCommand) {
         sent += command
+    }
+
+    override fun cancelUpload(id: UploadId) {
+        cancelled += id
     }
 
     override suspend fun stop(deadline: Duration): Boolean {

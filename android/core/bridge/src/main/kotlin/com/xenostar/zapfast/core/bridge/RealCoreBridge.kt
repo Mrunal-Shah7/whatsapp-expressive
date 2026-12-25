@@ -31,6 +31,8 @@ import com.xenostar.zapfast.core.model.SendRefusal
 import com.xenostar.zapfast.core.model.StarEvent
 import com.xenostar.zapfast.core.model.SyncState
 import com.xenostar.zapfast.core.model.TypingEvent
+import com.xenostar.zapfast.core.model.UploadEvent
+import com.xenostar.zapfast.core.model.UploadId
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration
@@ -103,6 +105,12 @@ constructor(
     private val mutableOwnIds = MutableStateFlow<Set<String>>(emptySet())
     override val conversation: SharedFlow<ConversationEvent> = mutableConversation.asSharedFlow()
     override val media: SharedFlow<MediaEvent> = mutableMedia.asSharedFlow()
+    private val mutableUploads =
+        MutableSharedFlow<UploadEvent>(
+            extraBufferCapacity = CONVERSATION_BUFFER,
+            onBufferOverflow = BufferOverflow.SUSPEND
+        )
+    override val uploads: SharedFlow<UploadEvent> = mutableUploads.asSharedFlow()
     private val mutableAlbum = MutableSharedFlow<AlbumPage>(extraBufferCapacity = COMPOSER_BUFFER)
     override val album: SharedFlow<AlbumPage> = mutableAlbum.asSharedFlow()
     override val contacts: StateFlow<Map<String, Contact>> = mutableContacts.asStateFlow()
@@ -180,6 +188,10 @@ constructor(
                 withContext(commands) { started.send(command) }
             }
         }
+    }
+
+    override fun cancelUpload(id: UploadId) {
+        core?.cancelUpload(id.value)
     }
 
     override suspend fun stop(deadline: Duration): Boolean = withContext(lifecycle) {
@@ -278,6 +290,10 @@ constructor(
                         event.toMediaEvent()?.let { runBlocking { mutableMedia.emit(it) } }
                         event.toConversationEvent()?.let { runBlocking { mutableConversation.emit(it) } }
                     }
+
+                    is FfiEvent.UploadProgress, is FfiEvent.UploadStored, is FfiEvent.UploadSent,
+                    is FfiEvent.UploadCancelled, is FfiEvent.UploadFailed ->
+                        event.toUploadEvent()?.let { runBlocking { mutableUploads.emit(it) } }
 
                     is FfiEvent.Album -> runBlocking { mutableAlbum.emit(event.toAlbumPage()) }
 

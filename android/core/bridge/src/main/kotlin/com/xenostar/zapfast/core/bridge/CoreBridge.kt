@@ -18,6 +18,8 @@ import com.xenostar.zapfast.core.model.SendRefusal
 import com.xenostar.zapfast.core.model.StarEvent
 import com.xenostar.zapfast.core.model.SyncState
 import com.xenostar.zapfast.core.model.TypingEvent
+import com.xenostar.zapfast.core.model.UploadEvent
+import com.xenostar.zapfast.core.model.UploadId
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.SharedFlow
@@ -58,6 +60,12 @@ interface CoreBridge {
      * `FileSaved`. Not replayed, like [conversation].
      */
     val media: SharedFlow<MediaEvent>
+
+    /**
+     * What becomes of the files sent with `SendUpload` (change 028), in order; each ends in exactly one `Sent`,
+     * `Cancelled` or `Failed` while the core runs. Not replayed, like [conversation].
+     */
+    val uploads: SharedFlow<UploadEvent>
 
     /** Album pages, each answering one `LoadAlbum` (change 019). Not replayed. */
     val album: SharedFlow<AlbumPage>
@@ -118,6 +126,12 @@ interface CoreBridge {
 
     /** Sends a command, in order, without blocking the caller; when the core is not running, `errors` says so. */
     fun send(command: FfiCommand)
+
+    /**
+     * Cancels an upload that has not ended yet, at once: not behind what waits in [send]. Its end still comes in
+     * [uploads]: `Cancelled`, or `Sent` when the cancel was too late.
+     */
+    fun cancelUpload(id: UploadId)
 
     /**
      * Stops the core on the lifecycle dispatcher, never on the main thread; starts and stops run one at a time, in

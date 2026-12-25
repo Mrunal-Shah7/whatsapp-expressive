@@ -11,6 +11,7 @@ import com.xenostar.zapfast.core.model.CodeRefresh
 import com.xenostar.zapfast.core.model.ContentKind
 import com.xenostar.zapfast.core.model.ConversationEvent
 import com.xenostar.zapfast.core.model.CoreState
+import com.xenostar.zapfast.core.model.CoreUploadFailure
 import com.xenostar.zapfast.core.model.EditFailure
 import com.xenostar.zapfast.core.model.ForwardCopy
 import com.xenostar.zapfast.core.model.ForwardLimit
@@ -39,6 +40,8 @@ import com.xenostar.zapfast.core.model.SendRefusal
 import com.xenostar.zapfast.core.model.StarEvent
 import com.xenostar.zapfast.core.model.SyncState
 import com.xenostar.zapfast.core.model.TypingEvent
+import com.xenostar.zapfast.core.model.UploadEvent
+import com.xenostar.zapfast.core.model.UploadId
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -87,6 +90,7 @@ import uniffi.zapfast_ffi.FfiReaction
 import uniffi.zapfast_ffi.FfiReceipt
 import uniffi.zapfast_ffi.FfiRecipient
 import uniffi.zapfast_ffi.FfiRefusal
+import uniffi.zapfast_ffi.FfiUploadFailure
 
 /** The bridge's lifecycle with a fake core: order, the stop's thread, events while stopping, a missed deadline. */
 class RealCoreBridgeTest {
@@ -634,6 +638,50 @@ class RealCoreBridgeTest {
         infoLocked = false
     )
 
+    /** Change 028: what the core says of an upload, in order, under the app's own id. */
+    @Test
+    fun uploadEventsArePassedOn() = runBlocking {
+        val heard = Collections.synchronizedList(mutableListOf<UploadEvent>())
+        val collecting = scope.launch { bridge.uploads.collect { heard += it } }
+        waitUntil { collecting.isActive }
+        val sink = started()
+        val events = listOf(
+            FfiEvent.UploadProgress("u1", 40u) to UploadEvent.Progress(UploadId("u1"), 40),
+            FfiEvent.UploadStored("u1", "c", "m") to UploadEvent.Stored(UploadId("u1"), ChatId("c"), "m"),
+            FfiEvent.UploadSent("u1", "m") to UploadEvent.Sent(UploadId("u1"), "m"),
+            FfiEvent.UploadCancelled("u2") to UploadEvent.Cancelled(UploadId("u2"))
+        ) + FfiUploadFailure.entries.zip(CoreUploadFailure.entries) { ffi, model ->
+            FfiEvent.UploadFailed("u3", ffi) to UploadEvent.Failed(UploadId("u3"), model)
+        }
+        // The collector is there once a first event has come through.
+        waitUntil {
+            sink.onEvent(FfiEvent.UploadCancelled("probe"))
+            heard.isNotEmpty()
+        }
+        heard.clear()
+        events.forEach { (ffi, _) -> sink.onEvent(ffi) }
+        waitUntil { heard.count { it.id.value != "probe" } == events.size }
+        assertEquals(events.map { it.second }, heard.filter { it.id.value != "probe" })
+    }
+
+    /** Change 028: a cancel does not wait behind a command that is still being taken. */
+    @Test
+    fun aCancelGoesStraightToTheCore() {
+        bridge.cancelUpload(UploadId("nobody hears this"))
+        started()
+        val handle = launcher.handles.single()
+        val held = CountDownLatch(1)
+        handle.duringSend = { held.await(5, TimeUnit.SECONDS) }
+        bridge.send(FfiCommand.Reconnect)
+        waitUntil {
+            bridge.cancelUpload(UploadId("u1"))
+            handle.cancelled.isNotEmpty()
+        }
+        assertEquals("u1", handle.cancelled.first())
+        assertTrue("the command is still being taken", handle.sent.isEmpty())
+        held.countDown()
+    }
+
     private fun started(): EventSink {
         bridge.start()
         waitUntil { launcher.handles.size == 1 }
@@ -664,8 +712,18 @@ class RealCoreBridgeTest {
 
             @Volatile var stateAfterEvents: CoreState? = null
 
+            val cancelled: MutableList<String> = Collections.synchronizedList(mutableListOf())
+
+            /** Runs in place of `send`'s work, as a slow command would. */
+            var duringSend: () -> Unit = {}
+
             override fun send(command: FfiCommand) {
+                duringSend()
                 sent += command
+            }
+
+            override fun cancelUpload(caller: String) {
+                cancelled += caller
             }
 
             override fun shutdown(deadlineMs: UInt): Boolean {

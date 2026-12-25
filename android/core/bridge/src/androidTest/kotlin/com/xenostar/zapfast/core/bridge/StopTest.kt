@@ -55,6 +55,8 @@ class StopTest {
         object : CoreHandle {
             override fun send(command: FfiCommand) = core.send(command)
 
+            override fun cancelUpload(caller: String) = Unit
+
             override fun shutdown(deadlineMs: UInt): Boolean {
                 shutdownThread = Thread.currentThread().name
                 return core.shutdown(deadlineMs)

@@ -6,12 +6,13 @@ use std::sync::mpsc::channel;
 use std::sync::{Arc, Barrier, Mutex};
 
 use keyring_core::api::CredentialStoreApi;
-use zapfast::backend::{Command, Event, LinkStatus};
+use zapfast::backend::{Command, Event, LinkStatus, Refusal, UploadFailure, UploadResult};
+use zapfast::model::UploadGate;
 
 use crate::api::{
     FfiChatActivity, FfiChatKind, FfiCommand, FfiContent, FfiContentKind, FfiDownloadFailure,
     FfiDraft, FfiError, FfiEvent, FfiForwardCopy, FfiLinkCard, FfiLinkStatus, FfiMediaKind,
-    FfiMessageRef, FfiPinFor, FfiReceipt, FfiRefusal, SecretStore,
+    FfiMessageRef, FfiPinFor, FfiReceipt, FfiRefusal, FfiUploadFailure, SecretStore,
 };
 use crate::store::BridgeStore;
 use crate::{chats, core, logging, map, messages};
@@ -2517,4 +2518,192 @@ fn debug_hides_part_two_fields() {
             assert!(!text.contains(secret), "{text} shows {secret}");
         }
     }
+}
+
+/// Change 028: sending files.
+fn send_upload() -> FfiCommand {
+    FfiCommand::SendUpload {
+        caller: "u1".to_owned(),
+        chat: PERSON.to_owned(),
+        path: "/data/uploads/u1/ready.jpg".to_owned(),
+        name: Some("Beach.jpg".to_owned()),
+        mime: Some("image/jpeg".to_owned()),
+        document: true,
+        view_once: true,
+        caption: Some("Sounds great".to_owned()),
+        mentions: vec!["15550002222@s.whatsapp.net".to_owned()],
+        quote_id: Some("3EB0QUOTED".to_owned()),
+    }
+}
+
+fn upload_progress(caller: Option<&str>, gate: &UploadGate) -> Event {
+    Event::UploadProgress {
+        id: 1,
+        caller: caller.map(str::to_owned),
+        gate: gate.clone(),
+        chat: PERSON.to_owned(),
+        name: "Beach.jpg".to_owned(),
+        percent: 40,
+        seconds_left: Some(3),
+    }
+}
+
+fn upload_outcome(result: UploadResult) -> Event {
+    Event::UploadOutcome {
+        caller: "u1".to_owned(),
+        chat: PERSON.to_owned(),
+        result,
+    }
+}
+
+#[test]
+fn send_upload_is_exposed_and_maps() {
+    let command = map::command(send_upload());
+    assert!(map::exposed(&command));
+    let Command::SendUpload(request) = command else {
+        panic!("not an upload");
+    };
+    assert_eq!(request.caller, "u1");
+    assert_eq!(request.chat, PERSON);
+    assert_eq!(
+        request.path,
+        std::path::PathBuf::from("/data/uploads/u1/ready.jpg")
+    );
+    assert_eq!(request.name.as_deref(), Some("Beach.jpg"));
+    assert_eq!(request.mime.as_deref(), Some("image/jpeg"));
+    assert!(request.document && request.view_once);
+    assert_eq!(request.caption.as_deref(), Some("Sounds great"));
+    assert_eq!(request.mentions, ["15550002222@s.whatsapp.net"]);
+    let quote = request.quoting.expect("the reply");
+    assert_eq!((quote.id.as_str(), quote.chat), ("3EB0QUOTED", None));
+    assert!(!map::exposed(&Command::UploadFailed {
+        caller: "u1".to_owned(),
+        chat: PERSON.to_owned(),
+        result: UploadResult::Cancelled,
+    }));
+}
+
+#[test]
+fn upload_events_map_and_desktop_uploads_are_not_heard() {
+    let gate = UploadGate::default();
+    let caller = "u1".to_owned();
+    assert_eq!(map::event(upload_progress(None, &gate)), None);
+    assert_eq!(map::event(Event::UploadEnded { id: 1 }), None);
+    let id = "3EB0".to_owned();
+    for (event, expected) in [
+        (
+            upload_progress(Some("u1"), &gate),
+            FfiEvent::UploadProgress {
+                caller: caller.clone(),
+                percent: 40,
+            },
+        ),
+        (
+            upload_outcome(UploadResult::Stored { id: id.clone() }),
+            FfiEvent::UploadStored {
+                caller: caller.clone(),
+                chat: PERSON.to_owned(),
+                id: id.clone(),
+            },
+        ),
+        (
+            upload_outcome(UploadResult::Sent { id: id.clone() }),
+            FfiEvent::UploadSent {
+                caller: caller.clone(),
+                id,
+            },
+        ),
+        (
+            upload_outcome(UploadResult::Cancelled),
+            FfiEvent::UploadCancelled { caller },
+        ),
+    ] {
+        assert_eq!(map::event(event), Some(expected));
+    }
+}
+
+#[test]
+fn upload_failures_map_each_kind() {
+    for (failure, expected) in [
+        (
+            UploadFailure::Refused(Refusal::Offline),
+            FfiUploadFailure::Offline,
+        ),
+        (
+            UploadFailure::Refused(Refusal::Blocked),
+            FfiUploadFailure::Blocked,
+        ),
+        (
+            UploadFailure::Refused(Refusal::QuoteUnavailable),
+            FfiUploadFailure::QuoteUnavailable,
+        ),
+        (
+            UploadFailure::Refused(Refusal::ReadOnly),
+            FfiUploadFailure::ReadOnly,
+        ),
+        (
+            UploadFailure::Refused(Refusal::UnsupportedViewOnce),
+            FfiUploadFailure::ViewOnceNotAllowed,
+        ),
+        (UploadFailure::Unreadable, FfiUploadFailure::Unreadable),
+        (UploadFailure::Network, FfiUploadFailure::Network),
+        (UploadFailure::Other, FfiUploadFailure::Other),
+    ] {
+        assert_eq!(
+            map::event(upload_outcome(UploadResult::Failed(failure))),
+            Some(FfiEvent::UploadFailed {
+                caller: "u1".to_owned(),
+                failure: expected,
+            })
+        );
+    }
+}
+
+#[test]
+fn debug_hides_upload_fields() {
+    let stored = UploadResult::Stored {
+        id: "3EB0".to_owned(),
+    };
+    let sent = UploadResult::Sent {
+        id: "3EB0".to_owned(),
+    };
+    let texts = [
+        format!("{:?}", send_upload()),
+        format!(
+            "{:?}",
+            map::event(upload_progress(Some("u1"), &UploadGate::default()))
+        ),
+        format!("{:?}", map::event(upload_outcome(stored))),
+        format!("{:?}", map::event(upload_outcome(sent))),
+        format!(
+            "{:?}",
+            map::event(upload_outcome(UploadResult::Failed(UploadFailure::Network)))
+        ),
+    ];
+    for text in texts {
+        assert!(text.contains("u1"), "{text}");
+        for secret in ["3EB0", "1555000", "Beach", "ready", "great", "image"] {
+            assert!(!text.contains(secret), "{text} shows {secret}");
+        }
+    }
+}
+
+#[test]
+fn a_cancel_before_the_gate_cancels_when_it_arrives() {
+    let mut uploads = core::Uploads::default();
+    let early = UploadGate::default();
+    uploads.cancel("u1".to_owned());
+    uploads.hear(&upload_progress(Some("u1"), &early));
+    assert!(early.is_cancelled());
+    uploads.hear(&upload_outcome(UploadResult::Cancelled));
+
+    // The next one of that name is not touched by the last one's cancel.
+    let later = UploadGate::default();
+    uploads.hear(&upload_progress(Some("u1"), &later));
+    assert!(!later.is_cancelled());
+    uploads.hear(&upload_outcome(UploadResult::Stored {
+        id: "3EB0".to_owned(),
+    }));
+    uploads.cancel("u1".to_owned());
+    assert!(later.is_cancelled(), "known until its end");
 }
