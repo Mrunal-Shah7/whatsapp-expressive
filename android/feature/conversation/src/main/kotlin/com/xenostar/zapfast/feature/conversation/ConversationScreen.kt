@@ -267,7 +267,10 @@ internal fun ConversationRoute(
                 onOpenLink = { runCatching { uri.openUri(it) } },
                 onMediaTap = viewModel::onMediaTap,
                 onFullScreen = viewModel::onFullScreen,
-                onUndecodable = viewModel::onUndecodable
+                onUndecodable = viewModel::onUndecodable,
+                onCancelUpload = viewModel::onCancelUpload,
+                onRetryUpload = viewModel::onRetryUpload,
+                onSelectUpload = viewModel::onSelectUpload
             ),
         selectionCallbacks =
             SelectionCallbacks(
@@ -545,7 +548,8 @@ private fun MessageList(
     // message (change 018). The list keeps its first visible item by key, so after an arrival that item sits at the
     // old newest's index: one more for the message, two when a day's first message brings its date pill.
     val newestKey = items.firstOrNull()?.key
-    val newestIsOwn = (items.firstOrNull() as? ConvItem.Bubble)?.message?.fromMe == true
+    val newest = items.firstOrNull()
+    val newestIsOwn = (newest as? ConvItem.Bubble)?.message?.fromMe == true
     var previousNewest by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(newestKey) {
         val before = previousNewest
@@ -553,6 +557,8 @@ private fun MessageList(
         // A window that ends before the newest message has no arrivals at its end.
         if (state.newestTrimmed || state.jump != null) return@LaunchedEffect
         if (before == null || before == newestKey || listState.atNewest()) return@LaunchedEffect
+        // An upload that comes, goes or becomes its message moves nobody: sending goes to the bottom by itself.
+        if (before.startsWith(UPLOAD_KEY) || newest is ConvItem.Upload) return@LaunchedEffect
         val beforeIndex = items.indexOfFirst { it.key == before }.takeIf { it >= 0 } ?: 1
         if (newestIsOwn || listState.firstVisibleItemIndex <= beforeIndex) {
             if (reduce) listState.scrollToItem(0) else listState.animateScrollToItem(0)
@@ -582,7 +588,7 @@ private fun MessageList(
                         fadeOutSpec = zapEffects()
                     ).rise(item.key, moving)
                 }
-            val id = (item as? ConvItem.Bubble)?.message?.id
+            val id = (item as? ConvItem.Bubble)?.message?.id ?: item.pickId
             val picked = id != null && state.selection?.ids?.contains(id) == true
             val selecting = state.selection != null
             Selectable(item, selecting, picked, onToggle, animated) {
@@ -739,6 +745,15 @@ private fun ListItem(
                 )
             }
         }
+
+        is ConvItem.Upload ->
+            UploadBubble(
+                item,
+                formats.time(item.upload.sentAtMs, zone),
+                actions,
+                picking,
+                modifier.fillMaxWidth().padding(top = 8.dp)
+            )
 
         is ConvItem.Day ->
             Box(modifier.fillMaxWidth().padding(vertical = PillInset), contentAlignment = Alignment.Center) {

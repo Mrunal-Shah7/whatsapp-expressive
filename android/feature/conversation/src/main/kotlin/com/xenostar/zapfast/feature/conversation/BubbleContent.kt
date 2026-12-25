@@ -44,6 +44,7 @@ import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
+import com.xenostar.zapfast.core.model.UploadId
 import com.xenostar.zapfast.core.model.markup.Span
 
 /** The three most-used emoji, most used first, and the total when above one (spec 016, "Reactions"). */
@@ -123,7 +124,11 @@ class BubbleActions(
     /** The inline video's full-screen button, with where it had got to. */
     val onFullScreen: (String, Long) -> Unit = { _, _ -> },
     /** A downloaded photo that could not be drawn. */
-    val onUndecodable: (String) -> Unit = {}
+    val onUndecodable: (String) -> Unit = {},
+    /** An upload's close icon, its Retry, and a long press on a failed one (change 028). */
+    val onCancelUpload: (UploadId) -> Unit = {},
+    val onRetryUpload: (UploadId) -> Unit = {},
+    val onSelectUpload: (ConvItem.Upload) -> Unit = {}
 )
 
 /**
@@ -339,7 +344,7 @@ internal fun ConvBubble(
 }
 
 @Composable
-private fun MarkupBody(spans: List<Span>, emojiOnly: Boolean = false) {
+internal fun MarkupBody(spans: List<Span>, emojiOnly: Boolean = false) {
     // Read here, inside the bubble, whose colours can differ from the screen's (DESIGN §3.5).
     val accent = MaterialTheme.colorScheme.primary
     val quoteBar = MaterialTheme.colorScheme.onSurfaceVariant

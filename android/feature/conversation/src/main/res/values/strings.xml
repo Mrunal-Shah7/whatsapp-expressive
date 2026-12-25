@@ -36,6 +36,11 @@
     <string name="media_gif">GIF</string>
     <string name="doc_default">Document</string>
     <string name="media_retry">Retry</string>
+    <string name="upload_waiting">Waiting</string>
+    <string name="upload_preparing">Preparing…</string>
+    <string name="upload_percent">%d%%</string>
+    <string name="upload_unreadable">Couldn\'t read the file</string>
+    <string name="upload_too_large">Video too large to send</string>
     <string name="media_unavailable">No longer available</string>
     <string name="media_full_screen">Full screen</string>
     <string name="media_no_app">No app on this phone can open this file</string>

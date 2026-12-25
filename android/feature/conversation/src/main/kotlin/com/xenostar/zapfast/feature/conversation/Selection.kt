@@ -158,9 +158,11 @@ fun selectionUi(
     selected: List<ConvItem.Bubble>,
     chat: ChatRules,
     connected: Boolean,
+    /** Failed uploads among them (change 028): then all that is left to do is Delete. */
+    uploads: List<ConvItem.Upload> = emptyList(),
     canEdit: (ConvItem.Bubble) -> Boolean
 ): SelectionUi? {
-    if (selected.isEmpty()) return null
+    if (uploads.isNotEmpty() || selected.isEmpty()) return withUploads(selected, uploads, connected)
     val one = selected.singleOrNull()
     val settled = selected.all { it.message.settled }
     val words = one?.message?.words() != null
@@ -188,3 +190,15 @@ fun selectionUi(
         deletes = connected || selected.all { it.message.receipt == Receipt.Failed }
     )
 }
+
+private fun withUploads(
+    selected: List<ConvItem.Bubble>,
+    uploads: List<ConvItem.Upload>,
+    connected: Boolean
+): SelectionUi? = SelectionUi(
+    (selected.map { it.message.id } + uploads.map { it.key }).toSet(),
+    if (selected.all { it.message.settled || it.shownFailed }) setOf(SelectionAction.Delete) else emptySet(),
+    quickBar = null,
+    connected,
+    deletes = connected || selected.all { it.message.receipt == Receipt.Failed }
+).takeIf { it.ids.isNotEmpty() }

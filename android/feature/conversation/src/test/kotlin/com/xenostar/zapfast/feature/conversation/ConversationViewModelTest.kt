@@ -37,6 +37,7 @@ import com.xenostar.zapfast.core.testing.FakeMessageActionsRepository
 import com.xenostar.zapfast.core.testing.FakeMessageActionsRepository.Call
 import com.xenostar.zapfast.core.testing.FakePinRepository
 import com.xenostar.zapfast.core.testing.FakeTextClipboard
+import com.xenostar.zapfast.core.testing.FakeUploadRepository
 import com.xenostar.zapfast.core.testing.MainDispatcherRule
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -75,7 +76,7 @@ class ConversationViewModelTest {
             SampleChats.ZONE
         }, context, main.dispatcher, composer, java.time.Clock.systemUTC(), media,
         FakeMessageActionsRepository(), FakeTextClipboard(), ReplyRequests(),
-        FakeForwardRepository(), FakePinRepository()
+        FakeForwardRepository(), FakePinRepository(), FakeUploadRepository()
     ) { path, _, _ ->
         opened += path
         handover

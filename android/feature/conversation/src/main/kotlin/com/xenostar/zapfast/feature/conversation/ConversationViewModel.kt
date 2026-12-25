@@ -30,13 +30,12 @@ import com.xenostar.zapfast.core.data.copiedWords
 import com.xenostar.zapfast.core.data.forEveryone
 import com.xenostar.zapfast.core.data.media.FileOpener
 import com.xenostar.zapfast.core.data.media.MediaRepository
+import com.xenostar.zapfast.core.data.upload.UploadRepository
 import com.xenostar.zapfast.core.data.writable
-import com.xenostar.zapfast.core.model.ChatActivity
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatKind
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.ChatSummary
-import com.xenostar.zapfast.core.model.Contact
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.ForwardRequest
 import com.xenostar.zapfast.core.model.LinkStatus
@@ -44,12 +43,9 @@ import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.Pin
 import com.xenostar.zapfast.core.model.PinFor
-import com.xenostar.zapfast.core.model.Presence
 import com.xenostar.zapfast.core.model.Receipt
+import com.xenostar.zapfast.core.model.UploadId
 import com.xenostar.zapfast.core.model.Writable
-import com.xenostar.zapfast.core.model.markup.MarkupMention
-import com.xenostar.zapfast.core.model.markup.Span
-import com.xenostar.zapfast.core.model.markup.parseMarkup
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -94,14 +90,6 @@ private data class ComposerInputs(
     val window: Conversation
 )
 
-/** What the people in a chat look like right now: names, presence, own ids, typists. */
-private data class People(
-    val contacts: Map<String, Contact>,
-    val presence: Map<String, Presence>,
-    val ownIds: Set<String>,
-    val typists: Map<String, ChatActivity>
-)
-
 /**
  * One conversation's state (spec 016): its window, the opening position and divider, the status line, history
  * requests, the jump count and marking read while the chat is visible.
@@ -129,6 +117,7 @@ constructor(
     private val replies: ReplyRequests,
     private val forwards: ForwardRepository,
     private val pins: PinRepository,
+    uploads: UploadRepository,
     opener: FileOpener
 ) : ViewModel() {
     @AssistedFactory
@@ -159,9 +148,7 @@ constructor(
     private val jumpCount = MutableStateFlow(0)
     private var countedLatest: String? = null
 
-    private val spanCache = object : LinkedHashMap<String, List<Span>>(SPAN_CACHE, LOAD, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<Span>>?) = size > SPAN_CACHE
-    }
+    private val texts = Texts()
 
     private val connected: StateFlow<Boolean> =
         link.state.map { (it as? CoreState.Running)?.link == LinkStatus.Connected }
@@ -197,6 +184,8 @@ constructor(
 
     /** Selecting messages and what is done with them (change 022). */
     private val selected = SelectionController()
+
+    private val sending = UploadsController(chat, uploads)
 
     /** The banner over the chat, and the pins it goes through. */
     private val banner = PinsController()
@@ -239,11 +228,12 @@ constructor(
         }
 
     private val marks: Flow<Marks> =
-        combine(actions.stars, actions.removing, pins.pins) { stars, removing, pinned ->
+        combine(actions.stars, actions.removing, pins.pins, sending.all) { stars, removing, pinned, uploads ->
             Marks(
                 stars[chat].orEmpty(),
                 removing.filter { it.chat == chat }.mapTo(HashSet()) { it.id },
-                pinned[chat].orEmpty()
+                pinned[chat].orEmpty(),
+                uploads
             )
         }.distinctUntilChanged()
 
@@ -278,6 +268,11 @@ constructor(
                 }
         }
         viewModelScope.launch { conversation.collect(::onWindow) }
+        viewModelScope.launch { sending.all.collect { keepSelected(conversation.value) } }
+        viewModelScope.launch { sending.notices.collect { if (session.value != null) tell(it) } }
+        viewModelScope.launch {
+            session.collectLatest { on -> if (on != null) sending.losses.collect { notSent.tryEmit(Unit) } }
+        }
         viewModelScope.launch {
             conversation.map { it.jump }.distinctUntilChanged().collect { jump ->
                 when (jump?.state) {
@@ -380,7 +375,7 @@ constructor(
         if (selected.state.value == Selected()) return
         val there = window.messages.filter { it.content !is MessageContent.Deleted }
         selected.keep(
-            there.mapTo(HashSet()) { it.id },
+            there.mapTo(HashSet()) { it.id } + sending.failedKeys,
             there.filter { it.reactions.isNotEmpty() }.mapTo(HashSet()) { it.id }
         )
     }
@@ -411,35 +406,6 @@ constructor(
         val self = chat.value in who.ownIds
         val presence = who.presence[chat.value]
         val typists = who.typists.filterKeys { it !in who.ownIds }
-        val status = when {
-            self || !online -> StatusLine.None
-
-            group && typists.size >= 2 -> StatusLine.Several(typists.size)
-
-            group && typists.isNotEmpty() -> {
-                val (id, activity) = typists.entries.first()
-                if (activity ==
-                    ChatActivity.Recording
-                ) {
-                    StatusLine.Recording(names.member(id))
-                } else {
-                    StatusLine.Typing(names.member(id))
-                }
-            }
-
-            group -> chatSummary.members.takeIf { it.isNotEmpty() }?.let { StatusLine.Members(names.membersLine(it)) }
-                ?: StatusLine.None
-
-            typists.values.any { it == ChatActivity.Recording } -> StatusLine.Recording(null)
-
-            typists.isNotEmpty() -> StatusLine.Typing(null)
-
-            presence?.online == true -> StatusLine.Online
-
-            presence?.lastSeenMs != null -> StatusLine.LastSeenAt(presence.lastSeenMs!!)
-
-            else -> StatusLine.None
-        }
         val typist = if (group && online) typists.keys.firstOrNull()?.let { it to names.member(it) } else null
         val zone: ZoneId = zones.zone()
         val items = items(
@@ -450,10 +416,8 @@ constructor(
             typist = typist,
             names = names,
             zone = zone,
-            spans = { message -> spansOf(message, names) },
-            captionSpans = { message, caption ->
-                cached("c:${message.id}:${caption.hashCode()}") { parseMarkup(caption, mentions(message, names)) }
-            },
+            spans = { message -> texts.of(message, names) },
+            captionSpans = { message, caption -> texts.ofCaption(message, caption, names) },
             sends = sends,
             marks = marks
         )
@@ -462,7 +426,7 @@ constructor(
             avatarId = chat.value,
             group = group,
             online = !self && online && presence?.online == true && !group,
-            status = status,
+            status = statusLine(chatSummary, chat.value, who, online, names),
             items = items,
             openAt = openAt,
             jumpCount = jumps,
@@ -483,10 +447,13 @@ constructor(
             mayPin = chatsRepository.chats.value?.firstOrNull { it.id == chat }?.mayPin ?: true,
             pinned = pinned.mapTo(HashSet()) { it.id }
         )
-        val shown = selectionUi(chosen, rules, connected.value) { it.editable && composer.editable(it.message) }
+        val lost = items.filterIsInstance<ConvItem.Upload>().filter { it.pickId in now.ids }
+        val shown = selectionUi(chosen, rules, connected.value, lost) {
+            it.editable && composer.editable(it.message)
+        }
         // The question about a pin goes when the chat stops taking pins.
         val open = now.panel.takeIf { it != Panel.PinTime || shown?.actions.orEmpty().contains(SelectionAction.Pin) }
-        return copy(selection = shown, panel = panel(open, bubbles, chosen, who))
+        return copy(selection = shown, panel = panel(open, bubbles, chosen, lost.size, who))
     }
 
     /** What is open over the chat, as long as what it is about is there. */
@@ -494,6 +461,7 @@ constructor(
         open: Panel?,
         bubbles: List<ConvItem.Bubble>,
         chosen: List<ConvItem.Bubble>,
+        uploads: Int,
         who: People
     ): PanelUi? = when (open) {
         null -> null
@@ -507,7 +475,9 @@ constructor(
             PanelUi.SelectText(one.spans.ifEmpty { one.captionSpans })
         }
 
-        Panel.Delete -> PanelUi.Delete(chosen.size, chosen.canGoForEveryone()).takeIf { chosen.isNotEmpty() }
+        Panel.Delete ->
+            PanelUi.Delete(chosen.size + uploads, uploads == 0 && chosen.canGoForEveryone())
+                .takeIf { it.count > 0 }
 
         Panel.PinTime -> PanelUi.PinTime.takeIf { chosen.isNotEmpty() }
 
@@ -521,22 +491,6 @@ constructor(
         if (all { it.writableChat }) Writable.Yes else Writable.Left,
         clock.millis()
     )
-
-    private fun mentions(message: ChatMessage, names: Names) =
-        message.mentions.map { MarkupMention(it.user, names.mention(it)) }
-
-    private fun spansOf(message: ChatMessage, names: Names): List<Span> {
-        val text = when (val content = message.content) {
-            is MessageContent.Text -> content.text
-            is MessageContent.Interactive -> content.text
-            else -> return emptyList()
-        }
-        val mentions = mentions(message, names)
-        return cached("t:${message.id}:${text.hashCode()}:${mentions.hashCode()}") { parseMarkup(text, mentions) }
-    }
-
-    private fun cached(key: String, parse: () -> List<Span>): List<Span> =
-        synchronized(spanCache) { spanCache[key] } ?: parse().also { synchronized(spanCache) { spanCache[key] = it } }
 
     /** The screen is resumed, focused and unlocked. */
     fun visible(on: Boolean) {
@@ -615,8 +569,7 @@ constructor(
     // Message actions (change 022).
 
     private val present: Set<String>
-        get() = state.value.items.filterIsInstance<ConvItem.Bubble>().filter { it.selectable }
-            .mapTo(HashSet()) { it.message.id }
+        get() = state.value.items.mapNotNullTo(HashSet()) { it.pickId }
 
     /** The selected messages, in the chat's order. */
     private val chosen: List<ConvItem.Bubble>
@@ -624,6 +577,14 @@ constructor(
             val ids = state.value.selection?.ids.orEmpty()
             return state.value.items.filterIsInstance<ConvItem.Bubble>().filter { it.message.id in ids }.asReversed()
         }
+
+    fun onCancelUpload(id: UploadId) = sending.cancel(id)
+
+    fun onRetryUpload(id: UploadId) = sending.retry(id)
+
+    fun onSelectUpload(item: ConvItem.Upload) {
+        item.pickId?.let(::onToggle)
+    }
 
     /** Selects a message or takes it out; false when it would be the 101st. */
     fun onToggle(id: String): Boolean = selected.toggle(id, present).also { if (!it) tell(R.string.conv_select_most) }
@@ -663,6 +624,8 @@ constructor(
     @Suppress("CyclomaticComplexMethod")
     fun onAction(action: SelectionAction) {
         val messages = chosen.map { it.message }
+        // The one thing that can also be done with uploads.
+        if (action == SelectionAction.Delete) return whileDeletable(messages) { selected.open(Panel.Delete) }
         val one = messages.firstOrNull() ?: return
         when (action) {
             SelectionAction.Reply -> {
@@ -699,7 +662,7 @@ constructor(
                 selected.clear()
             }
 
-            SelectionAction.Delete -> whileDeletable(messages) { selected.open(Panel.Delete) }
+            SelectionAction.Delete -> Unit
 
             SelectionAction.SelectText -> selected.open(Panel.SelectText)
         }
@@ -728,12 +691,14 @@ constructor(
             val (failed, others) = messages.partition { it.receipt == Receipt.Failed }
             if (failed.isNotEmpty()) actions.deleteHere(chat, failed.map { it.id })
             if (others.isNotEmpty()) actions.deleteForMe(chat, others.map { it.id })
+            sending.delete(state.value.selection?.ids.orEmpty())
             selected.clear()
         }
     }
 
     private fun whileDeletable(messages: List<ChatMessage>, act: () -> Unit) {
-        val here = messages.isNotEmpty() && messages.all { it.receipt == Receipt.Failed }
+        // None at all are uploads alone, which are only here.
+        val here = messages.all { it.receipt == Receipt.Failed }
         if (here) act() else whileConnected(act)
     }
 
@@ -872,8 +837,6 @@ constructor(
     private companion object {
         /** The newest page and four older ones: 300 messages, the core's `PAGE` being 60 (spec 016). */
         const val OPENING_OLDER_PAGES = 4
-        const val SPAN_CACHE = 500
-        const val LOAD = 0.75f
         const val STOP_TIMEOUT_MS = 5_000L
         const val TICK_MS = 15_000L
 

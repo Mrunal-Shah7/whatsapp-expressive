@@ -40,6 +40,7 @@ import com.xenostar.zapfast.core.testing.FakeMessageActionsRepository
 import com.xenostar.zapfast.core.testing.FakeMessageActionsRepository.Call
 import com.xenostar.zapfast.core.testing.FakePinRepository
 import com.xenostar.zapfast.core.testing.FakeTextClipboard
+import com.xenostar.zapfast.core.testing.FakeUploadRepository
 import com.xenostar.zapfast.core.testing.MainDispatcherRule
 import com.xenostar.zapfast.feature.conversation.ComposerUi.Mode
 import java.time.Clock
@@ -93,7 +94,8 @@ class MessageActionsViewModelTest {
         clipboard,
         replies,
         forwards,
-        pins
+        pins,
+        FakeUploadRepository()
     ) { _, _, _ -> Handover.Opened }
 
     private fun test(block: suspend TestScope.(ConversationViewModel) -> Unit) = runTest(main.dispatcher) {

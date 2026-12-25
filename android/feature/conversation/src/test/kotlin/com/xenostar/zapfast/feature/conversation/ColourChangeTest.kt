@@ -39,6 +39,7 @@ import com.xenostar.zapfast.core.testing.FakeMediaRepository
 import com.xenostar.zapfast.core.testing.FakeMessageActionsRepository
 import com.xenostar.zapfast.core.testing.FakePinRepository
 import com.xenostar.zapfast.core.testing.FakeTextClipboard
+import com.xenostar.zapfast.core.testing.FakeUploadRepository
 import java.time.Clock
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -84,7 +85,7 @@ class ColourChangeTest {
                     FakeMediaRepository(),
                     FakeMessageActionsRepository(),
                     FakeTextClipboard(),
-                    ReplyRequests(), FakeForwardRepository(), FakePinRepository()
+                    ReplyRequests(), FakeForwardRepository(), FakePinRepository(), FakeUploadRepository()
                 ) { _, _, _ -> Handover.Opened }
             }
         }

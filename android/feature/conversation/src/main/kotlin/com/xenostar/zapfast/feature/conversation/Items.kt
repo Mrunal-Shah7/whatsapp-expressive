@@ -8,10 +8,13 @@ import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.LinkCard
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.MessageRef
+import com.xenostar.zapfast.core.model.PendingUpload
 import com.xenostar.zapfast.core.model.Pin
 import com.xenostar.zapfast.core.model.Receipt
+import com.xenostar.zapfast.core.model.UploadState
 import com.xenostar.zapfast.core.model.Writable
 import com.xenostar.zapfast.core.model.markup.Span
+import com.xenostar.zapfast.core.model.markup.parseMarkup
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -35,6 +38,9 @@ sealed interface SystemRow {
 /** One row of the conversation's list. [key] is stable across updates; the list is newest first. */
 sealed interface ConvItem {
     val key: String
+
+    /** What stands for it in a selection; null when it cannot be selected. */
+    val pickId: String? get() = null
 
     data class Bubble(
         val message: ChatMessage,
@@ -64,7 +70,9 @@ sealed interface ConvItem {
         /** Starred by the owner (change 022). */
         val starred: Boolean = false,
         /** Deleted for the owner, and WhatsApp has not confirmed it yet. */
-        val removing: Boolean = false
+        val removing: Boolean = false,
+        /** It takes the place of its [Upload], so nothing moves for it (change 028). */
+        val wasUpload: Boolean = false
     ) : ConvItem {
         /** A long press selects it: not a deleted message, nor one on its way out. */
         val selectable: Boolean get() = !removing && message.content !is MessageContent.Deleted
@@ -77,6 +85,16 @@ sealed interface ConvItem {
             get() = shownFailed && writableChat && message.content is MessageContent.Text && !message.forwarded
 
         override val key: String get() = "m:${message.id}"
+        override val pickId: String? get() = message.id.takeIf { selectable }
+    }
+
+    /** A photo, video or document on its way, not yet a message (change 028). */
+    data class Upload(val upload: PendingUpload, val spans: List<Span>) : ConvItem {
+        val failed: Boolean get() = upload.state is UploadState.Failed
+        override val key: String get() = UPLOAD_KEY + upload.id.value
+
+        /** Only a failed one: nothing can be done with the others but to cancel them. */
+        override val pickId: String? get() = key.takeIf { failed }
     }
 
     data class System(val id: String, val row: SystemRow, val timeMs: Long) : ConvItem {
@@ -111,6 +129,8 @@ fun historyRow(conversation: Conversation): HistoryRowState? {
         PhoneHistory.Offline -> HistoryRowState.Offline
     }
 }
+
+internal const val UPLOAD_KEY = "u:"
 
 /** How long a send may stay pending while connected before it shows "Not sent" (spec 018, "Stuck"). */
 const val STUCK_MS = 60_000L
@@ -163,9 +183,12 @@ data class Marks(
     val starred: Set<String> = emptySet(),
     val removing: Set<String> = emptySet(),
     /** The chat's active pins, newest first; each has its notice in the list. */
-    val pins: List<Pin> = emptyList()
+    val pins: List<Pin> = emptyList(),
+    /** The chat's uploads, in the order sent (change 028). */
+    val uploads: List<PendingUpload> = emptyList()
 ) {
-    override fun toString(): String = "Marks(starred=${starred.size}, removing=${removing.size}, pins=${pins.size})"
+    override fun toString(): String =
+        "Marks(starred=${starred.size}, removing=${removing.size}, pins=${pins.size}, uploads=${uploads.size})"
 }
 
 /**
@@ -215,6 +238,7 @@ fun items(
         val bubbles = !isSystem(a) && !isSystem(b) && b.id != dividerId && day(a) == day(b) && !parted
         return bubbles && a.fromMe == b.fromMe && (a.fromMe || a.sender == b.sender)
     }
+    val sending = marks.uploads.mapNotNullTo(HashSet()) { (it.state as? UploadState.Sending)?.messageId }
     var lastDay: LocalDate? = null
     fun begin(today: LocalDate) {
         if (today == lastDay) return
@@ -300,10 +324,21 @@ fun items(
             card = (content as? MessageContent.Text)?.preview,
             writableChat = sends.writable == Writable.Yes,
             starred = message.id in marks.starred && content !is MessageContent.Deleted,
-            removing = message.id in marks.removing
+            removing = message.id in marks.removing,
+            wasUpload = message.id in sending
         )
     }
     pinnedBefore(Long.MAX_VALUE)
+    // At the bottom until each is sent; not in a window that ends before the newest message.
+    if (!conversation.newestTrimmed) {
+        val shown = messages.mapTo(HashSet()) { it.id }
+        for (upload in marks.uploads.filterNot { (it.state as? UploadState.Sending)?.messageId in shown }) {
+            // Never back to an earlier day: a pill twice would be a key twice, which stops the list.
+            val day = day(upload.sentAtMs)
+            if (lastDay?.isBefore(day) != false) begin(day)
+            out += ConvItem.Upload(upload, upload.caption?.let { parseMarkup(it) }.orEmpty())
+        }
+    }
     if (typist != null && group) out += ConvItem.Typing(typist.first, typist.second)
     out.reverse()
     return out

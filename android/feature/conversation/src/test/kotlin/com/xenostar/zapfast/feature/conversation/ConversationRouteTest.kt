@@ -44,11 +44,16 @@ import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.MessageRef
+import com.xenostar.zapfast.core.model.PendingUpload
 import com.xenostar.zapfast.core.model.Pin
 import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.Refusal
 import com.xenostar.zapfast.core.model.SendRefusal
+import com.xenostar.zapfast.core.model.UploadId
+import com.xenostar.zapfast.core.model.UploadKind
+import com.xenostar.zapfast.core.model.UploadMedia
+import com.xenostar.zapfast.core.model.UploadState
 import com.xenostar.zapfast.core.samples.SampleChats
 import com.xenostar.zapfast.core.samples.SampleConversations
 import com.xenostar.zapfast.core.testing.FakeChatRepository
@@ -60,6 +65,7 @@ import com.xenostar.zapfast.core.testing.FakeMediaRepository
 import com.xenostar.zapfast.core.testing.FakeMessageActionsRepository
 import com.xenostar.zapfast.core.testing.FakePinRepository
 import com.xenostar.zapfast.core.testing.FakeTextClipboard
+import com.xenostar.zapfast.core.testing.FakeUploadRepository
 import com.xenostar.zapfast.core.testing.RecordingHaptics
 import com.xenostar.zapfast.core.testing.setAnimatorScale
 import java.time.Clock
@@ -90,6 +96,7 @@ class ConversationRouteTest {
     private val composer = FakeComposerRepository()
     private val actions = FakeMessageActionsRepository()
     private val pins = FakePinRepository()
+    private val uploads = FakeUploadRepository()
     private val link = FakeLinkRepository().apply { state.value = CoreState.Running(LinkStatus.Connected) }
     private val sample = SampleConversations.mayaMessages.first()
     private val viewModel by lazy {
@@ -109,7 +116,8 @@ class ConversationRouteTest {
             FakeTextClipboard(),
             ReplyRequests(),
             FakeForwardRepository(),
-            pins
+            pins,
+            uploads
         ) { _, _, _ -> Handover.Opened }
     }
 
@@ -207,6 +215,60 @@ class ConversationRouteTest {
         rule.onNodeWithText("pinned n1").performClick()
         rule.onNodeWithText("Pinned messages").assertDoesNotExist()
         rule.runOnIdle { assertEquals(listOf("n1"), conversations.jumps.map { it.id }) }
+    }
+
+    private fun upload(id: String, state: UploadState, atMs: Long = sample.timeMs + 100_000L) = PendingUpload(
+        UploadId(id),
+        maya.id,
+        UploadKind.Photo,
+        UploadMedia("image/jpeg", 5L, null, 4, 3, null, null),
+        caption = "caption $id",
+        replies = false,
+        viewOnce = false,
+        hd = false,
+        state = state,
+        sentAtMs = atMs
+    )
+
+    /** Review of the plan (change 028): the owner reads older messages while a photo goes out. */
+    @Test
+    fun aFinishedUploadDoesNotMoveTheList() {
+        val sending = upload("a", UploadState.Uploading(90))
+        uploads.uploads.value = listOf(sending)
+        show()
+        rule.mainClock.autoAdvance = true
+        rule.onNodeWithTag(LIST_TAG).performScrollToIndex(20)
+        rule.waitForIdle()
+        fun place() = rule.onNodeWithText("msg-10.", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val before = place()
+        fun assertStill(what: String) {
+            rule.waitForIdle()
+            assertEquals(what, before, place())
+        }
+        uploads.uploads.value = listOf(sending.copy(state = UploadState.Sending("n30")))
+        window(List(31) { message(it, mine = it == 30) })
+        assertStill("it became its message")
+        uploads.uploads.value = emptyList()
+        assertStill("it is sent")
+        uploads.uploads.value = listOf(upload("b", UploadState.Waiting))
+        assertStill("another waits")
+        uploads.uploads.value = emptyList()
+        assertStill("and is cancelled")
+    }
+
+    /** AC-14 (spec 028). */
+    @Test
+    fun comingBackShowsTheUploadWhereItIs() {
+        uploads.uploads.value = listOf(upload("a", UploadState.Uploading(10)))
+        show()
+        rule.mainClock.autoAdvance = true
+        rule.onNodeWithContentDescription("10 percent", substring = true).assertExists()
+        covered = true
+        rule.waitForIdle()
+        uploads.uploads.value = listOf(upload("a", UploadState.Uploading(60)))
+        covered = false
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("60 percent", substring = true).assertExists()
     }
 
     @Test
