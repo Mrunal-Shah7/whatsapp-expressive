@@ -22,6 +22,9 @@ private val Keys = type("keys")
 private val Ilst = type("ilst")
 private val Uuid = type("uuid")
 private val Free = type("free")
+private val Mdia = type("mdia")
+private val Hdlr = type("hdlr")
+private val PictureOrSound = setOf(type("vide"), type("soun"))
 
 /** Where a video was taken: QuickTime's text, 3GPP's box, and XMP, which can say it too. */
 private val Places = setOf(type("\u00A9xyz"), type("loci"), type("XMP_"))
@@ -29,13 +32,16 @@ private val XmpUuid = "be7acfcb97a942e89c71999491e3afac".chunked(2).map { it.toI
 
 /**
  * Takes the place out of an MP4 in the file itself (plan 028, "Removing a video's location"): its boxes become empty
- * ones of the same size, so nothing else moves and the video is not encoded again.
+ * ones of the same size, so nothing else moves and the video is not encoded again. A track that is neither picture nor
+ * sound goes the same way.
  */
 internal object Mp4Locations {
     fun remove(file: File) = RandomAccessFile(file, "rw").use { Walk(it).inside(0, it.length(), parent = null) }
 
     private class Box(val type: Int, val start: Long, val content: Long, val end: Long)
 
+    // One function for each kind of box.
+    @Suppress("TooManyFunctions")
     private class Walk(private val file: RandomAccessFile) {
         /** Goes through the boxes from [from] to [to]; [parent] is null for the file itself. */
         fun inside(from: Long, to: Long, parent: Int?) {
@@ -44,6 +50,7 @@ internal object Mp4Locations {
                     parent == Udta && box.type in Places -> empty(box)
                     parent == null && box.type == Uuid && isXmp(box) -> empty(box)
                     box.type == Meta -> meta(box)
+                    parent == Moov && box.type == Trak && isNeitherPictureNorSound(box) -> empty(box)
                     box.type == Moov || box.type == Trak || box.type == Udta -> inside(box.content, box.end, box.type)
                 }
             }
@@ -79,6 +86,16 @@ internal object Mp4Locations {
             val end = if (length > to - at) to else at + length
             return if (length < header) null else Box(type, at, at + header, end)
         }
+
+        /** Some cameras write where they are, second by second, into a track of its own. */
+        private fun isNeitherPictureNorSound(track: Box): Boolean {
+            val handler = child(track, Mdia)?.let { child(it, Hdlr) }
+            val at = handler?.let { it.content + 2 * Int.SIZE_BYTES }?.takeIf { it + Int.SIZE_BYTES <= handler.end }
+            return at != null && intAt(at) !in PictureOrSound
+        }
+
+        private fun child(box: Box, type: Int): Box? =
+            boxes(box.content, box.end, topLevel = false).firstOrNull { it.type == type }
 
         /** Names and values apart: a value says by its number which name it has. */
         private fun meta(meta: Box) {

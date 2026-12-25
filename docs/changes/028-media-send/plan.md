@@ -1,7 +1,6 @@
 # Plan: sending photos, videos and documents
 
-**Status:** Building (part 1 agreed: owner, 2026-12-22; part 2 agreed on the owner's word for the night, 2026-12-25, to be
-confirmed)
+**Status:** Building (part 1 agreed: owner, 2026-12-22; part 2 agreed: owner, 2026-12-25)
 **Triage:** [TR-055](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/media-send-bridge`, then
 `feature/media-send-data`, from `main`; part 2 on `feature/media-send-screens` and `feature/media-send-extras` (see "Two parts")
 **EGM review:** plan 2026-12-22: 2 blocker, 29 major, 37 nit; 59 fixed, 0 contested, 3 escalated, 6 declined
@@ -533,7 +532,7 @@ Words: the **send preview** is the screen; a **draft** is what it holds for one 
   selected like a message and offers only Delete, with "Delete for me" alone; Retry is its own button.
 - The viewer's toolbar has Reply, Forward and Delete beside Share and Save (AC-18 asked for the two alone; DESIGN draws all).
 - @mentions in captions come with item 22, which brings them to the composer's field; until then `SendItem.mentions` is empty.
-- The camera button goes while there is text in the field, as DESIGN has it; Attach stays (night; see "The composer").
+- The camera button goes while there is text in the field, as DESIGN has it; Attach stays (plan question 9; see "The composer").
 
 #### Drafts (`data/upload/SendDrafts.kt`)
 
@@ -736,7 +735,7 @@ screen or not:
     both; `deletes = connected ||` nothing but uploads and surely failed messages is selected;
   - the question offers only "Delete for me", which calls `uploads.delete(id)` for each upload and deletes the messages as today.
 - **`uploads.notices`** of this chat show as snackbars while it is on screen: "Couldn't read the file", "Phone storage is full", "Video too large
-  to send". Elsewhere nothing is said: the bubble says "Not sent" (night). A failed upload is felt as a failed message is.
+  to send". Elsewhere nothing is said: the bubble says "Not sent" (plan question 10). A failed upload is felt as a failed message is.
 
 #### Crop and rotate (P2, `conv/send/crop/`)
 
@@ -907,17 +906,17 @@ From the plan's EGM review (2026-12-22).
    accept, and record the time in `build.md`.
    **Answer (owner, 2026-12-22):** accepted.
 
-From part 2's EGM review (2026-12-25). The owner was asleep and had said "proceed with your suggested options all the time": the
-recommendations below were taken on that word, for the owner to confirm or change.
+From part 2's EGM review (2026-12-25). The recommendations below were taken overnight on the owner's
+word and confirmed in the morning.
 
 9. **Attach beside a typed text.** DESIGN hides Attach and the camera as soon as there is text; the spec wants a typed text to become the
    first caption, which then only a paste could do. Recommendation: Attach stays, the camera goes, as in WhatsApp.
-   **Answer (night, 2026-12-25):** the recommendation.
+   **Answer (owner, 2026-12-25):** yes.
 10. **Where a failed file is told.** A notice shows only in its own chat, while that is on screen; elsewhere only the bubble says "Not sent".
     Recommendation: that.
-    **Answer (night, 2026-12-25):** the recommendation.
+    **Answer (owner, 2026-12-25):** yes.
 11. **A typed text whose photo is removed** in the preview. Recommendation: it stays in the chat's field, also after Send.
-    **Answer (night, 2026-12-25):** the recommendation.
+    **Answer (owner, 2026-12-25):** yes.
 
 ## Decided while building
 
@@ -941,9 +940,18 @@ recommendations below were taken on that word, for the owner to confirm or chang
     bubble has its proportions at once.
 - 2026-12-25, the queue: `UploadSources` reads, holds and releases what was picked, apart from the queue, so that it can be tested. A
   retry keeps the failed item's folder instead of renaming it. A reply that is gone is dropped at the core's word, on a retry.
+- 2026-12-25, the queue, from its review: a cancelled item's reading is stopped, and the queue does not wait for it; an item waits for
+  the preview of none; what Android still lets ZapFast read from an earlier run is given back at start; the connection service makes
+  the queue. Each hold on a picked file is counted (part 2's drafts share them).
+- 2026-12-25, videos, from the review: an HDR video becomes an ordinary one when it is shrunk; Media3 would keep it HDR and HEVC. A
+  track that is neither picture nor sound is emptied (spec: "Every video sent as media goes without its location").
+- 2026-12-25, tests: "a broken MP4 under the limit" is shown by an encoder that refuses, not by a file cut in half, which no phone
+  reads. View-once media and app packages have no path into the viewer, so AC-18 has no test for them.
 - 2026-12-25, saving: WhatsApp's GIFs are MP4s, which Android's list of pictures refuses: they are listed as videos, in
   Pictures/ZapFast as planned.
 - 2026-12-25, the viewer: Share and Save stand in the toolbar change 022 brought, in DESIGN's order, and in a video's menu; the plan
   was written before that toolbar. (night) Words the spec does not give: "Couldn't save. Try again." and "Couldn't share. Try
   again."
+- 2026-12-25, `phone-tests.ps1`: a run was cut off by an unplugged cable, and the script said "Network put back" though the phone was
+  gone. It now asks the phone, waits five minutes for it, and says so if its network is still off.
 - 2026-12-25: tests of the pull requests run on the owner's OnePlus overnight, on the owner's word that it is connected for them.

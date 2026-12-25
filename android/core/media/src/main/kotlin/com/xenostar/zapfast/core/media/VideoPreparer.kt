@@ -13,6 +13,7 @@ import androidx.media3.effect.Presentation
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
@@ -163,10 +164,15 @@ internal class TransformerShrinker(private val context: Context) : VideoShrinker
         }
     }
 
-    private fun edited(input: File, shorter: Int): EditedMediaItem =
-        EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(input)))
+    /** In ordinary colours: a brighter video would stay one, in a form not every phone plays. */
+    private fun edited(input: File, shorter: Int): Composition {
+        val item = EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(input)))
             .setEffects(Effects(emptyList(), listOf(Presentation.createForShortSide(shorter))))
             .build()
+        return Composition.Builder(EditedMediaItemSequence.Builder(item).build())
+            .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
+            .build()
+    }
 
     private fun transformer(thread: HandlerThread, done: (Boolean) -> Unit): Transformer {
         val settings = VideoEncoderSettings.Builder().setBitrate(BIT_RATE).build()

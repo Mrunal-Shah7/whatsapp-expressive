@@ -61,6 +61,7 @@ class VideoPreparerTest {
     fun aFullHdVideoIsShrunkUnlessInHd() {
         val input = video(1_920, 1_080)
         assertEquals(1_280 to 720, ready(input, hd = false).size)
+        assertEquals("what every phone plays", listOf("video/avc"), Samples.tracks(output))
         assertEquals(1_920 to 1_080, ready(input, hd = true).size)
         assertEquals("not encoded again", input.length(), output.length())
     }

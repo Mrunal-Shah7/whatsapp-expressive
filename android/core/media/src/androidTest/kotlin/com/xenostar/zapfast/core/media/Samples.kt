@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.media.MediaCodec
 import android.media.MediaExtractor
+import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.media.MediaMuxer
 import android.net.Uri
@@ -165,6 +166,13 @@ internal object Samples {
     fun size(video: File): Pair<Int?, Int?> = read(video) {
         extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toInt() to
             extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toInt()
+    }
+
+    /** The type of each track. */
+    fun tracks(video: File): List<String?> {
+        val reader = MediaExtractor().apply { setDataSource(video.path) }
+        return (0 until reader.trackCount).map { reader.getTrackFormat(it).getString(MediaFormat.KEY_MIME) }
+            .also { reader.release() }
     }
 
     fun place(video: File): String? = read(video) { extractMetadata(MediaMetadataRetriever.METADATA_KEY_LOCATION) }

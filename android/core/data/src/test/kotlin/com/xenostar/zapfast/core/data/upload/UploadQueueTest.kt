@@ -377,6 +377,39 @@ class UploadQueueTest {
         assertEquals(emptyList<String>(), folders())
     }
 
+    /** Review of change 028: the item waited for an answer nobody would give, and all others behind it. */
+    @Test
+    fun aStopWhilePreparingOnlyDelaysTheItem() = runTest {
+        val queue = queue()
+        preparer.gate = CompletableDeferred()
+        val (first, second) = send(queue, item("a"), item("b"))
+        core(CoreState.Stopped)
+        preparer.gate!!.complete(Unit)
+        preparer.gate = null
+        runCurrent()
+        assertTrue("nobody would take it", given.isEmpty())
+        assertEquals(List(2) { UploadState.WaitingForConnection }, queue.states)
+        core(connected)
+        tell(UploadEvent.Sent(first, "m"))
+        assertEquals(listOf(first.value, second.value), given.map { it.caller })
+        assertEquals("each made ready once", listOf("a", "b"), preparer.calls.map { it.source })
+    }
+
+    /** Review of change 028: a cloud app may take minutes to give up a file. */
+    @Test
+    fun aCancelledSlowFileDoesNotHoldUpTheRest() = runTest {
+        sources.stubborn["cloud"] = CompletableDeferred()
+        val queue = queue()
+        val (cloud, next) = send(queue, item("cloud"), item("b"))
+        assertTrue(given.isEmpty())
+        queue.cancel(cloud)
+        runCurrent()
+        assertEquals(listOf(next.value), given.map { it.caller })
+        sources.stubborn.getValue("cloud").complete(Unit)
+        runCurrent()
+        assertEquals("it does not come back", listOf(next), queue.uploads.value.map { it.id })
+    }
+
     @Test
     fun nothingSurvivesARestart() = runTest {
         File(root, "old").mkdirs()
@@ -384,6 +417,7 @@ class UploadQueueTest {
         val queue = queue()
         assertTrue(queue.uploads.value.isEmpty())
         assertEquals(emptyList<String>(), folders())
+        assertEquals("what it could read, too", 1, sources.releasedAll)
     }
 
     @Test
@@ -413,6 +447,17 @@ class UploadQueueTest {
         assertTrue(sources.held.isEmpty())
         queue.cancel(second)
         runCurrent()
+        assertTrue(queue.uploads.value.isEmpty())
+    }
+
+    /** The send preview held them already: they are let go of once, not twice. */
+    @Test
+    fun holdsAreTakenOver() = runTest {
+        val queue = queue()
+        sources.hold("a")
+        val (id) = queue.send(SendBatch(chat, listOf(item("a")), held = true)).also { runCurrent() }
+        assertTrue(sources.held.isEmpty())
+        tell(UploadEvent.Sent(id, "m"))
         assertTrue(queue.uploads.value.isEmpty())
     }
 

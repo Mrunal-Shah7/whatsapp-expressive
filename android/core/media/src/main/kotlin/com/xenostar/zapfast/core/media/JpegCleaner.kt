@@ -15,6 +15,9 @@ private const val APP15 = 0xEF
 private const val COM = 0xFE
 private const val TEM = 0x01
 private const val LENGTH_BYTES = 2
+
+/** JFIF's name, version, density, and the width and height of its small picture. */
+private const val JFIF_BYTES = 14
 private const val BYTE_BITS = 8
 private val Restarts = 0xD0..0xD7
 private val Jfif = "JFIF\u0000".toByteArray(Charsets.US_ASCII)
@@ -33,6 +36,8 @@ internal object JpegCleaner {
         false
     }
 
+    // One function for each part of the format.
+    @Suppress("TooManyFunctions")
     private class Copy(private val input: InputStream, private val output: OutputStream) {
         private var scans = 0
 
@@ -68,13 +73,20 @@ internal object JpegCleaner {
                 if (count < 0) broken()
                 read += count
             }
-            if (keeps(code, content)) {
-                marker(code)
-                output.write(length shr BYTE_BITS)
-                output.write(length)
-                output.write(content)
-            }
+            if (keeps(code, content)) write(code, if (code == APP0) withoutThumbnail(content) else content)
         }
+
+        private fun write(code: Int, content: ByteArray) {
+            val length = content.size + LENGTH_BYTES
+            marker(code)
+            output.write(length shr BYTE_BITS)
+            output.write(length)
+            output.write(content)
+        }
+
+        /** JFIF may carry a small picture of its own, of what the photo was once. */
+        private fun withoutThumbnail(jfif: ByteArray): ByteArray =
+            if (jfif.size <= JFIF_BYTES) jfif else jfif.copyOf(JFIF_BYTES).also { it.fill(0, JFIF_BYTES - 2) }
 
         private fun keeps(code: Int, content: ByteArray): Boolean = when (code) {
             APP0 -> content.startsWith(Jfif)

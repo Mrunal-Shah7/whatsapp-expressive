@@ -87,7 +87,9 @@ class FileHandoverTest {
 
     @Test
     fun shareRefusesWhatOpenRefuses() {
-        assertEquals(Handover.Refused, handover.share(file("3EB0.bin"), "application/zip", "game.apk"))
+        for (name in listOf("game.apk", "game.apk ", "game.apk.", "game.apk\u202E")) {
+            assertEquals(name, Handover.Refused, handover.share(file("3EB0.bin"), "application/zip", name))
+        }
         assertEquals(Handover.Outside, handover.share(file("../../a.pdf"), "application/pdf", null))
         assertEquals(0, started.size)
     }

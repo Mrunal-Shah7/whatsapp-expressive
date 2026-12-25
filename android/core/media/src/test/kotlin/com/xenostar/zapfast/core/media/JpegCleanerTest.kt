@@ -46,6 +46,14 @@ class JpegCleanerTest {
         assertArrayEquals(clean, cleaned(start + jfif + own + profile + adobe + tables + frame + scan + end))
     }
 
+    /** It can show what was cut away. */
+    @Test
+    fun jfifsOwnSmallPictureGoes() {
+        val head = "JFIF\u0000".ascii() + bytes(1, 1, 0, 0, 1, 0, 1)
+        val with = segment(0xE0, head + bytes(1, 2) + "SECRET".ascii())
+        assertArrayEquals(clean, cleaned(start + with + profile + adobe + tables + frame + scan + end))
+    }
+
     /** A motion photo's video or a second picture. */
     @Test
     fun whatFollowsThePictureGoes() = assertArrayEquals(clean, cleaned(clean + "ftypmp42 SECRET".ascii() + clean))
