@@ -229,12 +229,13 @@ The plan may build these one after another; each works without the next.
   changes no row. The messages:
   - not connected: "Connect to WhatsApp to archive this chat" (or "these chats"; "unarchive", "clear", "delete");
   - archive or unarchive not confirmed: "Could not confirm archiving on WhatsApp. Try again" ("unarchiving");
+  - delete or clear not confirmed: "Could not confirm deleting on WhatsApp. Try again" ("clearing");
   - chat not readable: "Could not read this chat. Try again"; clear: "Could not read this chat's messages. Try again";
   - phone agreed, this device could not save: "WhatsApp updated this chat, but ZapFast could not save the change";
     clear: "The phone cleared this chat, but ZapFast could not clear it here";
   - phone refused: "The phone did not delete this chat. Try again when connected" ("clear").
   The core sends the delete and clear messages in these words; the archive ones are ZapFast's, taken from ZapFast
-  desktop. A batch shows the first failure once, not one message per chat.
+  desktop, and so are the two "Could not confirm" lines for delete and clear. A batch shows the first failure once, not one message per chat.
 
 ### Clear and delete
 
@@ -413,3 +414,12 @@ The plan may build these one after another; each works without the next.
 - 2026-12-22: accepted by the owner.
 - 2026-12-22 (plan EGM review): "Drafts" says the app, not the bridge, applies the draft rule; what the owner sees
   does not change (owner, 2026-12-22).
+- 2026-12-25 (plan part 2, question 3): the filters are a scrolling row of connected toggle buttons (`ZapFilterRow`)
+  in place of the overhaul's `ButtonGroup`, which cannot scroll; they look as DESIGN §6 says, and a pressed button
+  changes only its own corners (owner, 2026-12-25). "Filters" is read with this.
+- 2026-12-25 (plan part 2 EGM review): a delete or a clear the phone never answers shows "Could not confirm deleting
+  on WhatsApp. Try again" or "Could not confirm clearing on WhatsApp. Try again", added to "Phone-first actions"
+  (owner, 2026-12-25, plan question 6).
+- 2026-12-25 (plan part 2 EGM review): the overflow menu is item 11's menu, with "Labels" dimmed until the core has
+  sent the labels; M3E's expressive menu style (DESIGN §15 row 29) moves to a later item (owner, 2026-12-25, plan
+  question 6). "Selecting chats" is read with this.
