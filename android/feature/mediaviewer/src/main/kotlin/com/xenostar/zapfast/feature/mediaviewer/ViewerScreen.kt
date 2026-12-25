@@ -145,7 +145,8 @@ fun MediaViewerRoute(
                 else -> resources.getQuantityString(R.plurals.viewer_forward_failed, failed, failed) to true
             }
         }
-        merge(failures, forwards).collectLatest { (words, failure) ->
+        val saved = viewModel.saved.map { folder -> resources.getString(R.string.viewer_saved, folder) to false }
+        merge(failures, forwards, saved).collectLatest { (words, failure) ->
             if (failure) haptics(ZapHaptic.Reject)
             snackbars.showSnackbar(words)
         }
@@ -167,6 +168,8 @@ fun MediaViewerRoute(
                 },
                 onStar = viewModel::star,
                 onForward = viewModel::forward,
+                onShare = viewModel::share,
+                onSave = viewModel::save,
                 onDelete = viewModel::askDelete,
                 onDeleteForMe = viewModel::deleteForMe,
                 onDeleteForEveryone = viewModel::deleteForEveryone,

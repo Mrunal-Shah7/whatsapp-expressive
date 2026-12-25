@@ -3,12 +3,22 @@ package com.xenostar.zapfast.core.data
 import com.xenostar.zapfast.core.data.media.DefaultMediaRepository
 import com.xenostar.zapfast.core.data.media.FileHandover
 import com.xenostar.zapfast.core.data.media.FileOpener
+import com.xenostar.zapfast.core.data.media.FileSharer
 import com.xenostar.zapfast.core.data.media.MediaDispatcher
 import com.xenostar.zapfast.core.data.media.MediaRepository
+import com.xenostar.zapfast.core.data.media.MediaSaver
+import com.xenostar.zapfast.core.data.media.MediaStoreSaver
 import com.xenostar.zapfast.core.data.network.AndroidNetworkMonitor
 import com.xenostar.zapfast.core.data.network.NetworkMonitor
 import com.xenostar.zapfast.core.data.share.DefaultPickerRows
 import com.xenostar.zapfast.core.data.share.PickerRows
+import com.xenostar.zapfast.core.data.upload.AndroidUploadSources
+import com.xenostar.zapfast.core.data.upload.DataStoreSendQualityStore
+import com.xenostar.zapfast.core.data.upload.SendQualityStore
+import com.xenostar.zapfast.core.data.upload.UploadDispatcher
+import com.xenostar.zapfast.core.data.upload.UploadQueue
+import com.xenostar.zapfast.core.data.upload.UploadRepository
+import com.xenostar.zapfast.core.data.upload.UploadSources
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -53,6 +63,12 @@ abstract class DataModule {
     abstract fun fileOpener(handover: FileHandover): FileOpener
 
     @Binds
+    abstract fun fileSharer(handover: FileHandover): FileSharer
+
+    @Binds
+    abstract fun mediaSaver(saver: MediaStoreSaver): MediaSaver
+
+    @Binds
     abstract fun composerRepository(repository: DefaultComposerRepository): ComposerRepository
 
     @Binds
@@ -72,6 +88,15 @@ abstract class DataModule {
 
     @Binds
     abstract fun pickerRows(rows: DefaultPickerRows): PickerRows
+
+    @Binds
+    abstract fun uploadRepository(queue: UploadQueue): UploadRepository
+
+    @Binds
+    abstract fun uploadSources(sources: AndroidUploadSources): UploadSources
+
+    @Binds
+    abstract fun sendQualityStore(store: DataStoreSendQualityStore): SendQualityStore
 
     companion object {
         /** UTC instants; the zone is read separately, each time (spec 015, "Time"). */
@@ -95,5 +120,10 @@ abstract class DataModule {
         @Singleton
         @MediaDispatcher
         fun mediaDispatcher(): CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
+
+        @Provides
+        @Singleton
+        @UploadDispatcher
+        fun uploadDispatcher(): CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
     }
 }

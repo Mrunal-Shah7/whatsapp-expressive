@@ -92,6 +92,8 @@ class ViewerActions(
     val onReply: (ViewerItem) -> Unit = {},
     val onStar: (ViewerItem) -> Unit = {},
     val onForward: (ViewerItem) -> Unit = {},
+    val onShare: (ViewerItem) -> Unit = {},
+    val onSave: (ViewerItem) -> Unit = {},
     val onDelete: (ViewerItem) -> Unit = {},
     val onDeleteForMe: () -> Unit = {},
     val onDeleteForEveryone: () -> Unit = {},
@@ -99,8 +101,8 @@ class ViewerActions(
 )
 
 /**
- * A video's Reply, Forward, star and Delete: a menu in the top bar (DESIGN VideoPlayer), because its controls are at
- * the bottom (owner, 2026-12-24).
+ * What a video can be used for: a menu in the top bar (DESIGN VideoPlayer), because its controls are at the bottom
+ * (owner, 2026-12-24). Share and Save come once it is downloaded.
  */
 @Composable
 internal fun VideoMenu(item: ViewerItem, state: ViewerUiState, actions: ViewerActions) {
@@ -108,6 +110,8 @@ internal fun VideoMenu(item: ViewerItem, state: ViewerUiState, actions: ViewerAc
     val reply = stringResource(R.string.viewer_reply)
     val star = stringResource(if (item.starred) R.string.viewer_unstar else R.string.viewer_star)
     val forward = stringResource(R.string.viewer_forward)
+    val share = stringResource(R.string.viewer_share)
+    val save = stringResource(R.string.viewer_save)
     val delete = stringResource(R.string.viewer_delete)
     Box {
         ZapIconButton(ZapIcons.MoreVert, stringResource(R.string.viewer_more), { open = true }, tint = Color.White)
@@ -117,6 +121,10 @@ internal fun VideoMenu(item: ViewerItem, state: ViewerUiState, actions: ViewerAc
             buildList {
                 if (state.canReply) add(MenuItem(reply, ZapIcons.Reply) { actions.onReply(item) })
                 add(MenuItem(forward, ZapIcons.Forward, dimmed = !state.online) { actions.onForward(item) })
+                if (item.path != null) {
+                    add(MenuItem(share, ZapIcons.Share) { actions.onShare(item) })
+                    add(MenuItem(save, ZapIcons.Download) { actions.onSave(item) })
+                }
                 add(MenuItem(star, ZapIcons.Star, dimmed = !state.online) { actions.onStar(item) })
                 add(MenuItem(delete, ZapIcons.Delete, dimmed = !state.online) { actions.onDelete(item) })
             }
@@ -125,14 +133,16 @@ internal fun VideoMenu(item: ViewerItem, state: ViewerUiState, actions: ViewerAc
 }
 
 /**
- * Reply, Forward and Delete for the shown photo or GIF (DESIGN Viewer; Share and Save come with item 13). A video
- * has [VideoMenu] instead.
+ * Reply, Forward, Share, Save and Delete for the shown photo or GIF (DESIGN Viewer); Share and Save once it is
+ * downloaded. A video has [VideoMenu] instead.
  */
 @Composable
 internal fun ViewerToolbar(item: ViewerItem, state: ViewerUiState, actions: ViewerActions) {
     val reply = stringResource(R.string.viewer_reply)
     val delete = stringResource(R.string.viewer_delete)
     val forward = stringResource(R.string.viewer_forward)
+    val share = stringResource(R.string.viewer_share)
+    val save = stringResource(R.string.viewer_save)
     if (item.kind == MediaKind.Video) return
     val items = buildList {
         if (state.canReply && item.settled) {
@@ -140,6 +150,12 @@ internal fun ViewerToolbar(item: ViewerItem, state: ViewerUiState, actions: View
         }
         if (item.settled) {
             add(ToolbarItem(ZapIcons.Forward, forward, dimmed = !state.online) { actions.onForward(item) })
+        }
+        if (item.path != null) {
+            add(ToolbarItem(ZapIcons.Share, share) { actions.onShare(item) })
+            add(ToolbarItem(ZapIcons.Download, save) { actions.onSave(item) })
+        }
+        if (item.settled) {
             add(ToolbarItem(ZapIcons.Delete, delete, dimmed = !state.online) { actions.onDelete(item) })
         }
     }

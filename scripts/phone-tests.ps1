@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Runs the instrumented tests (core:bridge, service) on the OnePlus, offline, then puts its network back (TR-032).
+  Runs the instrumented tests (core:bridge, core:data, core:media, service) on the OnePlus, offline, then puts its network back (TR-032).
 
 .DESCRIPTION
   Some of these tests start the real core, which must never reach WhatsApp (TRD §10). The script switches the phone
@@ -78,14 +78,14 @@ try {
     if (-not $offline) { throw 'The phone is still online after 30 s; not running the tests.' }
     Write-Output "Phone $Serial is offline; running the instrumented tests."
 
-    $modules = @('core/bridge', 'service')
+    $modules = @('core/bridge', 'core/data', 'core/media', 'service')
     foreach ($m in $modules) {
         Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $repo "android/$m/build/outputs/androidTest-results/connected")
     }
     Push-Location (Join-Path $repo 'android')
     try {
         $ErrorActionPreference = 'Continue'
-        & .\gradlew.bat --continue :core:bridge:connectedDebugAndroidTest :service:connectedDebugAndroidTest 2>&1 |
+        & .\gradlew.bat --continue :core:bridge:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest :core:media:connectedDebugAndroidTest :service:connectedDebugAndroidTest 2>&1 |
             ForEach-Object { "$_" }
         $gradleCode = $LASTEXITCODE
         $ErrorActionPreference = 'Stop'

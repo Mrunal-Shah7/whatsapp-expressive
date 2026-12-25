@@ -1,6 +1,7 @@
 package com.xenostar.zapfast.core.data.media
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -32,11 +33,28 @@ fun interface FileOpener {
     fun open(path: String, declaredMime: String, fileName: String?): Handover
 }
 
+/** Offers a downloaded file to the phone's share sheet (spec 028); an interface so screens' tests can fake it. */
+fun interface FileSharer {
+    /** [Handover.Chooser] when the sheet opened. */
+    fun share(path: String, declaredMime: String, fileName: String?): Handover
+}
+
+private val Packages = setOf("apk", "apks", "xapk")
+private const val APK_MIME = "application/vnd.android.package-archive"
+
+/** An app package is never opened, saved or shared from here (spec 019). */
+fun isAppPackage(fileName: String?, mime: String): Boolean =
+    extension(fileName.orEmpty()) in Packages || mime.equals(APK_MIME, ignoreCase = true)
+
+private fun extension(name: String): String = name.substringAfterLast('.', "").lowercase()
+
 /** Hands a downloaded file to another app through the file provider, read-only (spec 019). */
 @Singleton
 class FileHandover
 @Inject
-constructor(@param:ApplicationContext private val context: Context) : FileOpener {
+constructor(@param:ApplicationContext private val context: Context) :
+    FileOpener,
+    FileSharer {
     /** The provider's URI for a file; replaced in tests, which have no provider. */
     internal var uriFor: (File) -> Uri = { FileProvider.getUriForFile(context, "${context.packageName}.media", it) }
 
@@ -45,15 +63,9 @@ constructor(@param:ApplicationContext private val context: Context) : FileOpener
 
     override fun open(path: String, declaredMime: String, fileName: String?): Handover {
         val file = File(path).canonicalFile
-        val folder = File(context.cacheDir, MediaFolder.RELATIVE).canonicalFile
-        val ext = extension(fileName?.takeIf { it.contains('.') } ?: file.name)
-        val refused = when {
-            !file.path.startsWith(folder.path + File.separator) -> Handover.Outside
-            ext in PACKAGES || declaredMime.equals(APK_MIME, ignoreCase = true) -> Handover.Refused
-            else -> null
-        }
-        if (refused != null) return refused
-        val known = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+        val name = nameOf(file, fileName)
+        refusal(file, name, declaredMime)?.let { return it }
+        val known = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension(name))
         val matches = known != null && known.equals(declaredMime, ignoreCase = true)
         val view = Intent(Intent.ACTION_VIEW)
             .setDataAndType(uriFor(file), if (matches) known else "*/*")
@@ -71,10 +83,35 @@ constructor(@param:ApplicationContext private val context: Context) : FileOpener
         }
     }
 
-    private companion object {
-        val PACKAGES = setOf("apk", "apks", "xapk")
-        const val APK_MIME = "application/vnd.android.package-archive"
+    override fun share(path: String, declaredMime: String, fileName: String?): Handover {
+        val file = File(path).canonicalFile
+        val name = nameOf(file, fileName)
+        refusal(file, name, declaredMime)?.let { return it }
+        val uri = uriFor(file)
+        val send = Intent(Intent.ACTION_SEND)
+            .setType(MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension(name)) ?: "*/*")
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // The sheet passes the right to read on from here.
+        send.clipData = ClipData.newRawUri(null, uri)
+        val sheet = Intent.createChooser(send, null)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        return try {
+            startActivity(sheet)
+            Handover.Chooser
+        } catch (_: ActivityNotFoundException) {
+            Handover.NoApp
+        }
+    }
 
-        fun extension(name: String): String = name.substringAfterLast('.', "").lowercase()
+    private fun nameOf(file: File, fileName: String?): String = fileName?.takeIf { it.contains('.') } ?: file.name
+
+    private fun refusal(file: File, name: String, declaredMime: String): Handover? {
+        val folder = File(context.cacheDir, MediaFolder.RELATIVE).canonicalFile
+        return when {
+            !file.path.startsWith(folder.path + File.separator) -> Handover.Outside
+            isAppPackage(name, declaredMime) -> Handover.Refused
+            else -> null
+        }
     }
 }
