@@ -9,8 +9,8 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `feature/message-actions-2-screens` (TR-049, change 022): plan part 2 (agreed: owner, 2026-12-24), second pull request: the
-  screens of forward, pins and message info. The data side is merged (PR 137). Left: the run on the phone and the owner's look.
+- `feature/media-send-bridge` (TR-055, change 028): item 13, plan part 1 (agreed: owner, 2026-12-22): the core change in the
+  fork (`feature/android-media-send`), then the bridge, then `feature/media-send-data`. Part 2, the screens, still needs its plan.
 - `docs/042-video-calls-plan` (TR-076, change 042): intent and spec accepted and merged (owner, 2026-12-24, PRs 108 and 120; the call window and the camera-off start for item 31 included); plan part 1 agreed (owner, 2026-12-24, PR 129; yes to all six, EGM review done and its fixes applied); part 2 is written after part 1 is built and its frame copy benchmark passes on both phones. Documents only: built after item 25 and the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22). The merged branches `docs/042-video-calls-spec` and `docs/042-video-calls-plan` are left for the owner to delete.
 - `docs/047-group-calls-tile-plan` (TR-075, change 047): intent accepted and merged (owner, 2026-12-24, PR 113; yes to all eleven, one fork change); spec accepted (owner, 2026-12-24, PR 119; EGM done, the fork change is the switch only); plan part 1 agreed (owner, 2026-12-24, PR 128; EGM done); part 2 (screens) after the UI overhaul. Documents only: built after items 25, 26 and 30, in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/044-settings-plan` (TR-072, change 044): intent accepted (owner, 2026-12-24, PR 110; yes to all fourteen, one fork change: a logout keeps the archive); spec accepted (owner, 2026-12-24, PR 117; yes to all five, EGM fixes accepted); plan part 1 agreed (owner, 2026-12-24, PR 126; yes to all five, EGM fixes accepted); part 2 after the UI overhaul. Documents only: built after the UI overhaul (steps 3b and 3c) and items 16 and 23, in the owner's own Claude Code session (owner, 2026-12-22).
@@ -51,10 +51,23 @@ removed after it merges._
 - `docs/029-voice-notes-plan` (TR-056, change 029): intent (PR 53) and spec (PR 56) accepted and merged; plan part 1
   agreed (owner, 2026-12-22, PR 59); part 2 (the screens) is written after steps 3a and 3b merge. Documents only: nothing is built in this environment;
   building starts after the UI overhaul (steps 2b, 3a, 3b) and item 13's part 1 (owner, 2026-12-22).
-- `docs/028-media-send-plan` (TR-055, change 028): intent and spec merged (PRs 50, 51); plan part 1 (fork change,
-  bridge, upload queue, preparation, save and share) agreed (owner, 2026-12-22, PR 58);
-  part 2 (the screens) is written after step 3a merges. Nothing is built until the UI overhaul is done, in the
-  owner's own session (owner, 2026-12-22). Needs one fork PR, from the owner's computer.
+
+## 2026-12-25 - item 11 merged: forward, pins, message info (TR-049, change 022, PR 137, PR 138)
+
+- **Done** (merged as PR 137, `7965bde`, and PR 138, `7ba31cc`; fork PR 9): forward to up to five chats, from a selection and
+  from the viewer; pins with banner, list and notices; message info; a message that surely failed is deleted on this phone
+  alone; a refused reaction says so ([build note](changes/022-message-actions/build.md)). Before it TR-078, the crash on a call
+  (PR 135). Built overnight on the owner's word to go on with the recommended options.
+- **Left for the owner:** a look at the new screens and at the choices marked "(night)" in the plan; a forward to and from the
+  contact chat (CNV-25); message info with one person and in a group the owner names (CNV-27).
+- **Next:** item 13, sending photos, videos and documents (change 028): the fork change first.
+- **Still running:** item 13, in the same session.
+- **Settings changed and not put back:** none. The OnePlus has this change's release build, signed with the debug key and
+  compiled; it is still linked. Nothing of the run is left in "You".
+- **Slowed down by:**
+  - A test that never came to rest held the machine for 30 minutes before it was stopped: a waiting message makes the
+    screen's clock tick.
+  - The review found what no test had asked: what a second quick tap does on a screen that is leaving.
 
 ## 2026-12-24 - item 11 part 1 merged: message actions (TR-049, change 022, PR 132, PR 133)
 
@@ -140,19 +153,3 @@ removed after it merges._
   - Recordings showed what tests had not: messages sliding over each other for a moment.
   - The session that watched CI is gone; its results are now read by hand.
 
-## 2026-12-22 - overhaul step 2b merged: vivid colours and the contrast outline (TR-051, change 024, PR 61)
-
-- **Done** (merged as PR 61, `74a13af`): ZapFast builds its own vivid colours from the phone's accent, and outlines its
-  floating surfaces at raised contrast; a stronger time line, and read ticks that stand out in own bubbles ([build
-  note](changes/024-scheme-and-contrast/build.md)). The owner accepted the colours from pictures. Documents: PR 49, 54, 55.
-- **Left for the owner:** trying the colours in daily use; the calm style is a small change if they are too strong.
-- **Next:** step 3a (TR-052, change 025), on the owner's word. Item 11, message actions, is on hold (owner, 2026-12-22): its
-  draft intent waits in PR 69. The OnePlus has the merged build.
-- **Still running:** nothing. Gradle stopped.
-- **Settings changed and not put back:** none; contrast, dark mode and the accent were read back.
-- **Slowed down by:**
-  - The two ticks came to look alike through a value the spec itself set; only the verifier compared them. A spec that
-    changes one of two colours told apart by eye needs a criterion on the pair.
-  - Documents merged to main four times while the pull request was open; each conflicted in the same two status lines, and
-    GitHub runs no checks on a conflict. A build branch now leaves those lines to its records pull request.
-  - `PlayerPageTest.anUnplayableVideoOffersOpenWith` failed once and never again.

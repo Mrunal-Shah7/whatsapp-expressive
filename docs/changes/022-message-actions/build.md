@@ -43,7 +43,7 @@ Nothing changes on screen.
 
 ### Part 2, first pull request: the core, the bridge and the data side
 
-Branch `feature/message-actions-2-data`, from `main`. Built 2026-12-25. On screen only one thing is new: a reaction WhatsApp
+Branch `feature/message-actions-2-data`, from `main`. Built 2026-12-25. Merged as PR 137 (merge `7965bde`). On screen only one thing is new: a reaction WhatsApp
 refuses goes back, and the chat or the viewer says "Couldn't react. Try again."
 
 - **Core (fork PR 9):** how long a pin lasts; a refused reaction goes back to the last one WhatsApp has, also when answers come
@@ -58,7 +58,7 @@ refuses goes back, and the chat or the viewer says "Couldn't react. Try again."
 
 ### Part 2, second pull request: the screens
 
-Branch `feature/message-actions-2-screens`, from `main` after PR 137. Built 2026-12-25.
+Branch `feature/message-actions-2-screens`, from `main` after PR 137. Built 2026-12-25. Merged as PR 138 (merge `7ba31cc`).
 
 - **Forward:** from the selection and from the viewer; the picker with search, ticks up to WhatsApp's limit and the bar that
   sends; how it ended is said in the chat, or in the viewer.
