@@ -550,6 +550,7 @@ Item 15's part 2 is not written yet; when it is agreed, this part is checked aga
 | `docs/design/DESIGN.md` | edited in its own `DESIGN:` pull request (PR 145) before this part is built: the "no mock" line for the sheet in §11 (owner, part 2 question 1) |
 | `docs/changes/031-message-notifications/build.md`, `docs/handover.md`, `docs/triage.md` | edited, as every build does |
 | `CLAUDE.md` | edited: the Roborazzi image count (`feature:chats` +4) and the phone test count ("Proof of part 2") |
+| `scripts/phone-tests.ps1`, `.github/workflows/ci.yml` | edited: `:core:notifications:connectedDebugAndroidTest` added to the phone tests ("Proof of part 2") |
 
 #### Starting it
 
@@ -701,7 +702,7 @@ In `feature/chats/src/main/res/values/strings.xml`, as the spec gives them; an a
 
 #### Proof of part 2
 
-Unit and Robolectric tests run in `.\gradlew test`. Phone tests follow the owner's answer to part 2 review answer 1.
+Unit and Robolectric tests run in `.\gradlew test`. Phone tests follow part 2 review answer 1: three in `core/notifications/src/androidTest/`, the rest by hand.
 
 | AC | Proof |
 |---|---|
@@ -710,7 +711,8 @@ Unit and Robolectric tests run in `.\gradlew test`. Phone tests follow the owner
 | AC-9 | `core/data/src/test/…/link/LinkRouterTest.kt`: `openNotification` with `open/list` sets `ShowChatList`; an unknown host or path changes nothing; not linked does nothing; `openChat(left, fromNotification = true)` opens it, without the flag `Unavailable`. `app/src/test/…/shell/NotificationRouteTest.kt` (Robolectric): an intent with `EXTRA_CHAT` and `zapfast-notify` data calls only `openChat`; `zapfast-notify` data alone calls only `openNotification`; `ShowChatList` gives the stack `[ChatsKey]`; `Open` from Settings gives `[ChatsKey, ConversationKey]` |
 | AC-13 | `ChatsViewModelTest.shownRemovesLocked`: each `onShown()` calls `chatListOpened()` on `FakeChatAlerts`; `ChatsScreenTest.resumeCallsShown` (Robolectric): a resume calls `onShown()` |
 | AC-18 | `ChatsViewModelTest`: opens when linked, not asked and installed; writes asked and stays closed when not installed; not when asked or not linked; not while not on top or a route is pending; stays open after asked is written; closes on `onAnnounceClosed()`. `core/data/src/test/…/notify/AnnounceAskStoreTest.kt`: missing is false, kept, corrupt and unreadable are true. `core/data/src/test/…/notify/PackageOfficialAppTest.kt` (Robolectric `ShadowPackageManager`): installed and not. `feature/chats/src/test/…/NotificationSettingsTest.kt` (Robolectric): both intents, and the fallback on each exception. `feature/chats/src/test/…/AnnounceSheetScreenshotTest.kt`: `AnnounceSheetContent` in dark, light, right to left and 200 % text (4 images) |
-| AC-1, AC-11, AC-12, AC-20, AC-21, the tap, the buttons | on the phone, as part 2 review answer 1 decides |
+| AC-1, AC-11, AC-12 | phone tests in `core/notifications/src/androidTest/kotlin/com/xenostar/zapfast/core/notifications/`, plain `AndroidJUnitRunner` with no bridge, as `ConnectionNotificationsTest` is: `MessagePostTest` (a post with its lines, Reply and Mark as read), `SummaryTest` (two chats give one summary in group `chats`; both removed, the summary goes), `ConversationShortcutTest` (a notified chat outside the top chats is a long-lived shortcut and not a share target); `scripts/phone-tests.ps1` (line 88) and the `instrumented` job in `.github/workflows/ci.yml` (line 256) gain `:core:notifications:connectedDebugAndroidTest` and its result folder; the count goes from 10 to 13 |
+| AC-17, AC-20, AC-21, the tap, a reply, the buttons | the hands-on run on both phones (part 2 review answer 1): a tap with ZapFast running and after it was stopped; a reply through the real button; unlink leaves nothing; a fresh install with notifications never allowed posts nothing |
 | Manifest | item 15's merged-manifest test (`app/src/test/…/MergedManifestTest.kt`) also checks `<queries>` for `com.whatsapp` and `WAKE_LOCK` |
 | Hands-on | in the test contact chat and item 15's test group, on both of the owner's phones: each AC's hands-on part; replies sent only in the test contact chat ("You" is never notified, NotifyRules rule 2); the counts of `notify: post refused` and `service: foreground start refused` lines; the launcher dot for "Message not sent" on each phone's launcher; both settings buttons and which page each opens; the sheet with animations off; the reply spinner after a refused start; the log check of AC-22 |
 
@@ -811,7 +813,7 @@ Part 2 review answers (EGM review, 2026-12-25):
    lines and actions (AC-1), the summary (AC-11) and the shortcut (AC-12); check the tap, a reply through the real
    button, unlink (AC-20), the permission never granted (AC-21), the process stopped (AC-17) and the settings
    buttons in the hands-on run on both phones; and add no new test libraries. The phone test count goes from 10 to 13.
-   **Answer:** waiting on the owner.
+   **Answer (owner, 2026-12-25):** yes; the owner asked for every open suggestion to be taken.
 
 ## Decided while building
 
