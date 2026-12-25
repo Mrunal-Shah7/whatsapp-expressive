@@ -23,6 +23,7 @@ import com.xenostar.zapfast.core.model.UploadFailure
 import com.xenostar.zapfast.core.model.UploadId
 import com.xenostar.zapfast.core.model.UploadKind
 import com.xenostar.zapfast.core.model.UploadMedia
+import com.xenostar.zapfast.core.model.UploadNotice
 import com.xenostar.zapfast.core.model.UploadState
 import java.io.File
 import java.time.Clock
@@ -81,6 +82,9 @@ private class Entry(
     /** The app's own copy of what was picked. */
     val source = File(folder, "source")
     var copied = false
+
+    /** Its source is held for it. */
+    var holds = false
     var prepared: PrepareResult.Ready? = null
     var preview: File? = null
     var previewSize: PixelSize? = null
@@ -115,9 +119,9 @@ constructor(
     @param:UploadDispatcher private val dispatcher: CoroutineDispatcher
 ) : UploadRepository {
     private val mutableUploads = MutableStateFlow<List<PendingUpload>>(emptyList())
-    private val mutableNotices = MutableSharedFlow<UploadFailure>(extraBufferCapacity = NOTICES)
+    private val mutableNotices = MutableSharedFlow<UploadNotice>(extraBufferCapacity = NOTICES)
     override val uploads: StateFlow<List<PendingUpload>> = mutableUploads.asStateFlow()
-    override val notices: SharedFlow<UploadFailure> = mutableNotices.asSharedFlow()
+    override val notices: SharedFlow<UploadNotice> = mutableNotices.asSharedFlow()
 
     /** A type's usual extension; replaced in tests, which have no such list. */
     internal var extensionFor: (String) -> String? = { MimeTypeMap.getSingleton().getExtensionFromMimeType(it) }
@@ -179,6 +183,7 @@ constructor(
             retried = true
         ).apply {
             copied = entry.copied
+            holds = entry.holds
             prepared = entry.prepared
             preview = entry.preview
             previewSize = entry.previewSize
@@ -207,7 +212,8 @@ constructor(
                 .apply { state = waiting() }
         }
         entries += arrived
-        val lent = arrived.filterNot { sources.hold(it.item.source) }
+        arrived.forEach { it.holds = sources.hold(it.item.source) }
+        val lent = arrived.filterNot { it.holds }
         for (entry in lent + (arrived - lent.toSet())) {
             entry.arrival =
                 scope.launch(dispatcher) { look(entry, entry in lent) }
@@ -269,7 +275,7 @@ constructor(
             if (failure != null) return null.also { notReady(entry, failure) }
             entry.copied = true
         }
-        sources.release(entry.item.source)
+        release(entry)
         return when (val result = preparer.prepare(entry.source, entry.item, entry.hd, entry.folder)) {
             is PrepareResult.Ready -> {
                 entry.prepared = result
@@ -281,9 +287,14 @@ constructor(
         }
     }
 
+    private fun release(entry: Entry) {
+        if (entry.holds) sources.release(entry.item.source)
+        entry.holds = false
+    }
+
     private fun notReady(entry: Entry, failure: UploadFailure) {
         fail(entry, failure)
-        mutableNotices.tryEmit(failure)
+        mutableNotices.tryEmit(UploadNotice(entry.chat, failure))
     }
 
     /** Gives it to the core and waits for what becomes of it. */
@@ -376,7 +387,7 @@ constructor(
         if (!entries.remove(entry)) return
         entry.arrival?.cancel()
         entry.work?.cancel()
-        if (entry.prepared == null) sources.release(entry.item.source)
+        release(entry)
         entry.folder.deleteRecursively()
         publish()
     }

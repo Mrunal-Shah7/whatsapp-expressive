@@ -13,6 +13,7 @@ import com.xenostar.zapfast.core.model.SendOrigin
 import com.xenostar.zapfast.core.model.UploadEvent
 import com.xenostar.zapfast.core.model.UploadFailure
 import com.xenostar.zapfast.core.model.UploadId
+import com.xenostar.zapfast.core.model.UploadNotice
 import com.xenostar.zapfast.core.model.UploadState
 import com.xenostar.zapfast.core.testing.FakeCoreBridge
 import com.xenostar.zapfast.core.testing.FakeMediaPreparer
@@ -55,7 +56,7 @@ class UploadQueueTest {
     private val sources = FakeUploadSources()
     private val quality = FakeSendQualityStore()
     private val chat = ChatId("chat")
-    private val notices = mutableListOf<UploadFailure>()
+    private val notices = mutableListOf<UploadNotice>()
     private lateinit var root: File
 
     @Before
@@ -255,7 +256,7 @@ class UploadQueueTest {
             (told + UploadFailure.Other).map { UploadState.Failed(it) } + UploadState.Uploading(null),
             queue.states
         )
-        assertEquals(told, notices)
+        assertEquals(told.map { UploadNotice(chat, it) }, notices)
         assertEquals("the rest still go", listOf("fine.jpg"), given.map { it.name })
         assertEquals("only what was never read can still be needed", setOf("gone"), sources.held)
     }
@@ -397,6 +398,22 @@ class UploadQueueTest {
             assertEquals(emptyList<String>(), folders())
             assertTrue(sources.held.isEmpty())
         }
+    }
+
+    /** The same photo twice in one send: each has its own hold on it. */
+    @Test
+    fun aSourceSentTwiceStaysReadableForTheSecond() = runTest {
+        val queue = queue()
+        preparer.gate = CompletableDeferred()
+        val (first, second) = send(queue, item("a"), item("a"))
+        assertEquals("the second still has to read it", setOf("a"), sources.held)
+        queue.cancel(first)
+        runCurrent()
+        assertEquals(listOf("a", "a"), sources.copies)
+        assertTrue(sources.held.isEmpty())
+        queue.cancel(second)
+        runCurrent()
+        assertTrue(queue.uploads.value.isEmpty())
     }
 
     /** A pasted picture's app may take it back at once; one that may be kept is copied at its turn. */

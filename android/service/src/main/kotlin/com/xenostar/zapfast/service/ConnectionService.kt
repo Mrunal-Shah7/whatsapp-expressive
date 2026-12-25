@@ -13,6 +13,7 @@ import com.xenostar.zapfast.core.bridge.CoreBridge
 import com.xenostar.zapfast.core.data.LinkedStore
 import com.xenostar.zapfast.core.data.connectionStatus
 import com.xenostar.zapfast.core.data.network.NetworkMonitor
+import com.xenostar.zapfast.core.data.upload.UploadRepository
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -37,6 +38,12 @@ class ConnectionService : Service() {
     @Inject lateinit var visibility: AppVisibility
 
     @Inject lateinit var notifications: ConnectionNotifications
+
+    /**
+     * Made with the service, which every start of ZapFast brings up: it deletes what an earlier run was still sending
+     * (change 028). Not with the application, which the debug sample's own process has too.
+     */
+    @Inject lateinit var uploads: UploadRepository
 
     @Inject @ApplicationScope
     lateinit var appScope: CoroutineScope

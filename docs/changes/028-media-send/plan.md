@@ -835,4 +835,18 @@ From the plan's EGM review (2026-12-22).
 - 2026-12-25, the fork: an empty file is refused, and the error without a path is used, only for `SendUpload`; the desktop's files
   behave as before. The delete that part 2 of change 022 added and this one share `drop_message`.
 - 2026-12-25, the model: chats are `ChatId`, as everywhere since change 015, not `String`.
+- 2026-12-25, preparing:
+  - `JpegCleaner` also drops every other application segment but the colour profile, JFIF and Adobe's: they hold small copies of the
+    picture, other pictures' indexes and signed origins. A file that ends inside its picture is ended there and sent.
+  - All of Apple's `com.apple.quicktime.location.` values go, not the place alone, and `©xyz` in `ilst` too.
+  - The brighter layer (gain map) of newer phones' photos is left out: it would be written as a second picture.
+  - `PreviewMaker` takes a content URI too, because a preview is made before the item's turn, and tells the picture's size, so that a
+    bubble has its proportions at once.
+- 2026-12-25, the queue: `UploadSources` reads, holds and releases what was picked, apart from the queue, so that it can be tested. A
+  retry keeps the failed item's folder instead of renaming it. A reply that is gone is dropped at the core's word, on a retry.
+- 2026-12-25, saving: WhatsApp's GIFs are MP4s, which Android's list of pictures refuses: they are listed as videos, in
+  Pictures/ZapFast as planned.
+- 2026-12-25, the viewer: Share and Save stand in the toolbar change 022 brought, in DESIGN's order, and in a video's menu; the plan
+  was written before that toolbar. (night) Words the spec does not give: "Couldn't save. Try again." and "Couldn't share. Try
+  again."
 - 2026-12-25: tests of the pull requests run on the owner's OnePlus overnight, on the owner's word that it is connected for them.

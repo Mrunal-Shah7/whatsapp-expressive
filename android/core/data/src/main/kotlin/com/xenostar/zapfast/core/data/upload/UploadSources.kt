@@ -10,36 +10,58 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException
 import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Reads what the owner picked: another app's content, or a file of ZapFast's own camera folder. */
 interface UploadSources {
-    /** Asks that [source] may still be read when its turn comes; false when it must be copied now. */
+    /** Asks that [source] may still be read at its turn; false when it must be copied now, and is not held. */
     fun hold(source: String): Boolean
 
-    /** It is not needed any more. */
+    /** Asks that [source] may still be read at its turn; false when it must be copied now: it is not held then. */
     fun release(source: String)
 
     /** Copies [source] to [to]; null when done. */
     suspend fun copy(source: String, to: File): UploadFailure?
 }
 
+@Singleton
 class AndroidUploadSources
 @Inject
 constructor(@param:ApplicationContext private val context: Context) : UploadSources {
+    /** How many hold each source: Android counts none, and letting go once lets go for all. */
+    private val holders = mutableMapOf<String, Int>()
+
+    @Synchronized
     override fun hold(source: String): Boolean {
-        val uri = contentUri(source) ?: return true
-        return try {
+        val uri = contentUri(source)
+        val held = uri == null || try {
             context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             true
         } catch (_: SecurityException) {
             // A pasted picture's app lends it only for now.
             false
         }
+        if (held) holders[source] = (holders[source] ?: 0) + 1
+        return held
     }
 
+    @Synchronized
     override fun release(source: String) {
+        when (val held = holders[source]) {
+            null -> Unit
+
+            1 -> {
+                holders -= source
+                letGo(source)
+            }
+
+            else -> holders[source] = held - 1
+        }
+    }
+
+    private fun letGo(source: String) {
         val uri = contentUri(source)
         if (uri == null) {
             File(source).delete()
@@ -48,7 +70,7 @@ constructor(@param:ApplicationContext private val context: Context) : UploadSour
         try {
             context.contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         } catch (_: SecurityException) {
-            // Never held.
+            // Taken back meanwhile.
         }
     }
 

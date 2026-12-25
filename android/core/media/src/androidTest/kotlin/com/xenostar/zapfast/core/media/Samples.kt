@@ -15,6 +15,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import androidx.annotation.OptIn
 import androidx.exifinterface.media.ExifInterface
+import androidx.heifwriter.HeifWriter
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
@@ -26,6 +27,7 @@ import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
 import java.io.File
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -59,6 +61,20 @@ internal object Samples {
 
     fun photo(file: File, width: Int, height: Int, format: Bitmap.CompressFormat = Bitmap.CompressFormat.JPEG): File =
         file.apply { outputStream().use { picture(width, height).compress(format, 95, it) } }
+
+    /** As newer phones take them; null when this one cannot write it. */
+    fun heic(file: File, width: Int, height: Int): File? = try {
+        HeifWriter.Builder(file.path, width, height, HeifWriter.INPUT_MODE_BITMAP).build().use {
+            it.start()
+            it.addBitmap(picture(width, height))
+            it.stop(0)
+        }
+        file
+    } catch (_: IllegalStateException) {
+        null
+    } catch (_: IOException) {
+        null
+    }
 
     /** Its place, camera and, unless upright, how to turn it. */
     fun describe(photo: File, orientation: Int = ExifInterface.ORIENTATION_NORMAL) = ExifInterface(photo).run {

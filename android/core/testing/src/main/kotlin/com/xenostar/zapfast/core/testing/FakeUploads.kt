@@ -14,6 +14,7 @@ import com.xenostar.zapfast.core.model.SendItem
 import com.xenostar.zapfast.core.model.UploadFailure
 import com.xenostar.zapfast.core.model.UploadId
 import com.xenostar.zapfast.core.model.UploadKind
+import com.xenostar.zapfast.core.model.UploadNotice
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -22,7 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /** Uploads as a test puts them, and what a screen asked for. */
 class FakeUploadRepository : UploadRepository {
     override val uploads = MutableStateFlow<List<PendingUpload>>(emptyList())
-    override val notices = MutableSharedFlow<UploadFailure>(extraBufferCapacity = 16)
+    override val notices = MutableSharedFlow<UploadNotice>(extraBufferCapacity = 16)
     val batches = mutableListOf<SendBatch>()
     val cancelled = mutableListOf<UploadId>()
     val retried = mutableListOf<UploadId>()
@@ -102,14 +103,15 @@ class FakePreviewMaker : PreviewMaker {
 class FakeUploadSources : UploadSources {
     /** Those whose app lends them only for now. */
     val lent = mutableSetOf<String>()
-    val held = mutableSetOf<String>()
+    private val holds = mutableListOf<String>()
+    val held: Set<String> get() = holds.toSet()
     val copies = mutableListOf<String>()
     val failures = mutableMapOf<String, UploadFailure>()
 
-    override fun hold(source: String): Boolean = (source !in lent).also { if (it) held += source }
+    override fun hold(source: String): Boolean = (source !in lent).also { if (it) holds += source }
 
     override fun release(source: String) {
-        held -= source
+        check(holds.remove(source)) { "released more often than held" }
     }
 
     override suspend fun copy(source: String, to: File): UploadFailure? {

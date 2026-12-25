@@ -14,6 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeNotNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -108,6 +109,15 @@ class PhotoPreparerTest {
         val left = PhotoEdit(0, CropRect(0f, 0f, 0.5f, 1f))
         assertEquals(1_067 to 1_600, ready(input, edit = left).size)
         assertEquals(2_000 to 3_000, ready(input, hd = true, edit = left).size)
+    }
+
+    @Test
+    fun aHeicBecomesAJpeg() {
+        val input = Samples.heic(File(folder, "source"), 2_000, 1_000)
+        assumeNotNull(input)
+        assertEquals(1_600 to 800, ready(input!!).size)
+        assertEquals(Samples.Corners, Samples.corners(output))
+        assertEquals(2_000 to 1_000, ready(input, hd = true).size)
     }
 
     @Test
