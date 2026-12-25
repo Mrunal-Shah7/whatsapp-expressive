@@ -26,7 +26,7 @@ removed after it merges._
   3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/037-groups-plan` (TR-065, change 037): intent accepted (owner, 2026-12-22, PR 92; yes to all thirteen); spec accepted (owner, 2026-12-24, PR 99; yes to all seven, EGM review fixes applied, four extras cut). Plan part 1 agreed (owner, 2026-12-24, PR 121; yes to all four, EGM review fixes applied, the
   real-account check moved to part 2, the desktop unchanged); part 2 (screens) after the UI overhaul. The merged branches `docs/037-groups-intent` and `docs/037-groups-spec` are left for the owner to delete. Documents only: built after the UI overhaul and item 21, in the owner's own Claude Code session (owner, 2026-12-22).
-- `docs/036-contacts-plan` (TR-063, change 036): intent accepted (owner, 2026-12-22, PR 79; one fork change, for a contact's About); spec drafted, three answers recorded, EGM done; spec accepted (owner, 2026-12-22, PR 80); plan part 1 drafted, EGM review done and its fixes applied, agreed (owner, 2026-12-22, PR 89); part 2 (screens) after steps 3a and 3b. Documents
+- `docs/036-contacts-plan-2` (TR-063, change 036): intent (PR 79), spec (PR 80) and plan part 1 (PR 89) agreed and merged; plan part 2 (screens) drafted 2026-12-25 with every suggestion taken (owner's standing rule), EGM review next. Documents
   only: built after the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/035-rich-messages-plan` (TR-062, change 035): intent and spec merged (PRs 77 and 82); plan part 1 drafted
   (the fork's send-contact and card reader, the bridge, the data side; no screens), the owner's yes to its five
