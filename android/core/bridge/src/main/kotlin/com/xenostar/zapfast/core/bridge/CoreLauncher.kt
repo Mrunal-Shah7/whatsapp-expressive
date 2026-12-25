@@ -15,6 +15,9 @@ import uniffi.zapfast_ffi.ZapCore
 interface CoreHandle {
     fun send(command: FfiCommand)
 
+    /** Cancels an upload at once, not behind the commands sent before it. */
+    fun cancelUpload(caller: String)
+
     /** Blocks until the core has stopped or [deadlineMs] has passed; false when it missed the deadline. */
     fun shutdown(deadlineMs: UInt): Boolean
 }
@@ -42,6 +45,8 @@ constructor(@param:ApplicationContext private val context: Context) : CoreLaunch
 
     private class ZapCoreHandle(private val core: ZapCore) : CoreHandle {
         override fun send(command: FfiCommand) = core.send(command)
+
+        override fun cancelUpload(caller: String) = core.cancelUpload(caller)
 
         override fun shutdown(deadlineMs: UInt): Boolean = core.shutdown(deadlineMs)
     }

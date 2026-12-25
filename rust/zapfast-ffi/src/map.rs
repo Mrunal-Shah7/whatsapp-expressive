@@ -3,13 +3,15 @@
 #![deny(clippy::wildcard_enum_match_arm)]
 
 use zapfast::archive::Pinned;
-use zapfast::backend::{Command, Event, LinkStatus, Refusal, Unsent};
+use zapfast::backend::{
+    Command, Event, LinkStatus, Refusal, Unsent, UploadFailure, UploadRequest, UploadResult,
+};
 use zapfast::blocking::Blocklist;
 use zapfast::model::{PinFor, Recipient, ReplyTarget};
 
 use crate::api::{
     FfiCommand, FfiDraft, FfiEvent, FfiForwardCopy, FfiLinkStatus, FfiMessageRef, FfiPin,
-    FfiPinFor, FfiRecipient, FfiRefusal,
+    FfiPinFor, FfiRecipient, FfiRefusal, FfiUploadFailure,
 };
 use crate::{chats, media, messages};
 
@@ -74,6 +76,29 @@ pub(crate) fn command(command: FfiCommand) -> Command {
             mentions: Vec::new(),
             preview: preview.map(messages::composed),
         },
+        FfiCommand::SendUpload {
+            caller,
+            chat,
+            path,
+            name,
+            mime,
+            document,
+            view_once,
+            caption,
+            mentions,
+            quote_id,
+        } => Command::SendUpload(Box::new(UploadRequest {
+            caller,
+            chat,
+            path: path.into(),
+            name,
+            mime,
+            document,
+            view_once,
+            caption,
+            mentions,
+            quoting: quote_id.map(|id| ReplyTarget { id, chat: None }),
+        })),
         FfiCommand::EditText { chat, id, text } => Command::EditText {
             chat,
             id,
@@ -162,7 +187,8 @@ pub(crate) fn command(command: FfiCommand) -> Command {
 /// `SetOnline` (change 015), `LoadChat`, `FetchOlder` and `MarkRead` (change 016), `SendText`, `EditText`,
 /// `SaveDraft`, `Composing` and `FetchLinkPreview` (change 018), `Download`, `LoadChatMedia` and
 /// `AttachmentMissing` (change 019), `React`, `SetStar`, `Revoke`, `DeleteLocal`, `LoadUntil`,
-/// `DeleteHere`, `Forward`, `ForwardLimit`, `SetMessagePinned`, `LoadPins` and `WatchReceipts` (change 022).
+/// `DeleteHere`, `Forward`, `ForwardLimit`, `SetMessagePinned`, `LoadPins` and `WatchReceipts` (change 022), and
+/// `SendUpload` (change 028).
 pub(crate) fn exposed(command: &Command) -> bool {
     match command {
         Command::PairWithPhone(..)
@@ -190,7 +216,8 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::ForwardLimit { .. }
         | Command::SetMessagePinned { .. }
         | Command::LoadPins(..)
-        | Command::WatchReceipts(..) => true,
+        | Command::WatchReceipts(..)
+        | Command::SendUpload(..) => true,
         Command::FetchBlocklist
         | Command::SetBlocked { .. }
         | Command::BlocklistFetched { .. }
@@ -231,6 +258,7 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::RevokeFailed { .. }
         | Command::MessageDeletedForMe { .. }
         | Command::SendFiles { .. }
+        | Command::UploadFailed { .. }
         | Command::SendImage { .. }
         | Command::SetMuted(..)
         | Command::SetLocked(..)
@@ -573,6 +601,24 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
                 .map(|(source, copy)| FfiForwardCopy { source, copy })
                 .collect(),
         }),
+        // Without a caller it is one of the desktop's own sends.
+        Event::UploadProgress {
+            caller, percent, ..
+        } => caller.map(|caller| FfiEvent::UploadProgress { caller, percent }),
+        // Whatever becomes of its chat meanwhile: the app's queue waits for the end of each upload.
+        Event::UploadOutcome {
+            caller,
+            chat,
+            result,
+        } => Some(match result {
+            UploadResult::Stored { id } => FfiEvent::UploadStored { caller, chat, id },
+            UploadResult::Sent { id } => FfiEvent::UploadSent { caller, id },
+            UploadResult::Cancelled => FfiEvent::UploadCancelled { caller },
+            UploadResult::Failed(failure) => FfiEvent::UploadFailed {
+                caller,
+                failure: upload_failure(failure),
+            },
+        }),
         Event::ForwardLimit {
             from_chat,
             messages,
@@ -623,7 +669,6 @@ pub(crate) fn event(event: Event) -> Option<FfiEvent> {
         | Event::PictureEdited { .. }
         | Event::StickerPackPreview(..)
         | Event::Stickers { .. }
-        | Event::UploadProgress { .. }
         | Event::UploadEnded { .. }
         | Event::Motion { .. }
         | Event::ReceiptsPrivacy { .. }
@@ -683,6 +728,21 @@ fn recipient(recipient: Recipient) -> FfiRecipient {
 
 /// What the core says when `LoadUntil`'s message is not in the archive (`load_until` in its worker).
 pub(crate) const NOT_STORED: &str = "This message is not stored on this computer";
+
+fn upload_failure(failure: UploadFailure) -> FfiUploadFailure {
+    match failure {
+        UploadFailure::Refused(Refusal::Blocked) => FfiUploadFailure::Blocked,
+        UploadFailure::Refused(Refusal::Offline) => FfiUploadFailure::Offline,
+        UploadFailure::Refused(Refusal::QuoteUnavailable) => FfiUploadFailure::QuoteUnavailable,
+        UploadFailure::Refused(Refusal::UnsupportedViewOnce) => {
+            FfiUploadFailure::ViewOnceNotAllowed
+        }
+        UploadFailure::Refused(Refusal::ReadOnly) => FfiUploadFailure::ReadOnly,
+        UploadFailure::Unreadable => FfiUploadFailure::Unreadable,
+        UploadFailure::Network => FfiUploadFailure::Network,
+        UploadFailure::Other => FfiUploadFailure::Other,
+    }
+}
 
 /// Why a text was not sent; the reasons the composer does not tell apart are `Other`.
 fn refusal(reason: Refusal) -> FfiRefusal {

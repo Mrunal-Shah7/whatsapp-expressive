@@ -98,6 +98,22 @@ pub enum FfiCommand {
         quote_id: Option<String>,
         preview: Option<FfiLinkCard>,
     },
+    /// Sends one file (change 028). `caller` is the app's own id for it, and of no other while it is on its way: the
+    /// upload events carry it, and exactly one of `UploadSent`, `UploadCancelled` and `UploadFailed` ends it.
+    SendUpload {
+        caller: String,
+        chat: String,
+        path: String,
+        /// The name and type it goes out with, in place of those of `path`.
+        name: Option<String>,
+        mime: Option<String>,
+        /// As a document, with its original bytes.
+        document: bool,
+        view_once: bool,
+        caption: Option<String>,
+        mentions: Vec<String>,
+        quote_id: Option<String>,
+    },
     /// Replaces the text of one of the owner's own messages.
     EditText {
         chat: String,
@@ -195,6 +211,12 @@ pub enum FfiPinFor {
 
 impl std::fmt::Debug for FfiCommand {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if let Self::SendUpload { caller, .. } = self {
+            return f
+                .debug_struct("SendUpload")
+                .field("caller", caller)
+                .finish();
+        }
         f.write_str(match self {
             Self::PairWithPhone { .. } => "PairWithPhone",
             Self::Reconnect => "Reconnect",
@@ -210,6 +232,7 @@ impl std::fmt::Debug for FfiCommand {
             Self::LoadAlbum { .. } => "LoadAlbum",
             Self::FileMissing { .. } => "FileMissing",
             Self::SendText { .. } => "SendText",
+            Self::SendUpload { .. } => "SendUpload",
             Self::EditText { .. } => "EditText",
             Self::SaveDraft { .. } => "SaveDraft",
             Self::Composing {
@@ -435,6 +458,45 @@ pub enum FfiEvent {
         message: String,
         recipients: Vec<FfiRecipient>,
     },
+    /// How far a `SendUpload` has got, 0 to 100 (change 028).
+    UploadProgress {
+        caller: String,
+        percent: u8,
+    },
+    /// Its file is uploaded, and its message `id` is about to come.
+    UploadStored {
+        caller: String,
+        chat: String,
+        id: String,
+    },
+    /// WhatsApp has the message.
+    UploadSent {
+        caller: String,
+        id: String,
+    },
+    UploadCancelled {
+        caller: String,
+    },
+    /// Nothing went out, and no message is left of it.
+    UploadFailed {
+        caller: String,
+        failure: FfiUploadFailure,
+    },
+}
+
+/// Why a `SendUpload` failed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiUploadFailure {
+    /// There is no connection, or the core has just started and cannot judge the chat yet: try again later.
+    Offline,
+    Blocked,
+    QuoteUnavailable,
+    ReadOnly,
+    ViewOnceNotAllowed,
+    /// The file is gone, empty or cannot be read.
+    Unreadable,
+    Network,
+    Other,
 }
 
 /// One message of a forward: the message asked for, and its copy unless it could not be copied.
@@ -1045,6 +1107,28 @@ impl std::fmt::Debug for FfiEvent {
             Self::Receipts { recipients, .. } => f
                 .debug_struct("Receipts")
                 .field("count", &recipients.len())
+                .finish(),
+            Self::UploadProgress { caller, percent } => f
+                .debug_struct("UploadProgress")
+                .field("caller", caller)
+                .field("percent", percent)
+                .finish(),
+            Self::UploadStored { caller, .. } => f
+                .debug_struct("UploadStored")
+                .field("caller", caller)
+                .finish(),
+            Self::UploadSent { caller, .. } => f
+                .debug_struct("UploadSent")
+                .field("caller", caller)
+                .finish(),
+            Self::UploadCancelled { caller } => f
+                .debug_struct("UploadCancelled")
+                .field("caller", caller)
+                .finish(),
+            Self::UploadFailed { caller, failure } => f
+                .debug_struct("UploadFailed")
+                .field("caller", caller)
+                .field("failure", failure)
                 .finish(),
             Self::HistoryUnavailable { missing, .. } => f
                 .debug_struct("HistoryUnavailable")
