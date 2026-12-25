@@ -716,7 +716,7 @@ Everything else of part 1 stays as it is, except what "Reactions and "Not sent" 
 | AC-21 | `ConversationScreenshotTest.pinned` (`ConvGroup`, dark and light), `PinnedBannerTest`; `ConversationRouteTest.theBannerGoesToEachPin`, `.thePinsList`; `MessageActionsViewModelTest.aPinsMentionIsNamed` |
 | AC-22 | `ItemsTest.pinNotices…` |
 | AC-23 | `ReceiptsTest` for the sections; `ReceiptsRepositoryTest.leavingOneScreenKeepsTheNext`; `MessageInfoViewModelTest`; `MessageInfoScreenshotTest` (group, one-to-one, none yet; dark and light); hands-on in the group the owner names |
-| AC-24 | `ForwardRouteTest.turningThePhoneKeepsTheTicks`, `ConversationRouteTest.turningThePhoneKeepsThePinTime` |
+| AC-24 | `ForwardRouteTest.turningThePhoneKeepsTheTicks`, `PinTimePanelTest.turningThePhoneKeepsThePinTime` |
 | AC-25, AC-26 | `ForwardScreenshotTest` and `MessageInfoScreenshotTest` at 200 %; `ConvSelect` with six buttons at 320 dp; Rust `debug_hides_part_two_fields`; the checklist rows |
 
 Commands: the fork's first, in WSL; then those of `CLAUDE.md`, module first. The core is built once, in the data pull request.
@@ -800,6 +800,21 @@ The owner also accepted all fixes of part 2's EGM review (2026-12-24).
 - 2026-12-25, part 2, data, from the review:
   - A deleted message is no pin until its message is back, whatever list comes meanwhile: the two flows have no common order.
   - A clearing finishes only the copies it reaches. Their times come with their own pages, just before the core names them.
+- 2026-12-25, part 2, screens: tests that got other names than under "Proof": `ForwardRouteTest` is `ForwardScreenTest`,
+  `PinnedBannerTest` is `PinAndPickerTest`, `ChatSearchTest` is in `ChatPickerTest`, `ForwardScreenshotTest` and
+  `MessageInfoScreenshotTest` are `PartTwoScreenshotTest`; the viewer's Forward is in `toolbarStarAndQuestion` and
+  `aVideosActionsAreInTheMenu`; the six buttons on a narrow screen are `SelectionComponentsTest.aNarrowToolbarScrolls`.
+- 2026-12-25, part 2, screens, from the review:
+  - Send works once for each opening of the forward screen, and a screen's way out closes only that screen.
+  - Each opening of the forward screen and of message info has its own state, also when the last one is still leaving.
+  - A video keeps its place, paused, while the forward screen is over the viewer.
+  - The banner stays on the newest pin until it is tapped on from it, so a newer one shows at once.
+  - The question how long a pin lasts closes when the chat stops taking pins; a third pin meanwhile is told as a fourth is.
+- 2026-12-25, part 2, screens (night): words the documents did not give: "No chats to forward to", "Pinned messages" and what
+  TalkBack says.
+- 2026-12-25, part 2, screens (night): the pins list says who pinned a message, not who sent it: a pin does not carry its sender.
+- 2026-12-25, part 2, screens (night): the segmented lists of message info take Material's segmented shapes on a plain
+  `ListItem`, because Material's own segmented item is always a button.
 - 2026-12-25, for the night the owner's word was "proceed with your suggested options all the time": what was decided on that
   word is marked "(night)" below and told to the owner in the morning.
 

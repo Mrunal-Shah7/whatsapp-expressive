@@ -72,6 +72,16 @@ delete, info, copy); polls, interactive messages, view-once, location and contac
   and outlives a rotation. The bar, the quick reactions and the toolbar show only what fits every selected message
   (`selectionUi`). Who reacted, Select text and the delete question open over the chat (`ConversationPanels.kt`).
   [tested: `SelectionUiTest`, `SelectionComponentsTest`, `BubbleTest`, `MessageActionsViewModelTest`, `PanelScreenshots`]
+- **Forwarding (change 022, part 2):** Forward opens the picker as a screen of the shell over the chat or its viewer
+  (`ForwardKey`, `ForwardScreen.kt`): the writable chats, search, and as many ticks as the core allows (5, or 1). The selection
+  stays until something is sent. How it ended is told once the chat, or its viewer, is on screen again; closing the chat
+  forgets it. [tested: `ForwardViewModelTest`, `ForwardScreenTest`, `MessageActionsViewModelTest`, `MainShellTest`]
+- **Pins (change 022, part 2):** the banner in the top bar shows the newest pin; a tap goes to it and shows the next
+  (`PinsController.kt`); the chevron lists them all. Each active pin has a notice at its time in the list (`Items.kt`). Pin
+  asks how long; a fourth is refused. [tested: `ItemsTest`, `MessageActionsViewModelTest`, `ConversationRouteTest`]
+- **Message info (change 022, part 2):** one of the owner's messages as its bubble, and who played, read or got it, or its two
+  times with one person (`info/`); it follows the core while open and closes with the message. [tested:
+  `MessageInfoViewModelTest`, `ReceiptsTest`]
 - Text is drawn by a Kotlin port of the core's markup rules (`core/model/…/markup/Markup.kt`, shared with the viewer,
   core 28b0c8e), checked by the core's own cases. [tested: `MarkupTest`]
 - Kinds not built yet are a bubble with the kind's icon and the core's English label; timers and calls are
@@ -131,9 +141,15 @@ delete, info, copy); polls, interactive messages, view-once, location and contac
   `ComposerControllerTest`]
 - **Reactions, stars and deletes** need the connection; offline their buttons are dimmed and a tap says why. A star shows at
   once and goes back when no answer comes in 10 s, counted again from each confirmation. "Delete for me" dims the message
-  until WhatsApp confirms it, a "Not sent" one too (part 2 changes that). "Delete for everyone" only for the owner's own,
+  until WhatsApp confirms it. A message that surely failed goes from this phone alone, at once and offline too; one shown "Not
+  sent" for want of an answer may have arrived, and is deleted through WhatsApp. "Delete for everyone" only for the owner's own,
   within the window; a refused one comes back with a notice. A reaction WhatsApp refuses goes back too, with a notice.
   [tested: `MessageActionsRepositoryTest`, `DeleteRulesTest`, `MessageActionsViewModelTest`]
+- **"Not sent"** is any own message the core calls failed, and one that never got an answer: of any kind when it was sent
+  before this start, a text also after a minute. Forwarded copies still in the core's queue are not counted. Only a text without
+  "Forwarded" is sent again by a tap. [tested: `ItemsTest`]
+- **Pin** only for one settled message that is not view-once, in a writable chat, and in a locked group only for admins.
+  [tested: `SelectionUiTest`]
 - **Copying:** one message copies its words, several copy PRD F-ACT-3's lines in chat order. Too much for Android's
   clipboard says "Couldn't copy. Try fewer messages.". [tested: `CopyTextTest`, `MessageActionsViewModelTest`]
 - A draft is stored a second after the last change and on leaving; the chat list shows it as "Draft:".

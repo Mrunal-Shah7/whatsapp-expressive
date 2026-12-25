@@ -1,14 +1,17 @@
 package com.xenostar.zapfast.feature.conversation
 
 import com.xenostar.zapfast.core.data.words
+import com.xenostar.zapfast.core.model.ForwardRequest
+import com.xenostar.zapfast.core.model.MessageRef
+import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.markup.Span
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/** What can be done with a selection (spec 022, the button table; part 1's). */
-enum class SelectionAction { Reply, Copy, Star, Unstar, Edit, Delete, SelectText }
+/** What can be done with a selection (spec 022, the button table), in the toolbar's order. */
+enum class SelectionAction { Reply, Forward, Copy, Star, Unstar, Pin, Unpin, Info, Edit, Delete, SelectText }
 
 /** The quick reactions over the one selected message: its [id], its side, and the owner's [current] reaction. */
 data class QuickBar(val id: String, val outgoing: Boolean, val current: String?) {
@@ -20,7 +23,9 @@ data class SelectionUi(
     val ids: Set<String>,
     val actions: Set<SelectionAction>,
     val quickBar: QuickBar?,
-    val connected: Boolean
+    val connected: Boolean,
+    /** Delete works now: connected, or every selected message failed, which concerns this phone alone. */
+    val deletes: Boolean = connected
 ) {
     override fun toString(): String = "SelectionUi(count=${ids.size}, actions=$actions, connected=$connected)"
 }
@@ -38,6 +43,19 @@ sealed interface PanelUi {
 
     /** "Delete [count] messages?", [everyone] when they can be deleted for everyone. */
     data class Delete(val count: Int, val everyone: Boolean) : PanelUi
+
+    /** "Choose how long your pin lasts". */
+    data object PinTime : PanelUi
+
+    /** Every pinned message, newest first. */
+    data class Pins(val rows: List<PinUi>) : PanelUi {
+        override fun toString(): String = "Pins(count=${rows.size})"
+    }
+}
+
+/** A pinned message in the list of them all: [by] is null when it is not known who pinned it. */
+data class PinUi(val id: String, val text: String, val own: Boolean, val by: String?, val pinnedAtMs: Long) {
+    override fun toString(): String = "PinUi(own=$own)"
 }
 
 /** What the screen does once for a selection. */
@@ -50,6 +68,13 @@ sealed interface SelectionEffect {
 
     /** Something did not work: [words] is the string to show. */
     data class Failed(val words: Int) : SelectionEffect
+
+    /** A forward is over; [failed] messages did not reach every chat. */
+    data class Forwarded(val failed: Int) : SelectionEffect
+
+    data class OpenForward(val request: ForwardRequest) : SelectionEffect
+
+    data class OpenInfo(val ref: MessageRef) : SelectionEffect
 }
 
 /** Which messages are selected and which panel is open, by id. It outlives a rotation, not the process. */
@@ -65,6 +90,11 @@ sealed interface Panel {
     data object SelectText : Panel
 
     data object Delete : Panel
+
+    data object PinTime : Panel
+
+    /** It is about the chat, not the selection. */
+    data object Pins : Panel
 }
 
 /** The rules for selecting (spec 022, "Selecting messages"). */
@@ -91,8 +121,8 @@ class SelectionController {
         val ids = now.ids intersect present
         val panel = when (val open = now.panel) {
             is Panel.Reactions -> open.takeIf { it.id in reacted }
-            Panel.SelectText, Panel.Delete -> open.takeIf { ids.isNotEmpty() }
-            null -> null
+            Panel.SelectText, Panel.Delete, Panel.PinTime -> open.takeIf { ids.isNotEmpty() }
+            Panel.Pins, null -> open
         }
         Selected(ids, panel)
     }
@@ -112,6 +142,12 @@ class SelectionController {
     }
 }
 
+/** What the chat allows, for the button table: writing, pinning in it, and the messages pinned now. */
+data class ChatRules(val writable: Boolean, val mayPin: Boolean = true, val pinned: Set<String> = emptySet()) {
+    /** A settled message can be pinned here, or unpinned. */
+    fun pins(item: ConvItem.Bubble): Boolean = writable && mayPin && !item.message.content.viewOnce
+}
+
 /**
  * The buttons for [selected] (spec 022, the button table): null when nothing is selected. [canEdit] is the composer's
  * rule.
@@ -120,7 +156,7 @@ class SelectionController {
 @Suppress("CyclomaticComplexMethod")
 fun selectionUi(
     selected: List<ConvItem.Bubble>,
-    writable: Boolean,
+    chat: ChatRules,
     connected: Boolean,
     canEdit: (ConvItem.Bubble) -> Boolean
 ): SelectionUi? {
@@ -129,15 +165,26 @@ fun selectionUi(
     val settled = selected.all { it.message.settled }
     val words = one?.message?.words() != null
     val actions = buildSet {
-        if (one != null && settled && writable) add(SelectionAction.Reply)
+        if (one != null && settled && chat.writable) add(SelectionAction.Reply)
+        if (settled && selected.all { it.message.content.forwardable }) add(SelectionAction.Forward)
         if (one == null || words) add(SelectionAction.Copy)
         if (settled) add(if (selected.all { it.starred }) SelectionAction.Unstar else SelectionAction.Star)
+        if (one != null && settled && chat.pins(one)) {
+            add(if (one.message.id in chat.pinned) SelectionAction.Unpin else SelectionAction.Pin)
+        }
+        if (one != null && settled && one.message.fromMe) add(SelectionAction.Info)
         if (one != null && canEdit(one)) add(SelectionAction.Edit)
         if (selected.all { it.message.settled || it.shownFailed }) add(SelectionAction.Delete)
         if (words) add(SelectionAction.SelectText)
     }
-    val quickBar = one?.takeIf { settled && writable }?.message?.let { message ->
+    val quickBar = one?.takeIf { settled && chat.writable }?.message?.let { message ->
         QuickBar(message.id, message.fromMe, message.reactions.firstOrNull { it.fromMe }?.emoji)
     }
-    return SelectionUi(selected.mapTo(LinkedHashSet()) { it.message.id }, actions, quickBar, connected)
+    return SelectionUi(
+        selected.mapTo(LinkedHashSet()) { it.message.id },
+        actions,
+        quickBar,
+        connected,
+        deletes = connected || selected.all { it.message.receipt == Receipt.Failed }
+    )
 }

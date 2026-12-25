@@ -5,8 +5,11 @@ import com.xenostar.zapfast.core.data.Names
 import com.xenostar.zapfast.core.data.PhoneHistory
 import com.xenostar.zapfast.core.designsystem.component.MessageTicks
 import com.xenostar.zapfast.core.designsystem.shape.BubblePosition
+import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.ContentKind
 import com.xenostar.zapfast.core.model.MessageContent
+import com.xenostar.zapfast.core.model.MessageRef
+import com.xenostar.zapfast.core.model.Pin
 import com.xenostar.zapfast.core.model.Quote
 import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
@@ -115,22 +118,95 @@ class ItemsTest {
         assertFalse(bubble("m8", unknown).waiting)
     }
 
+    private fun with(vararg own: ChatMessage) = SampleConversations.mayaConversation.copy(messages = own.toList())
+
+    private val photo =
+        MessageContent.Labelled(ContentKind.Photo, "Photo", null, phoneOnly = false)
+
+    /** AC-12: a failed copy can be a photo; one cut off by a restart never got an answer. */
     @Test
-    fun onlyTextShownFailed() {
-        val call = withSends.copy(
-            messages = withSends.messages.map {
-                if (it.id ==
-                    "m9"
-                ) {
-                    it.copy(content = MessageContent.Labelled(ContentKind.Photo, "Photo", null, phoneOnly = false))
-                } else {
-                    it
-                }
-            }
+    fun whatReadsNotSent() {
+        val failed = SampleConversations.ownSends.last()
+        val waiting = m7.copy(id = "w", content = photo)
+        val old = SendState(startedAtMs = Long.MAX_VALUE, nowMs = Long.MAX_VALUE, connected = true)
+        val late = SendState(nowMs = Long.MAX_VALUE, connected = true)
+        assertTrue(bubble("m9", SendState(), with(failed)).shownFailed)
+        assertTrue(bubble("m9", SendState(), with(failed.copy(content = photo))).shownFailed)
+        assertTrue("cut off", bubble("w", old, with(waiting)).shownFailed)
+        assertFalse("a minute is a text's rule", bubble("w", late, with(waiting)).shownFailed)
+        assertFalse(bubble("m1", old, SampleConversations.mayaConversation).shownFailed)
+    }
+
+    /** The tap on a failed photo opens it; a copy sent again would lose its "Forwarded". */
+    @Test
+    fun aFailedPhotoKeepsItsTapAndALabelledCopyIsNotRetried() {
+        val failed = SampleConversations.ownSends.last()
+        assertTrue(bubble("m9", SendState(), with(failed)).retryable)
+        assertFalse(bubble("m9", SendState(), with(failed.copy(content = photo))).retryable)
+        assertFalse(bubble("m9", SendState(), with(failed.copy(forwarded = true))).retryable)
+        assertFalse(bubble("m9", SendState(writable = Writable.Blocked), with(failed)).retryable)
+    }
+
+    /** AC-18: a hundred copies go one after another, which takes longer than the minute a text is given. */
+    @Test
+    fun aCopyInTheQueueIsNotStuck() {
+        val late = SendState(
+            startedAtMs = Long.MAX_VALUE,
+            nowMs = Long.MAX_VALUE,
+            connected = true,
+            forwarding = setOf(MessageRef(SampleConversations.maya.id, "m7"))
         )
-        assertTrue(bubble("m9", SendState()).shownFailed)
-        assertTrue(bubble("m9", SendState()).retryable)
-        assertFalse(bubble("m9", SendState(), call).shownFailed)
+        assertFalse(bubble("m7", late).shownFailed)
+        assertTrue(bubble("m7", late.copy(forwarding = emptySet())).shownFailed)
+    }
+
+    private fun pin(id: String, atMs: Long, byMe: Boolean = false, by: String? = null) =
+        Pin(id, atMs, Long.MAX_VALUE, "text", emptyList(), byMe, by)
+
+    private fun notices(conversation: Conversation, vararg pins: Pin) = items(
+        conversation, null, 0, true, null, names, SampleChats.ZONE,
+        spans = { emptyList() }, captionSpans = { _, _ -> emptyList() }, marks = Marks(pins = pins.toList())
+    ).reversed()
+
+    /** AC-22: who pinned, at the time it was done; a run of bubbles ends there. */
+    @Test
+    fun pinNoticesStandAtTheirTime() {
+        val at = SampleConversations.mayaMessages.first { it.id == "m3" }.timeMs
+        val rows = notices(
+            SampleConversations.mayaConversation,
+            pin("a", at, by = SampleConversations.JONAS),
+            pin("b", at + 1, byMe = true),
+            pin("c", at + 2)
+        )
+        val first = rows.indexOfFirst { it.key == "m:m3" }
+        assertEquals(listOf("s:pin:a", "s:pin:b", "s:pin:c"), rows.subList(first + 1, first + 4).map { it.key })
+        assertEquals(
+            listOf(SystemRow.Pin("Jonas", false), SystemRow.Pin(null, true), SystemRow.Pin(null, false)),
+            rows.filterIsInstance<ConvItem.System>().map { it.row }
+        )
+        val m3 = rows[first] as ConvItem.Bubble
+        assertEquals("the run ends", BubblePosition.Single, m3.position)
+    }
+
+    @Test
+    fun pinNoticesOutsideTheWindowWait() {
+        val conversation = SampleConversations.mayaConversation
+        val oldest = conversation.messages.first().timeMs
+        val newest = conversation.messages.last().timeMs
+        fun count(window: Conversation, atMs: Long) = notices(window, pin("a", atMs)).count { it is ConvItem.System }
+        assertEquals(0, count(conversation, oldest - DAY_MS))
+        assertEquals(1, count(conversation.copy(archiveComplete = true), oldest - DAY_MS))
+        assertEquals(1, count(conversation, newest + 1))
+        assertEquals(0, count(conversation.copy(newestTrimmed = true), newest + 1))
+    }
+
+    /** A pin on a day without messages brings that day's pill. */
+    @Test
+    fun aPinBringsItsDay() {
+        val later = SampleConversations.mayaMessages.last().timeMs + DAY_MS
+        val rows = notices(SampleConversations.mayaConversation, pin("a", later))
+        assertEquals(listOf("s:pin:a"), rows.takeLast(1).map { it.key })
+        assertTrue(rows[rows.size - 2] is ConvItem.Day)
     }
 
     /** AC-7, AC-14: reply only on settled, undeleted messages in a writable chat; retry only where writable. */
@@ -277,4 +353,8 @@ class ItemsTest {
     @Test
     fun nameColourIsStablePerPerson() =
         assertEquals(nameColor(SampleConversations.JONAS), nameColor(SampleConversations.JONAS))
+
+    private companion object {
+        const val DAY_MS = 86_400_000L
+    }
 }

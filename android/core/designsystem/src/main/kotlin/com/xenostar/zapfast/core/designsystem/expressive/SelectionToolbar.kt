@@ -2,7 +2,10 @@
 
 package com.xenostar.zapfast.core.designsystem.expressive
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
@@ -52,22 +55,25 @@ fun ZapSelectionToolbar(items: List<ToolbarItem>, modifier: Modifier = Modifier)
         contentPadding = PaddingValues(8.dp),
         expandedShadowElevation = Lift
     ) {
-        items.forEach { item ->
-            TooltipBox(
-                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                tooltip = { PlainTooltip { Text(item.label) } },
-                state = rememberTooltipState()
-            ) {
-                val tint = if (item.filled) colors.onPrimary else colors.onPrimaryContainer
-                ZapIconButton(
-                    item.icon,
-                    item.label,
-                    item.onClick,
-                    tint = if (item.dimmed) tint.copy(alpha = DIMMED_ALPHA) else tint,
-                    container = if (item.filled) colors.primary else Color.Transparent,
-                    rest = if (item.filled) FilledRadius else null,
-                    filledIcon = item.iconFilled
-                )
+        // Six buttons are wider than the smallest screens (change 022): there they scroll.
+        Row(Modifier.horizontalScroll(rememberScrollState())) {
+            items.forEach { item ->
+                TooltipBox(
+                    positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                    tooltip = { PlainTooltip { Text(item.label) } },
+                    state = rememberTooltipState()
+                ) {
+                    val tint = if (item.filled) colors.onPrimary else colors.onPrimaryContainer
+                    ZapIconButton(
+                        item.icon,
+                        item.label,
+                        item.onClick,
+                        tint = if (item.dimmed) tint.copy(alpha = DIMMED_ALPHA) else tint,
+                        container = if (item.filled) colors.primary else Color.Transparent,
+                        rest = if (item.filled) FilledRadius else null,
+                        filledIcon = item.iconFilled
+                    )
+                }
             }
         }
     }

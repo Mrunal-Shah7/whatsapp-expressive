@@ -154,7 +154,7 @@ class ConversationScreenTest {
         }
         val node = rule.onNodeWithContentDescription("Sounds great, see you at 7 at the trailhead, 12:48")
             .fetchSemanticsNode().config
-        assertEquals(listOf("Delete"), node[SemanticsActions.CustomActions].map { it.label })
+        assertEquals(listOf("Forward", "Delete"), node[SemanticsActions.CustomActions].map { it.label })
         assertTrue(SemanticsActions.OnLongClick in node)
     }
 
@@ -430,7 +430,7 @@ class ConversationScreenTest {
         val bubble = rule.onNodeWithContentDescription("Yes, dry all weekend", substring = true)
         val actions = bubble.fetchSemanticsNode().config[SemanticsActions.CustomActions]
         assertEquals(
-            listOf("Reply", "React", "Delete", "Go to the quoted message", "See reactions"),
+            listOf("Reply", "React", "Forward", "Delete", "Go to the quoted message", "See reactions"),
             actions.map { it.label }
         )
         rule.runOnUiThread { actions.drop(1).forEach { it.action() } }

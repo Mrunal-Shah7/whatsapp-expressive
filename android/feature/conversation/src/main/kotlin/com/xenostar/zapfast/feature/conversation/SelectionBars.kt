@@ -45,6 +45,7 @@ import com.xenostar.zapfast.core.designsystem.expressive.ZapIconButton
 import com.xenostar.zapfast.core.designsystem.expressive.ZapSelectionToolbar
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.theme.contrastOutline
+import com.xenostar.zapfast.core.model.PinFor
 
 private val BarRadius = 28.dp
 
@@ -67,7 +68,12 @@ class SelectionCallbacks(
     val onClosePanel: () -> Unit = {},
     val onRemoveReaction: () -> Unit = {},
     val onDeleteForMe: () -> Unit = {},
-    val onDeleteForEveryone: () -> Unit = {}
+    val onDeleteForEveryone: () -> Unit = {},
+    /** A tap on the banner: to the pinned message it shows. */
+    val onBanner: () -> Unit = {},
+    val onPins: () -> Unit = {},
+    val onPickPin: (String) -> Unit = {},
+    val onPin: (PinFor) -> Unit = {}
 )
 
 /** The top bar while selecting (DESIGN ConvSelect): the way out, the count, Edit, Delete and the overflow. */
@@ -118,7 +124,7 @@ internal fun SelectionBar(selection: SelectionUi, callbacks: SelectionCallbacks)
                 ZapIcons.Delete,
                 stringResource(R.string.conv_delete),
                 { callbacks.onAction(SelectionAction.Delete) },
-                tint = if (selection.connected) tint else tint.copy(alpha = DIMMED_ALPHA)
+                tint = if (selection.deletes) tint else tint.copy(alpha = DIMMED_ALPHA)
             )
         }
         if (SelectionAction.SelectText in selection.actions) {
@@ -141,11 +147,25 @@ internal fun SelectionToolbar(selection: SelectionUi, callbacks: SelectionCallba
     val copy = stringResource(R.string.conv_copy)
     val star = stringResource(R.string.conv_star)
     val unstar = stringResource(R.string.conv_unstar)
+    val forward = stringResource(R.string.conv_forward)
+    val pin = stringResource(R.string.conv_pin)
+    val unpin = stringResource(R.string.conv_unpin)
+    val info = stringResource(R.string.conv_info)
     val away = !selection.connected
     fun act(action: SelectionAction): () -> Unit = { callbacks.onAction(action) }
     val items = SelectionAction.entries.filter { it in selection.actions }.mapNotNull { action ->
         when (action) {
             SelectionAction.Reply -> ToolbarItem(ZapIcons.Reply, reply, filled = true, onClick = act(action))
+
+            SelectionAction.Forward ->
+                ToolbarItem(ZapIcons.Forward, forward, dimmed = away, onClick = act(action))
+
+            SelectionAction.Pin -> ToolbarItem(ZapIcons.Keep, pin, dimmed = away, onClick = act(action))
+
+            SelectionAction.Unpin ->
+                ToolbarItem(ZapIcons.Keep, unpin, dimmed = away, iconFilled = true, onClick = act(action))
+
+            SelectionAction.Info -> ToolbarItem(ZapIcons.Info, info, onClick = act(action))
 
             SelectionAction.Copy -> ToolbarItem(ZapIcons.ContentCopy, copy, onClick = act(action))
 

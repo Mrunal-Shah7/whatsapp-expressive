@@ -10,6 +10,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.data.Conversation
 import com.xenostar.zapfast.core.data.PhoneHistory
+import com.xenostar.zapfast.core.model.Pin
 import com.xenostar.zapfast.core.model.Writable
 import com.xenostar.zapfast.core.samples.SampleConversations
 import com.xenostar.zapfast.core.testing.Variant
@@ -135,13 +136,32 @@ class ConversationScreenshotTest {
         SampleConversationScreen(groupState)
     }
 
-    /** AC-1 (spec 022), without part 2's buttons and the "+" of item 19. */
+    /** AC-21 and AC-22 (spec 022): two pins, the newer one over the chat, and their notices. */
+    @Test
+    fun pinned() = rule.captureScreen("ConvPinned", setOf(Variant.Dark, Variant.Light, Variant.DarkLargeFont)) {
+        val at = SampleConversations.groupMessages[0].timeMs
+        val pins = listOf(
+            Pin("g4", at + 1, Long.MAX_VALUE, "Already packed them", emptyList(), byMe = true, by = null),
+            Pin("g1", at, Long.MAX_VALUE, "text", emptyList(), byMe = false, by = SampleConversations.JONAS)
+        )
+        SampleConversationScreen(
+            groupState.copy(
+                items = sampleItems(SampleConversations.groupConversation, group = true, marks = Marks(pins = pins)),
+                banner = BannerUi("g4", "Meet at the north lot, 7:00 sharp", 1, 2)
+            )
+        )
+    }
+
+    /** AC-1 (spec 022), without the "+" of item 19. */
     @Test
     fun selection() = rule.captureScreen("ConvSelect", setOf(Variant.Dark, Variant.Light, Variant.DarkLargeFont)) {
         val actions = setOf(
             SelectionAction.Reply,
+            SelectionAction.Forward,
             SelectionAction.Copy,
             SelectionAction.Star,
+            SelectionAction.Pin,
+            SelectionAction.Info,
             SelectionAction.Edit,
             SelectionAction.Delete,
             SelectionAction.SelectText
@@ -157,7 +177,12 @@ class ConversationScreenshotTest {
         val selection =
             SelectionUi(
                 setOf("m3", "m6"),
-                setOf(SelectionAction.Copy, SelectionAction.Unstar, SelectionAction.Delete),
+                setOf(
+                    SelectionAction.Forward,
+                    SelectionAction.Copy,
+                    SelectionAction.Unstar,
+                    SelectionAction.Delete
+                ),
                 null,
                 false
             )

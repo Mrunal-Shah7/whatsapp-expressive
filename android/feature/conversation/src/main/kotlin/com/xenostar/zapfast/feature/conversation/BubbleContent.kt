@@ -108,6 +108,8 @@ class BubbleActions(
     val onReply: (ChatMessage) -> Unit = {},
     /** A long press (change 022). */
     val onSelect: (ChatMessage) -> Unit = {},
+    /** TalkBack's Forward: opens the picker for this message (change 022). */
+    val onForward: (ChatMessage) -> Unit = {},
     /** TalkBack's Delete: selects the message and asks. */
     val onDelete: (ChatMessage) -> Unit = {},
     /** A tap on the quote: to the message it quotes. */
@@ -143,7 +145,9 @@ internal fun ConvBubble(
     selecting: Boolean = false,
     selected: Boolean = false,
     highlighted: Boolean = false,
-    onToggle: () -> Unit = {}
+    onToggle: () -> Unit = {},
+    /** Only shown, as in message info: it takes no tap and offers nothing (change 022). */
+    inert: Boolean = false
 ) {
     val message = item.message
     val content = message.content
@@ -155,6 +159,7 @@ internal fun ConvBubble(
     val openLinkLabel = stringResource(R.string.conv_open_link)
     val reactLabel = stringResource(R.string.conv_react)
     val deleteLabel = stringResource(R.string.conv_delete)
+    val forwardLabel = stringResource(R.string.conv_forward)
     val quoteLabel = stringResource(R.string.conv_go_to_quote)
     val reactionsLabel = stringResource(R.string.conv_see_reactions)
     val selectLabel = stringResource(R.string.conv_select)
@@ -162,16 +167,18 @@ internal fun ConvBubble(
     val latest by rememberUpdatedState(actions)
     val mediaContent = content as? MessageContent.Media
     val picture = mediaContent?.takeIf { it.kind != MediaKind.Document }
-    val tapsMedia = mediaContent != null && !deleted
+    val tapsMedia = mediaContent != null && !deleted && !inert
     val hasReactions = message.reactions.isNotEmpty() && !deleted
     val hasQuote = message.quote != null && !deleted
     val deletable = item.selectable && (message.settled || item.shownFailed)
+    val forwards = item.selectable && message.settled && content.forwardable
     MessageBubble(
         outgoing = message.fromMe,
         position = item.position,
         modifier =
             modifier.clearAndSetSemantics {
                 contentDescription = description
+                if (inert) return@clearAndSetSemantics
                 if (selecting) {
                     this.selected = selected
                     if (item.selectable) {
@@ -192,6 +199,7 @@ internal fun ConvBubble(
                         // Selected, it shows the quick reactions.
                         add(action(reactLabel) { latest.onSelect(message) })
                     }
+                    if (forwards) add(action(forwardLabel) { latest.onForward(message) })
                     if (deletable) add(action(deleteLabel) { latest.onDelete(message) })
                     if (hasQuote) add(action(quoteLabel) { latest.onQuoteTap(message) })
                     if (hasReactions) add(action(reactionsLabel) { latest.onReactionsTap(message) })
@@ -217,14 +225,14 @@ internal fun ConvBubble(
                 }
             },
         onLongPress = { latest.onSelect(message) },
-        selectable = item.selectable,
+        selectable = item.selectable && !inert,
         selected = selected,
         dimmed = item.removing,
         highlighted = highlighted,
         onReply = { latest.onReply(message) },
         replyable = item.replyable,
         onClick = when {
-            item.retryable -> ({ latest.onRetry(message) })
+            item.retryable && !inert -> ({ latest.onRetry(message) })
             tapsMedia -> ({ latest.onMediaTap(message) })
             else -> null
         },

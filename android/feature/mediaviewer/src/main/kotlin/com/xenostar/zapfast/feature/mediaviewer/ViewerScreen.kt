@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,6 +85,7 @@ import com.xenostar.zapfast.core.designsystem.theme.OnBlackColors
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.DownloadFailure
 import com.xenostar.zapfast.core.model.DownloadState
+import com.xenostar.zapfast.core.model.ForwardRequest
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.ViewerRequest
 import java.io.File
@@ -95,6 +97,8 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 
 private const val MAX_ZOOM = 4f
@@ -115,21 +119,35 @@ class ViewerHooks(
 
 /** The full-screen viewer for [request] (spec 019, "Viewer"), with its view model. */
 @Composable
-fun MediaViewerRoute(request: ViewerRequest, onBack: () -> Unit, hooks: ViewerHooks = ViewerHooks()) {
+fun MediaViewerRoute(
+    request: ViewerRequest,
+    onBack: () -> Unit,
+    hooks: ViewerHooks = ViewerHooks(),
+    onForward: (ForwardRequest) -> Unit = {}
+) {
     val viewModel =
         hiltViewModel<ViewerViewModel, ViewerViewModel.Factory>(key = request.toKey()) { it.create(request) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val latestBack by rememberUpdatedState(onBack)
+    val latestForward by rememberUpdatedState(onForward)
     LaunchedEffect(state.closed) { if (state.closed) latestBack() }
     WindowVisibleEffect(viewModel::visible)
     val snackbars = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val haptics by rememberUpdatedState(rememberZapHaptics())
     LaunchedEffect(viewModel) {
-        // A new one takes the place of the one on screen.
-        viewModel.notices.collectLatest {
-            haptics(ZapHaptic.Reject)
-            snackbars.showSnackbar(resources.getString(it))
+        launch { viewModel.forwarding.collect { latestForward(it) } }
+        // A new one takes the place of the one on screen; only what did not work is felt.
+        val failures = viewModel.notices.map { resources.getString(it) to true }
+        val forwards = viewModel.forwarded.map { failed ->
+            when (failed) {
+                0 -> resources.getString(R.string.viewer_forwarded) to false
+                else -> resources.getQuantityString(R.plurals.viewer_forward_failed, failed, failed) to true
+            }
+        }
+        merge(failures, forwards).collectLatest { (words, failure) ->
+            if (failure) haptics(ZapHaptic.Reject)
+            snackbars.showSnackbar(words)
         }
     }
     ViewerScreen(
@@ -148,6 +166,7 @@ fun MediaViewerRoute(request: ViewerRequest, onBack: () -> Unit, hooks: ViewerHo
                     onBack()
                 },
                 onStar = viewModel::star,
+                onForward = viewModel::forward,
                 onDelete = viewModel::askDelete,
                 onDeleteForMe = viewModel::deleteForMe,
                 onDeleteForEveryone = viewModel::deleteForEveryone,
@@ -186,7 +205,8 @@ fun ViewerScreen(
     var zoomed by remember { mutableStateOf(false) }
     // The item the pager rests on, by id: items added before it move its index.
     var restingOn by remember { mutableStateOf(state.current) }
-    var started by remember { mutableStateOf(false) }
+    // Kept while another screen is over the viewer (change 022): the opened video starts by itself once.
+    var started by rememberSaveable(openedId) { mutableStateOf(false) }
     var sheet by remember { mutableStateOf<String?>(null) }
     // The caption and strip's height, so the player's controls sit above them (hands-on run, change 019).
     var barsHeight by remember { mutableIntStateOf(0) }

@@ -51,10 +51,12 @@ class FakeConversationRepository : ConversationRepository {
 
     /** Where the last jump was to. */
     var jumpedTo: MessageRef? = null
+    val jumps = mutableListOf<MessageRef>()
 
     override fun jumpTo(ref: MessageRef) {
         calls += "jumpTo"
         jumpedTo = ref
+        jumps += ref
     }
 
     override fun clearJump(chat: ChatId) {

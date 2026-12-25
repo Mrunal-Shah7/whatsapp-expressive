@@ -8,8 +8,10 @@ import com.xenostar.zapfast.core.data.ActionFailure
 import com.xenostar.zapfast.core.data.ActionOutcome
 import com.xenostar.zapfast.core.data.ConversationStore
 import com.xenostar.zapfast.core.data.CopyResult
+import com.xenostar.zapfast.core.data.ForwardOutcome
 import com.xenostar.zapfast.core.data.Jump
 import com.xenostar.zapfast.core.data.JumpState
+import com.xenostar.zapfast.core.data.PinFailure
 import com.xenostar.zapfast.core.data.REVOKE_WINDOW_MS
 import com.xenostar.zapfast.core.data.ReplyRequests
 import com.xenostar.zapfast.core.data.VisibleChat
@@ -17,19 +19,26 @@ import com.xenostar.zapfast.core.data.media.Handover
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.CoreState
+import com.xenostar.zapfast.core.model.ForwardRequest
 import com.xenostar.zapfast.core.model.LinkStatus
+import com.xenostar.zapfast.core.model.MentionRef
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.MessageRef
+import com.xenostar.zapfast.core.model.Pin
+import com.xenostar.zapfast.core.model.PinFor
 import com.xenostar.zapfast.core.model.Reaction
+import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.samples.SampleChats
 import com.xenostar.zapfast.core.samples.SampleConversations
 import com.xenostar.zapfast.core.testing.FakeChatRepository
 import com.xenostar.zapfast.core.testing.FakeComposerRepository
 import com.xenostar.zapfast.core.testing.FakeConversationRepository
+import com.xenostar.zapfast.core.testing.FakeForwardRepository
 import com.xenostar.zapfast.core.testing.FakeLinkRepository
 import com.xenostar.zapfast.core.testing.FakeMediaRepository
 import com.xenostar.zapfast.core.testing.FakeMessageActionsRepository
 import com.xenostar.zapfast.core.testing.FakeMessageActionsRepository.Call
+import com.xenostar.zapfast.core.testing.FakePinRepository
 import com.xenostar.zapfast.core.testing.FakeTextClipboard
 import com.xenostar.zapfast.core.testing.MainDispatcherRule
 import com.xenostar.zapfast.feature.conversation.ComposerUi.Mode
@@ -43,6 +52,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -63,6 +73,8 @@ class MessageActionsViewModelTest {
     private val actions = FakeMessageActionsRepository()
     private val clipboard = FakeTextClipboard()
     private val replies = ReplyRequests()
+    private val forwards = FakeForwardRepository()
+    private val pins = FakePinRepository()
     private var clock: Clock = Clock.systemUTC()
 
     private fun viewModel() = ConversationViewModel(
@@ -79,7 +91,9 @@ class MessageActionsViewModelTest {
         FakeMediaRepository(),
         actions,
         clipboard,
-        replies
+        replies,
+        forwards,
+        pins
     ) { _, _, _ -> Handover.Opened }
 
     private fun test(block: suspend TestScope.(ConversationViewModel) -> Unit) = runTest(main.dispatcher) {
@@ -330,6 +344,199 @@ class MessageActionsViewModelTest {
         actions.outcomes.emit(ActionOutcome(maya.id, ActionFailure.React))
         runCurrent()
         assertEquals(listOf(R.string.conv_react_failed), failed())
+    }
+
+    private fun pin(id: String, text: String = "text $id") =
+        Pin(id, 1_000L, Long.MAX_VALUE, text, emptyList(), byMe = true, by = null)
+
+    private fun TestScope.pinned(vararg all: Pin) {
+        pins.pins.value = mapOf(maya.id to all.toList())
+        runCurrent()
+    }
+
+    private val failedOne = SampleConversations.mayaMessages.last { it.fromMe }.copy(id = "f", receipt = Receipt.Failed)
+
+    /** AC-12: it surely never left, so no connection is needed. */
+    @Test
+    fun aFailedMessageGoesAtOnceOffline() = selecting(SampleConversations.mayaMessages + failedOne) { vm ->
+        link.state.value = CoreState.Running(LinkStatus.Connecting)
+        pick(vm, "f")
+        assertTrue(vm.state.value.selection!!.deletes)
+        vm.onAction(SelectionAction.Delete)
+        runCurrent()
+        assertEquals(PanelUi.Delete(1, everyone = false), vm.state.value.panel)
+        vm.onDeleteForMe()
+        assertEquals(listOf<Call>(Call.DeleteHere(maya.id, listOf("f"))), actions.calls)
+        assertTrue(failed().isEmpty())
+    }
+
+    /** A text without an answer for a minute may have arrived: it is deleted through WhatsApp, while connected. */
+    @Test
+    fun anUnsureOneGoesThroughWhatsApp() {
+        val waiting = failedOne.copy(receipt = Receipt.Pending, timeMs = SampleConversations.mayaMessages[0].timeMs)
+        composer.waiting.value = emptySet()
+        selecting(SampleConversations.mayaMessages + waiting) { vm ->
+            pick(vm, "f")
+            vm.onAction(SelectionAction.Delete)
+            runCurrent()
+            vm.onDeleteForMe()
+            assertEquals(listOf<Call>(Call.DeleteForMe(maya.id, listOf("f"))), actions.calls)
+            // While a message waits the screen's clock ticks, and the test would never be idle.
+            window().value = SampleConversations.mayaConversation
+            runCurrent()
+        }
+    }
+
+    @Test
+    fun aMixedDeleteGoesBothWays() = selecting(SampleConversations.mayaMessages + failedOne) { vm ->
+        pick(vm, "m1", "f")
+        vm.onAction(SelectionAction.Delete)
+        runCurrent()
+        vm.onDeleteForMe()
+        assertEquals(
+            listOf(Call.DeleteHere(maya.id, listOf("f")), Call.DeleteForMe(maya.id, listOf("m1"))),
+            actions.calls
+        )
+        link.state.value = CoreState.Running(LinkStatus.Connecting)
+        pick(vm, "m1", "f")
+        assertFalse(vm.state.value.selection!!.deletes)
+    }
+
+    /** AC-18: the picker opens for the messages in the chat's order; the selection stays until one is sent. */
+    @Test
+    fun forwardOpensThePickerAndKeepsTheSelection() = selecting { vm ->
+        pick(vm, "m3", "m1")
+        vm.onAction(SelectionAction.Forward)
+        runCurrent()
+        val opened = effects.filterIsInstance<SelectionEffect.OpenForward>().map { it.request }
+        assertEquals(listOf(ForwardRequest(maya.id, listOf("m1", "m3"), labelled = true)), opened)
+        assertEquals(2, vm.state.value.selection!!.ids.size)
+        forwards.started.emit(ChatId("other"))
+        runCurrent()
+        assertEquals(2, vm.state.value.selection!!.ids.size)
+        forwards.started.emit(maya.id)
+        runCurrent()
+        assertNull(vm.state.value.selection)
+        pick(vm, "m3")
+        vm.onAction(SelectionAction.Forward)
+        runCurrent()
+        assertFalse("the owner's own words", (effects.last() as SelectionEffect.OpenForward).request.labelled)
+    }
+
+    /** One that ends under the picker or the viewer is told once the chat is on screen again. */
+    @Test
+    fun aForwardIsToldOnScreen() = selecting { vm ->
+        vm.onTop(false)
+        forwards.outcomes.value = listOf(ForwardOutcome(maya.id, 2), ForwardOutcome(ChatId("other"), 1))
+        runCurrent()
+        assertTrue(effects.isEmpty())
+        vm.onTop(true)
+        runCurrent()
+        assertEquals(listOf<SelectionEffect>(SelectionEffect.Forwarded(2)), effects)
+        assertEquals(1, forwards.outcomes.value.size)
+    }
+
+    /** AC-20. */
+    @Test
+    fun aFourthPin() = selecting { vm ->
+        pick(vm, "m1")
+        vm.onAction(SelectionAction.Pin)
+        runCurrent()
+        assertEquals(PanelUi.PinTime, vm.state.value.panel)
+        vm.onPin(PinFor.Day)
+        runCurrent()
+        assertEquals(listOf(FakePinRepository.Call(MessageRef(maya.id, "m1"), PinFor.Day)), pins.calls)
+        assertNull(vm.state.value.selection)
+        pinned(pin("m2"), pin("m3"), pin("m4"))
+        pick(vm, "m1")
+        vm.onAction(SelectionAction.Pin)
+        runCurrent()
+        assertNull(vm.state.value.panel)
+        assertEquals(listOf(R.string.conv_pin_full), failed())
+    }
+
+    /** Review of change 022: another's third pin arrives while the question stands there. */
+    @Test
+    fun aPinWhileTheQuestionStands() = selecting { vm ->
+        pinned(pin("m2"), pin("m3"))
+        pick(vm, "m1")
+        vm.onAction(SelectionAction.Pin)
+        pinned(pin("m2"), pin("m3"), pin("m4"))
+        vm.onPin(PinFor.Day)
+        runCurrent()
+        assertTrue(pins.calls.isEmpty())
+        assertEquals(listOf(R.string.conv_pin_full), failed())
+    }
+
+    @Test
+    fun unpinAndWhatFails() = selecting { vm ->
+        pinned(pin("m2"))
+        pick(vm, "m2")
+        assertTrue(SelectionAction.Unpin in vm.state.value.selection!!.actions)
+        vm.onAction(SelectionAction.Unpin)
+        assertEquals(listOf(FakePinRepository.Call(MessageRef(maya.id, "m2"), null)), pins.calls)
+        pins.outcomes.emit(PinFailure(maya.id, pinning = true))
+        pins.outcomes.emit(PinFailure(maya.id, pinning = false))
+        pins.outcomes.emit(PinFailure(ChatId("other"), pinning = false))
+        runCurrent()
+        assertEquals(listOf(R.string.conv_pin_failed, R.string.conv_unpin_failed), failed())
+    }
+
+    /** AC-21: the newest first, then the next at each tap, round to the first. */
+    @Test
+    fun theBannerGoesRound() = selecting { vm ->
+        assertNull(vm.state.value.banner)
+        pinned(pin("m3"), pin("m1"))
+        assertEquals(BannerUi("m3", "text m3", 1, 2), vm.state.value.banner)
+        vm.onBanner()
+        runCurrent()
+        assertEquals("m3", conversations.jumpedTo?.id)
+        assertEquals(BannerUi("m1", "text m1", 2, 2), vm.state.value.banner)
+        vm.onBanner()
+        runCurrent()
+        assertEquals(1, vm.state.value.banner!!.index)
+        vm.onPickPin("m1")
+        runCurrent()
+        assertEquals(2, vm.state.value.banner!!.index)
+        // Its pin ends: the newest shows again.
+        pinned(pin("m3"))
+        assertEquals(BannerUi("m3", "text m3", 1, 1), vm.state.value.banner)
+        // Tapped, and then something newer is pinned: that one shows.
+        vm.onBanner()
+        pinned(pin("m4"), pin("m3"))
+        assertEquals(BannerUi("m4", "text m4", 1, 2), vm.state.value.banner)
+    }
+
+    @Test
+    fun aPinsMentionIsNamed() = selecting { vm ->
+        conversations.contacts.value = SampleConversations.contacts
+        val mention = MentionRef("15550002222", SampleConversations.JONAS)
+        pinned(pin("m1", "*Ask* @15550002222\nat seven").copy(mentions = listOf(mention)))
+        assertEquals("Ask @Jonas Weber at seven", vm.state.value.banner!!.text)
+    }
+
+    @Test
+    fun theListOfPinsClosesWithTheLast() = selecting { vm ->
+        pinned(pin("m3"), pin("m1").copy(byMe = false, by = SampleConversations.JONAS))
+        conversations.contacts.value = SampleConversations.contacts
+        vm.onPins()
+        runCurrent()
+        val rows = (vm.state.value.panel as PanelUi.Pins).rows
+        assertEquals(listOf(true to null, false to "Jonas Weber"), rows.map { it.own to it.by })
+        pinned()
+        assertNull(vm.state.value.panel)
+        pinned(pin("m2"))
+        assertNull("it does not come back by itself", vm.state.value.panel)
+    }
+
+    @Test
+    fun infoOpensAndEndsTheSelection() = selecting { vm ->
+        link.state.value = CoreState.Running(LinkStatus.Connecting)
+        pick(vm, "m3")
+        vm.onAction(SelectionAction.Info)
+        runCurrent()
+        assertEquals(listOf<SelectionEffect>(SelectionEffect.OpenInfo(MessageRef(maya.id, "m3"))), effects)
+        assertNull(vm.state.value.selection)
     }
 
     @Test

@@ -56,7 +56,7 @@ internal class SampleConversation(private val group: Boolean) {
     val failures = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val selection = SampleSelection({ messages }, { messages = it }, ::reply, ::edit)
 
-    private val items by derivedStateOf {
+    val items by derivedStateOf {
         val sample = if (group) SampleConversations.groupConversation else SampleConversations.mayaConversation
         val typist = if (typing) SampleConversations.JONAS to "Jonas" else null
         sampleItems(sample.copy(messages = messages), group, typist, selection.marks)
@@ -205,6 +205,14 @@ internal fun SampleConversationPage(
 ) {
     LaunchedEffect(chat, events) { events.collect { launch { chat.on(it) } } }
     val selected by chat.selection.controller.state.collectAsState()
+    chat.selection.forwarding?.let { ids ->
+        SampleForwardPage(ids.size) { chat.selection.forwarding = null }
+        return
+    }
+    chat.selection.info?.let { message ->
+        SampleInfoPage(chat, message) { chat.selection.info = null }
+        return
+    }
     ConversationScreen(
         state = chat.selection.on(chat.state(chatId, title), selected),
         chatId = chatId,

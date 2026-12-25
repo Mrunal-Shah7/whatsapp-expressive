@@ -1,9 +1,12 @@
 package com.xenostar.zapfast.core.designsystem.component
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
@@ -14,8 +17,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.designsystem.expressive.ToolbarItem
 import com.xenostar.zapfast.core.designsystem.expressive.ZapSelectionToolbar
@@ -51,6 +56,20 @@ class SelectionComponentsTest {
         rule.onNodeWithContentDescription("Reply").performClick()
         rule.onNodeWithContentDescription("Star").performClick()
         assertEquals(listOf("reply", "star"), done)
+    }
+
+    /** Change 022, part 2: six buttons do not fit 280 dp, and the last can still be reached. */
+    @Test
+    fun aNarrowToolbarScrolls() {
+        val icons =
+            listOf(ZapIcons.Reply, ZapIcons.Forward, ZapIcons.ContentCopy, ZapIcons.Star, ZapIcons.Pin, ZapIcons.Info)
+        show {
+            Box(Modifier.width(280.dp)) {
+                ZapSelectionToolbar(icons.mapIndexed { i, icon -> ToolbarItem(icon, "b$i") { done += "b$i" } })
+            }
+        }
+        rule.onNodeWithContentDescription("b5").performScrollTo().performClick()
+        assertEquals(listOf("b5"), done)
     }
 
     @Test

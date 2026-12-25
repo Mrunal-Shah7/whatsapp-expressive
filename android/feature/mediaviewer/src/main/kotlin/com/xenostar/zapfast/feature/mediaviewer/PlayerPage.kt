@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -104,8 +105,11 @@ internal fun PlayerPage(
     val latestControls by rememberUpdatedState(onControls)
     val shown by rememberUpdatedState(controls)
     val onPlayback = LocalOnPlayback.current
+    // Where the video is, for when a screen over the viewer goes again (change 022). Never drawn, so not a state.
+    val left = rememberSaveable(path) { longArrayOf(0L) }
+    val current by rememberUpdatedState(active)
     val playback = remember(path) {
-        val player = videoPlayer(context, path, startMs.takeIf { opened } ?: 0L, play = opened)
+        val player = videoPlayer(context, path, if (opened) startMs else left[0], play = opened)
         VideoPlayback(player, onEnded = { latestControls(true) }).also(onPlayback)
     }
     DisposableEffect(playback) {
@@ -123,6 +127,7 @@ internal fun PlayerPage(
     LaunchedEffect(playback) {
         while (true) {
             playback.tick()
+            left[0] = if (current) playback.position else 0L
             delay(TICK_MS)
         }
     }

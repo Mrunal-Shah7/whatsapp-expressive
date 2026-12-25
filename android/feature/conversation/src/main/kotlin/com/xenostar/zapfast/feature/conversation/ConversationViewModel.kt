@@ -13,10 +13,14 @@ import com.xenostar.zapfast.core.data.ConversationRepository
 import com.xenostar.zapfast.core.data.ConversationStore
 import com.xenostar.zapfast.core.data.CopyResult
 import com.xenostar.zapfast.core.data.Deletable
+import com.xenostar.zapfast.core.data.ForwardOutcome
+import com.xenostar.zapfast.core.data.ForwardRepository
 import com.xenostar.zapfast.core.data.JumpState
 import com.xenostar.zapfast.core.data.LinkRepository
 import com.xenostar.zapfast.core.data.MessageActionsRepository
 import com.xenostar.zapfast.core.data.Names
+import com.xenostar.zapfast.core.data.PinFailure
+import com.xenostar.zapfast.core.data.PinRepository
 import com.xenostar.zapfast.core.data.ReplyRequests
 import com.xenostar.zapfast.core.data.TextClipboard
 import com.xenostar.zapfast.core.data.VisibleChat
@@ -34,9 +38,12 @@ import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.ChatSummary
 import com.xenostar.zapfast.core.model.Contact
 import com.xenostar.zapfast.core.model.CoreState
+import com.xenostar.zapfast.core.model.ForwardRequest
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.MessageRef
+import com.xenostar.zapfast.core.model.Pin
+import com.xenostar.zapfast.core.model.PinFor
 import com.xenostar.zapfast.core.model.Presence
 import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.Writable
@@ -120,6 +127,8 @@ constructor(
     private val actions: MessageActionsRepository,
     private val clipboard: TextClipboard,
     private val replies: ReplyRequests,
+    private val forwards: ForwardRepository,
+    private val pins: PinRepository,
     opener: FileOpener
 ) : ViewModel() {
     @AssistedFactory
@@ -189,6 +198,10 @@ constructor(
     /** Selecting messages and what is done with them (change 022). */
     private val selected = SelectionController()
 
+    /** The banner over the chat, and the pins it goes through. */
+    private val banner = PinsController()
+    private val pinned: List<Pin> get() = pins.pins.value[chat].orEmpty()
+
     /** The message a reply from the viewer goes to once the window holds it. */
     private var replyAfterJump: String? = null
     private val effectChannel = Channel<SelectionEffect>(Channel.BUFFERED)
@@ -218,7 +231,7 @@ constructor(
                 writable = writable(s, blocked),
                 editable = composer::editable
             )
-        }
+        }.combine(forwards.waiting) { sends, forwarding -> sends.copy(forwarding = forwarding) }
 
     private val base: Flow<Base> =
         combine(conversation, summary, people, connected, jumpCount) { window, chatSummary, who, online, jumps ->
@@ -226,13 +239,17 @@ constructor(
         }
 
     private val marks: Flow<Marks> =
-        combine(actions.stars, actions.removing) { stars, removing ->
-            Marks(stars[chat].orEmpty(), removing.filter { it.chat == chat }.mapTo(HashSet()) { it.id })
+        combine(actions.stars, actions.removing, pins.pins) { stars, removing, pinned ->
+            Marks(
+                stars[chat].orEmpty(),
+                removing.filter { it.chat == chat }.mapTo(HashSet()) { it.id },
+                pinned[chat].orEmpty()
+            )
         }.distinctUntilChanged()
 
     val state: StateFlow<ConversationUiState> =
         combine(
-            combine(base, sends, session, marks, ::build).flowOn(dispatcher),
+            combine(base, sends, session, marks, banner.shown, ::build).flowOn(dispatcher),
             selected.state,
             people
         ) { shown, now, who -> shown.withSelection(now, who) }
@@ -288,6 +305,28 @@ constructor(
         }
         viewModelScope.launch {
             actions.outcomes.collect { if (it.chat == chat && session.value != null) tell(it.failure.words()) }
+        }
+        viewModelScope.launch {
+            pins.outcomes.collect {
+                if (it.chat == chat &&
+                    session.value != null
+                ) {
+                    tell(it.words())
+                }
+            }
+        }
+        viewModelScope.launch {
+            pins.pins.map { it[chat].isNullOrEmpty() }.distinctUntilChanged().collect { none ->
+                if (none && selected.state.value.panel == Panel.Pins) selected.closePanel()
+            }
+        }
+        viewModelScope.launch { session.collect { if (it != null) pins.refresh(chat) } }
+        viewModelScope.launch { forwards.started.collect { if (it == chat) selected.clear() } }
+        viewModelScope.launch {
+            // One that ended under the picker or the viewer is told once this chat is on screen again.
+            combine(forwards.outcomes, session) { _, on -> on != null }.collect { on ->
+                if (on) forwards.take(chat)?.let(::tellForward)
+            }
         }
         viewModelScope.launch {
             val failed = FailedSends()
@@ -355,7 +394,13 @@ constructor(
 
     // Combines the screen's inputs into one state; each rule is one branch.
     @Suppress("CyclomaticComplexMethod", "LongMethod")
-    private fun build(base: Base, sends: SendState, session: Session?, marks: Marks): ConversationUiState {
+    private fun build(
+        base: Base,
+        sends: SendState,
+        session: Session?,
+        marks: Marks,
+        shownPin: String?
+    ): ConversationUiState {
         val window = base.window
         val chatSummary = base.summary
         val who = base.people
@@ -424,7 +469,8 @@ constructor(
             loaded = window.loaded,
             session = session,
             jump = window.jump,
-            newestTrimmed = window.newestTrimmed
+            newestTrimmed = window.newestTrimmed,
+            banner = banner(marks.pins, shownPin, names)
         )
     }
 
@@ -432,25 +478,40 @@ constructor(
         if (now.ids.isEmpty() && now.panel == null) return this
         val bubbles = items.filterIsInstance<ConvItem.Bubble>()
         val chosen = bubbles.filter { it.message.id in now.ids && it.selectable }
-        val panel = when (val open = now.panel) {
-            null -> null
-
-            is Panel.Reactions ->
-                bubbles.firstOrNull { it.message.id == open.id }?.message
-                    ?.takeIf { it.reactions.isNotEmpty() && it.content !is MessageContent.Deleted }
-                    ?.let { PanelUi.Reactions(reactors(it.reactions, names(who))) }
-
-            Panel.SelectText -> chosen.singleOrNull()?.let { one ->
-                PanelUi.SelectText(one.spans.ifEmpty { one.captionSpans })
-            }
-
-            Panel.Delete -> PanelUi.Delete(chosen.size, chosen.canGoForEveryone()).takeIf { chosen.isNotEmpty() }
-        }
-        val writable = chosen.firstOrNull()?.writableChat ?: true
-        return copy(
-            selection = selectionUi(chosen, writable, connected.value) { it.editable && composer.editable(it.message) },
-            panel = panel
+        val rules = ChatRules(
+            writable = chosen.firstOrNull()?.writableChat ?: true,
+            mayPin = chatsRepository.chats.value?.firstOrNull { it.id == chat }?.mayPin ?: true,
+            pinned = pinned.mapTo(HashSet()) { it.id }
         )
+        val shown = selectionUi(chosen, rules, connected.value) { it.editable && composer.editable(it.message) }
+        // The question about a pin goes when the chat stops taking pins.
+        val open = now.panel.takeIf { it != Panel.PinTime || shown?.actions.orEmpty().contains(SelectionAction.Pin) }
+        return copy(selection = shown, panel = panel(open, bubbles, chosen, who))
+    }
+
+    /** What is open over the chat, as long as what it is about is there. */
+    private fun panel(
+        open: Panel?,
+        bubbles: List<ConvItem.Bubble>,
+        chosen: List<ConvItem.Bubble>,
+        who: People
+    ): PanelUi? = when (open) {
+        null -> null
+
+        is Panel.Reactions ->
+            bubbles.firstOrNull { it.message.id == open.id }?.message
+                ?.takeIf { it.reactions.isNotEmpty() && it.content !is MessageContent.Deleted }
+                ?.let { PanelUi.Reactions(reactors(it.reactions, names(who))) }
+
+        Panel.SelectText -> chosen.singleOrNull()?.let { one ->
+            PanelUi.SelectText(one.spans.ifEmpty { one.captionSpans })
+        }
+
+        Panel.Delete -> PanelUi.Delete(chosen.size, chosen.canGoForEveryone()).takeIf { chosen.isNotEmpty() }
+
+        Panel.PinTime -> PanelUi.PinTime.takeIf { chosen.isNotEmpty() }
+
+        Panel.Pins -> PanelUi.Pins(pinRows(pinned, names(who))).takeIf { it.rows.isNotEmpty() }
     }
 
     private fun names(who: People, own: String = you) = Names(who.contacts, who.ownIds, own, unknown)
@@ -574,7 +635,15 @@ constructor(
     fun onDelete(message: ChatMessage) {
         selected.clear()
         onToggle(message.id)
-        whileConnected { selected.open(Panel.Delete) }
+        whileDeletable(listOf(message)) { selected.open(Panel.Delete) }
+    }
+
+    /** TalkBack's Forward, without a selection. */
+    fun onForward(message: ChatMessage) = whileConnected { openForward(listOf(message)) }
+
+    private fun openForward(messages: List<ChatMessage>) {
+        val request = ForwardRequest(chat, messages.map { it.id }, messages.any { !it.fromMe || it.forwarded })
+        effectChannel.trySend(SelectionEffect.OpenForward(request))
     }
 
     fun onEndSelection() = selected.clear()
@@ -608,12 +677,29 @@ constructor(
 
             SelectionAction.Copy -> copy(messages)
 
+            // The selection stays until something is sent: the way back from the picker comes to it.
+            SelectionAction.Forward -> whileConnected { openForward(messages) }
+
+            SelectionAction.Pin -> whileConnected {
+                if (pinned.size >= MOST_PINS) tell(R.string.conv_pin_full) else selected.open(Panel.PinTime)
+            }
+
+            SelectionAction.Unpin -> whileConnected {
+                pins.unpin(MessageRef(chat, one.id))
+                selected.clear()
+            }
+
+            SelectionAction.Info -> {
+                selected.clear()
+                effectChannel.trySend(SelectionEffect.OpenInfo(MessageRef(chat, one.id)))
+            }
+
             SelectionAction.Star, SelectionAction.Unstar -> whileConnected {
                 actions.star(chat, messages.map { it.id }, on = action == SelectionAction.Star)
                 selected.clear()
             }
 
-            SelectionAction.Delete -> whileConnected { selected.open(Panel.Delete) }
+            SelectionAction.Delete -> whileDeletable(messages) { selected.open(Panel.Delete) }
 
             SelectionAction.SelectText -> selected.open(Panel.SelectText)
         }
@@ -635,8 +721,41 @@ constructor(
         selected.closePanel()
     }
 
-    fun onDeleteForMe() = whileConnected {
-        actions.deleteForMe(chat, chosen.map { it.message.id })
+    /** What surely failed goes from this phone alone; anything else may be at WhatsApp, and goes through it. */
+    fun onDeleteForMe() {
+        val messages = chosen.map { it.message }
+        whileDeletable(messages) {
+            val (failed, others) = messages.partition { it.receipt == Receipt.Failed }
+            if (failed.isNotEmpty()) actions.deleteHere(chat, failed.map { it.id })
+            if (others.isNotEmpty()) actions.deleteForMe(chat, others.map { it.id })
+            selected.clear()
+        }
+    }
+
+    private fun whileDeletable(messages: List<ChatMessage>, act: () -> Unit) {
+        val here = messages.isNotEmpty() && messages.all { it.receipt == Receipt.Failed }
+        if (here) act() else whileConnected(act)
+    }
+
+    // Pinned messages.
+
+    /** A tap on the banner goes to the message it shows, and then it shows the next. */
+    fun onBanner() {
+        banner.step(pinned)?.let { repository.jumpTo(MessageRef(chat, it)) }
+    }
+
+    fun onPins() = selected.open(Panel.Pins)
+
+    fun onPickPin(id: String) {
+        selected.closePanel()
+        banner.show(id)
+        repository.jumpTo(MessageRef(chat, id))
+    }
+
+    fun onPin(lasts: PinFor) = whileConnected {
+        val message = chosen.singleOrNull()?.message ?: return@whileConnected
+        // Others can pin while the question stands there.
+        if (pinned.size >= MOST_PINS) tell(R.string.conv_pin_full) else pins.pin(MessageRef(chat, message.id), lasts)
         selected.clear()
     }
 
@@ -707,6 +826,13 @@ constructor(
         refused.tryEmit(Unit)
     }
 
+    private fun tellForward(outcome: ForwardOutcome) {
+        effectChannel.trySend(SelectionEffect.Forwarded(outcome.failed))
+        if (outcome.failed > 0) refused.tryEmit(Unit)
+    }
+
+    private fun PinFailure.words(): Int = if (pinning) R.string.conv_pin_failed else R.string.conv_unpin_failed
+
     private fun ActionFailure.words(): Int = when (this) {
         ActionFailure.Star -> R.string.conv_star_failed
         ActionFailure.Unstar -> R.string.conv_unstar_failed
@@ -738,6 +864,7 @@ constructor(
 
     override fun onCleared() {
         composer.leave()
+        forwards.drop(chat)
         visibleChat.hide(chat)
         repository.close(chat)
     }

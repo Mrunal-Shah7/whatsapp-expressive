@@ -8,6 +8,7 @@ import com.xenostar.zapfast.core.data.ChatRepository
 import com.xenostar.zapfast.core.data.ComposerRepository
 import com.xenostar.zapfast.core.data.ConversationRepository
 import com.xenostar.zapfast.core.data.Deletable
+import com.xenostar.zapfast.core.data.ForwardRepository
 import com.xenostar.zapfast.core.data.LinkRepository
 import com.xenostar.zapfast.core.data.MessageActionsRepository
 import com.xenostar.zapfast.core.data.Names
@@ -24,6 +25,7 @@ import com.xenostar.zapfast.core.model.AlbumItem
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.DownloadState
+import com.xenostar.zapfast.core.model.ForwardRequest
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MediaKey
 import com.xenostar.zapfast.core.model.MediaKind
@@ -68,7 +70,9 @@ data class ViewerItem(
     val fromMe: Boolean = false,
     /** WhatsApp has the message (change 022). */
     val settled: Boolean = true,
-    val starred: Boolean = false
+    val starred: Boolean = false,
+    /** A copy of it will carry "Forwarded", as far as the app knows (change 022). */
+    val labelled: Boolean = false
 ) {
     override fun toString(): String = "ViewerItem(kind=$kind, downloaded=${path != null})"
 }
@@ -107,6 +111,7 @@ constructor(
     link: LinkRepository,
     private val actions: MessageActionsRepository,
     private val replies: ReplyRequests,
+    private val forwards: ForwardRepository,
     private val clock: Clock,
     private val opener: FileOpener,
     @ApplicationContext context: Context
@@ -131,6 +136,14 @@ constructor(
 
     /** Strings to show at the bottom, each something that did not work. */
     val notices: Flow<Int> = noticeChannel.receiveAsFlow()
+    private val forwardChannel = Channel<ForwardRequest>(Channel.BUFFERED)
+
+    /** What the owner chose to forward: the picker opens for it. */
+    val forwarding: Flow<ForwardRequest> = forwardChannel.receiveAsFlow()
+    private val sentChannel = Channel<Int>(Channel.BUFFERED)
+
+    /** A forward from this chat ended, the chat's own ones too: how many messages did not go. */
+    val forwarded: Flow<Int> = sentChannel.receiveAsFlow()
 
     private val online: Flow<Boolean> =
         link.state.map { (it as? CoreState.Running)?.link == LinkStatus.Connected }.distinctUntilChanged()
@@ -187,6 +200,12 @@ constructor(
     init {
         viewModelScope.launch {
             actions.outcomes.collect { if (it.chat == request.chat && shownOnScreen.value) tell(it.failure.words()) }
+        }
+        viewModelScope.launch {
+            // One that ended under the picker is told once the viewer is on screen again.
+            combine(forwards.outcomes, shownOnScreen) { _, on -> on }.collect { on ->
+                if (on) forwards.take(request.chat)?.let { sentChannel.trySend(it.failed) }
+            }
         }
         if (!request.single) load(around = request.messageId, side = null)
         viewModelScope.launch {
@@ -280,7 +299,8 @@ constructor(
         width = item.width,
         height = item.height,
         sizeBytes = item.sizeBytes,
-        fromMe = item.fromMe
+        fromMe = item.fromMe,
+        labelled = !item.fromMe
     )
 
     private fun itemOf(message: ChatMessage, names: Names, savedPath: String?): ViewerItem? {
@@ -301,7 +321,8 @@ constructor(
             height = attachment.height,
             sizeBytes = attachment.sizeBytes,
             fromMe = message.fromMe,
-            settled = message.settled
+            settled = message.settled,
+            labelled = !message.fromMe || message.forwarded
         )
     }
 
@@ -310,6 +331,10 @@ constructor(
 
     /** The chat under the viewer opens a reply to it, once the viewer is gone. */
     fun reply(item: ViewerItem) = replies.ask(MessageRef(request.chat, item.id))
+
+    fun forward(item: ViewerItem) = whileOnline {
+        forwardChannel.trySend(ForwardRequest(request.chat, listOf(item.id), item.labelled))
+    }
 
     fun askDelete(item: ViewerItem) = whileOnline { asking.value = item.id }
 

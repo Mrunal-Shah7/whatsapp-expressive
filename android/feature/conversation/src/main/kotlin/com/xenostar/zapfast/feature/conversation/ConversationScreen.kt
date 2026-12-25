@@ -82,6 +82,8 @@ import com.xenostar.zapfast.core.designsystem.haptics.rememberZapHaptics
 import com.xenostar.zapfast.core.designsystem.motion.rememberShifting
 import com.xenostar.zapfast.core.designsystem.motion.zapEffects
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
+import com.xenostar.zapfast.core.model.ForwardRequest
+import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.ViewerRequest
 import java.time.Clock
@@ -125,10 +127,17 @@ private data class PinnedDay(val date: LocalDate, val nextTop: Int?)
  * [onOpenViewer] opens a photo, video or GIF full screen (change 019).
  */
 @Composable
-fun ConversationRoute(chatId: String, onTop: Boolean, onBack: () -> Unit, onOpenViewer: (ViewerRequest) -> Unit = {}) {
+fun ConversationRoute(
+    chatId: String,
+    onTop: Boolean,
+    onBack: () -> Unit,
+    onOpenViewer: (ViewerRequest) -> Unit = {},
+    onForward: (ForwardRequest) -> Unit = {},
+    onInfo: (MessageRef) -> Unit = {}
+) {
     val viewModel =
         hiltViewModel<ConversationViewModel, ConversationViewModel.Factory>(key = chatId) { it.create(chatId) }
-    ConversationRoute(viewModel, chatId, onTop, onBack, onOpenViewer)
+    ConversationRoute(viewModel, chatId, onTop, onBack, onOpenViewer, onForward, onInfo)
 }
 
 /** The conversation on a [viewModel] made elsewhere, for tests without Hilt (change 025). */
@@ -139,12 +148,16 @@ internal fun ConversationRoute(
     onTop: Boolean,
     onBack: () -> Unit,
     onOpenViewer: (ViewerRequest) -> Unit = {},
+    onForward: (ForwardRequest) -> Unit = {},
+    onInfo: (MessageRef) -> Unit = {},
     rises: Rises = remember { Rises() }
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val composer by viewModel.composerUi.collectAsStateWithLifecycle()
     val media by viewModel.media.collectAsStateWithLifecycle()
     val latestViewer by rememberUpdatedState(onOpenViewer)
+    val latestForward by rememberUpdatedState(onForward)
+    val latestInfo by rememberUpdatedState(onInfo)
     val context = LocalContext.current
     val resources = LocalResources.current
     val reduceMotion by rememberUpdatedState(ZapTheme.state.reduceMotion)
@@ -184,6 +197,18 @@ internal fun ConversationRoute(
                     )
 
                     is SelectionEffect.Failed -> snackbars.showSnackbar(resources.getString(effect.words))
+
+                    is SelectionEffect.Forwarded -> snackbars.showSnackbar(
+                        if (effect.failed == 0) {
+                            resources.getString(R.string.conv_forwarded_all)
+                        } else {
+                            resources.getQuantityString(R.plurals.conv_forward_failed, effect.failed, effect.failed)
+                        }
+                    )
+
+                    is SelectionEffect.OpenForward -> latestForward(effect.request)
+
+                    is SelectionEffect.OpenInfo -> latestInfo(effect.ref)
                 }
             }
         }
@@ -234,6 +259,7 @@ internal fun ConversationRoute(
             BubbleActions(
                 onReply = viewModel::onReply,
                 onSelect = viewModel::onSelect,
+                onForward = viewModel::onForward,
                 onDelete = viewModel::onDelete,
                 onQuoteTap = viewModel::onQuoteTap,
                 onReactionsTap = viewModel::onReactionsTap,
@@ -252,7 +278,11 @@ internal fun ConversationRoute(
                 onClosePanel = viewModel::onClosePanel,
                 onRemoveReaction = viewModel::onRemoveReaction,
                 onDeleteForMe = viewModel::onDeleteForMe,
-                onDeleteForEveryone = viewModel::onDeleteForEveryone
+                onDeleteForEveryone = viewModel::onDeleteForEveryone,
+                onBanner = viewModel::onBanner,
+                onPins = viewModel::onPins,
+                onPickPin = viewModel::onPickPin,
+                onPin = viewModel::onPin
             ),
         onJumped = viewModel::onJumped,
         snackbars = snackbars,
@@ -305,7 +335,6 @@ fun ConversationScreen(
     val selection = state.selection
     val latestClose by rememberUpdatedState(selectionCallbacks.onClose)
     BackHandler(enabled = selection != null) { latestClose() }
-    state.panel?.let { ConversationPanel(it, selectionCallbacks) }
     var toolbarHeight by remember { mutableIntStateOf(0) }
     val toolbarRoom = if (selection == null) 0 else toolbarHeight
     CompositionLocalProvider(LocalConvMedia provides ConvMedia(media, players)) {
@@ -314,6 +343,9 @@ fun ConversationScreen(
         val yesterday = stringResource(R.string.conv_yesterday)
         val formats = remember(locale, is24Hour, today, yesterday) { ConvFormats(locale, is24Hour, today, yesterday) }
         val now = remember(state.items) { Instant.now(clock) }
+        state.panel?.let { panel ->
+            ConversationPanel(panel, selectionCallbacks) { formats.moment(it, now.toEpochMilli(), zone) }
+        }
         DoodleBackground(enabled = true, offsetY = { 0f }, modifier = modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
                 // Kept while it fades out, when nothing is selected any more.
@@ -324,7 +356,16 @@ fun ConversationScreen(
                     if (selecting && shown != null) {
                         SelectionBar(shown, selectionCallbacks)
                     } else {
-                        TopBar(state, chatId, formats, now.toEpochMilli(), zone, onBack)
+                        TopBar(
+                            state,
+                            chatId,
+                            formats,
+                            now.toEpochMilli(),
+                            zone,
+                            onBack,
+                            selectionCallbacks.onBanner,
+                            selectionCallbacks.onPins
+                        )
                     }
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -612,7 +653,7 @@ private fun Density.pushUp(nextTop: Int?, pillHeight: Int): Int {
 }
 
 @Composable
-private fun bubbleWords(): BubbleWords {
+internal fun bubbleWords(): BubbleWords {
     val edited = stringResource(R.string.conv_edited)
     val forwarded = stringResource(R.string.conv_forwarded)
     val deletedIn = stringResource(R.string.conv_deleted_in)
@@ -710,6 +751,8 @@ private fun ListItem(
         is ConvItem.System ->
             Box(modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
                 when (val row = item.row) {
+                    is SystemRow.Pin -> SystemChip(pinNotice(row), icon = ZapIcons.Keep)
+
                     is SystemRow.Timer ->
                         SystemChip(timerWords(row.actor, row.seconds, row.duration), icon = ZapIcons.Timer)
 
@@ -753,6 +796,13 @@ private fun ListItem(
                 HistoryRowState.Offline -> HistoryRow(stringResource(R.string.conv_history_offline), modifier)
             }
     }
+}
+
+@Composable
+private fun pinNotice(row: SystemRow.Pin): String = when {
+    row.own -> stringResource(R.string.conv_pin_notice_you)
+    row.who != null -> stringResource(R.string.conv_pin_notice, row.who)
+    else -> stringResource(R.string.conv_pin_notice_unknown)
 }
 
 @Composable

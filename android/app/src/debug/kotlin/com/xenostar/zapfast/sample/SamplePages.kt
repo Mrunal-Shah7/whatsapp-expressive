@@ -95,10 +95,10 @@ private fun ChatsPage(events: Flow<String>) {
                 moves = chatList.moves
             )
         },
-        conversation = { id, _, onBack, _ ->
-            SampleConversationPage(chat, events, onBack, id, chatList.name(id))
+        conversation = { id, _, exits ->
+            SampleConversationPage(chat, events, exits.onBack, id, chatList.name(id))
         },
-        viewer = { _, _ -> },
+        viewer = { _, _, _ -> },
         pictureInPictureClosed = { emptyFlow() }
     )
 }

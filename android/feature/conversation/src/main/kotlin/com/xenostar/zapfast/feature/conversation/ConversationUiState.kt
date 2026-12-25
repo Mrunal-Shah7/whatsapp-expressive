@@ -34,6 +34,11 @@ sealed interface OpenAt {
  */
 data class Session(val number: Int, val sinceMs: Long)
 
+/** The pinned message shown over the chat (change 022): the [index]th of [count], counted from the newest. */
+data class BannerUi(val id: String, val text: String, val index: Int, val count: Int) {
+    override fun toString(): String = "BannerUi(index=$index, count=$count)"
+}
+
 /** The conversation screen's state. [items] are newest first; [openAt] is set once, when the opening pages are in. */
 data class ConversationUiState(
     val title: String = "",
@@ -53,7 +58,9 @@ data class ConversationUiState(
     val newestTrimmed: Boolean = false,
     /** Null while nothing is selected. */
     val selection: SelectionUi? = null,
-    val panel: PanelUi? = null
+    val panel: PanelUi? = null,
+    /** Null while nothing is pinned. */
+    val banner: BannerUi? = null
 ) {
     override fun toString(): String =
         "ConversationUiState(group=$group, items=${items.size}, openAt=${openAt != null}, loaded=$loaded, " +

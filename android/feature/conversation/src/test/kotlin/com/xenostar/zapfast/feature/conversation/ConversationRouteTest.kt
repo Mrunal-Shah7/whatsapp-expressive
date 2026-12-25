@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -43,6 +44,7 @@ import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.MessageRef
+import com.xenostar.zapfast.core.model.Pin
 import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.Refusal
@@ -52,9 +54,11 @@ import com.xenostar.zapfast.core.samples.SampleConversations
 import com.xenostar.zapfast.core.testing.FakeChatRepository
 import com.xenostar.zapfast.core.testing.FakeComposerRepository
 import com.xenostar.zapfast.core.testing.FakeConversationRepository
+import com.xenostar.zapfast.core.testing.FakeForwardRepository
 import com.xenostar.zapfast.core.testing.FakeLinkRepository
 import com.xenostar.zapfast.core.testing.FakeMediaRepository
 import com.xenostar.zapfast.core.testing.FakeMessageActionsRepository
+import com.xenostar.zapfast.core.testing.FakePinRepository
 import com.xenostar.zapfast.core.testing.FakeTextClipboard
 import com.xenostar.zapfast.core.testing.RecordingHaptics
 import com.xenostar.zapfast.core.testing.setAnimatorScale
@@ -85,6 +89,7 @@ class ConversationRouteTest {
     private val conversations = FakeConversationRepository()
     private val composer = FakeComposerRepository()
     private val actions = FakeMessageActionsRepository()
+    private val pins = FakePinRepository()
     private val link = FakeLinkRepository().apply { state.value = CoreState.Running(LinkStatus.Connected) }
     private val sample = SampleConversations.mayaMessages.first()
     private val viewModel by lazy {
@@ -102,7 +107,9 @@ class ConversationRouteTest {
             FakeMediaRepository(),
             actions,
             FakeTextClipboard(),
-            ReplyRequests()
+            ReplyRequests(),
+            FakeForwardRepository(),
+            pins
         ) { _, _, _ -> Handover.Opened }
     }
 
@@ -170,6 +177,36 @@ class ConversationRouteTest {
         arrive(message(30))
         idle(Duration.ofMillis(100))
         rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+    }
+
+    private fun pinned(vararg ids: String) {
+        pins.pins.value = mapOf(
+            maya.id to ids.map { Pin(it, 1L, Long.MAX_VALUE, "pinned $it", emptyList(), byMe = true, by = null) }
+        )
+    }
+
+    /** AC-21 (spec 022): a tap goes to the shown message, then the banner shows the next. */
+    @Test
+    fun theBannerGoesToEachPin() {
+        pinned("n2", "n1")
+        show()
+        rule.mainClock.autoAdvance = true
+        rule.onNodeWithContentDescription("Pinned message 1 of 2: pinned n2").performClick()
+        rule.onNodeWithContentDescription("Pinned message 2 of 2: pinned n1").performClick()
+        rule.onNodeWithContentDescription("Pinned message 1 of 2: pinned n2").assertIsDisplayed()
+        rule.runOnIdle { assertEquals(listOf("n2", "n1"), conversations.jumps.map { it.id }) }
+    }
+
+    @Test
+    fun thePinsList() {
+        pinned("n2", "n1")
+        show()
+        rule.mainClock.autoAdvance = true
+        rule.onNodeWithContentDescription("Show all pinned messages").performClick()
+        rule.onNodeWithText("Pinned messages").assertExists()
+        rule.onNodeWithText("pinned n1").performClick()
+        rule.onNodeWithText("Pinned messages").assertDoesNotExist()
+        rule.runOnIdle { assertEquals(listOf("n1"), conversations.jumps.map { it.id }) }
     }
 
     @Test
