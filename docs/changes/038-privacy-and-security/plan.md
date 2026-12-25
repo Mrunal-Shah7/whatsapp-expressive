@@ -1,9 +1,10 @@
 # Plan: privacy and security
 
-**Status:** Agreed (owner, 2026-12-24)
+**Status:** Agreed (owner, 2026-12-24) for part 1; draft for part 2
 **Triage:** [TR-066](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/privacy-data` from
 `main`; part 2 on `feature/privacy-screens` (see "Two parts")
-**EGM review:** plan 2026-12-24: 1 blocker, 35 major, 21 nit; 56 fixed, 1 contested, 0 escalated, 0 declined
+**EGM review:** plan 2026-12-24: 1 blocker, 35 major, 21 nit; 56 fixed, 1 contested, 0 escalated, 0 declined (part 1);
+plan 2026-12-25: review running (part 2)
 
 <!-- Status becomes: Agreed (engineer, YYYY-MM-DD) | Building | Built | Merged (PR n) | Dropped: reason.
      EGM review becomes the result line written by the egm-gate skill, or: skipped (role, YYYY-MM-DD): reason.
@@ -674,21 +675,696 @@ module first (`:core:security`, `:core:data`, `:core:bridge`, `:service` compile
 run: the default timer read at connect (log line only), and one lock and unlock of the test contact chat the owner
 names, checked on the phone and set back.
 
-### Part 2 (outline; detailed after steps 3a and 3b merge)
+### Part 2: the screens
 
-- `:feature:settings`: the Settings list (until item 28), App lock settings, Privacy, Last seen and online, Blocked
-  contacts, the Disappearing screen and the default timer; `:feature:lock`: the lock screen and the Locked chats
-  folder.
-- `MainActivity` becomes a `FragmentActivity` for `BiometricPrompt` (`androidx.biometric`, a new catalog entry), keeps
-  the splash until `AppLock.settings` is known, overlays the lock screen, routes item 15's ways in and item 16's
-  `open/locked` through it, and sets `setRecentsScreenshotEnabled(!on)`; API 31 and 32 set `FLAG_SECURE` app-wide
-  while app lock is on.
-- Hidden screens: `FLAG_SECURE` while the lock screen, the folder or any locked chat's screen is on top, through
-  `LockedFolder.entered()` and `left()`.
-- Lock in item 17's selection toolbar, Unlock in the folder's; the Lock chat and Disappearing rows in contact info
-  (item 21) and group info (item 22); the timer badge on avatars (step 3a and 3b's components).
-- Item 25's `UnlockGate` on `AppLock` and `requestDismissKeyguard`, if item 25's part 2 is not built first.
-- The hands-on runs of the spec's "Hands-on checks", recorded in `build.md`.
+**Branch:** `feature/privacy-screens` from `main`, after part 1
+merges.
+
+Checked against `main` at `53ccf5a`, after the UI overhaul (PR 130) and item 11's build (PR 133, PR 138). Part 1 is
+agreed and not yet built; this part uses its types and repositories as part 1 names them, with one addition to its
+interface ("Additions to part 1"). The Kotlin blocks are sketches: names, fields and defaults are binding, the layout
+of the code is not.
+
+Part 2 draws what part 1 delivers: the Settings tab's two rows, App lock settings, the lock screen and what
+`MainActivity` does around it, the Locked chats row and folder, Lock and Unlock in the selection toolbars and contact
+info, the gate in front of every locked chat's screen, Privacy and Last seen and online, Blocked contacts,
+Disappearing with the default timer, and the timer badge. It changes no bridge, model or core piece of part 1 except
+the addition below, and the core does not change again. Its steps 9 to 14 follow part 1's steps 1 to 8 ("Order of
+work, part 2").
+
+**Words of this part:**
+- *The prompt* is Android's `BiometricPrompt` with `BIOMETRIC_STRONG or DEVICE_CREDENTIAL` (fingerprint, face where
+  strong, or the screen lock's PIN, pattern or password).
+- *Covered* is the activity's state while the lock screen is up: what is under it stays composed, is not drawn, takes
+  no input and has no accessibility tree.
+- *A hidden screen* is one drawn while the window has `FLAG_SECURE` (spec "Words used here").
+- *The gate* is `LockedChatGate`, the one composable that stands in front of a locked chat's screens.
+- *Greyed out* is the M3 disabled state (38 % content alpha); it takes no tap unless a line says so.
+
+Folders:
+
+| Short | Folder |
+|---|---|
+| `app/` | `android/app/src/main/kotlin/com/xenostar/zapfast/` |
+| `shell/` | `android/app/src/main/kotlin/com/xenostar/zapfast/shell/` |
+| `ds/` | `android/core/designsystem/src/main/kotlin/com/xenostar/zapfast/core/designsystem/` |
+| `chats/` | `android/feature/chats/src/main/kotlin/com/xenostar/zapfast/feature/chats/` |
+| `lock/` | `android/feature/lock/src/main/kotlin/com/xenostar/zapfast/feature/lock/` |
+| `settings/` | `android/feature/settings/src/main/kotlin/com/xenostar/zapfast/feature/settings/` |
+| `info/` | `android/feature/chatinfo/src/main/kotlin/com/xenostar/zapfast/feature/chatinfo/info/` (item 21's) |
+| `data/`, `model/`, `testing/` | as in part 1 |
+
+Tests are in the same module's `src/test/kotlin/`, same package path.
+
+#### What part 2 needs from earlier work
+
+- **Part 1 of this plan, built:** every type and repository it names. Nothing of part 2 is built before part 1
+  merges.
+- **Item 17's part 2** (PR 144, in draft): `ChatsUiState.archivedRow`, `ChatListCallbacks`, `ChatSelectionController`,
+  `chatSelectionUi`, `SelectionActions`, `ZapSelectionToolbar`'s neighbour push, `ChatNoticeCenter`, `ZapSubScreenBar`,
+  the Archived screen (`chats/archived/`) and the 146-icon `ICONS` list. Step 11 is built after it merges.
+- **Item 21's part 2** (PR 148, in draft): `ContactInfoKey`, `InfoExits`, `ContactInfoViewModel` and
+  `ContactInfoScreen` (`info/`), `ZapSegmentedAction`, New chat (`chats/newchat/`) and `PersonRepository`. Step 11's
+  contact info rows, step 12's Add and step 13's Disappearing row are built after it merges.
+- **Item 16's part 2** (merged as a document, PR 142): the tap's two addresses and "Which wins" in `MainActivity`,
+  `LinkRouter.openNotification(uri)` and the shell's `ShowChatList` arm. Step 9 adds a third address to them.
+- **Item 15's part 2** (not written: it waits for item 13's part 2): `MainActivity`'s `onNewIntent`, the shell acting
+  on `LinkRouter.state`, and `ShareActivity`. Step 9 holds the shell back while locked whether or not those exist;
+  "Ways in that later parts add" says what they add.
+- **Items 14, 22, 25 and 28's parts 2** (not written): "Ways in that later parts add" names the one piece each takes
+  from this part.
+
+#### What is on `main` today
+
+| Place | Today | What this part needs |
+|---|---|---|
+| `MainActivity` (`app/MainActivity.kt` 38-75) | A `ComponentActivity`; `setContent { ZapTheme { OnboardingHost(onExit = ::finish, main = { ShowOnline(); MainShell() }) } }`; no splash hold, no window flags | A `FragmentActivity` for the prompt; the splash hold, the cover, Recents and `FLAG_SECURE` |
+| Manifest (`app/src/main/AndroidManifest.xml`) | `MainActivity` with `configChanges` for size and orientation (change 019), the launcher filter | Unchanged: no new activity, permission or filter |
+| `OnboardingHost` (`feature/onboarding/OnboardingHost.kt` 19-23) | Draws an empty `Surface` until its two flags are read | Drawn under the cover like the shell, so onboarding after Unlink passes the lock (spec "Rules") |
+| `MainShell` (`shell/MainShell.kt` 67-172) | Keys `ChatsKey`, `UpdatesKey`, `CallsKey`, `SettingsKey`, `ConversationKey`, `MediaViewerKey`, `ForwardKey`, `MessageInfoKey`; `SettingsKey` draws `PlaceholderDestination` (275-281) | The new keys, the gate around every chat's entry, the Settings entry |
+| `WindowVisibleEffect`, `WindowOnScreenEffect` (`ds/component/WindowVisible.kt` 21-60) | Resumed, focused and the phone unlocked | Also false while covered, so a covered conversation sends no read receipt and a covered viewer pauses |
+| `ShapeAvatar` (`ds/component/ShapeAvatar.kt` 53-61) | `chatId, name, size, modifier, image, hero, motion`; no badge | A badge slot for the timer |
+| `ChatRow` (`chats/ChatRow.kt` 102), `TopBar` (`feature/conversation/…/TopBar.kt` 129) | `ShapeAvatar` with no badge | The timer badge (spec "Display") |
+| `ZapHero` (`ds/component/ZapHero.kt` 24), `HeroShape` (`ds/shape/HeroShape.kt` 15) | `Cookie9`, `Clover4`, `Sunny`, `SoftBurst`, `Cookie6`, `Cookie4`; still under reduced motion | The lock screen's, the folder's, App lock settings' and Disappearing's shapes |
+| `SegmentedRows` (`ds/expressive/SegmentedRows.kt` 24-31) | Rows that take no tap | Settings rows, switches and choice rows (below) |
+| `VisibleChat` (`core/data/…/VisibleChat.kt`) | Owners `CONVERSATION` and `VIEWER` | Part 1 adds `INFO`; contact info shows it here |
+| `fetch-assets.mjs` | 143 icons; `lock`, `fingerprint`, `timer`, `visibility_off`, `block`, `person_add`, `chevron_right` among them; no `lock_open` | `lock_open` for Unlock |
+| Version catalog | No `androidx.biometric`, no `core-splashscreen` | `androidx-biometric` (new); no splash library (below) |
+| `:feature:lock`, `:feature:settings`, `:feature:chatinfo` | Only `build.gradle.kts`, without the Hilt plugin | `:feature:lock` and `:feature:settings` get the Hilt plugin as `feature/chats/build.gradle.kts` has it |
+
+#### Additions to part 1
+
+- **`LockedChatRepository.locked(chat: ChatId): Flow<Boolean>`**, from `LockedIds`, `distinctUntilChanged()`. The gate
+  and the shell need to know whether the chat they hold is locked whether the folder is open or not; `mayShow` is a
+  one-off answer and `chats` is empty while the folder is closed. It answers only for the id the caller already holds,
+  so it carries no name and lists nothing (AC-13 still holds). `FakeLockedChatRepository` (`testing/`) gets it.
+- `LinkOpen.ShowLocked` (`model/Links.kt`), the third notification address's answer (below). Nothing else.
+
+#### Files that change, part 2
+
+| File | Change |
+|---|---|
+| `android/gradle/libs.versions.toml` | new: `biometric` (the newest stable `androidx.biometric:biometric`, about 1.1.0, at build time) and `androidx-biometric` |
+| `android/core/data/build.gradle.kts` | edited: `implementation(libs.androidx.biometric)` |
+| `data/security/BiometricAuthenticator.kt` | new: `BiometricAuthenticator` (`Authenticator` and `PromptHost`) |
+| `data/security/PromptHost.kt` | new: `interface PromptHost { fun attach(activity: FragmentActivity); fun detach(activity: FragmentActivity) }` |
+| `data/security/LockedChatRepository.kt`, `LockedIds.kt`, `testing/FakeLockedChatRepository.kt` | edited: `locked(chat)` ("Additions to part 1") |
+| `data/link/LinkRouter.kt` (item 15), `model/Links.kt` | edited: `open/locked` gives `LinkOpen.ShowLocked`; item 14's `EXTRA_LOCKED` gives `LinkOpen.Locked(chat)` |
+| `data/DataModule.kt` | edited: `@Binds` `Authenticator` and `PromptHost` to the one `@Singleton` `BiometricAuthenticator` |
+| `app/MainActivity.kt` | edited: "The activity" |
+| `app/security/SecureWindow.kt` | new: `SecureWindow`, the window's `FLAG_SECURE` and Recents rule |
+| `shell/MainShell.kt` | edited: "The shell" |
+| `shell/Placeholder.kt` | edited: `SettingsKey` no longer uses it |
+| `ds/component/LockScreen.kt` | new: the stateless `ZapLockScreen` |
+| `ds/component/HiddenScreen.kt` | new: `HiddenScreens`, `LocalHiddenScreens`, `HiddenScreenEffect` |
+| `ds/component/WindowVisible.kt` | edited: `LocalScreenCovered`; both effects report false while it is true |
+| `ds/component/ShapeAvatar.kt` | edited: `badge: (@Composable BoxScope.() -> Unit)? = null` |
+| `ds/component/TimerBadge.kt` | new: `TimerBadge` |
+| `ds/expressive/SettingsRows.kt` | new: `ZapSettingsRow`, `SettingsTrailing`, `ZapChoiceRows`, `ZapSwitchCard` |
+| `android/core/designsystem/tools/fetch-assets.mjs`, `res/drawable/zap_ic_lock_open{,_filled}.xml`, `ds/generated/ZapIcons.kt`, `third_party/SOURCES.md` | edited and new: `lock_open` added; the count check 146 → 147 after item 17's three (143 → 144 if built first) |
+| `lock/LockViewModel.kt`, `lock/LockRoute.kt` | new: the app's lock screen |
+| `lock/LockedChatGate.kt`, `lock/LockedGateViewModel.kt` | new: the gate |
+| `android/feature/lock/build.gradle.kts` | edited: the Hilt plugin, as `feature/chats/build.gradle.kts` |
+| `android/feature/lock/src/main/res/values/strings.xml` | new: the lock screen's and the gate's words |
+| `settings/home/SettingsHomeRoute.kt`, `SettingsHomeViewModel.kt` | new: the Settings tab's two rows |
+| `settings/applock/AppLockSettingsRoute.kt`, `AppLockSettingsViewModel.kt` | new |
+| `settings/privacy/PrivacyRoute.kt`, `PrivacyViewModel.kt`, `PrivacyUiState.kt`, `PrivacyWords.kt` | new |
+| `settings/privacy/LastSeenRoute.kt` | new: Last seen and online, on `PrivacyViewModel` |
+| `settings/privacy/ChoiceRoute.kt` | new: Profile photo, About and Groups' choice screen, on `PrivacyViewModel` |
+| `settings/blocked/BlockedRoute.kt`, `BlockedViewModel.kt` | new |
+| `settings/timer/DisappearingRoute.kt`, `DisappearingViewModel.kt` | new: a chat's timer and the default timer |
+| `android/feature/settings/build.gradle.kts` | edited: the Hilt plugin |
+| `android/feature/settings/src/main/res/values/strings.xml` | new: "Words, part 2" for slices A, C, D and E |
+| `chats/ChatsUiState.kt`, `ChatsViewModel.kt`, `ChatsScreen.kt`, `ChatListCallbacks.kt`, `ChatRows.kt`, `ChatRow.kt`, `RowDescription.kt`, `ChatSelection.kt` (item 17's) | edited: the Locked chats row, Lock in the toolbar, the timer badge |
+| `chats/locked/LockedChatsViewModel.kt`, `LockedChatsScreen.kt` | new: the folder |
+| `chats/newchat/` (item 21's) | edited: a pick mode for Blocked contacts' Add |
+| `android/feature/chats/src/main/res/values/strings.xml` | edited: the row's, the folder's and Lock's words |
+| `info/ContactInfoViewModel.kt`, `ContactInfoScreen.kt`, `ContactInfoUiState.kt` (item 21's) | edited: the Lock chat and Disappearing rows; `VisibleChat.INFO` |
+| `android/feature/chatinfo/src/main/res/values/strings.xml` | edited: the two rows' words |
+| `feature/conversation/…/TopBar.kt`, `ConversationUiState.kt`, `ConversationViewModel.kt` | edited: the timer badge |
+| Tests (below, "Proof, part 2") | new and edited |
+| `android/*/src/test/snapshots/*.png` | new: "Screenshots" |
+| `docs/design/DESIGN.md` | edited in step 14: "Document changes, part 2" |
+| `docs/system-review/09-settings-privacy-and-security.md`, `02-…`, `03-…`, `10-platform.md` | edited when built |
+
+#### The prompt (`data/security/BiometricAuthenticator.kt`)
+
+- `BiometricAuthenticator` (`@Singleton`) holds the attached activity (a `WeakReference<FragmentActivity>`) and
+  one `CompletableDeferred<Boolean>?` for the prompt showing.
+- **`attach(activity)`**, called from `onCreate` of each activity that can show the prompt (`MainActivity`, and item
+  15's `ShareActivity` when built), builds that activity's `BiometricPrompt(activity, mainExecutor, callback)` there,
+  as `BiometricPrompt` requires. **`detach(activity)`** in `onDestroy` drops it and completes a showing prompt with
+  `false`, so a destroyed activity never leaves a caller waiting.
+- **`authenticate()`**: with no attached activity at least `STARTED`, `false` at once. While a prompt is showing, the
+  caller awaits the same deferred, so two asks show one prompt (spec "A second way in"). Otherwise it calls
+  `authenticate(info)` on the main thread and awaits: `onAuthenticationSucceeded` gives `true` and calls
+  `AppLock.authenticated()`; `onAuthenticationError` (cancel, lockout, no hardware, the negative path) gives
+  `false`; `onAuthenticationFailed` (one wrong finger) gives nothing, since the prompt stays up.
+- **`PromptInfo`:** title "Confirm it's you" (`R.string.prompt_title`, `core:data`'s strings),
+  `setAllowedAuthenticators(BIOMETRIC_STRONG or DEVICE_CREDENTIAL)`, `setConfirmationRequired(false)`; no negative
+  button (Android forbids one with `DEVICE_CREDENTIAL`), so Back or a tap outside cancels (part 2 question 5).
+- **Lockout:** Android's prompt says so and locks out for its time (spec "Rules"); `authenticate()` answers `false`
+  and the caller's screen stays as it was, with its own button to ask again.
+- **Every ask that changes something asks the prompt** (Lock, Unlock, the Lock chat switch, the app lock switch);
+  **opening** the app or the folder skips it when `AppLock.recentlyAuthenticated()` is true (spec "Rules": one
+  authentication opens either).
+- `FakeAuthenticator` (part 1) answers a queued list; `FakePromptHost` records attaches.
+
+#### The activity (`app/MainActivity.kt`, `app/security/SecureWindow.kt`)
+
+- **`MainActivity : FragmentActivity()`** (it extends `ComponentActivity`, so `setContent`, `enableEdgeToEdge` and
+  picture-in-picture stay). It injects `AppLock`, `PromptHost` and `SecureWindow`. `onCreate` calls
+  `promptHost.attach(this)` first; `onDestroy` calls `detach(this)`.
+- **Nothing before the answer** (spec "Nothing under the lock"): Android 12 and later keep their splash screen until
+  the first frame. `onCreate` adds an `OnPreDrawListener` to `android.R.id.content` that returns `false` while
+  `appLock.settings.value == null` and removes itself once it is known, so no frame is drawn before ZapFast knows
+  whether it is locked (part 2 question 2: no `core-splashscreen`, since the minimum is API 31).
+- **The cover:** `covered` is a Compose `mutableStateOf(true)` held by the activity. It is set from
+  `appLock.locked.value` synchronously in `onStart` and `onResume`, before the frame those draw, and from a
+  `lifecycleScope` collector of `appLock.locked` for changes while ZapFast is on screen (the screen going off with
+  "Immediately"). Reading it in `onStart` matters: a collector's first value can arrive a frame late, and that frame
+  would show the chat.
+- **`setContent`:**
+
+  ```kotlin
+  ZapTheme {
+      CompositionLocalProvider(LocalScreenCovered provides covered, LocalHiddenScreens provides secureWindow) {
+          Box(Modifier.fillMaxSize()) {
+              Box(Modifier.fillMaxSize().coveredBy(covered)) { OnboardingHost(onExit = ::finish, main = { … }) }
+              if (covered) LockRoute(onLeave = ::moveTaskToBack)
+          }
+      }
+  }
+  ```
+
+  `Modifier.coveredBy(c)` is `drawWithContent { if (!c) drawContent() }`, then, when `c`, `clearAndSetSemantics {}`
+  and a `pointerInput` that consumes every event. What is under stays composed, so its state and scroll position are
+  kept (spec "What was open is kept, not shown"), but nothing of it is drawn, touched or read by TalkBack.
+- **Back on the lock screen** leaves ZapFast (`moveTaskToBack(true)`), as Back on the chat list does (spec).
+- **Recents** (spec "Recents"): a collector of `appLock.recentsHidden` calls `setRecentsScreenshotEnabled(!hidden)`
+  on API 33 and later. On API 31 and 32 `SecureWindow` holds `FLAG_SECURE` on for as long as `recentsHidden` is true,
+  which blanks the Recents card and makes every screen a hidden one (TRD §7.8, AC-11).
+- **`SecureWindow`** (`@ActivityScoped`, implements `HiddenScreens`): `FLAG_SECURE` is on while `covered`, or any
+  `HiddenScreenEffect` token is held, or (API 31, 32) `recentsHidden`; off otherwise. It sets and clears the flag on
+  the main thread with `window.setFlags`/`clearFlags` and logs "secure window: on" or "off" only.
+- **Dialogs, sheets and menus** over a hidden screen: Compose's `Dialog`, `ModalBottomSheet` (`ZapSheet`) and
+  `Popup` take `SecureFlagPolicy.Inherit` by default, so each copies the flag when it opens. A hidden screen sets the
+  flag when it is composed, before any of its dialogs can open, so they are hidden too ("Risks, part 2": a dialog
+  already open when a chat is locked on the phone).
+- **Picture-in-picture while covered:** the window shows the cover's colour (the lock screen is drawn small); the
+  viewer under it sees `LocalScreenCovered` and pauses its video through `WindowOnScreenEffect`.
+- **The notice** (spec "Rules": the screen lock removed): when `appLock.notice` is true and ZapFast is uncovered, the
+  shell's `SnackbarHost` shows "App lock is off because your phone has no screen lock." once and calls
+  `noticeShown()`.
+
+#### The lock screen (`lock/LockRoute.kt`, `ds/component/LockScreen.kt`)
+
+- **`ZapLockScreen(title: String, onUnlock: () -> Unit, modifier)`** (stateless, DESIGN AppLock): `background`
+  fill, edge to edge; centred, a 220 dp `ZapHero(HeroShape.Cookie9, secondaryContainer)` turning slowly (one turn in
+  24 s, `infiniteRepeatable`, stopped under reduced motion, DESIGN §5) with a 120 dp `ZapHero(HeroShape.Cookie4,
+  primary)` and a filled 48 dp `lock` in `onPrimary` over it; the title in `headlineMediumEmphasized`; then a
+  `ZapButton` "Unlock" with `fingerprint`. No nav bar, no top bar, no names. `semantics { paneTitle = title }` so
+  TalkBack announces it; the button reads "Unlock".
+- **`LockRoute(onLeave)`** over `LockViewModel(appLock, authenticator)`: draws `ZapLockScreen("Locked", …)` with
+  `BackHandler { onLeave() }`. **The prompt opens by itself once** each time the lock screen appears: a
+  `LaunchedEffect(Unit)` waits until the lifecycle is `RESUMED` and the window focused, then calls `vm.unlock()`; a
+  cancel leaves the screen up and "Unlock" asks again (spec). `unlock()`: `recentlyAuthenticated()` opens at once;
+  otherwise `authenticator.authenticate()`; `true` unlocks (`AppLock.authenticated()` clears `locked`), `false`
+  changes nothing. Two taps while the prompt is showing await the same one.
+- It is a hidden screen (`HiddenScreenEffect()`), as the activity's cover already makes it.
+
+#### Hidden screens (`ds/component/HiddenScreen.kt`)
+
+```kotlin
+interface HiddenScreens { fun hold(): Any; fun release(token: Any) }
+val LocalHiddenScreens = staticCompositionLocalOf<HiddenScreens> { HiddenScreens.None }  // None: does nothing
+@Composable fun HiddenScreenEffect(enabled: Boolean = true)  // holds a token while composed and enabled
+```
+
+- Used by the lock screen, the gate's open state (every locked chat's screen), the folder, and the Disappearing
+  screen when it is a locked chat's. Previews and screenshot tests get `HiddenScreens.None`.
+- `HiddenScreensTest` checks that two holders keep the flag until both release.
+
+#### The shell (`shell/MainShell.kt`)
+
+- **Keys** (DESIGN §10's names): `data object LockedKey : ShellKey`; `data object PrivacyKey`; `data object
+  LastSeenKey`; `data class PrivacyChoiceKey(val kind: PrivacyKind)`; `data object BlockedKey`; `data object
+  AppLockSettingsKey`; `data class DisappearingKey(val chat: ChatId?)` (null is the default timer; `toString` hides
+  the id); `data object BlockPickKey`. All use `fromTheSide`.
+- **Opening:** `openLocked()` pushes `LockedKey` over `ChatsKey` (it first does `select(ChatsKey)`).
+  `openSettings(key)` pushes a settings key over `SettingsKey` or over another settings key. `openDisappearing(chat)`
+  pushes `DisappearingKey(chat)` over item 21's `ContactInfoKey` (or item 22's group info) of that chat, and
+  `DisappearingKey(null)` over `PrivacyKey` or over a `DisappearingKey` (its "Default for new chats" row).
+  `openBlockPick()` pushes `BlockPickKey` over `BlockedKey`.
+- **A locked chat's place in the stack** (spec "Locking from contact info … Back goes to the conversation and then to
+  the folder"): `relocate(chat: ChatId, locked: Boolean)`. Locked: if a `ConversationKey(chat)` is in the stack and
+  `LockedKey` is not under it, `LockedKey` is put right under that conversation (the stack reads Chats, Locked,
+  conversation, then what was over it). Unlocked: `LockedKey` is removed when it is under that chat's conversation.
+  The shell calls it from a `LaunchedEffect` keyed on the stack's conversation, collecting
+  `lockedChats.locked(chat)`, so a lock or unlock made here or on the phone moves the stack in place (review choice 2).
+- **Opening a locked chat from outside the folder** (`LinkOpen.Locked(chat)`, `StartResult.Locked(chat)`, item 14's
+  player): `openLockedChat(chat)` does `select(ChatsKey)`, then pushes `LockedKey` and `ConversationKey(chat)`. The
+  gate on the conversation asks; Back after it goes to the folder.
+- **`open(chat)`** (item 15's to item 21's) also pops `LockedKey` when the chat it opens is not locked, so an ordinary
+  chat never sits over the folder.
+- **The gate:** every entry that shows one chat's content is wrapped: `ConversationKey`, `MediaViewerKey`,
+  `ForwardKey` (its `from`), `MessageInfoKey`, item 21's `ContactInfoKey`, `ChatMediaKey` and `PhotoKey` (by their
+  chat or person's chat), item 18's in-chat starred key, and `DisappearingKey(chat)`. `LockedKey` is wrapped with
+  `chat = null` (the folder itself).
+
+  ```kotlin
+  entry<ConversationKey>(metadata = fromTheSide) { key ->
+      LockedChatGate(ChatId(key.chatId), onClosed = { viewModel.leave(key) }) { Shared(shared) { conversation(…) } }
+  }
+  ```
+
+- **Ways in wait while covered:** the shell's collector of `LinkRouter.state` (item 15's part 2; item 16's
+  `ShowChatList`) reads `LocalScreenCovered` and acts only while it is false, so a way in that arrives while locked
+  is kept in `LinkRouter.state` and runs after the unlock. A newer one replaces it there, so the newest wins (spec "A
+  second way in"). A cancel leaves it waiting; when ZapFast is next unlocked it runs. Accepted: what it opens is what
+  the owner tapped last.
+- **`LinkOpen.ShowLocked`:** `openLocked()`, then `consume()`.
+- **The Settings tab:** `entry<SettingsKey>` draws `SettingsHomeRoute(onOpen = viewModel::openSettings)` in place of
+  `PlaceholderDestination` (part 2 question 1). The settings keys draw their routes with `onBack = { leave(key) }`.
+- **`BlockPickKey`** draws item 21's `NewChatRoute(mode = NewChatMode.PickToBlock, onDone = { leave(key) })`.
+- **The nav bar** shows only while the top is a `TopLevelKey`, as today, so it never shows over the folder or a
+  settings screen.
+- `MainShellTest` and `MainShellViewModelTest` get the cases under "Proof, part 2".
+
+#### The gate (`lock/LockedChatGate.kt`, `lock/LockedGateViewModel.kt`)
+
+`LockedGateViewModel` (`@AssistedInject`, `Factory.create(chat: ChatId?)`) over `LockedChatRepository`,
+`LockedFolder`, `AppLock` and `Authenticator`:
+
+```kotlin
+sealed interface GateUi {
+    data object Ordinary : GateUi                    // not locked: content as today
+    data object Open : GateUi                        // locked, folder open: content, hidden
+    data class Closed(val noScreenLock: Boolean) : GateUi
+    data object Gone : GateUi                        // the folder with no locked chat left
+}
+```
+
+- For a chat: `combine(locked(chat), folder.open, appLock.screenLock)`. For the folder (`chat == null`):
+  `summary.any` in place of `locked(chat)`, and `!any` gives `Gone`.
+- **`LockedChatGate(chat, onClosed, content)`:**
+  - `Ordinary`: `content()`.
+  - `Open`: `HiddenScreenEffect()`; a `WindowOnScreenEffect` that calls `folder.entered()` when it turns true and
+    `folder.left()` when it turns false or the gate leaves the composition; then `content()`. So the 30 seconds run
+    only while no folder screen is on screen (spec question 1), and a rotation, a dialog or a dark-mode change does
+    not count as leaving (`WindowOnScreenEffect` stays true through them; spec "Rules").
+  - `Closed`: `HiddenScreenEffect()` and `ZapLockScreen("Locked chat", onUnlock = vm::open)`; the prompt opens by
+    itself once, as on the lock screen. `vm.open()`: `recentlyAuthenticated()` or a successful prompt calls
+    `folder.opened()`; a cancel leaves it. With `noScreenLock`, the button is replaced by "Set a screen lock in
+    Android settings first" (`bodyLarge`, centred) and nothing opens (decision 6). Back is the shell's: it pops the
+    entry.
+  - `Gone`: `LaunchedEffect(Unit) { onClosed() }` (spec "Empty": the last unlock closes the folder to the list).
+- The content is not composed while `Closed`, so a locked conversation's view model is not created and no read
+  receipt can go (part 1's `mayShow` stays the data rule beneath it).
+
+#### The Settings tab (`settings/home/`, slice A)
+
+- `SettingsHomeViewModel(appLock)` gives `SettingsHomeUi(appLock: AppLockSubtitle)` with `Off`, `On(after)` or
+  `Loading` (settings null).
+- **`SettingsHomeRoute(onOpen)`:** item 17's `ZapLargeTitleBar` titled "Settings" (no search until item 28), then one
+  group of `ZapSettingsRow`s (DESIGN Settings): **Privacy** (`lock` in a `primaryContainer` circle) and **App lock**
+  (`fingerprint` in `secondaryContainer`), subtitle "On · After 1 minute" (the chosen time's words) or "Off", each
+  with `chevron_right`. Bottom room for the nav bar as Chats has it.
+- Item 28's part 2 replaces this route with its full list and keeps the two rows' words and order (part 2
+  question 1).
+
+#### App lock settings (`settings/applock/`, slice A)
+
+`AppLockSettingsViewModel(appLock, authenticator, deviceSecurity)`:
+
+```kotlin
+data class AppLockSettingsUi(val on: Boolean, val after: LockAfter, val screenLock: Boolean, val asking: Boolean)
+```
+
+- **The switch:** `toggle()` does nothing while `asking`; otherwise sets `asking`, calls `authenticate()` (always,
+  spec "Turning it off asks too"), and on `true` calls `setOn(!on)`; a cancel or failure changes nothing. `setOn(true)`
+  answering `false` (no screen lock since the screen was drawn) leaves it off.
+- **The times:** `choose(after)` calls `setAfter(after)` at once with no prompt (spec).
+- **No screen lock:** `screenLock` is read again in `onResume` (`deviceSecurity.hasScreenLock()`); the switch card
+  is greyed out with "Set a screen lock in Android settings first" under it as a link; its tap calls
+  `appLock.expectReturn()` and starts `Settings.ACTION_SECURITY_SETTINGS`.
+- **The screen** (DESIGN AppLockSettings): `ZapSubScreenBar` (item 17's) with back and no title in the bar; a 120 dp
+  `ZapHero(HeroShape.Cookie4, secondaryContainer)` with a filled `fingerprint`; "App lock" in
+  `headlineMediumEmphasized`; "Use your fingerprint or screen lock to open ZapFast." in `bodyLarge onSurfaceVariant`;
+  `ZapSwitchCard("Use app lock", checked = on, enabled = screenLock && !asking)` (`primaryContainer`, radius 28, the
+  whole card toggles, `Role.Switch`); "Lock automatically" (`titleSmall primary`); `ZapChoiceRows` with Immediately,
+  After 1 minute, After 5 minutes and After 30 minutes, greyed out while `!on`.
+
+#### The Locked chats row and Lock (`chats/`, slice B)
+
+- **`ChatsUiState.lockedRow: LockedRowUi?`**, `data class LockedRowUi(val unread: Int, val noScreenLock: Boolean)`,
+  from `lockedChats.summary` and `appLock.screenLock`: null while `!summary.any`. It is left out while a filter
+  other than All is chosen and while search is open (spec "not in the list's filters or search").
+- **The row** (a private `LockedRow` beside item 17's `ArchivedRow`, right under it, DESIGN LockedChats): a 56 dp
+  leading circle in `secondaryContainer` with `lock`, "Locked chats" in `titleMedium`, the unread count as item 17's
+  quiet badge when above 0; with `noScreenLock` the supporting line "Set a screen lock in Android settings first" and
+  no tap. TalkBack: "Locked chats, 2 unread" or "Locked chats" (`RowDescription.kt`). It does not move with item 17's
+  swipe or long press.
+- **Its tap:** `ChatListCallbacks.onOpenLocked`, which the shell maps to `openLocked()`; the gate on `LockedKey`
+  asks (spec "Opening it").
+- **Lock in the selection toolbar** (DESIGN ChatsSelect: Pin · Mute · Archive · Mark unread · Lock · Delete):
+  `SelectionActions.lock: Boolean`, true when every selected chat passes `lockedChats.canLock` (item 17's rule
+  function gains the parameter). The item is `lock`, spoken "Lock". While `!screenLock` it is dimmed and its tap shows
+  the notice "Set a screen lock in Android settings first".
+- **Its tap:** `ChatsViewModel.lock()`: the prompt; on `true`, `lockedChats.lock(ids)`; the selection closes when
+  the call starts, so the chats leave the list as the lock lands. Results through `ChatNoticeCenter`: `Done(n)` "Chat
+  locked" or "{n} chats locked" (plurals), `Offline` "Connect to WhatsApp to lock chats", `Refused(n)` "Couldn't lock
+  this chat. Try again." (n = 1) or "Couldn't lock {n} chats. Try again.", `NoScreenLock` the screen-lock line.
+- **The Chats tab's badge** is already counted from `ChatRepository.chats` (part 1), so it leaves locked chats out.
+
+#### The folder (`chats/locked/`, slice B)
+
+`LockedChatsViewModel` over `LockedChatRepository`, `ChatActionRepository`, `ChatNoticeCenter`, `Authenticator`,
+item 17's `ChatSelectionController`, `toRow` and `ListClock`:
+
+- **State:** `LockedChatsUi(rows: List<ChatRowUi>, selection: ChatSelectionUi?, panel: ChatPanel?)`, rows from
+  `lockedChats.chats` (part 1: item 17's `ChatOrder`, pinned first), each built with `toRow` as the list's.
+- **Selection** (item 17's controller): long press or a tap while selecting. The toolbar holds Unlock (`lock_open`),
+  Mute, Mark unread (or Mark read) and Delete; Pin, Archive, Labels and Lock are left out (spec). Mute and Delete open
+  item 17's panels and call `ChatActionRepository` as the list does.
+- **Unlock:** the prompt, then `lockedChats.unlock(ids)`: `Done` "Chat unlocked" or "{n} chats unlocked",
+  `Offline` "Connect to WhatsApp to lock chats", `Refused` "Couldn't unlock this chat. Try again." or "Couldn't unlock
+  {n} chats. Try again.". The unlocked chats go back to the list in their place (part 1). The last unlock empties the
+  folder; the gate's `Gone` closes it.
+- **A row's tap:** `onOpenChat(chat)`, which the shell maps to `open(chat)` over `LockedKey` (the chat is locked, so
+  `open` keeps `LockedKey` under it).
+- **`LockedChatsScreen`** (DESIGN LockedChats, inside the gate, so hidden): `ZapSubScreenBar` with back; a 64 dp
+  `ZapHero(HeroShape.Cookie4, primary)` with `lock` in `onPrimary`; "Locked chats" in `headlineMediumEmphasized`;
+  "Locks 30 seconds after you leave" in `bodyMedium onSurfaceVariant` (the spec's words, not the mock's "Unlocked for
+  30 seconds"; "Document changes, part 2"); the privacy card (`surfaceContainerHigh`, radius 24, `visibility_off`,
+  "Locked chats don't show their name or messages in notifications."); the rows (`ChatRow`, item 17's row moves and
+  selection); the footnote "To lock a chat, select it and tap Lock." in `bodySmall onSurfaceVariant`. The snackbar
+  host is item 17's `ChatNoticeHost`.
+
+#### Contact info's rows (`info/`, slices B and E)
+
+`ContactInfoViewModel` (item 21's) gains `LockedChatRepository`, `Authenticator`, `AppLock` and `TimerRepository`:
+
+- **`lock: LockRowUi?`** (`data class LockRowUi(val locked: Boolean, val allowed: Boolean, val noScreenLock:
+  Boolean, val busy: Boolean)`), null when there is no chat (`hasChat` false). `allowed` is `canLock(summary)` for an
+  unlocked chat and true for a locked one.
+- **The Lock chat row** (DESIGN ContactInfo's segmented group, after Notifications and before the danger group):
+  `ZapSettingsRow` with `lock`, "Lock chat", and a `Switch` trailing (`Role.Switch`, "Lock chat, switch, on"). With
+  `noScreenLock` it is greyed out with "Set a screen lock in Android settings first"; with `!allowed` (an archived
+  chat) it is greyed out with "Unarchive this chat to lock it". `busy` shows a 24 dp `ZapLoadingIndicator` in place of
+  the switch.
+- **Its tap:** the prompt; on `true`, `folder.opened()` (so the screen stays open, now inside the folder) and then
+  `lock(listOf(chat))` or `unlock(…)`. The switch moves when the result is `Done`; the shell's `relocate` puts
+  `LockedKey` under the conversation, and the gate turns the screen hidden. Notices: "Chat locked", "Chat unlocked",
+  and the refusals' words above.
+- **`disappearing: TimerRowUi?`** (`data class TimerRowUi(val words: String, val saving: Boolean)`), from
+  `summary.disappearingSeconds` through `Timer.of()` ("Off", "24 hours", "7 days", "90 days"; another value in item
+  9's duration words) and `timers.saving`.
+- **The Disappearing row:** `ZapSettingsRow` with `timer`, "Disappearing", the value under it, `chevron_right`; a tap
+  calls `InfoExits.onDisappearing(chat)` (new), which the shell maps to `openDisappearing(chat)`.
+- **`VisibleChat.INFO`:** the route's `WindowVisibleEffect` calls `visibleChat.show(chat, INFO)` and `hide(…)`, so a
+  phone lock of a chat whose info is open is seen by `LockedFolder` (part 1).
+- Item 22's group info gets the same two rows through the same `LockRowUi`, `TimerRowUi` and `ZapSettingsRow` when
+  its part 2 is built ("Ways in that later parts add").
+
+#### Privacy (`settings/privacy/`, slice C)
+
+`PrivacyViewModel(privacy: PrivacyRepository, typing: TypingSetting, blocks: BlockRepository, timers:
+TimerRepository, connection: ConnectionRepository)`, shared by Privacy, Last seen and online and the choice screen
+through the shell's `PrivacyKey` entry's `ViewModelStore`: the two sub-screens get it with
+`hiltViewModel(viewModelStoreOwner = privacyEntryOwner)` passed down by the shell, so one read serves all three.
+
+```kotlin
+data class PrivacyUi(
+    val rows: Map<PrivacyKind, RowUi>,        // RowUi(words: String?, except: Boolean, saving: Boolean, enabled: Boolean)
+    val read: PrivacyRead,                    // part 1's Loading, Loaded, Failed, Offline
+    val defaultTimer: String,                 // "Not known yet", "Off", "24 hours", …
+    val typing: Boolean,
+    val blockedCount: Int?,                   // null while item 21's list is not known
+    val confirm: PrivacyConfirm?,             // the "replaces the people you excluded" dialog
+    val notice: PrivacyNotice?,
+)
+```
+
+- **Reading:** `init` and Try again call `privacy.refresh()` (spec "Reading": each time Privacy opens). Rows show the
+  last values with a 16 dp `ZapLoadingIndicator` at the trailing end while `Loading`; with none known, "Loading…".
+  `Failed`: greyed out with "Couldn't load your privacy settings." and a `ZapButton` "Try again" under the first
+  section. `Offline`: greyed out with "Connect to WhatsApp to change privacy settings.". `enabled` is false in all
+  three.
+- **Writing:** `choose(kind, choice)`: a row whose `shown` is `ContactsExcept` and a choice other than it opens
+  `PrivacyConfirm(kind, choice)` first ("This replaces the people you excluded on your phone", Replace and Cancel;
+  spec question 5). Then `privacy.set(kind, choice)`: `Saved` nothing; `Refused` the notice "Couldn't change {row}.
+  Try again." with the row's name in lower case as the spec writes it ("Couldn't change last seen. Try again.");
+  `Offline` the offline line as a notice; `Busy`, `Unchanged`, `NotOffered`, `NotLoaded` nothing (the row is greyed
+  out or the choice not drawn). TalkBack hears "Saving" once from the row's `liveRegion = Polite` while `saving`.
+- **The Privacy screen** (DESIGN Privacy): `ZapSubScreenBar` "Privacy" with back; three `titleSmall primary`
+  section headers and segmented groups:
+  - "Who can see my personal info": Last seen and online (subtitle from both values, "My contacts · Same as last
+    seen"), Profile photo, About, Groups (each subtitle the choice's words, "My contacts except…" when `except`),
+    each with `chevron_right`.
+  - "Messages": Read receipts (`Switch`, `Everyone` on, `Nobody` off, with the spec's line under it), Default message
+    timer (subtitle `defaultTimer`, opens `DisappearingKey(null)`), Send typing indicator (`Switch` over
+    `TypingSetting`, its line under it; always enabled, since it is this device's).
+  - "Contacts": Blocked contacts with "· 3" (or nothing while `blockedCount` is null), opening `BlockedKey`.
+  - "Calls": item 25 adds "Who can call me" here with its part 2 ("Ways in that later parts add").
+- **Last seen and online** (`LastSeenRoute`, no mock; DESIGN §11 entry added): `ZapSubScreenBar` "Last seen and
+  online"; "Who can see my last seen" with `ZapChoiceRows` Everyone, My contacts, Nobody; "Who can see when I'm
+  online" with Everyone, Same as last seen; then the rule line in `bodyMedium onSurfaceVariant`. A row whose value is
+  `ContactsExcept` shows My contacts chosen with "Change who's excluded on your phone." under it.
+- **The choice screen** (`ChoiceRoute`, for Profile photo, About and Groups; no mock): the row's name as the title,
+  then `ZapChoiceRows` from `kind.choices()`, with the except line as above.
+- Choices are greyed out while their kind is `saving` or the screen is not `Loaded`.
+
+#### Blocked contacts (`settings/blocked/`, slice D)
+
+`BlockedViewModel(blocks: BlockRepository, contacts: ContactRepository, connection)` (item 21's):
+
+- **State:** `BlockedUi(rows: List<BlockedRow>, known: Boolean, connected: Boolean, busy: Set<String>, notice:
+  BlockedNotice?)`, rows from part 1's `blockedRows(list, contacts)`.
+- **Unblock:** `blocks.setBlocked(id, false)` at once (decision 11); the button shows a 20 dp
+  `ZapLoadingIndicator` while the id is in `busy`. `outcomes` (item 21's): `Changed(unblocked)` the notice "{name}
+  unblocked" (item 21's first-name rule); `Failed` item 21's words. The view model collects `outcomes` for its whole
+  life, so a block made from the picker shows "{first name} blocked" here when the screen comes back.
+- **The screen** (no mock; DESIGN §11 entry added; Privacy's layout): `ZapSubScreenBar` "Blocked contacts" with
+  back and `person_add` ("Add", spoken "Block someone"); the line "Blocked contacts can't call you or send you
+  messages."; one segmented group of rows (40 dp `ShapeAvatar`, the name in `bodyLarge`, an `OutlinedButton`
+  "Unblock"); with none, `EmptyState` "No blocked contacts". While `!known`: item 21's "Checking…" in the rows'
+  place. While `!connected`: Unblock and Add greyed out with "Connect to WhatsApp to change who's blocked.".
+- **Add:** `onAdd()` → the shell's `openBlockPick()`: item 21's New chat in `NewChatMode.PickToBlock`, which hides
+  the top rows (New group, New contact, Message yourself), the number search's "Message +…" and Join, leaves out ids
+  in `blocklist.ids`, and on a row's tap shows item 21's Block dialog ("Block {first name}?"); Block calls
+  `setBlocked(id, true)` and `onDone()`, Cancel stays on the list, Back leaves with nothing.
+
+#### Disappearing (`settings/timer/`, slice E)
+
+`DisappearingViewModel` (`@AssistedInject`, `Factory.create(chat: ChatId?)`) over `TimerRepository`,
+`ChatRepository.chat(id)` (item 17's), `LockedChatRepository.locked(chat)` and item 22's "may edit info" flag:
+
+- **State:** `DisappearingUi(selected: Timer?, saving: Boolean, nonAdmin: Boolean, defaultWords: String, isDefault:
+  Boolean, notice: TimerNotice?)`. For a chat, `selected` is `Timer.of(disappearingSeconds)`; for the default,
+  `Timer.of(defaultTimer)` or null ("Not known yet", nothing selected).
+- **`choose(timer)`:** for a chat `timers.set(chat, timer)`, for the default `timers.setDefault(timer)`. `Saved`
+  nothing (the value follows the chat); `Offline` "Connect to WhatsApp to change disappearing messages."; `NotAdmin`
+  "Only admins can change disappearing messages."; `Refused` "Could not change disappearing messages.".
+- **The screen** (DESIGN Disappearing): `ZapSubScreenBar` with back; a `Sunny` halo (`ZapHero(HeroShape.Sunny,
+  primaryContainer)`, 200 dp, one turn in 30 s, stopped under reduced motion) with a 112 dp `Cookie6` `primary` and a
+  filled `timer`; "Disappearing messages" (or "Default message timer" for the default) in
+  `headlineMediumEmphasized`; the spec's line (for the default: "Start new chats with disappearing messages set to
+  your timer."); "Message timer" (`titleSmall primary`); `ZapChoiceRows` 24 hours, 7 days, 90 days, Off, greyed out
+  while `saving` (a 24 dp `ZapLoadingIndicator` beside the chosen row) or `nonAdmin`; for a chat, a `ZapSettingsRow`
+  "Default for new chats" with `defaultWords`, opening `DisappearingKey(null)`.
+- For a locked chat it sits inside the gate (spec "Hidden screens").
+
+#### The timer badge (`ds/component/TimerBadge.kt`, slice E)
+
+- `ShapeAvatar` gains `badge: (@Composable BoxScope.() -> Unit)? = null`, drawn at `Alignment.BottomEnd` over the
+  avatar, outside its clip.
+- **`TimerBadge(avatarSize: Dp)`** (no mock; DESIGN §11 entry added): a circle 40 % of the avatar (22 dp on the
+  list's 56 dp, 16 dp on the header's 40 dp), `secondaryContainer` with a 2 dp `surface` ring, a filled `timer` at
+  60 % of it in `onSecondaryContainer`; no semantics of its own (part 2 question 4).
+- **The list:** `ChatRowUi.timer: Boolean` (`toRow`: `disappearingSeconds > 0`); `ChatRow` passes the badge;
+  `RowDescription` adds "disappearing messages on" after the name. While selected, item 17's `SelectedAvatar` shows
+  no badge.
+- **The header:** `ConversationUiState.timer: Boolean` from the chat's `disappearingSeconds`; `TopBar` passes the
+  badge; the subtitle line is unchanged (spec "Display").
+
+#### Settings rows (`ds/expressive/SettingsRows.kt`)
+
+- **`ZapSettingsRow(title, modifier, subtitle: String? = null, icon: ZapIcon? = null, tone: IconTone =
+  IconTone.Primary, trailing: SettingsTrailing = SettingsTrailing.None, enabled = true, onClick: (() -> Unit)?)`:** a
+  row on `SegmentedRows`' shapes (the first and last corners 20 dp, 2 dp between), a 40 dp tonal circle when `icon`
+  is given (`primaryContainer`, `secondaryContainer` or `tertiaryContainer` by `tone`, DESIGN "Settings row"),
+  `bodyLarge` title, `bodyMedium onSurfaceVariant` subtitle up to two lines. If item 21's `ZapSegmentedAction` is on
+  `main`, the row is built on it.
+- **`SettingsTrailing`:** `None`, `Chevron`, `Switch(checked: Boolean)` (the whole row toggles, `Role.Switch`),
+  `Progress` (a 20 dp `ZapLoadingIndicator`).
+- **`ZapChoiceRows(options: List<String>, selected: Int?, onSelect: (Int) -> Unit, enabled = true, notes:
+  Map<Int, String> = emptyMap())`:** one segmented group with a `RadioButton` per row, `selectableGroup()` and
+  `Role.RadioButton`, so TalkBack reads "7 days, selected"; a note under a row (the except line).
+- **`ZapSwitchCard(title, checked, enabled, onToggle)`:** App lock's card.
+- `SettingsRowsTest` (Robolectric) checks the roles and the states' semantics.
+
+#### Ways in that later parts add
+
+| Part | What it takes from this part |
+|---|---|
+| Item 15's part 2 (`ShareActivity`, links, shortcuts) | `ShareActivity` becomes a `FragmentActivity`, calls `promptHost.attach`/`detach`, and draws `ZapLockScreen("Locked", …)` over its sheet while `AppLock.locked`, with the same once-only prompt; a cancel sends nothing and the sheet stays covered (spec "Every way in"). Its `onNewIntent` route feeds `LinkRouter.state`, which this part's shell already holds back while covered. If item 15's part 2 is built first, this part adds these to it. |
+| Item 14's part 2 (the player card) | The card's title and tap read `NowPlaying` as part 1 sets it ("Locked chat", no picture); its tap on a locked chat calls `openLockedChat(chat)`. |
+| Item 22's part 2 (group info) | The Lock chat and Disappearing rows, as in contact info; `nonAdmin` from its "may edit info" flag. |
+| Item 25's part 2 (`UnlockGate`) | Its binding asks `requestDismissKeyguard` first, then, while `AppLock.locked`, this part's `Authenticator`; its call screen's "open the chat" goes through `LinkRouter`, so it passes the cover. Whichever of the two parts is built second wires it. |
+| Item 28's part 2 (the Settings list) | Replaces `SettingsHomeRoute`, keeping the Privacy and App lock rows' words, icons and keys. |
+
+#### Words, part 2
+
+All from the spec unless marked. `lock/` strings: "Locked", "Locked chat", "Unlock", "Set a screen lock in Android
+settings first". `core:data`: "Confirm it's you" (part 2 question 5). `chats/`: "Locked chats", "Locked chats, %d
+unread", "Lock", "Unlock", "Chat locked", "%d chats locked", "Chat unlocked", "%d chats unlocked", "Connect to
+WhatsApp to lock chats", "Couldn't lock this chat. Try again.", "Couldn't lock %d chats. Try again." (new, the plural
+of the spec's line), "Couldn't unlock this chat. Try again.", "Couldn't unlock %d chats. Try again." (new), "Locks 30
+seconds after you leave", "Locked chats don't show their name or messages in notifications.", "To lock a chat, select
+it and tap Lock.", "disappearing messages on" (new, TalkBack only). `settings/`: "Settings", "Privacy", "App lock",
+"On · %s", "Off", "Immediately", "After 1 minute", "After 5 minutes", "After 30 minutes", "Use your fingerprint or
+screen lock to open ZapFast.", "Use app lock", "Lock automatically", the Privacy rows, sections, choices and lines,
+"Loading…", "Couldn't load your privacy settings.", "Try again", "Connect to WhatsApp to change privacy settings.",
+"Couldn't change %s. Try again.", "This replaces the people you excluded on your phone", "Replace", "Cancel", "Change
+who's excluded on your phone.", "Saving", "Blocked contacts", "Blocked contacts · %d", "Blocked contacts can't call
+you or send you messages.", "No blocked contacts", "Unblock", "Block someone" (new, TalkBack only), "%s unblocked",
+"Connect to WhatsApp to change who's blocked.", "Disappearing messages", "Default message timer", "Message timer",
+"24 hours", "7 days", "90 days", "Default for new chats", "Not known yet", the timer lines and failures, "App lock is
+off because your phone has no screen lock.". `info/`: "Lock chat", "Disappearing", "Unarchive this chat to lock it"
+(new). Plurals use `plurals` resources.
+
+#### Screenshots
+
+Roborazzi, light and dark, against `docs/design/screens/` (DESIGN §13), with the sample scheme:
+- `core:designsystem`: `ZapLockScreen` (also 200 % text), `TimerBadge` on 56 and 40 dp avatars, `ZapSettingsRow`'s
+  four trailings, enabled and greyed, `ZapChoiceRows`, `ZapSwitchCard`.
+- `feature:lock`: the lock screen, the gate's `Closed` (with and without a screen lock).
+- `feature:settings`: Settings (On · After 1 minute, Off), App lock settings (on, off, no screen lock), Privacy
+  (loaded, loading with values, loading with none, failed, offline, a row saving, an except row), Last seen and
+  online, the choice screen, Blocked contacts (0, 1, 30 with one number only, checking, offline), Disappearing (each
+  choice, saving, non-admin, the default not known), the replace dialog.
+- `feature:chats`: the list with the Locked chats row (0 unread, 2 unread, no screen lock) under the Archived row,
+  the toolbar with Lock and with Lock dimmed, the folder (rows, selection with Unlock), a row with the timer badge.
+- `feature:chatinfo`: contact info's Lock chat (off, on, busy, greyed) and Disappearing rows.
+- `feature:conversation`: the header with the badge.
+- Right to left and 200 % text for Privacy, App lock settings and the folder. The screens with no mock (Last seen and
+  online, the choice screen, Blocked contacts, the gate, the badge) go to the owner as images for approval before the
+  pull request merges (DESIGN §13).
+
+#### Order of work, part 2
+
+9. **The platform:** the catalog entry, `BiometricAuthenticator`, `PromptHost`, `LockedChatRepository.locked`,
+   `ZapLockScreen`, `HiddenScreenEffect`, `LocalScreenCovered`, `SecureWindow`, `MainActivity` (the splash hold, the
+   cover, Recents, the flag), `LockRoute`, the shell holding ways in back, `LinkOpen.ShowLocked` and the notice.
+   Needs only part 1 and item 16's document.
+10. **Slice A's screens:** `ZapSettingsRow`, `ZapChoiceRows`, `ZapSwitchCard`, the Settings tab, App lock settings.
+    App lock can be turned on from here on.
+11. **Slice B's screens:** the gate and its wrapping in the shell, `relocate`, `openLockedChat`, the Locked chats row,
+    Lock in the toolbar, the folder, `lock_open`; contact info's Lock chat row and `VisibleChat.INFO`. After items 17
+    and 21's parts 2 merge.
+12. **Slices C and D:** Privacy, Last seen and online, the choice screen, Blocked contacts; Add after item 21's part 2.
+13. **Slice E:** Disappearing for a chat and the default, the contact info row, the badge on the list and the header.
+14. **The rest:** the "Ways in that later parts add" pieces for any of those parts already on `main`; the screenshots
+    for approval; the hands-on runs (spec "Hands-on checks"); `build.md`, the system reviews, DESIGN §15's rows.
+
+Each step leaves detekt, the unit tests and the screenshot tests passing; module first, then the full run once (TR-036).
+
+#### Risks, part 2
+
+- **A frame under the cover:** if `covered` were set a frame late, Recents or the screen could show a chat. Read in
+  `onStart` and `onResume`, before the frame; `MainActivityTest` checks that the first frame after a locked return
+  draws the lock screen only (Robolectric `ActivityScenario`, `moveToState(RESUMED)` with a locked fake). Noticed by
+  hand on both phones with "Immediately" (AC-4). If a chat is seen for a frame, the builder stops and asks.
+- **The splash hold** blocks the first frame on `appLock.settings`; the four stores are a few bytes, read in
+  milliseconds. A store that cannot be read is replaced by its default (part 1), so the hold cannot last.
+- **A dialog already open when a chat is locked on the phone** keeps the window it had, without `FLAG_SECURE`, until
+  it closes. Accepted: the screen under it turns hidden at once, and the dialog is closed by the owner's next tap.
+- **`BiometricPrompt` and recreation:** a recreated activity (a size change not in `configChanges`, a process
+  restart) loses the prompt; `detach` answers `false`, and the lock screen's "Unlock" asks again.
+- **The shell holding a way in while covered** keeps it until the next unlock, even after a cancel and a leave. If
+  the owner finds that surprising when tried by hand, a follow-up drops it on cancel.
+- **Items 15, 14, 22, 25 and 28's parts 2 are not written:** their pieces in "Ways in that later parts add" are this
+  plan's word for what they take; when one is written, it cites this table.
+- **Item 17's and 21's parts 2 are drafts:** this part uses their names as PR 144 and PR 148 have them on
+  2026-12-25. If either changes a name before it merges, the builder follows the merged name and notes it under
+  "Decided while building".
+
+#### Proof, part 2
+
+| Criterion | Shown by |
+|---|---|
+| AC-1 | `SettingsHomeViewModelTest` (Off, On with each time, loading); screenshots; `MainShellTest` (each row opens its key, back returns to the tab) |
+| AC-2 | `AppLockSettingsViewModelTest` (on and off with success, cancel and failure; a second tap while asking; each time; no screen lock and its link with `expectReturn`); screenshots |
+| AC-3 (screens) | `MainActivityTest` (cold start locked, a return within and after the time with `FakeTicker`, rotation keeps it unlocked) |
+| AC-4 | `MainActivityTest` (the cover: nothing drawn, no semantics under it, no input; the first frame), `MainShellTest` (a link, a notification address, `ShowLocked` and a shortcut held while covered and run after; the newest of two wins; a cancel keeps it), `LockViewModelTest` (once-only prompt, cancel, recent authentication) |
+| AC-5 (screens) | by hand: the call screen over the lock (item 25), Reply with the phone locked |
+| AC-6 | part 1's tests; `SecureWindowTest` (Recents on API 33 and the flag on API 31 and 32, Robolectric `@Config(sdk = …)`) |
+| AC-7 | `ChatsViewModelTest` (Lock shown and hidden by `canLock`; prompt cancel sends nothing; each `LockResult` notice; dimmed without a screen lock); screenshots |
+| AC-8 | `ContactInfoViewModelTest` (the switch on and off with the prompt; busy; greyed), `MainShellViewModelTest` (`relocate` on lock and unlock, Back order), `LockedChatGateTest` (a chat locked while open turns hidden, `entered`/`left`) |
+| AC-9 | `ChatsViewModelTest` (no row at 0, unread count, filters and search hide it), screenshots, `MainShellTest` (the tap opens through the gate) |
+| AC-10 (screens) | `LockedChatGateTest` (Closed with prompt success and cancel, Open, `Gone`, recent authentication opens without a prompt, rotation does not leave) |
+| AC-11 | `HiddenScreensTest`, `SecureWindowTest` (the lock screen, the gate open, the folder; an ordinary chat on API 33 not hidden; API 31 hides all while on); by hand on both phones |
+| AC-12 | `LockedChatsViewModelTest` (Unlock one and several, refused, the last closes), screenshots |
+| AC-14 (screens) | `MainShellTest` (`LinkOpen.Locked` and `ShowLocked` open the folder through the gate); the player card in item 14's part 2 |
+| AC-15 | `PrivacyViewModelTest` (each `PrivacyRead`, the subtitles, the except row, the replace dialog and its Cancel), screenshots |
+| AC-16 (screens) | `PrivacyViewModelTest` (a choice shown at once with `saving`, `Refused` puts it back with the notice, a second tap during saving) |
+| AC-17 (screens) | `PrivacyViewModelTest` (the switch writes `TypingSetting`) |
+| AC-18 | `BlockedViewModelTest` (0, 1, 30, Unblock with busy and outcome, Add's outcome shown on return, offline, checking), New chat's `PickToBlock` test in item 21's `NewChatViewModelTest`, screenshots |
+| AC-19 | `DisappearingViewModelTest` (each choice, each `TimerResult`, saving greys, non-admin, the default known and not), screenshots |
+| AC-20 | screenshots of the row and the header, `RowDescriptionTest` |
+| AC-23 (screens) | `LockViewModelTest` (a second way in shares one prompt), `BiometricAuthenticatorTest` (two asks one prompt, detach answers false, lockout answers false), `SettingsRowsTest` (TalkBack roles and "selected"), screenshots with reduced motion (shapes still) |
+| AC-24 | the hands-on runs below, in `build.md` |
+
+**Commands** (by the builder, in the owner's session): module first for each step (`:core:data`, `:core:designsystem`,
+`:feature:lock`, `:feature:settings`, `:feature:chats`, `:feature:chatinfo`, `:feature:conversation`, `:app`:
+compile, detekt, unit tests), then the full `spotlessCheck detekt lint test verifyRoborazziDebug` once. No Rust
+check: part 2 does not touch `rust/`, `core/` or `scripts/`. The device tests only through `scripts/phone-tests.ps1`,
+with the owner told first.
+
+**Hands-on (part 2)**, on both phones, per the spec's "Hands-on checks" and CLAUDE.md "Safety": app lock's switch,
+the four times, Recents, the launcher and a notification tap, and `FLAG_SECURE` on each hidden screen (a screenshot
+attempt shows Android's message), with no go-ahead needed; the share sheet, a link, notification Reply and a shortcut
+as ways in only into the test chat the owner names for that run; Lock and Unlock only of that chat, from the toolbar,
+the folder and contact info, unlocked again at the end; one privacy row only with the owner's go-ahead in that run,
+set back; block and unblock only a number the owner names, unblocked at the end; a timer only on a test chat the owner
+makes for it, set back to Off, and the default timer only with the owner's go-ahead, set back. The chat's name and
+number stay out of the repository, `build.md` and every screenshot.
+
+#### Document changes, part 2
+
+`docs/design/DESIGN.md`, in step 14's pull request, whose title starts `DESIGN:` as DESIGN's header asks (item 20's
+part 2 does the same at its build):
+- §11 "Onboarding & lock": **LockedChatGate** (the AppLock layout with the title "Locked chat", inside the shell, no
+  nav bar).
+- §11 "Chats": **LockedChats**' line reads "Locks 30 seconds after you leave" (the spec's words) in place of
+  "Unlocked for 30 seconds"; **Chats** gains the Locked chats row under the Archived row (56 dp `secondaryContainer`
+  circle with `lock`, quiet badge).
+- §11 "Settings": **LastSeen** (two `ZapChoiceRows` groups and the rule line), **PrivacyChoice** (one group and the
+  except line), **Blocked** (Privacy's layout: line, rows with avatar and Unblock, `person_add` in the bar).
+- §11 "Conversation" and "Chats": **TimerBadge** (40 % of the avatar, `secondaryContainer`, 2 dp `surface` ring,
+  filled `timer`).
+- §10: `LockedKey`, `PrivacyKey`, `AppLockSettingsKey` and `DisappearingKey` as named; `LastSeenKey`,
+  `PrivacyChoiceKey`, `BlockedKey` and `BlockPickKey` added.
+
+When built: `docs/system-review/09-settings-privacy-and-security.md` (the screens), `02-…` (the row, Lock, the
+folder), `03-…` (the badge, the gate), `10-platform.md` (the activity, the window flag, the prompt); DESIGN §15's
+rows for these screens marked built.
+
+#### Rejected alternatives, part 2
+
+- **The folder in `:feature:lock`:** its rows are the chat list's `ChatRow`, `toRow` and selection, and feature
+  modules cannot depend on each other (TRD §6.2). It lives beside Archived; `:feature:lock` keeps the lock screen and
+  the gate.
+- **A separate lock activity:** a second activity shows over the task's last screen for a frame on return and breaks
+  the "kept, not shown" rule; one cover in `MainActivity` decides before the first frame.
+- **Hiding what is under the lock by not composing it:** loses the open screen's state and scroll position, which the
+  spec keeps.
+- **`core-splashscreen`:** the minimum is API 31, where the platform splash and a pre-draw listener do the same with
+  no new library.
+- **`FLAG_SECURE` on the whole app at all times:** the spec keeps ordinary chats capturable on Android 13 and later.
+- **A prompt title per action:** part 1's `Authenticator` takes no argument; one honest title serves every ask, and
+  the screen behind the prompt already says what it is for (part 2 question 5).
 
 ### Rejected alternatives
 
@@ -738,6 +1414,25 @@ names, checked on the phone and set back.
 4. **EGM review of this plan:** I suggest running it, since the plan changes how the app guards every way in.
    **Answer (owner, 2026-12-24):** run; the result is in the header.
 5. **The TRD correction** (PR 114): merge it. **Answer (owner, 2026-12-24):** yes; merged.
+
+Part 2, answered by the owner (2026-12-25; the owner asked for every open suggestion to be taken and the EGM reviews
+kept running):
+
+1. **The Settings tab until item 28:** a short list with only Privacy and App lock, which item 28's part 2 replaces
+   with its full list, keeping the two rows. Answer: yes.
+2. **The splash:** Android 12's own splash held by a pre-draw listener until ZapFast knows whether it is locked, with
+   no splash library, since the minimum is Android 12. Answer: yes.
+3. **Where the folder lives:** in `:feature:chats` beside Archived, since it reuses the chat list's rows and
+   selection; `:feature:lock` keeps the lock screen and the gate. Answer: yes.
+4. **The timer badge:** a small circle with a timer at the avatar's corner, silent itself, with "disappearing
+   messages on" read as part of the row. The badge has no mock, so its screenshot goes to the owner. Answer: yes.
+5. **The prompt's title:** one title, "Confirm it's you", for every ask, with Back or a tap outside to cancel, since
+   Android allows no Cancel button beside the screen lock. Answer: yes.
+6. **A way in that arrives while locked** (a link, a notification, a shortcut) waits and opens after the next unlock,
+   even after a cancel; the newest one wins. Answer: yes.
+7. **Blocked contacts' Add:** item 21's New chat in a pick-only mode that leaves out blocked people and the new chat
+   rows, then item 21's Block dialog. Answer: yes.
+8. **EGM review of part 2:** run it. Answer: run; the result is in the header.
 
 ## Decided while building
 
