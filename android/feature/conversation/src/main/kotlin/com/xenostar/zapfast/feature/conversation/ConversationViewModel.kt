@@ -49,8 +49,8 @@ import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.SendOrigin
 import com.xenostar.zapfast.core.model.UploadId
 import com.xenostar.zapfast.core.model.Writable
+import com.xenostar.zapfast.feature.conversation.attach.AttachController
 import com.xenostar.zapfast.feature.conversation.attach.Attaching
-import com.xenostar.zapfast.feature.conversation.attach.words
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -123,7 +123,7 @@ constructor(
     private val forwards: ForwardRepository,
     private val pins: PinRepository,
     uploads: UploadRepository,
-    private val attaching: Attaching,
+    attaching: Attaching,
     opener: FileOpener
 ) : ViewModel() {
     @AssistedFactory
@@ -186,9 +186,12 @@ constructor(
     val snackbars: SharedFlow<Int> = composer.snackbars
     val scrollToBottom: SharedFlow<Unit> = composer.scrollToBottom
 
-    /** The one HD switch, and where the phone's camera writes (change 028). */
-    val hd: StateFlow<Boolean> = attaching.hd.hd
-    val camera: CameraFiles = attaching.camera
+    /** Files to send: picking them, and what became of them on the send preview (change 028). */
+    private val attach = AttachController(chat, attaching, composer, session.map { it != null })
+    val hd: StateFlow<Boolean> = attach.hd
+    val camera: CameraFiles = attach.camera
+    val wantsSend: Flow<Boolean> = attach.wantsSend
+    val sentLast: Flow<UploadId> = attach.sentLast
 
     private val notSent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
@@ -280,13 +283,13 @@ constructor(
         viewModelScope.launch { conversation.collect(::onWindow) }
         viewModelScope.launch { sending.all.collect { keepSelected(conversation.value) } }
         viewModelScope.launch {
-            // With a draft the send preview, over this chat, says it. Kept until the screen is back from the picker.
-            attaching.drafts.results.collect { (of, result) ->
-                if (of == chat && attaching.drafts.drafts.value[chat] == null && result.words().isNotEmpty()) {
-                    effectChannel.trySend(SelectionEffect.LeftOut(result.words()))
-                    refused.tryEmit(Unit)
-                }
+            attach.leftOut.collect { words ->
+                effectChannel.trySend(SelectionEffect.LeftOut(words))
+                refused.tryEmit(Unit)
             }
+        }
+        viewModelScope.launch {
+            attach.followSent { if (conversation.value.newestTrimmed) repository.reopenNewest(chat) }
         }
         viewModelScope.launch { sending.notices.collect { if (session.value != null) tell(it) } }
         viewModelScope.launch {
@@ -599,17 +602,11 @@ constructor(
 
     fun onAttach(page: AttachPage?) = composer.attach(page)
 
-    fun onHd(on: Boolean) = attaching.hd.set(on)
+    fun onHd(on: Boolean) = attach.setHd(on)
 
     fun onAttachProblem(words: Int) = tell(words)
 
-    /** Files to send: they go to the send preview, with the field's text and reply. */
-    fun onPicked(sources: List<String>, origin: SendOrigin) {
-        if (sources.isEmpty()) return
-        val (typed, reply) = composer.forMedia()
-        attaching.drafts.add(chat, sources, origin, typed, reply)
-        composer.attach(null)
-    }
+    fun onPicked(sources: List<String>, origin: SendOrigin) = attach.picked(sources, origin)
 
     fun onCancelUpload(id: UploadId) = sending.cancel(id)
 

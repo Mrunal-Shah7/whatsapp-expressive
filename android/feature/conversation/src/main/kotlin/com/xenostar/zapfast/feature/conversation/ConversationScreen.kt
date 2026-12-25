@@ -103,7 +103,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Items from the top of the list within which the next older page is asked for (plan 016). */
 private const val PAGE_AHEAD = 20
@@ -113,6 +115,9 @@ private const val DIVIDER_FROM_BOTTOM = 0.75f
 
 /** How long an own message sent from further up may take to reach the list, and still not rise there. */
 private const val SENT_FROM_ABOVE_MS = 2_000L
+
+/** How long what was sent from the preview may take to reach the list. */
+private const val SENT_SHOWS_MS = 5_000L
 
 private val SenderAvatarSize = 32.dp
 
@@ -139,11 +144,12 @@ fun ConversationRoute(
     onBack: () -> Unit,
     onOpenViewer: (ViewerRequest) -> Unit = {},
     onForward: (ForwardRequest) -> Unit = {},
-    onInfo: (MessageRef) -> Unit = {}
+    onInfo: (MessageRef) -> Unit = {},
+    onSend: () -> Unit = {}
 ) {
     val viewModel =
         hiltViewModel<ConversationViewModel, ConversationViewModel.Factory>(key = chatId) { it.create(chatId) }
-    ConversationRoute(viewModel, chatId, onTop, onBack, onOpenViewer, onForward, onInfo)
+    ConversationRoute(viewModel, chatId, onTop, onBack, onOpenViewer, onForward, onInfo, onSend)
 }
 
 /** The conversation on a [viewModel] made elsewhere, for tests without Hilt (change 025). */
@@ -156,6 +162,7 @@ internal fun ConversationRoute(
     onOpenViewer: (ViewerRequest) -> Unit = {},
     onForward: (ForwardRequest) -> Unit = {},
     onInfo: (MessageRef) -> Unit = {},
+    onSend: () -> Unit = {},
     rises: Rises = remember { Rises() }
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -166,6 +173,7 @@ internal fun ConversationRoute(
     val latestViewer by rememberUpdatedState(onOpenViewer)
     val latestForward by rememberUpdatedState(onForward)
     val latestInfo by rememberUpdatedState(onInfo)
+    val latestSend by rememberUpdatedState(onSend)
     val context = LocalContext.current
     val resources = LocalResources.current
     val reduceMotion by rememberUpdatedState(ZapTheme.state.reduceMotion)
@@ -175,6 +183,16 @@ internal fun ConversationRoute(
     val uri = LocalUriHandler.current
     LaunchedEffect(viewModel) {
         launch { viewModel.snackbars.collect { snackbars.showSnackbar(resources.getString(it)) } }
+        launch { viewModel.wantsSend.collect { if (it) latestSend() } }
+        launch {
+            viewModel.sentLast.collectLatest { last ->
+                // Once it is in the list, which would else stay at the message it showed.
+                withTimeoutOrNull(SENT_SHOWS_MS) {
+                    snapshotFlow { state.items }.first { items -> items.any { it.key == UPLOAD_KEY + last.value } }
+                }
+                listState.requestScrollToItem(0)
+            }
+        }
         launch {
             var forget: Job? = null
             viewModel.scrollToBottom.collect {
@@ -195,31 +213,9 @@ internal fun ConversationRoute(
             viewModel.effects.collectLatest { effect ->
                 when (effect) {
                     SelectionEffect.Copied -> haptics(ZapHaptic.Confirm)
-
-                    is SelectionEffect.CopiedNotice -> snackbars.showSnackbar(
-                        if (effect.count == 1) {
-                            resources.getString(R.string.conv_copied)
-                        } else {
-                            resources.getQuantityString(R.plurals.conv_copied_many, effect.count, effect.count)
-                        }
-                    )
-
-                    is SelectionEffect.LeftOut ->
-                        snackbars.showSnackbar(effect.words.joinToString(". ") { resources.getString(it) })
-
-                    is SelectionEffect.Failed -> snackbars.showSnackbar(resources.getString(effect.words))
-
-                    is SelectionEffect.Forwarded -> snackbars.showSnackbar(
-                        if (effect.failed == 0) {
-                            resources.getString(R.string.conv_forwarded_all)
-                        } else {
-                            resources.getQuantityString(R.plurals.conv_forward_failed, effect.failed, effect.failed)
-                        }
-                    )
-
                     is SelectionEffect.OpenForward -> latestForward(effect.request)
-
                     is SelectionEffect.OpenInfo -> latestInfo(effect.ref)
+                    is SelectionEffect.Notice -> snackbars.showSnackbar(effect.text(resources))
                 }
             }
         }

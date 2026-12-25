@@ -64,7 +64,9 @@ class SendDraftsTest {
             backgroundScope,
             StandardTestDispatcher(testScheduler)
         )
-        backgroundScope.launch { drafts.results.collect { results += it.second } }
+        backgroundScope.launch {
+            drafts.results.collect { all -> all.keys.forEach { chat -> drafts.takeResult(chat)?.let(results::add) } }
+        }
         runCurrent()
         return drafts
     }

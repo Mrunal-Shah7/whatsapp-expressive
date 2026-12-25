@@ -184,6 +184,23 @@ class ComposerController(
         return now.value.text to reply
     }
 
+    /**
+     * Photos went out with [typed] as a caption, and as the reply [replyId]: neither stays here. A text that is another
+     * by now stays, and so does one whose photo was taken out ([typed] null).
+     */
+    fun wentOut(typed: String?, replyId: String?) {
+        val now = state.value
+        if (replyId != null && (now.mode as? Mode.Reply)?.id == replyId) state.update { it.copy(mode = Mode.Normal) }
+        if (typed == null || now.mode is Mode.Edit || now.value.text != typed) return
+        removePreview()
+        dismissed.clear()
+        askedUrl = null
+        fill("")
+        draftJob?.cancel()
+        repository.saveDraft(chat, "")
+        stopTyping()
+    }
+
     /** The field has the focus. */
     fun focusTaken() = state.update { it.copy(wantsFocus = false) }
 

@@ -1,6 +1,7 @@
 package com.xenostar.zapfast.core.data.upload
 
 import com.xenostar.zapfast.core.model.ChatId
+import com.xenostar.zapfast.core.model.UploadId
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -9,8 +10,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 
-/** What of the composer went out with photos: [typed] as a caption, and the reply [replyId]. */
-data class SentMedia(val typed: String?, val replyId: String?) {
+/**
+ * What of the composer went out with photos: [typed] as a caption, and the reply [replyId]. [last] is the newest of the
+ * uploads, which the chat shows at its bottom.
+ */
+data class SentMedia(val typed: String?, val replyId: String?, val last: UploadId? = null) {
     override fun toString(): String = "SentMedia(typed=${typed != null}, reply=${replyId != null})"
 }
 

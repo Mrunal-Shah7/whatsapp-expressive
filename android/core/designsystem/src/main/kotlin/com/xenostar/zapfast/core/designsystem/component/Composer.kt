@@ -251,10 +251,10 @@ private fun PillRow(
 
 /**
  * The content of the reply and edit cards (change 018): an icon, a title in the primary colour, one line of body and a
- * close button.
+ * close button, unless there is no [onClose].
  */
 @Composable
-fun ComposerCard(icon: ZapIcon, title: String, body: String, closeLabel: String, onClose: () -> Unit) {
+fun ComposerCard(icon: ZapIcon, title: String, body: String, closeLabel: String?, onClose: (() -> Unit)?) {
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
@@ -272,7 +272,7 @@ fun ComposerCard(icon: ZapIcon, title: String, body: String, closeLabel: String,
                 overflow = TextOverflow.Ellipsis
             )
         }
-        ZapIconButton(ZapIcons.Close, closeLabel, onClose)
+        if (onClose != null) ZapIconButton(ZapIcons.Close, closeLabel, onClose)
     }
 }
 

@@ -20,12 +20,11 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -36,8 +35,10 @@ import kotlinx.coroutines.sync.withLock
 interface SendDrafts {
     val drafts: StateFlow<Map<ChatId, SendDraft>>
 
-    /** Picks of which something was left out. Not replayed. */
-    val results: SharedFlow<Pair<ChatId, PickResult>>
+    /** What was left out of a pick, by chat, until the screen that says it takes it with [takeResult]. */
+    val results: StateFlow<Map<ChatId, PickResult>>
+
+    fun takeResult(chat: ChatId): PickResult?
 
     /**
      * Adds what was picked to the chat's draft, or makes one: [typed] is then the first caption, and [reply] what the
@@ -84,9 +85,9 @@ constructor(
     @param:UploadDispatcher private val dispatcher: CoroutineDispatcher
 ) : SendDrafts {
     private val mutableDrafts = MutableStateFlow<Map<ChatId, SendDraft>>(emptyMap())
-    private val mutableResults = MutableSharedFlow<Pair<ChatId, PickResult>>(extraBufferCapacity = RESULTS)
+    private val mutableResults = MutableStateFlow<Map<ChatId, PickResult>>(emptyMap())
     override val drafts: StateFlow<Map<ChatId, SendDraft>> = mutableDrafts.asStateFlow()
-    override val results: SharedFlow<Pair<ChatId, PickResult>> = mutableResults.asSharedFlow()
+    override val results: StateFlow<Map<ChatId, PickResult>> = mutableResults.asStateFlow()
 
     /** Guards the draft map and what is beside it: the screen changes a draft while a pick joins it. */
     private val lock = Any()
@@ -138,7 +139,7 @@ constructor(
                 }
                 val joined = join(chat, number, picked, First(origin, typed?.takeIf { it.isNotBlank() }, reply))
                 val result = joined.result.copy(failure = failure)
-                if (result != PickResult(result.added)) mutableResults.tryEmit(chat to result)
+                if (result != PickResult(result.added)) mutableResults.update { it + (chat to result) }
                 joined.left.forEach { this@DefaultSendDrafts.sources.release(it.source) }
                 joined.items.forEach { thumbnail(chat, it) }
             }
@@ -206,6 +207,8 @@ constructor(
         if (!shown) picture.delete()
     }
 
+    override fun takeResult(chat: ChatId): PickResult? = mutableResults.getAndUpdate { it - chat }[chat]
+
     override fun show(chat: ChatId, id: String) = update(chat) { draft ->
         if (draft.items.any { it.id == id }) draft.copy(current = id) else draft
     }
@@ -256,6 +259,7 @@ constructor(
         val gone = synchronized(lock) {
             unlinks++
             typedItem.clear()
+            mutableResults.value = emptyMap()
             mutableDrafts.value.also { mutableDrafts.value = emptyMap() }
         }
         gone.values.forEach { forget(it.items, release = true) }
@@ -299,9 +303,5 @@ constructor(
     private fun change(chat: ChatId, id: String, change: (DraftItem) -> DraftItem) {
         val draft = mutableDrafts.value[chat] ?: return
         put(chat, draft.copy(items = draft.items.map { if (it.id == id) change(it) else it }))
-    }
-
-    private companion object {
-        const val RESULTS = 8
     }
 }

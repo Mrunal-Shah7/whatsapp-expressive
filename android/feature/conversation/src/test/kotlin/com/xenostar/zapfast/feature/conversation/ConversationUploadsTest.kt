@@ -237,20 +237,21 @@ class ConversationUploadsTest {
     fun whatWasLeftOutIsSaid() = selecting { vm ->
         fun said() = effects.filterIsInstance<SelectionEffect.LeftOut>().map { it.words }
         val both = PickResult(0, leftOutTooLarge = true, leftOutOverCount = true)
-        drafts.results.emit(ChatId("other") to both)
-        drafts.results.emit(maya.id to PickResult(0))
+        drafts.results.value = mapOf(ChatId("other") to both, maya.id to PickResult(0))
         runCurrent()
         assertTrue(said().isEmpty())
-        drafts.results.emit(maya.id to both)
-        drafts.results.emit(maya.id to PickResult(0, failure = UploadFailure.StorageFull))
+        drafts.results.value = mapOf(maya.id to both)
+        runCurrent()
+        drafts.results.value = mapOf(maya.id to PickResult(0, failure = UploadFailure.StorageFull))
         runCurrent()
         val limits = listOf(R.string.attach_over_size, R.string.attach_over_count)
         assertEquals(listOf(limits, listOf(R.string.media_storage_full)), said())
         val item = SendItem("content://a", "image/jpeg", 5L, null, SendOrigin.Gallery)
         drafts.drafts.value = mapOf(maya.id to SendDraft(listOf(DraftItem("a", item)), "a", SendOrigin.Gallery))
-        drafts.results.emit(maya.id to both)
+        drafts.results.value = mapOf(maya.id to both)
         runCurrent()
-        assertEquals(2, said().size)
+        assertEquals("the send preview says it", 2, said().size)
+        assertEquals(both, drafts.takeResult(maya.id))
         assertFalse(vm.hd.value)
     }
 

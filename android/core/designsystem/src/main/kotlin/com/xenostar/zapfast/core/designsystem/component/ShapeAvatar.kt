@@ -74,7 +74,11 @@ fun ShapeAvatar(
         remember(base, hero, size, fontScale) {
             base
                 .withAxes(INITIALS_WEIGHT)
-                .copy(fontSize = ((if (hero) HERO_INITIALS_RATIO else INITIALS_RATIO) * size.value / fontScale).sp)
+                .copy(
+                    fontSize = ((if (hero) HERO_INITIALS_RATIO else INITIALS_RATIO) * size.value / fontScale).sp,
+                    // A line that grew with the font scale would push them out of a small avatar.
+                    lineHeight = (base.lineHeight.value / fontScale).sp
+                )
         }
 
     Box(

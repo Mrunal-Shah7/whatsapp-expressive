@@ -8,6 +8,7 @@ import com.xenostar.zapfast.core.data.Conversation
 import com.xenostar.zapfast.core.data.Names
 import com.xenostar.zapfast.core.data.upload.CameraFiles
 import com.xenostar.zapfast.core.data.upload.HdSwitch
+import com.xenostar.zapfast.core.data.upload.MediaSent
 import com.xenostar.zapfast.core.data.upload.SendDrafts
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.MessageContent
@@ -129,5 +130,8 @@ internal fun SampleConversationScreen(
 )
 
 /** What a chat needs to attach files, on fakes. */
-internal fun attaching(drafts: SendDrafts = FakeSendDrafts(), camera: CameraFiles = FakeCameraFiles()) =
-    Attaching(drafts, HdSwitch(FakeSendQualityStore(), CoroutineScope(Dispatchers.Unconfined)), camera)
+internal fun attaching(
+    drafts: SendDrafts = FakeSendDrafts(),
+    camera: CameraFiles = FakeCameraFiles(),
+    sent: MediaSent = MediaSent()
+) = Attaching(drafts, HdSwitch(FakeSendQualityStore(), CoroutineScope(Dispatchers.Unconfined)), camera, sent)

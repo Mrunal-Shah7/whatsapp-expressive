@@ -37,10 +37,13 @@ import com.xenostar.zapfast.core.data.JumpState
 import com.xenostar.zapfast.core.data.ReplyRequests
 import com.xenostar.zapfast.core.data.VisibleChat
 import com.xenostar.zapfast.core.data.media.Handover
+import com.xenostar.zapfast.core.data.upload.MediaSent
+import com.xenostar.zapfast.core.data.upload.SentMedia
 import com.xenostar.zapfast.core.designsystem.theme.SchemeSource
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.CoreState
+import com.xenostar.zapfast.core.model.DraftItem
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.MessageRef
@@ -49,6 +52,9 @@ import com.xenostar.zapfast.core.model.Pin
 import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.Refusal
+import com.xenostar.zapfast.core.model.SendDraft
+import com.xenostar.zapfast.core.model.SendItem
+import com.xenostar.zapfast.core.model.SendOrigin
 import com.xenostar.zapfast.core.model.SendRefusal
 import com.xenostar.zapfast.core.model.UploadId
 import com.xenostar.zapfast.core.model.UploadKind
@@ -64,6 +70,7 @@ import com.xenostar.zapfast.core.testing.FakeLinkRepository
 import com.xenostar.zapfast.core.testing.FakeMediaRepository
 import com.xenostar.zapfast.core.testing.FakeMessageActionsRepository
 import com.xenostar.zapfast.core.testing.FakePinRepository
+import com.xenostar.zapfast.core.testing.FakeSendDrafts
 import com.xenostar.zapfast.core.testing.FakeTextClipboard
 import com.xenostar.zapfast.core.testing.FakeUploadRepository
 import com.xenostar.zapfast.core.testing.RecordingHaptics
@@ -97,6 +104,9 @@ class ConversationRouteTest {
     private val actions = FakeMessageActionsRepository()
     private val pins = FakePinRepository()
     private val uploads = FakeUploadRepository()
+    private val drafts = FakeSendDrafts()
+    private val mediaSent = MediaSent()
+    private var previews = 0
     private val link = FakeLinkRepository().apply { state.value = CoreState.Running(LinkStatus.Connected) }
     private val sample = SampleConversations.mayaMessages.first()
     private val viewModel by lazy {
@@ -118,7 +128,7 @@ class ConversationRouteTest {
             FakeForwardRepository(),
             pins,
             uploads,
-            attaching()
+            attaching(drafts, sent = mediaSent)
         ) { _, _, _ -> Handover.Opened }
     }
 
@@ -149,7 +159,8 @@ class ConversationRouteTest {
                     key(turned) {
                         if (!covered) {
                             rises = Rises()
-                            ConversationRoute(viewModel, maya.id.value, onTop = true, onBack = {}, rises = rises)
+                            ConversationRoute(viewModel, maya.id.value, onTop = true, onBack = {
+                            }, onSend = { previews++ }, rises = rises)
                         }
                     }
                 }
@@ -270,6 +281,65 @@ class ConversationRouteTest {
         covered = false
         rule.waitForIdle()
         rule.onNodeWithContentDescription("60 percent", substring = true).assertExists()
+    }
+
+    private fun covering(block: () -> Unit) {
+        covered = true
+        rule.waitForIdle()
+        block()
+        covered = false
+        rule.waitForIdle()
+    }
+
+    /** AC-9 (spec 028): the send preview is over the chat meanwhile. */
+    @Test
+    fun sendingMediaClearsWhatBecameACaption() {
+        show()
+        rule.mainClock.autoAdvance = true
+        rule.runOnIdle {
+            viewModel.onReply(message(3))
+            viewModel.onValueChange(TextFieldValue("Look"))
+        }
+        covering { mediaSent.tell(maya.id, SentMedia("Look", "n3")) }
+        assertEquals("", viewModel.composerUi.value.value.text)
+        assertEquals(ComposerUi.Mode.Normal, viewModel.composerUi.value.mode)
+        assertEquals("", composer.drafts.value[maya.id].orEmpty())
+    }
+
+    /** Another text by now, or one whose photo was taken out. */
+    @Test
+    fun aRefusedTextStays() {
+        show()
+        rule.mainClock.autoAdvance = true
+        rule.runOnIdle { viewModel.onValueChange(TextFieldValue("Look\nand this")) }
+        covering { mediaSent.tell(maya.id, SentMedia("Look", null)) }
+        covering { mediaSent.tell(maya.id, SentMedia(null, null)) }
+        assertEquals("Look\nand this", viewModel.composerUi.value.value.text)
+    }
+
+    @Test
+    fun sendingMediaGoesToTheBottom() {
+        show()
+        rule.mainClock.autoAdvance = true
+        rule.onNodeWithTag(LIST_TAG).performScrollToIndex(20)
+        rule.waitForIdle()
+        covering {
+            uploads.uploads.value = listOf(upload("a", UploadState.Waiting), upload("b", UploadState.Waiting))
+            mediaSent.tell(maya.id, SentMedia(null, null, UploadId("b")))
+        }
+        rule.onNodeWithContentDescription("caption b", substring = true).assertIsDisplayed()
+    }
+
+    /** With a draft the send preview is asked for, each time the chat is shown. */
+    @Test
+    fun aDraftOpensThePreview() {
+        show()
+        rule.mainClock.autoAdvance = true
+        assertEquals(0, previews)
+        val item = SendItem("content://a", "image/jpeg", 5L, null, SendOrigin.Gallery)
+        drafts.drafts.value = mapOf(maya.id to SendDraft(listOf(DraftItem("a", item)), "a", SendOrigin.Gallery))
+        rule.waitForIdle()
+        assertEquals(1, previews)
     }
 
     @Test

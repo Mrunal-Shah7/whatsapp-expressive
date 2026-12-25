@@ -121,6 +121,7 @@ class MainShellTest {
             },
             forward = { request, onDone -> Text("Forward ${request.ids}", Modifier.clickable(onClick = onDone)) },
             info = { ref, onBack -> Text("Info ${ref.id}", Modifier.clickable(onClick = onBack)) },
+            send = { to, onDone -> Text("Send to ${to.value}", Modifier.clickable(onClick = onDone)) },
             pictureInPictureClosed = { emptyFlow() }
         )
     }
@@ -177,6 +178,30 @@ class MainShellTest {
         rule.runOnIdle { shell.openForward(request) }
         rule.onNodeWithText("Forward [m]").performClick()
         rule.onNodeWithText("Viewer p").assertIsDisplayed()
+    }
+
+    /** Spec 028, "Leaving the chat": only over its own chat, and gone with it. */
+    @Test
+    fun theSendPreviewIsOverItsChatOnly() {
+        val shell = MainShellViewModel()
+        shell.openSend(ChatId("a"))
+        assertEquals(listOf<ShellKey>(ChatsKey), shell.stack.toList())
+        shell.open(ChatId("a"))
+        shell.openSend(ChatId("b"))
+        assertEquals(ConversationKey("a"), shell.top)
+        shell.openSend(ChatId("a"))
+        rule.setContent { Shell(shell) }
+        rule.onNodeWithText("Send to a").assertIsDisplayed()
+        // A notification leads to another chat, and then back.
+        rule.runOnIdle { shell.open(ChatId("b")) }
+        assertEquals(listOf(ChatsKey, ConversationKey("b")), shell.stack.toList())
+        rule.runOnIdle {
+            shell.open(ChatId("a"))
+            shell.openSend(ChatId("a"))
+        }
+        rule.onNodeWithText("Send to a").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(ChatsKey, ConversationKey("a")), shell.stack.toList())
     }
 
     /** Review of change 022: a second tap on a screen that is leaving closed the one under it too. */

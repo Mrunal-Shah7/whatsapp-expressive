@@ -155,7 +155,10 @@ class FakeSendDrafts : SendDrafts {
     )
 
     override val drafts = MutableStateFlow<Map<ChatId, SendDraft>>(emptyMap())
-    override val results = MutableSharedFlow<Pair<ChatId, PickResult>>(extraBufferCapacity = 8)
+    override val results = MutableStateFlow<Map<ChatId, PickResult>>(emptyMap())
+
+    override fun takeResult(chat: ChatId): PickResult? = results.value[chat].also { results.update { it - chat } }
+
     val added = mutableListOf<Added>()
     val discarded = mutableListOf<ChatId>()
 
