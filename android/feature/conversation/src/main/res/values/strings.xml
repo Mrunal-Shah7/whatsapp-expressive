@@ -41,6 +41,9 @@
     <string name="upload_percent">%d%%</string>
     <string name="upload_unreadable">Couldn\'t read the file</string>
     <string name="upload_too_large">Video too large to send</string>
+    <string name="attach_no_app">No app on this phone can do this</string>
+    <string name="attach_over_count">You can send up to 30 at a time</string>
+    <string name="attach_over_size">Files over 100 MB can\'t be sent yet</string>
     <string name="media_unavailable">No longer available</string>
     <string name="media_full_screen">Full screen</string>
     <string name="media_no_app">No app on this phone can open this file</string>

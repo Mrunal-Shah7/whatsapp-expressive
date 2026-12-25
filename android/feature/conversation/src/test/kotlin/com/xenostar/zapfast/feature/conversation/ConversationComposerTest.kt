@@ -34,12 +34,13 @@ class ConversationComposerTest {
         onSend = { calls.add("send") },
         onSave = { calls.add("save") },
         onCancel = { calls += "cancel" },
-        onClosePreview = { calls += "close" }
+        onClosePreview = { calls += "close" },
+        onAttach = { calls += "attach:$it" }
     )
 
     private fun show(state: ComposerUi) = rule.setContent { ZapTheme { ConversationComposer(state, callbacks) } }
 
-    /** AC-1: a field, no emoji, attach or camera, and a mic that reads as unavailable. */
+    /** AC-1: a field, no emoji, and a mic that reads as unavailable. */
     @Test
     fun writableChatShowsFieldAndInertMic() {
         show(ComposerUi())
@@ -48,6 +49,28 @@ class ConversationComposerTest {
         val mic = rule.onNodeWithContentDescription("Record voice message").fetchSemanticsNode().config
         assertEquals("unavailable", mic[SemanticsProperties.StateDescription])
         rule.onNodeWithContentDescription("Emoji").assertDoesNotExist()
+    }
+
+    /** AC-1 (spec 028): the camera button opens the sheet on the camera's page. */
+    @Test
+    fun attachAndCameraOpenTheSheet() {
+        show(ComposerUi())
+        rule.onNodeWithContentDescription("Attach").performClick()
+        rule.onNodeWithContentDescription("Camera").performClick()
+        assertEquals(listOf("attach:Share", "attach:Camera"), calls)
+    }
+
+    /** A text can become a caption (spec 028), so Attach stays beside it. */
+    @Test
+    fun textHidesOnlyTheCamera() {
+        show(ComposerUi(value = TextFieldValue("Hi"), canSend = true))
+        rule.onNodeWithContentDescription("Attach").assertExists()
+        rule.onNodeWithContentDescription("Camera").assertDoesNotExist()
+    }
+
+    @Test
+    fun editingHidesAttachAndCamera() {
+        show(ComposerUi(mode = Mode.Edit("m3", "Old")))
         rule.onNodeWithContentDescription("Attach").assertDoesNotExist()
         rule.onNodeWithContentDescription("Camera").assertDoesNotExist()
     }

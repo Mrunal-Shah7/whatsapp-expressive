@@ -1,15 +1,24 @@
 package com.xenostar.zapfast.feature.conversation
 
 import android.content.Context
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.data.ReplyRequests
 import com.xenostar.zapfast.core.data.VisibleChat
 import com.xenostar.zapfast.core.data.media.Handover
+import com.xenostar.zapfast.core.designsystem.component.AttachPage
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.CoreState
+import com.xenostar.zapfast.core.model.DraftItem
 import com.xenostar.zapfast.core.model.LinkStatus
+import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.PendingUpload
+import com.xenostar.zapfast.core.model.PickResult
+import com.xenostar.zapfast.core.model.Receipt
+import com.xenostar.zapfast.core.model.SendDraft
+import com.xenostar.zapfast.core.model.SendItem
+import com.xenostar.zapfast.core.model.SendOrigin
 import com.xenostar.zapfast.core.model.UploadFailure
 import com.xenostar.zapfast.core.model.UploadId
 import com.xenostar.zapfast.core.model.UploadKind
@@ -27,6 +36,7 @@ import com.xenostar.zapfast.core.testing.FakeMediaRepository
 import com.xenostar.zapfast.core.testing.FakeMessageActionsRepository
 import com.xenostar.zapfast.core.testing.FakeMessageActionsRepository.Call
 import com.xenostar.zapfast.core.testing.FakePinRepository
+import com.xenostar.zapfast.core.testing.FakeSendDrafts
 import com.xenostar.zapfast.core.testing.FakeTextClipboard
 import com.xenostar.zapfast.core.testing.FakeUploadRepository
 import com.xenostar.zapfast.core.testing.MainDispatcherRule
@@ -38,6 +48,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -56,6 +67,7 @@ class ConversationUploadsTest {
     private val link = FakeLinkRepository()
     private val actions = FakeMessageActionsRepository()
     private val uploads = FakeUploadRepository()
+    private val drafts = FakeSendDrafts()
     private val effects = mutableListOf<SelectionEffect>()
     private val now = SampleConversations.mayaMessages.maxOf { it.timeMs } + 60_000L
     private val clock = Clock.fixed(Instant.ofEpochMilli(now), ZoneOffset.UTC)
@@ -77,7 +89,8 @@ class ConversationUploadsTest {
         ReplyRequests(),
         FakeForwardRepository(),
         FakePinRepository(),
-        uploads
+        uploads,
+        attaching(drafts)
     ) { _, _, _ -> Handover.Opened }
 
     /** The chat on screen. */
@@ -200,5 +213,66 @@ class ConversationUploadsTest {
         uploads.notices.emit(UploadNotice(maya.id, UploadFailure.StorageFull))
         runCurrent()
         assertEquals(3, failed().size)
+    }
+
+    /** AC-9 (spec 028): what is picked takes the text and the reply along; the sheet closes. */
+    @Test
+    fun aPickTakesTheTextAndTheReply() = selecting { vm ->
+        vm.onValueChange(TextFieldValue("Look"))
+        vm.onReply(SampleConversations.mayaMessages.last())
+        vm.onAttach(AttachPage.Share)
+        assertEquals(AttachPage.Share, vm.composerUi.value.attach)
+        vm.onPicked(emptyList(), SendOrigin.Gallery)
+        assertEquals("nothing was picked", AttachPage.Share, vm.composerUi.value.attach)
+        vm.onPicked(listOf("content://a"), SendOrigin.Gallery)
+        assertNull(vm.composerUi.value.attach)
+        val added = drafts.added.single()
+        assertEquals(listOf("content://a"), added.sources)
+        assertEquals("Look" to "m6", added.typed to added.reply?.id)
+        assertEquals("the field keeps it until it is sent", "Look", vm.composerUi.value.value.text)
+    }
+
+    /** Only this chat's, and only when there is no send preview to say it. */
+    @Test
+    fun whatWasLeftOutIsSaid() = selecting { vm ->
+        fun said() = effects.filterIsInstance<SelectionEffect.LeftOut>().map { it.words }
+        val both = PickResult(0, leftOutTooLarge = true, leftOutOverCount = true)
+        drafts.results.emit(ChatId("other") to both)
+        drafts.results.emit(maya.id to PickResult(0))
+        runCurrent()
+        assertTrue(said().isEmpty())
+        drafts.results.emit(maya.id to both)
+        drafts.results.emit(maya.id to PickResult(0, failure = UploadFailure.StorageFull))
+        runCurrent()
+        val limits = listOf(R.string.attach_over_size, R.string.attach_over_count)
+        assertEquals(listOf(limits, listOf(R.string.media_storage_full)), said())
+        val item = SendItem("content://a", "image/jpeg", 5L, null, SendOrigin.Gallery)
+        drafts.drafts.value = mapOf(maya.id to SendDraft(listOf(DraftItem("a", item)), "a", SendOrigin.Gallery))
+        drafts.results.emit(maya.id to both)
+        runCurrent()
+        assertEquals(2, said().size)
+        assertFalse(vm.hd.value)
+    }
+
+    /** The attach sheet is not there while editing, and what is edited is no caption. */
+    @Test
+    fun theAttachSheetGoesWithTheComposer() = runTest(main.dispatcher) {
+        val repository = FakeComposerRepository()
+        val composer = ComposerController(maya.id, backgroundScope, clock, repository)
+        composer.update(maya, connected = true, emptySet(), emptyList()) { null }
+        composer.attach(AttachPage.Camera)
+        assertEquals(AttachPage.Camera, composer.ui.value.attach)
+        val mine = SampleConversations.mayaMessages.last { it.fromMe && it.content is MessageContent.Text }
+        composer.edit(mine.copy(timeMs = clock.millis(), receipt = Receipt.Read))
+        assertNull(composer.ui.value.attach)
+        composer.attach(AttachPage.Share)
+        assertNull("not while editing", composer.ui.value.attach)
+        assertEquals("" to null, composer.forMedia())
+        composer.cancel()
+        composer.attach(AttachPage.Share)
+        assertEquals(AttachPage.Share, composer.ui.value.attach)
+        repository.blocked.value = setOf(maya.id.value)
+        runCurrent()
+        assertNull("nor where the owner cannot write", composer.ui.value.attach)
     }
 }

@@ -69,6 +69,9 @@ sealed interface SelectionEffect {
     /** Something did not work: [words] is the string to show. */
     data class Failed(val words: Int) : SelectionEffect
 
+    /** What a pick left out, one sentence for each reason (change 028). */
+    data class LeftOut(val words: List<Int>) : SelectionEffect
+
     /** A forward is over; [failed] messages did not reach every chat. */
     data class Forwarded(val failed: Int) : SelectionEffect
 

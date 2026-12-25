@@ -6,13 +6,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.xenostar.zapfast.core.data.Conversation
 import com.xenostar.zapfast.core.data.Names
+import com.xenostar.zapfast.core.data.upload.CameraFiles
+import com.xenostar.zapfast.core.data.upload.HdSwitch
+import com.xenostar.zapfast.core.data.upload.SendDrafts
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.markup.MarkupMention
 import com.xenostar.zapfast.core.model.markup.parseMarkup
 import com.xenostar.zapfast.core.samples.SampleChats
 import com.xenostar.zapfast.core.samples.SampleConversations
+import com.xenostar.zapfast.core.testing.FakeCameraFiles
+import com.xenostar.zapfast.core.testing.FakeSendDrafts
+import com.xenostar.zapfast.core.testing.FakeSendQualityStore
+import com.xenostar.zapfast.feature.conversation.attach.Attaching
 import java.time.Clock
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 
 internal val sampleNames =
     Names(SampleConversations.contacts, setOf(SampleConversations.OWN_ID), "You", "Unknown") { "+$it" }
@@ -118,3 +127,7 @@ internal fun SampleConversationScreen(
     selectionCallbacks = selectionCallbacks,
     onJumped = onJumped
 )
+
+/** What a chat needs to attach files, on fakes. */
+internal fun attaching(drafts: SendDrafts = FakeSendDrafts(), camera: CameraFiles = FakeCameraFiles()) =
+    Attaching(drafts, HdSwitch(FakeSendQualityStore(), CoroutineScope(Dispatchers.Unconfined)), camera)

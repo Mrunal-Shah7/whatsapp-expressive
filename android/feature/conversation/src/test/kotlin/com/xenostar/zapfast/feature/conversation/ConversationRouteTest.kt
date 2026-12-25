@@ -117,7 +117,8 @@ class ConversationRouteTest {
             ReplyRequests(),
             FakeForwardRepository(),
             pins,
-            uploads
+            uploads,
+            attaching()
         ) { _, _, _ -> Handover.Opened }
     }
 

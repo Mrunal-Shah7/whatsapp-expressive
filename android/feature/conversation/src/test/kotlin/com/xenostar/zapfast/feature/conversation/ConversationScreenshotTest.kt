@@ -10,6 +10,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.data.Conversation
 import com.xenostar.zapfast.core.data.PhoneHistory
+import com.xenostar.zapfast.core.designsystem.component.AttachPage
 import com.xenostar.zapfast.core.model.PendingUpload
 import com.xenostar.zapfast.core.model.Pin
 import com.xenostar.zapfast.core.model.UploadFailure
@@ -257,5 +258,16 @@ class ConversationScreenshotTest {
         SampleConversationScreen(
             mayaState.copy(items = sampleItems(conversation, group = false), status = StatusLine.None, online = false)
         )
+    }
+
+    /** AC-1 (spec 028), with what is built: Gallery, Camera and Document. */
+    @Test
+    fun attachSheet() = rule.captureScreen("AttachSheet", setOf(Variant.Dark, Variant.Light)) {
+        SampleConversationScreen(mayaState, composer = ComposerUi(attach = AttachPage.Share))
+    }
+
+    @Test
+    fun attachCamera() = rule.captureScreen("AttachSheetCamera", setOf(Variant.Dark)) {
+        SampleConversationScreen(mayaState, composer = ComposerUi(attach = AttachPage.Camera))
     }
 }

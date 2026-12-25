@@ -95,7 +95,8 @@ class MessageActionsViewModelTest {
         replies,
         forwards,
         pins,
-        FakeUploadRepository()
+        FakeUploadRepository(),
+        attaching()
     ) { _, _, _ -> Handover.Opened }
 
     private fun test(block: suspend TestScope.(ConversationViewModel) -> Unit) = runTest(main.dispatcher) {

@@ -65,6 +65,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import com.xenostar.zapfast.core.data.JumpState
+import com.xenostar.zapfast.core.designsystem.component.AttachActions
+import com.xenostar.zapfast.core.designsystem.component.AttachPage
+import com.xenostar.zapfast.core.designsystem.component.AttachSheetContent
 import com.xenostar.zapfast.core.designsystem.component.DatePill
 import com.xenostar.zapfast.core.designsystem.component.DoodleBackground
 import com.xenostar.zapfast.core.designsystem.component.HIGHLIGHT_MS
@@ -75,6 +78,7 @@ import com.xenostar.zapfast.core.designsystem.component.TypingBubble
 import com.xenostar.zapfast.core.designsystem.component.UnreadDivider
 import com.xenostar.zapfast.core.designsystem.component.WindowOnScreenEffect
 import com.xenostar.zapfast.core.designsystem.component.WindowVisibleEffect
+import com.xenostar.zapfast.core.designsystem.component.ZapSheet
 import com.xenostar.zapfast.core.designsystem.expressive.ZapSmallFab
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.haptics.ZapHaptic
@@ -85,7 +89,9 @@ import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.ForwardRequest
 import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.Receipt
+import com.xenostar.zapfast.core.model.SendRules
 import com.xenostar.zapfast.core.model.ViewerRequest
+import com.xenostar.zapfast.feature.conversation.attach.rememberAttach
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -155,6 +161,8 @@ internal fun ConversationRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val composer by viewModel.composerUi.collectAsStateWithLifecycle()
     val media by viewModel.media.collectAsStateWithLifecycle()
+    val hd by viewModel.hd.collectAsStateWithLifecycle()
+    val attach = rememberAttach(SendRules.MAX_ITEMS, viewModel.camera, viewModel::onAttachProblem, viewModel::onPicked)
     val latestViewer by rememberUpdatedState(onOpenViewer)
     val latestForward by rememberUpdatedState(onForward)
     val latestInfo by rememberUpdatedState(onInfo)
@@ -195,6 +203,9 @@ internal fun ConversationRoute(
                             resources.getQuantityString(R.plurals.conv_copied_many, effect.count, effect.count)
                         }
                     )
+
+                    is SelectionEffect.LeftOut ->
+                        snackbars.showSnackbar(effect.words.joinToString(". ") { resources.getString(it) })
 
                     is SelectionEffect.Failed -> snackbars.showSnackbar(resources.getString(effect.words))
 
@@ -253,8 +264,17 @@ internal fun ConversationRoute(
                 onSave = viewModel::onSave,
                 onCancel = viewModel::onCancel,
                 onClosePreview = viewModel::onClosePreview,
-                onFocusTaken = viewModel::onFocusTaken
+                onFocusTaken = viewModel::onFocusTaken,
+                onAttach = viewModel::onAttach
             ),
+        attach = AttachActions(
+            hd = hd,
+            onHd = viewModel::onHd,
+            onGallery = attach.gallery,
+            onDocument = attach.document,
+            onPhoto = attach.photo,
+            onVideo = attach.video
+        ),
         bubbleActions =
             BubbleActions(
                 onReply = viewModel::onReply,
@@ -317,6 +337,7 @@ fun ConversationScreen(
     clock: Clock = Clock.systemDefaultZone(),
     composer: ComposerUi = ComposerUi(),
     composerCallbacks: ComposerCallbacks = ComposerCallbacks(),
+    attach: AttachActions = AttachActions(),
     bubbleActions: BubbleActions = BubbleActions(),
     selectionCallbacks: SelectionCallbacks = SelectionCallbacks(),
     onJumped: () -> Unit = {},
@@ -348,6 +369,12 @@ fun ConversationScreen(
         val now = remember(state.items) { Instant.now(clock) }
         state.panel?.let { panel ->
             ConversationPanel(panel, selectionCallbacks) { formats.moment(it, now.toEpochMilli(), zone) }
+        }
+        composer.attach?.let { page ->
+            ZapSheet({ callbacks.onAttach(null) }) {
+                BackHandler(page == AttachPage.Camera) { callbacks.onAttach(AttachPage.Share) }
+                AttachSheetContent(page, attach, callbacks.onAttach)
+            }
         }
         DoodleBackground(enabled = true, offsetY = { 0f }, modifier = modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
