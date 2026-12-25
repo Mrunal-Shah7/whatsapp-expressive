@@ -1,6 +1,6 @@
 # Plan: sending photos, videos and documents
 
-**Status:** Agreed (owner, 2026-12-22)
+**Status:** Building (part 1; agreed: owner, 2026-12-22)
 **Triage:** [TR-055](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/media-send-bridge`, then
 `feature/media-send-data`, from `main`; part 2 on `feature/media-send-screens` (see "Two parts")
 **EGM review:** plan 2026-12-22: 2 blocker, 29 major, 37 nit; 59 fixed, 0 contested, 3 escalated, 6 declined
