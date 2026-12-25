@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -41,6 +41,9 @@ import com.xenostar.zapfast.core.model.markup.plainMarkup
 import java.io.File
 
 private const val PERCENT = 100f
+
+/** Round the ring and the words under it, without cutting into either. */
+private val TapShape = RoundedCornerShape(16.dp)
 
 /** What a tap on an upload's badge does. */
 private enum class UploadTap { Cancel, Retry, None }
@@ -76,7 +79,7 @@ internal fun UploadBubble(
             UploadTap.None -> Unit
         }
     }
-    val taps = if (tap == UploadTap.None) Modifier else Modifier.clip(CircleShape).clickable(onClick = act)
+    val taps = if (tap == UploadTap.None) Modifier else Modifier.clip(TapShape).clickable(onClick = act)
     val document = upload.kind == UploadKind.Document
     MessageBubble(
         outgoing = true,
