@@ -26,8 +26,9 @@ not touch (CLAUDE.md, the cycle, rule 10).
   `MainActivity`, the chat list's one-time sheet and its store, the manifest entries, the locked notification's removal
   when the chat list opens, the screenshots and the hands-on runs. "Part 2" lists what it will hold; it goes back to
   the owner before it is built.
-- **When:** part 2 is written once the overhaul is done and item 15's part 2 has merged. Building either part starts
-  after that, in the owner's own Claude Code session; nothing is built in this environment (owner, 2026-12-22).
+- **When:** part 2 is written now that the overhaul is merged (owner, 2026-12-25), against item 15's part 2 as its
+  plan names it, and checked again once that plan is agreed. Building either part starts after item 15's part 2 has
+  merged, in the owner's own Claude Code session; nothing is built in this environment (owner, 2026-12-22).
 
 ### What part 1 needs from earlier items
 
@@ -480,20 +481,269 @@ Commands: the core build and the Rust checks; then, module by module, compile, d
 `:feature:conversation` and `:app`; then `spotlessCheck detekt lint test verifyRoborazziDebug`. No phone test in
 part 1.
 
-### Part 2
+### Part 2: starting it, the actions, the tap and the sheet
 
-Written at the time "When" gives. It will hold:
-- **starting** `ChatAlerts`, `FailedSends` and the poster from `ZapFastApplication`, and `createChannels()`;
-- **`ConnectionService`** calling `NotificationActions.handle` for `REPLY` and `MARK_READ`;
-- **the tap** through item 15's `EXTRA_CHAT` route, opening as a chat-list tap does, and `zapfast-notify://open/list`
-  opening the chat list;
-- **the one-time sheet** on the chat list (after the `DESIGN:` pull request for it), its "asked" store, the official
-  app check;
-- **the manifest:** `<queries>` for `com.whatsapp` and `WAKE_LOCK`;
-- **the locked notification's removal** when the chat list opens;
-- **the screenshots** of the sheet (dark, light, right to left, 200 % text);
-- **the hands-on runs** in the test chats, with each AC's hands-on part, the count of refused posts and the owner's
-  launcher's dot for "Message not sent".
+**Status of part 2:** Agreed (owner, 2026-12-25; the owner asked for every open suggestion to be taken). **EGM review
+of part 2:** plan 2026-12-25: 5 blocker, 22 major, 20 nit; 44 fixed, 0 contested, 1 escalated, 2 declined; re-check
+2026-12-25: 2 blocker, 10 major; 12 fixed. **Branch:** `feature/notifications-screens`, from `main`, once part 1 and item
+15's part 2 have merged.
+
+Checked against `main` at `24a1b72` (the overhaul merged in PR 130; item 11 merged; item 13's bridge merged in PR 140)
+and the core at `f3e6f0b`. Part 1 and item 15 are not built yet, so this part names their pieces as their agreed plans
+do: part 1's `ChatAlerts`, `FailedSends`, `HeldReads`, `NotificationPoster`, `NotificationActions`, `NotifyWakeLock`
+and `MessageNotifications.createChannels()`; item 15's `EXTRA_CHAT`, `LinkRouter` (`core:data`, `data/link/`), its
+`LinkOpen` and `ShortcutPublisher`, and its part 2's `onNewIntent` and the shell opening a chat (plan 030, "Part 2").
+Item 15's part 2 is not written yet; when it is agreed, this part is checked against it again before it is built
+(owner, part 2 question 4).
+
+**Words of this part:** *the sheet* is the F-NOT-11 sheet, `AnnounceSheet`. *The official app* is the package
+`com.whatsapp`. *Asked* is the one flag the sheet keeps.
+
+#### What is on `main` today
+
+| Place | Today | What this part needs |
+|---|---|---|
+| `ZapFastApplication.onCreate` (`app/…/ZapFastApplication.kt` 24-27) | Starts only `ProcessAppForeground.observe()`; its KDoc says "It starts nothing" | The channels and part 1's watchers, started once in the main process |
+| `ConnectionService.onCreate` (`service/…/ConnectionService.kt` 52-55) | Calls `ConnectionNotifications.createChannels()`, which makes the `connection` and `errors` channels | Unchanged |
+| `ConnectionService.onStartCommand` (same file, 57-68) | Starts in the foreground first, then the controller; the intent's action is only logged (`ConnectionServiceStarter.reason`, 27-34: `screen`, `boot`, `update`, `restart`, else `other`) | Reply and Mark as read handed on after that, and two more reasons |
+| `MainActivity` (`app/…/MainActivity.kt`) | No `onNewIntent`, no `EXTRA_CHAT`; `launchMode` is the default | Item 15's part 2 adds the route and `launchMode`; this part adds the notification's two addresses to it |
+| `MainShellViewModel` (`app/…/shell/MainShell.kt`) | `open(chat)` (116-125) opens a conversation over the current destination; `select(ChatsKey)` (154-159) clears the stack to Chats | A tap calls `select(ChatsKey)` and then `open(chat)` ("The tap") |
+| `ChatsRoute` (`feature/chats/…/ChatsScreen.kt` 63-106) | A `LifecycleResumeEffect` (72-76) ticks the clock on each resume; no sheet | The sheet, and "the chat list opened" on each resume |
+| `ChatsViewModel` (`feature/chats/…/ChatsViewModel.kt` 45-53) | Injects `ChatRepository`, `LinkRepository`, `ComposerRepository`, `Clock`, `ZoneProvider` and its dispatcher; nine flows in one `combine` (113-131) | Also `ChatAlerts`, `AnnounceAskStore`, `OfficialApp`, `LinkedStore` and `LinkRouter` |
+| `ZapSheet` (`core/designsystem/…/component/ZapSheet.kt` 29) | A plain `ModalBottomSheet` that every sheet uses (item 11's `PinTimeSheet`, `PinsSheet`); it reads no motion setting | Used as it is |
+| App manifest (`app/src/main/AndroidManifest.xml`) | No `<queries>` | Unchanged; `<queries>` goes in `core:data`'s ("Files that change") |
+| `:core:notifications` | Only `build.gradle.kts`; no `src/`, no manifest | Part 1's code, and a manifest with `WAKE_LOCK` |
+| Debug `:sample` process (`app/src/debug/AndroidManifest.xml`) | `SampleHostActivity` runs in its own process, and `ZapFastApplication.onCreate` runs there too | Nothing starts there ("Starting it") |
+
+#### Files that change
+
+Module paths (`app/`, `core/`, `feature/`, `service/`) are under `android/`; `docs/`, `scripts/`, `.github/` and
+`CLAUDE.md` are at the repository root.
+
+| File | Change |
+|---|---|
+| `core/notifications/src/main/kotlin/com/xenostar/zapfast/core/notifications/NotificationsStarter.kt` | new: `@Singleton class NotificationsStarter @Inject constructor(notifications: MessageNotifications, alerts: ChatAlerts, failed: FailedSends, held: HeldReads, poster: NotificationPoster)` with `fun start()`: `notifications.createChannels()`, then `alerts.start()`, `failed.start()`, `held.start()` and `poster.start()`, in that order; an `AtomicBoolean` makes a second call do nothing |
+| `core/notifications/src/main/kotlin/com/xenostar/zapfast/core/notifications/NotificationIntents.kt` | new: `object NotificationIntents` with `REPLY = "com.xenostar.zapfast.REPLY"`, `MARK_READ = "com.xenostar.zapfast.MARK_READ"`, `SERVICE = "com.xenostar.zapfast.service.ConnectionService"`, `ACTIVITY = "com.xenostar.zapfast.MainActivity"` and `SCHEME = "zapfast-notify"`; the service reads them, since `:service` depends on `:core:notifications` and not the other way round |
+| `core/notifications/src/main/kotlin/com/xenostar/zapfast/core/notifications/MessageNotifications.kt` and its test (part 1) | edited: the actions and the tap use `ComponentName(context, NotificationIntents.SERVICE)` and `ACTIVITY`, and `SCHEME`, in place of part 1's own strings |
+| `core/notifications/build.gradle.kts` | edited: `androidTestImplementation(libs.androidx.test.runner)` and `libs.androidx.test.ext.junit`, as `service/build.gradle.kts` has; both are already in the catalog |
+| `core/notifications/src/androidTest/AndroidManifest.xml` | new: `POST_NOTIFICATIONS`, so the test can grant it as `ConnectionNotificationsTest` does |
+| `core/notifications/src/main/AndroidManifest.xml` | new: `WAKE_LOCK` for `NotifyWakeLock`, since lint checks permissions per module (the comment in `core/data/src/main/AndroidManifest.xml`) |
+| `core/data/src/main/kotlin/com/xenostar/zapfast/core/data/notify/HeldReads.kt` | edited: `fun start()` added to the interface; it collects `bridge.state` (send the held reads on connect) and `LinkedStore.linked` (clear the file on unlink), the two inputs part 1 gives; part 1's `HeldReadsTest` calls `start()` first |
+| `core/notifications/src/main/kotlin/com/xenostar/zapfast/core/notifications/NotificationPoster.kt` | edited: `fun start()` named, which part 1 only says is started in part 2 |
+| `app/src/main/kotlin/com/xenostar/zapfast/ZapFastApplication.kt` | edited: injects `NotificationsStarter`; when `startsNotifications(Application.getProcessName(), packageName, Build.FINGERPRINT)` is true, calls `start()` after `foreground.observe()` and before item 15's `ShortcutPublisher.start()`; the KDoc says what it starts |
+| `app/src/main/kotlin/com/xenostar/zapfast/StartPolicy.kt` | edited: `fun startsNotifications(processName: String, packageName: String, fingerprint: String): Boolean`, true in the main process and false under Robolectric (`fingerprint == "robolectric"`), so the existing `app` Robolectric tests never build the real bridge through the starter |
+| `app/build.gradle.kts` | edited: `implementation(project(":core:notifications"))` |
+| `service/src/main/kotlin/com/xenostar/zapfast/service/NotificationActionRoute.kt` | new: `fun notificationAction(action: String?): Boolean`, true for `NotificationIntents.REPLY` and `MARK_READ` only, so the routing is a plain function, as `ConnectionServiceStarter.reason` is |
+| `service/src/main/kotlin/com/xenostar/zapfast/service/ConnectionService.kt` | edited: in the refused branch, `actions.refused(intent)` for a notification action before `stopSelf`; after the controller is started, `notificationAction(intent?.action)` sends the intent to `NotificationActions.handle(intent)` on `appScope` ("Reply and Mark as read") |
+| `service/src/main/kotlin/com/xenostar/zapfast/service/ConnectionServiceStarter.kt` | edited: `reason` names `reply` and `mark-read` |
+| `service/src/main/kotlin/com/xenostar/zapfast/service/NotificationActions.kt` (part 1) | edited: the not-linked case and `fun refused(intent: Intent)` ("Reply and Mark as read") |
+| `core/model/src/main/kotlin/com/xenostar/zapfast/core/model/Links.kt` (item 15) | edited: `LinkOpen.ShowChatList`, and `fromNotification: Boolean = false` on `LinkOpen.Open` |
+| `core/data/src/main/kotlin/com/xenostar/zapfast/core/data/link/LinkRouter.kt` (item 15) | edited: `suspend fun openNotification(uri: String)`, and `fromNotification` on `openChat` ("The tap") |
+| `app/src/main/kotlin/com/xenostar/zapfast/MainActivity.kt` and `app/…/shell/MainShell.kt` (item 15's part 2) | edited: the precedence rule and `ShowChatList` ("The tap") |
+| `core/data/src/main/kotlin/com/xenostar/zapfast/core/data/notify/AnnounceAskStore.kt` | new: the asked flag ("The sheet") |
+| `core/data/src/main/kotlin/com/xenostar/zapfast/core/data/notify/OfficialApp.kt` | new: `interface OfficialApp { fun installed(): Boolean }` and `PackageOfficialApp` on `PackageManager` |
+| `core/data/src/main/AndroidManifest.xml` | edited: `<queries><package android:name="com.whatsapp" /></queries>`, next to the code that needs it; the manifests merge into the app |
+| `core/data/src/main/kotlin/com/xenostar/zapfast/core/data/DataModule.kt` | edited: binds `AnnounceAskStore` and `OfficialApp` |
+| `core/testing/src/main/kotlin/com/xenostar/zapfast/core/testing/FakeStores.kt` | edited: `FakeAnnounceAskStore`, `FakeOfficialApp` |
+| `core/testing/src/main/kotlin/com/xenostar/zapfast/core/testing/FakeChatAlerts.kt` | new: records `chatListOpened()` calls; the rest does nothing |
+| `feature/chats/src/main/kotlin/com/xenostar/zapfast/feature/chats/AnnounceSheet.kt` | new: `AnnounceSheetContent(…)`, stateless, and `AnnounceSheet(…)`, which puts it in a `ZapSheet` ("The sheet") |
+| `feature/chats/src/main/kotlin/com/xenostar/zapfast/feature/chats/NotificationSettings.kt` | new: the two settings intents and their fallback; item 28's Settings › Notifications moves it to `core:ui` when it shows the same buttons |
+| `feature/chats/…/ChatsViewModel.kt`, `ChatsUiState.kt`, `ChatsScreen.kt` | edited: `announceOpen` in the state, `onShown()`, `onAnnounceShown()`, `onAnnounceClosed()`; the sheet over the list |
+| `feature/chats/src/main/res/values/strings.xml` | edited: the sheet's words ("Words") |
+| `app/src/main/kotlin/com/xenostar/zapfast/shell/MainShell.kt` | edited: the `chats` lambda passes `onTop` |
+| `app/src/test/kotlin/com/xenostar/zapfast/shell/ChatsReturnTest.kt`, `MainShellTest.kt`, `feature/chats/src/test/…/ChatsViewModelTest.kt` | edited: the view model's five new parameters (`ChatAlerts`, `AnnounceAskStore`, `OfficialApp`, `LinkedStore`, `LinkRouter`) as fakes, and `onTop` |
+| `core/testing/src/main/kotlin/com/xenostar/zapfast/core/testing/FakeLinkRouter.kt` | new: a `MutableStateFlow<LinkOpen?>` for `state`; the rest records calls |
+| tests | each listed by path in "Proof of part 2" |
+| `docs/system-review/08-notifications-and-system.md` | edited: what starts the watchers, the actions in the service, the tap, the sheet |
+| `docs/system-review/10-platform.md` | edited: line 159 ("`ZapFastApplication` starts nothing") and the manifests |
+| `docs/system-review/02-chat-list-and-organization.md` | edited: the sheet and the resume call |
+| `docs/design/DESIGN.md` | edited in its own `DESIGN:` pull request (PR 145) before this part is built: the "no mock" line for the sheet in §11 (owner, part 2 question 1) |
+| `docs/changes/031-message-notifications/build.md`, `docs/handover.md`, `docs/triage.md` | edited, as every build does |
+| `CLAUDE.md` | edited: the Roborazzi image count (`feature:chats` +4) and the phone test count ("Proof of part 2") |
+| `scripts/phone-tests.ps1` | edited: `core/notifications` in `$modules` (line 81) and `:core:notifications:connectedDebugAndroidTest` in the Gradle call (line 88) |
+| `.github/workflows/ci.yml` | edited: `android/core/notifications/` in the `run` filter (line 211); the module's task and its result folder in the test command, the failure check, the `ls` lines and the `tests="0"` check (lines 256-263) |
+
+#### Starting it
+
+- **Where:** `ZapFastApplication.onCreate`, in the main process only, so the watchers run whether the process started
+  for the screen, for the connection service at boot or after an update, or for a notification's action. The debug
+  `:sample` process starts nothing: two processes would each open the same single-process DataStore files
+  (`connection.pb`, `held_reads.pb`). The watchers only watch flows: nothing reaches WhatsApp until the connection
+  service starts the core (change 006).
+- **Order:** the `messages` and `groups` channels first, so a chat post never names a channel that does not exist;
+  then the state, the failed sends and the held reads; the poster last, so its restart check
+  (`activeNotifications`) runs once `ChatAlerts` can take `restored(…)`. The `errors` channel that "Message not
+  sent" uses is made by `ConnectionService.onCreate`; a send fails only after the service has run, so it exists by
+  then, and channels outlive the process.
+- **The work:** `createChannels()` is one `NotificationManager.createNotificationChannels` call, which changes nothing
+  when the channels exist. The watchers start on the application scope and do nothing until the bridge emits.
+
+#### Reply and Mark as read in the connection service
+
+- **`onStartCommand`:** unchanged up to the controller's start. Then, when `notificationAction(intent?.action)` is
+  true: `appScope.launch { actions.handle(intent) }`, with `actions: NotificationActions` injected. The action
+  strings are `NotificationIntents.REPLY` and `NotificationIntents.MARK_READ`.
+- **Why `appScope`:** `handle` may wait up to 20 seconds for the core (part 1, "Actions"). The service's own scope is
+  cancelled in `onDestroy`; `appScope` is not, so stopping the service does not cancel a reply. When the process
+  itself ends, a reply still waiting is lost; the notification stays, so the owner can send it again. `START_STICKY`
+  is kept, since `START_REDELIVER_INTENT` would also redeliver the screen and boot starts.
+- **When the foreground start is refused:** in the refused branch of `onStartCommand` (`!startInForeground()`, lines
+  60-63), before `stopSelf`, a notification action calls `NotificationActions.refused(intent)`. It finds the chat's
+  posted notification in `activeNotifications` (tag = chat id, id `ID_CHAT`), adds `FLAG_ONLY_ALERT_ONCE` and posts it
+  again, which needs no foreground start, so Android's reply spinner ends. Nothing else is handled; a process started
+  only for the action holds no `ChatAlerts` notice, which is why it reads the posted one. A
+  notification's action is one of Android 12's exemptions for starting a foreground service from the background, so
+  a refusal means another limit applied; the hands-on run counts `service: foreground start refused` lines.
+- **Not linked:** when `LinkedStore.linked` is false, `handle` cancels the tapped chat's notification and posts
+  nothing, no "Message not sent" (AC-20; NotifyRules rule 1). The controller then stops the service as now
+  (change 006).
+- **The log:** `service: started (reply)` or `(mark-read)`, never the chat or the text.
+
+#### The tap
+
+- **The two addresses:** part 1's tap is `ACTION_VIEW` to `MainActivity` with data `zapfast-notify://open/<chat id>`
+  and `EXTRA_CHAT`; the summary, the locked notification and a "Message not sent" whose chat is gone use
+  `zapfast-notify://open/list` with no `EXTRA_CHAT`. In both, the host is `open`; the path is the chat id or `/list`.
+- **Which wins** (in `MainActivity`, `onCreate` and `onNewIntent`): an intent with `EXTRA_CHAT` goes only to item 15's
+  `LinkRouter.openChat(chat, fromNotification)`, where `fromNotification` is true only when the data's scheme is
+  `zapfast-notify` (a shortcut carries `EXTRA_CHAT` with no data, and keeps item 15's behaviour); otherwise data with scheme `zapfast-notify` goes only to
+  `LinkRouter.openNotification(uri)`; anything else goes to item 15's `open(link)`. A `zapfast-notify` address never
+  reaches `LinkParser`, so it never shows "This link doesn't open a chat".
+- **`openNotification(uri)`:** host `open` and path `/list` set `LinkOpen.ShowChatList`; any other address is ignored
+  and the state is not changed, so ZapFast opens where it was. Not linked, nothing happens, as item 15's `open` does.
+- **The shell:** on `ShowChatList`, `select(ChatsKey)` and then `consume()`. On `Open(chat, …, fromNotification = true)`,
+  `select(ChatsKey)` and then `open(chat)`; a shortcut's `Open` keeps item 15's behaviour, so the conversation opens at its first unread message, as a
+  row tap does, with the chat list beneath, whichever tab was showing (spec, owner's review answer 2). Becoming the
+  visible chat removes the notification (part 1, `ChatAlerts`).
+- **A chat that was left:** item 15's `openChat` answers `Unavailable` for a `left` chat. With
+  `fromNotification = true` it opens it read-only instead, as a row tap does (spec: "opens the chat as a chat-list tap
+  does"); a locked chat is still `Unavailable`.
+- **Not running:** the process starts, `MainActivity.onCreate` gets the intent, and item 15's "Opening chat…" covers
+  the wait for the chat list.
+- **Not linked when tapped** (unlinked since, AC-23): onboarding shows, as item 15's route does for a shortcut; the
+  extra is dropped.
+- **Item 23's app lock** is not built; when it is, the route waits for it as item 15's does.
+
+#### The sheet (F-NOT-11)
+
+- **The inputs:** `LinkedStore.linked`; `AnnounceAskStore.asked`; and `OfficialApp.installed()`, a blocking call that
+  `onShown()` runs on the `ChatsDispatcher` into a `MutableStateFlow<Boolean?>` (null until read). The three join the
+  view model's `combine` as one value.
+- **When:** the first time all three are known while ZapFast is linked and `asked` is false, the view model writes
+  `asked` at once, installed or not, so a phone that gets the official app later is not asked (spec "It is asked
+  once"). When `installed()` was true at that moment, `announceOpen` (a `MutableStateFlow<Boolean>`, false by default,
+  carried in `ChatsUiState`) becomes true.
+- **What keeps it open:** `announceOpen`, not the stored flag, decides whether the sheet shows, so writing `asked`
+  does not close it. It becomes false only through `onAnnounceClosed()`: Not now, a button, Back or a swipe.
+- **Where it may show:** only while `ChatsKey` is the top of the stack and `LinkRouter.state` is null, so a cold start
+  from a notification, a shortcut or a link opens the chat first; `onShown()` waits for that before it reads, so
+  `asked` is not written for a sheet nobody saw. The view model reads `LinkRouter.state`. `ChatsRoute` gains `onTop: Boolean`,
+  passed by `MainShell`'s `chats` lambda (top of the stack is `ChatsKey`), and calls `onShown(onTop)`; the wait runs in a
+  job that the `LifecycleResumeEffect`'s `onPauseOrDispose` cancels, so a late read never writes `asked`.
+- **When it is read:** on each resume of the chat list, through `onShown()`, so the update case (already linked, new
+  version) and the after-linking case both reach it the first time the chat list shows.
+- **`onAnnounceShown()`** is called from a `LaunchedEffect(Unit)` inside `AnnounceSheet`, so the flag is written once
+  the sheet is in composition (owner, part 2 question 2); with the write above it is a no-op that only logs
+  `notify: asked shown`.
+- **`AnnounceAskStore`:** `interface AnnounceAskStore { val asked: Flow<Boolean>; suspend fun markAsked() }` in
+  `filesDir/datastore/notify_asked.pb`, with `FlagSerializer`. Unlike `AcknowledgmentStore`, its corruption handler is
+  `ReplaceFileCorruptionHandler { true }` and an `IOException` on read emits `true`: a file that cannot be read counts
+  as asked, so the sheet never shows twice. A missing file is `false`. A failed write is logged and the sheet still
+  shows. Kept on unlink, cleared only with the app's data (owner, part 2 question 3).
+- **The official app:** `PackageOfficialApp.installed()` is `getPackageInfo("com.whatsapp",
+  PackageInfoFlags.of(0))` on Android 13 and later and `getPackageInfo("com.whatsapp", 0)` before, true unless
+  `NameNotFoundException`. A disabled app counts as installed, since its switches still exist. Android 11 and later
+  hide other packages without the `<queries>` entry, which is a visibility entry and not a permission.
+- **Looks:** as the DESIGN §11 line in PR 145 gives it: `ZapSheet`; the title in `headlineSmall`; the text in
+  `bodyMedium` and `onSurfaceVariant`; two blocks 16 dp apart, each the choice's name in `titleMedium`, its line in
+  `bodyMedium`, then `ZapButton(style = ZapButtonStyle.Tonal)`; then `ZapButton(style = ZapButtonStyle.Text)` Not now
+  at the end. Inner padding as `PinTimeSheet`'s. No icons.
+- **The buttons:**
+  - **Open WhatsApp settings:** `Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)` with
+    `Settings.EXTRA_APP_PACKAGE` set to `com.whatsapp`.
+  - **Open ZapFast settings:** the same with ZapFast's own package.
+  - **Fallback:** on `ActivityNotFoundException` or `SecurityException`, `Settings.ACTION_APPLICATION_DETAILS_SETTINGS`
+    with `package:<name>`, the app's info page, where Notifications is one tap away.
+  - Each closes the sheet after it starts the settings page.
+- **Not now** closes the sheet.
+- **Access:** each button's label is its words, read by TalkBack as a button; the two choices' names are headings. The
+  sheet's opening motion is `ModalBottomSheet`'s own animation, which Compose scales by Android's animator duration
+  scale, so with animations off it opens without motion; the hands-on run checks it on both phones.
+
+#### The chat list opened
+
+- `ChatsRoute`'s `LifecycleResumeEffect` also calls `viewModel.onShown()`, which calls `ChatAlerts.chatListOpened()`:
+  the locked notification is removed each time the chat list is shown (spec, AC-13).
+- `ChatsViewModel` gains `ChatAlerts` (`:core:data`, part 1), so `feature/chats` needs no new module dependency.
+
+#### Words
+
+In `feature/chats/src/main/res/values/strings.xml`, as the spec gives them; an apostrophe is written `\'`.
+
+| Key | Text |
+|---|---|
+| `announce_title` | Which app should announce messages? |
+| `announce_text` | WhatsApp is also on this phone. If both announce messages, you'll hear each one twice. |
+| `announce_zapfast` | ZapFast |
+| `announce_zapfast_text` | Turn off WhatsApp's message notifications and keep its calls on, so only ZapFast announces messages. |
+| `announce_open_whatsapp` | Open WhatsApp settings |
+| `announce_whatsapp` | WhatsApp |
+| `announce_whatsapp_text` | Turn off ZapFast's Chats and Groups channels so only WhatsApp announces messages. |
+| `announce_open_zapfast` | Open ZapFast settings |
+| `announce_not_now` | Not now |
+
+#### Order of work
+
+1. `DESIGN:` pull request for the sheet (PR 145), merged (owner, part 2 question 1).
+2. Starting: `NotificationIntents`, `NotificationsStarter`, `HeldReads.start()`, `NotificationPoster.start()`,
+   `ZapFastApplication`, the module dependency and manifest.
+3. The connection service's two actions, `notificationAction`, the reasons and the not-linked case.
+4. The tap: `ShowChatList`, `openNotification`, the precedence in `MainActivity`, the shell, a left chat.
+5. `OfficialApp`, `AnnounceAskStore`, `<queries>`, the fakes.
+6. The sheet, the settings intents, `onShown()`, the words, the screenshots.
+7. The phone tests, the hands-on runs, the documents, the pull request.
+
+#### Risks of part 2
+
+- **Item 15's part 2 is not written:** its route may take other names. The check before building (part 2
+  question 4) renames this part's references to match; what the tap does stays the same.
+- **Another app's notification page:** `ACTION_APP_NOTIFICATION_SETTINGS` with another package is not documented for
+  that use. A phone that refuses it gets the app's info page through the fallback. A phone that shows ZapFast's own
+  page instead is not caught by the fallback; the hands-on run checks both phones, and if one does, the button
+  opens WhatsApp's info page directly on it.
+- **A process started only for an action** starts the watchers too: one more `activeNotifications` read and one
+  channels call.
+- **The reply spinner** may also stay on some versions until the notification is posted again; the refused-start case
+  posts it again, and the hands-on run checks that the spinner ends.
+
+#### Proof of part 2
+
+Unit and Robolectric tests run in `.\gradlew test`. Phone tests follow part 2 review answer 1: three in `core/notifications/src/androidTest/`, the rest by hand.
+
+| AC | Proof |
+|---|---|
+| Starting | `core/notifications/src/test/…/NotificationsStarterTest.kt`: the order of the five calls; a second `start()` does nothing. `app/src/test/…/StartPolicyTest.kt`: `startsNotifications` is true for the main process, false for `:sample` and false under Robolectric |
+| AC-5, AC-6 (actions) | `service/src/test/…/NotificationActionRouteTest.kt`: `REPLY` and `MARK_READ` are true, any other action or none is false. Part 1's `service/src/test/…/NotificationActionsTest.kt` gains `notLinkedCancelsAndPostsNothing` and `refusedStartPostsAgainSilently` |
+| AC-9 | `core/data/src/test/…/link/LinkRouterTest.kt`: `openNotification` with `open/list` sets `ShowChatList`; an unknown host or path changes nothing; not linked does nothing; `openChat(left, fromNotification = true)` opens it, without the flag `Unavailable`. `app/src/test/…/shell/NotificationRouteTest.kt` (Robolectric): an intent with `EXTRA_CHAT` and `zapfast-notify` data calls only `openChat`; `zapfast-notify` data alone calls only `openNotification`; `ShowChatList` gives the stack `[ChatsKey]`; `Open` from a notification while Settings shows gives `[ChatsKey, ConversationKey]`; a shortcut intent (`EXTRA_CHAT`, no data) calls `openChat(chat, fromNotification = false)` and its `Open` keeps item 15's stack |
+| AC-13 | `ChatsViewModelTest.shownRemovesLocked`: each `onShown()` calls `chatListOpened()` on `FakeChatAlerts`; `ChatsScreenTest.resumeCallsShown` (Robolectric): a resume calls `onShown()` |
+| AC-18 | `ChatsViewModelTest`: opens when linked, not asked and installed; writes asked and stays closed when not installed; not when asked or not linked; not while not on top or a route is pending; stays open after asked is written; closes on `onAnnounceClosed()`. `core/data/src/test/…/notify/AnnounceAskStoreTest.kt`: missing is false, kept, corrupt and unreadable are true. `core/data/src/test/…/notify/PackageOfficialAppTest.kt` (Robolectric `ShadowPackageManager`): installed and not. `feature/chats/src/test/…/NotificationSettingsTest.kt` (Robolectric): both intents, and the fallback on each exception. `feature/chats/src/test/…/AnnounceSheetScreenshotTest.kt`: `AnnounceSheetContent` in dark, light, right to left and 200 % text (4 images) |
+| AC-1, AC-11 | phone tests in `core/notifications/src/androidTest/kotlin/com/xenostar/zapfast/core/notifications/`, plain `AndroidJUnitRunner` with no bridge, as `ConnectionNotificationsTest` is: `MessagePostTest` (a post with its lines, Reply and Mark as read) and `SummaryTest`, each posting through `MessageNotifications` itself: two `chat(…)` posts and a `summary()` give one summary in group `chats`; both removed, the summary goes; both run through the edits to `scripts/phone-tests.ps1` and `ci.yml` ("Files that change"); the count goes from 10 to 12 |
+| AC-12, AC-17, AC-20, AC-21, the tap, a reply, the buttons | the hands-on run on both phones (part 2 review answer 1): a notified chat outside the top chats shows as a conversation and is not offered in the share sheet (the library's test APK has no launcher activity for a shortcut); a tap with ZapFast running and after it was stopped; a reply through the real button; unlink leaves nothing; a fresh install with notifications never allowed posts nothing |
+| Manifest | item 15's merged-manifest test (`app/src/test/…/MergedManifestTest.kt`) also checks `<queries>` for `com.whatsapp` and `WAKE_LOCK` |
+| Hands-on | in the test contact chat and item 15's test group, on both of the owner's phones: each AC's hands-on part; replies sent only in the test contact chat ("You" is never notified, NotifyRules rule 2); the counts of `notify: post refused` and `service: foreground start refused` lines; the launcher dot for "Message not sent" on each phone's launcher; both settings buttons and which page each opens; the sheet with animations off; the reply spinner after a refused start; the log check of AC-22 |
+
+#### Rejected alternatives (part 2)
+
+- **Starting the watchers in the connection service:** they would miss the restart check when only the screen runs,
+  and a process started for an action would need them before the service's controller.
+- **Asking in onboarding** (F-NOT-11 and TRD TR-9 as written): spec question 2 moved it to the chat list.
+- **Setting asked only on a button or Not now:** a swipe or Back would ask again on the next open (part 2
+  question 2).
+- **Showing the sheet from the stored flag:** writing the flag would close it as it opens.
+- **`ChatAlerts.chatListOpened()` from the shell:** the chat list's own resume is what "opening it" means, and
+  `ChatsRoute`'s `LifecycleResumeEffect` already runs on it.
+- **Sending a `zapfast-notify` address through `LinkParser`:** it is not a WhatsApp link and would show "This link
+  doesn't open a chat".
 
 ### TRD edits for the owner
 
@@ -502,6 +752,13 @@ The plan departs from the TRD in two places; the owner makes these edits (owner,
   a `NotificationActionReceiver`, because a receiver runs only about 10 seconds and may have to start the core. Reply
   does not append the owner's reply to the notification; it is removed (spec, owner's answer).
 - **§3:** shortcuts live in `core:data`'s `data/shortcuts/` (item 15), not `:core:notifications`.
+- **§6.3 (part 2):** `Application.onCreate` starts the notification watchers in the main process, so "starts nothing"
+  no longer holds.
+- **TR-9 (part 2):** the F-NOT-11 question is asked once on the chat list, not in onboarding (spec question 2).
+
+The spec's "Permissions: no new one" means no new permission the owner is asked for. Part 1's short wake lock (spec
+"Battery") needs `WAKE_LOCK`, a normal permission granted at install with no prompt; the owner may reword that spec
+line.
 
 ### Rejected alternatives
 
@@ -543,6 +800,37 @@ Review answers (EGM review, 2026-12-22):
    reconnect as read, unseen. Recommendation: add "read up to this message" (`MarkReadTo`) to the same fork pull
    request, so the fork change also writes.
    **Answer (owner, 2026-12-22):** yes.
+
+### Part 2 questions
+
+1. **The sheet's DESIGN entry.** DESIGN.md is locked and the sheet has no mock (spec "Concerns"). Recommendation: I
+   open a small `DESIGN:` pull request now, text only, with a "no mock" line in §11 as item 11's sheets have; its
+   screenshots then become the reference.
+   **Answer (owner, 2026-12-25):** yes.
+2. **When the sheet counts as asked.** Recommendation: the moment it shows, so Back, a swipe or either button never
+   brings it back.
+   **Answer (owner, 2026-12-25):** yes.
+3. **Asked and unlink.** Recommendation: kept on unlink and cleared only with the app's data, like Welcome's
+   acknowledgment, so a relink does not ask again.
+   **Answer (owner, 2026-12-25):** yes.
+4. **Writing part 2 before item 15's part 2.** The tap goes through item 15's route, which is not written yet.
+   Recommendation: write part 2 now against the names item 15's plan already gives, check it again once item 15's
+   part 2 is agreed, and build it after item 15's part 2 merges.
+   **Answer (owner, 2026-12-25):** yes.
+5. **EGM review of part 2.** Recommendation: run it here before you agree part 2.
+   **Answer (owner, 2026-12-25):** yes. Run in this session.
+
+Part 2 review answers (EGM review, 2026-12-25):
+
+1. **Phone tests for part 2.** The app has no phone-test setup: no Hilt test runner, no UiAutomator, and the service's
+   phone tests remove `ConnectionService`. Some spec checks also need the app's process stopped or the permission
+   never granted, which a test inside that process cannot do. Recommendation: add three phone tests in
+   `core/notifications/src/androidTest/` with the plain runner, as `ConnectionNotificationsTest` is: a post with its
+   lines and actions (AC-1), the summary (AC-11) and the shortcut (AC-12); check the tap, a reply through the real
+   button, unlink (AC-20), the permission never granted (AC-21), the process stopped (AC-17) and the settings
+   buttons in the hands-on run on both phones; and add no new test libraries. The phone test count goes from 10 to 13.
+   The re-check moved AC-12 to the hands-on run, since a library's test APK cannot publish a shortcut; the count is 12.
+   **Answer (owner, 2026-12-25):** yes; the owner asked for every open suggestion to be taken.
 
 ## Decided while building
 
