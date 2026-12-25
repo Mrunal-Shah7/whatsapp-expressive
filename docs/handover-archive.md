@@ -2,6 +2,23 @@
 
 _Entries moved from [handover.md](handover.md) once it holds more than five, newest first, unchanged._
 
+## 2026-12-22 - overhaul step 2b merged: vivid colours and the contrast outline (TR-051, change 024, PR 61)
+
+- **Done** (merged as PR 61, `74a13af`): ZapFast builds its own vivid colours from the phone's accent, and outlines its
+  floating surfaces at raised contrast; a stronger time line, and read ticks that stand out in own bubbles ([build
+  note](changes/024-scheme-and-contrast/build.md)). The owner accepted the colours from pictures. Documents: PR 49, 54, 55.
+- **Left for the owner:** trying the colours in daily use; the calm style is a small change if they are too strong.
+- **Next:** step 3a (TR-052, change 025), on the owner's word. Item 11, message actions, is on hold (owner, 2026-12-22): its
+  draft intent waits in PR 69. The OnePlus has the merged build.
+- **Still running:** nothing. Gradle stopped.
+- **Settings changed and not put back:** none; contrast, dark mode and the accent were read back.
+- **Slowed down by:**
+  - The two ticks came to look alike through a value the spec itself set; only the verifier compared them. A spec that
+    changes one of two colours told apart by eye needs a criterion on the pair.
+  - Documents merged to main four times while the pull request was open; each conflicted in the same two status lines, and
+    GitHub runs no checks on a conflict. A build branch now leaves those lines to its records pull request.
+  - `PlayerPageTest.anUnplayableVideoOffersOpenWith` failed once and never again.
+
 ## 2026-12-22 - overhaul step 2a merged: the M3 Expressive foundation (TR-050, change 023, PR 47)
 
 - **Done** (merged as PR 47, `01b59cf`): three motion speeds, buttons that spring on press, the Link tabs as a group,

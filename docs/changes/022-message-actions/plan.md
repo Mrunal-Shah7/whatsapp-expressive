@@ -1,6 +1,6 @@
 # Plan: message actions
 
-**Status:** Building (agreed: owner, 2026-12-24)
+**Status:** Merged (PR 132, 133, 137, 138; agreed: owner, 2026-12-24)
 **Triage:** [TR-049](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/message-actions-data`, then
 `feature/message-actions-screens`, each from `main`
 **EGM review:** plan 2026-12-24: 1 blocker, 27 major, 33 nit; 58 fixed, 0 contested, 1 escalated, 2 declined
