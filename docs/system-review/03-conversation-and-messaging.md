@@ -1,8 +1,8 @@
 # 03. Conversation and messaging
 
 _2026-11-29; reading a conversation added 2026-12-13 (change 016), writing text 2026-12-14 (change 018), received media
-2026-12-22 (change 019), message actions 2026-12-24 (change 022, part 1). Forward, pins, message info, media sending and
-polls are not built yet. Marks: see
+2026-12-22 (change 019), message actions 2026-12-25 (change 022), sending files 2026-12-26 (change 028). Polls are not built
+yet. Marks: see
 [README.md](README.md)._
 
 ## Planned changes
@@ -90,6 +90,17 @@ delete, info, copy); polls, interactive messages, view-once, location and contac
   state and inline playback, through `MediaController` and the `MediaUi` composition local; review 04 has the
   rules. The list keeps its place while the viewer is in front (`rememberSaveable`). [tested:
   `MediaScreenshotTest`, `ConversationScreenTest.keepsItsPlaceWhenComingBack`]
+- **Attaching (change 028):** the message box has Attach and, while it is empty, the camera; neither while editing. Attach opens
+  the sheet: Gallery and Document are the phone's own pickers, Camera is the phone's camera app, and the HD switch is one for
+  all chats (`attach/`). What is picked becomes the chat's draft and opens the send preview over it. [tested: `AttachTest`,
+  `AttachSheetTest`, `ConversationUploadsTest`]
+- **The send preview (change 028, `send/`):** a page for each item, its caption, HD, view once for a single photo, and Send, which
+  works once. The first caption begins with the text that was in the field, and the reply goes along; the field is cleared only
+  after Send, and only of what went. Leaving asks first. Another chat, or a turned phone, keeps the draft; ZapFast stopped
+  loses it. [tested: `SendViewModelTest`, `SendScreenTest`, `SendDraftsTest`, `MainShellTest`]
+- **Uploads (change 028, `UploadBubble.kt`):** they stand below the messages with their state, Cancel or Retry. An upload's message
+  takes its place without a movement. A failed one can be selected and deleted, offline too. [tested: `ItemsTest`,
+  `UploadBubbleTest`, `ConversationUploadsTest`, `ConversationRouteTest`]
 - **Colours (change 024):** outgoing bubbles and all in them keep the standard scheme at every contrast setting, because
   Material's raised one hides links and ticks. In them read ticks take the full text colour, the others 65 % of it
   [tested: `TickColoursTest`]. The time line is at 85 % of the text colour, at full strength in

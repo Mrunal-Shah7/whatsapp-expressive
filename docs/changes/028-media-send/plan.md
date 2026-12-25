@@ -955,3 +955,15 @@ word and confirmed in the morning.
 - 2026-12-25, `phone-tests.ps1`: a run was cut off by an unplugged cable, and the script said "Network put back" though the phone was
   gone. It now asks the phone, waits five minutes for it, and says so if its network is still off.
 - 2026-12-25: tests of the pull requests run on the owner's OnePlus overnight, on the owner's word that it is connected for them.
+- 2026-12-26, the screens (part 2, P1):
+  - What a chat needs to attach files comes to its view model as one, `Attaching`, and is used through `AttachController`; the uploads,
+    the texts and the people of a chat have classes of their own too. The view model had grown past what the lint allows.
+  - What a pick left out waits until it is taken (`SendDrafts.takeResult`), one for each chat: the first pick ends before the send
+    preview is there to hear it.
+  - `SentMedia` names the last upload, so that the chat goes down once that one is in its list.
+  - The light icons of the phone's bars on the send preview are set in `SendScreen.kt`; `DarkSystemBars.kt` was not needed.
+  - The shown thumbnail has the bin on it, and a tap on it takes the item out; a button inside a 56 dp picture would be too small to hit.
+  - From 130 % text the attach sheet has two columns: a word did not fit a quarter of it.
+  - The images of the attach sheet at 200 % and right to left are of its content: the sheet is a window of its own, which the
+    test's settings do not reach.
+  - Initials in a small avatar keep their line's height at large text; the first small one, on the send preview, showed them cut off.
