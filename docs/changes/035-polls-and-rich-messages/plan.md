@@ -995,20 +995,19 @@ All five answered by the owner on 2026-12-22 ("Yes to all 5").
    on 2026-12-22 ("proceed with your suggestions"): the fork edits for refusals in blocked and read-only chats (fork
    requirement 2) and for retry on tap (fork requirement 2a).
 
-Part 2, not answered yet (2026-12-25):
+Part 2, answered by the owner (2026-12-25, "yes to all five"):
 
 1. **Two pull requests:** the bubbles, their sheets and the controller first (steps 4 and 5), which need only part 1;
    then Create poll, the tiles, Send location and Send contact (steps 6 and 7), after item 13's part 2 merges.
-   Recommendation: yes, so received polls, locations, cards and buttons work without waiting for the attach sheet.
+   Answer: yes, so received polls, locations, cards and buttons work without waiting for the attach sheet.
 2. **Reordering options in Create poll:** written by hand for at most 12 rows, with TalkBack's "Move up" and "Move
-   down", and no new library. Recommendation: yes.
+   down", and no new library. Answer: yes.
 3. **Message on a contact card before item 15 is built:** Message shows only when a chat with that account is already
-   in the chat list, and for every account or `+` number once item 15's part 1 is built. Recommendation: yes; the other
-   way is to build this bubble's Message only after item 15.
+   in the chat list, and for every account or `+` number once item 15's part 1 is built. Answer: yes.
 4. **Screens with no mock and words the spec leaves open:** describe the ten screens in DESIGN §11 in this pull
    request, so their screenshots are checked against something, and use the eleven words in "Words, part 2".
-   Recommendation: yes.
-5. **EGM review of part 2:** installed for this thread and run here, as for part 1. Recommendation: yes.
+   Answer: yes.
+5. **EGM review of part 2:** installed for this thread and run here, as for part 1. Answer: yes.
 
 ## Decided while building
 
