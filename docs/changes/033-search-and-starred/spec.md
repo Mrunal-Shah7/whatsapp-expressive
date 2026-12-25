@@ -153,6 +153,8 @@ message and can unstar it.
   newest messages shows (owner, 2026-12-22, plan review).
 - If the message is no longer in the archive (deleted, or the chat was cleared), the chat opens at the newest
   message with the snackbar **"This message isn't available anymore"**.
+- If the message cannot be read from the archive, the chat opens at the newest message with the snackbar
+  **"Couldn't open this message. Try again."** (owner, 2026-12-22, plan question 2).
 - Back from the chat returns to where the owner came from (expanded search, the global Starred screen). From a
   chat's own Starred screen, which is opened over that chat, a tap closes the Starred screen and the chat under it
   moves to the message, so Back from the chat goes where the chat was opened from (owner, 2026-12-25, plan part 2
@@ -374,3 +376,5 @@ The EGM review raised three more, answered together with its fixes:
   and limits" updated).
 - 2026-12-25: from plan part 2, owner's yes: the search bar comes back on any scroll down; a tap on a chat's own
   Starred screen moves the chat under it to the message ("Opening a chat at a message").
+- 2026-12-25: "Opening a chat at a message" now states the words for a target that cannot be read, the owner's
+  answer 2 on plan part 1, which the plan already used.
