@@ -37,7 +37,7 @@ removed after it merges._
   2026-12-22, PR 87); part 2 (screens) written after step 3a merges. Documents only: built after overhaul step 3a, in the
   owner's own Claude Code session (owner, 2026-12-22).
 - `docs/031-notifications-plan` (TR-058, change 031): intent and spec accepted (owner, 2026-12-22, PRs 63 and 67);
-  plan part 1 agreed (owner, 2026-12-22, PR 76); part 2 drafted (PR 142); EGM review done, one choice waiting on the owner. Documents only: built after the overhaul and item 15, in the owner's own Claude Code session
+  plan part 1 agreed (owner, 2026-12-22, PR 76); part 2 agreed (owner, 2026-12-25, PR 142); build after item 15's part 2 merges, in the owner's own session. Documents only: built after the overhaul and item 15, in the owner's own Claude Code session
   (owner, 2026-12-22).
 - `docs/033-search-starred-plan` (TR-060, change 033): the intent and spec are accepted (owner, 2026-12-22,
   PRs 64 and 65); plan part 1 (the non-screen work) agreed (owner, 2026-12-22, PR 71); part 2 (the screens)
