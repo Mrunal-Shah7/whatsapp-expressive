@@ -508,8 +508,8 @@ contested, 2 escalated (questions E-1, E-2), 0 declined. **Branch:** `feature/se
 1's three branches and items 15 and 17 (both parts) have merged.
 
 Checked against `main` at `24a1b72`, with the overhaul merged (PR 130) and item 11 built (PR 133, PR 138). Items 15
-and 17 and this plan's part 1 are not built yet; part 2 uses their types as their agreed plans name them, and item
-17's part 2 as drafted in PR 144 (not agreed yet). Folders:
+and 17 and this plan's part 1 are not built yet; part 2 uses their types as their agreed plans name them, item 17's
+part 2 as merged in PR 144 included. Folders:
 
 | Short | Folder |
 |---|---|
@@ -536,9 +536,11 @@ screen* is the one from a conversation.
 - `ChatsScreen` draws `ZapLargeTitleBar(title, state, modifier, subtitle)` (`ds/component/ZapLargeTitleBar.kt`),
   whose height follows one `exitUntilCollapsedScrollBehavior`, pull to reconnect and a `LazyColumn` of `ChatRow`s
   under `Modifier.nestedScroll(navBarScroll).nestedScroll(titleBarState.nestedScrollConnection)`. The title bar has no
-  slot for actions, and Chats has no overflow menu. Item 17's part 2 adds the filter row under the title bar,
-  `ArchivedKey` with `ZapSubScreenBar` (`ds/component/ZapSubScreenBar.kt`, back, title, optional actions), and
-  `onOpenArchived` and `onOpenLabels` on the shell's `chats` slot.
+  slot for actions, and Chats has no overflow menu. Item 17's part 2 adds `ZapFilterRow`, fixed under the title bar
+  (it does not scroll away), the selection bar that cross-fades over the title bar and the filter row, `ArchivedKey`
+  with `ZapSubScreenBar` (`ds/component/ZapSubScreenBar.kt`, back, title, optional actions), and the shell's
+  holders `ChatsHooks(scroll, bottom, onOpenChat, onOpenArchived, onOpenLabels, onSelecting, onTop)` and
+  `ArchivedExits(onBack, onOpenChat, onOpenLabels, onTop)`. Its selection overflow is item 11's `MessageMenu`.
 - `ChatRow(row: ChatRowUi, formats: TimeFormats, modifier, onClick)` (`chats/ChatRow.kt`) always applies
   `sharedAvatar("avatar-$id")`; rows are built by `toRow(summary, activity, nowMs, zone, draft, blocked)`
   (`chats/ChatRows.kt`) and spoken by `rowDescription(row, timeText, res)` (`chats/RowDescription.kt`). The chat
@@ -588,7 +590,7 @@ screen* is the one from a conversation.
 | `ds/component/ZapLargeTitleBar.kt` | edited: `actions: @Composable RowScope.() -> Unit = {}`, a `Row` at the bar's top end in a 64 dp row under the status bar, 8 dp from the edge, so it stays put while the title collapses; the title's end padding grows by the row's measured width |
 | `ds/component/ZapScrollAway.kt` | new: "The Chats top bar" |
 | `ds/expressive/ZapSearchBar.kt` | new: `ZapSearchBar(placeholder, onOpen, modifier)`, the collapsed M3E `SearchBar` with `SearchBarDefaults.InputField`, read-only, a leading search icon and the placeholder; a tap calls `onOpen`. `ZapSearchField(value, onValueChange, placeholder, clearLabel, modifier, container: Boolean, focusRequester)`: a `BasicTextField` row (the query, `bodyLarge`, and a clear `ZapIconButton` while it has text), 48 dp high; `container = true` draws it in a `surfaceContainerHighest` pill with a full radius, `false` draws no container. Text past 200 characters is cut to 200 as it is typed or pasted. The IME action is Search and hides the keyboard. Back is not part of it; each screen places its own. `ForwardScreen`'s private field is left as it is |
-| `ds/expressive/ZapMenu.kt` | new, unless item 17 builds it first (then this part uses that one): `ZapMenu(expanded, onDismiss, items: List<MenuItem>)`, M3E's `DropdownMenuPopup` holding one `DropdownMenuGroup` (`MenuDefaults.groupShape(0, 1)`), each item a `DropdownMenuItem` with `shapes = MenuDefaults.itemShape(index, count)`, under `@OptIn(ExperimentalMaterial3ExpressiveApi::class)`. If the BOM's Material 3 lacks these, the plain `DropdownMenu` with a 16 dp container radius, recorded in build.md |
+| `ds/expressive/ZapMenu.kt` | new (item 17 uses `MessageMenu`, so nothing else builds it): `ZapMenu(expanded, onDismiss, items: List<MenuItem>)`, M3E's `DropdownMenuPopup` holding one `DropdownMenuGroup` (`MenuDefaults.groupShape(0, 1)`), each item a `DropdownMenuItem` with `shapes = MenuDefaults.itemShape(index, count)`, under `@OptIn(ExperimentalMaterial3ExpressiveApi::class)`. If the BOM's Material 3 lacks these, the plain `DropdownMenu` with a 16 dp container radius, recorded in build.md |
 | `ds/component/MessageMenu.kt` | edited: `MenuItem` gains `enabled: Boolean = true` (drawn at 38 % and takes no tap, unlike `dimmed`) and `supporting: String? = null` (a second line, `bodySmall` `onSurfaceVariant`); `MessageMenu` draws both. Its callers are unchanged |
 | `ds/expressive/ZapDatePicker.kt` | new: "In-chat search", the date picker |
 | `ds/expressive/SelectionToolbar.kt` | edited: `label: String? = null`, drawn before the items (`labelLarge`, a polite live region, `labelSpoken: String?` as its content description), and `ToolbarItem.enabled: Boolean = true` (38 %, no tap) |
@@ -650,24 +652,26 @@ screen* is the one from a conversation.
   does, so a conversation opened at a target still takes them.
 - The nav bar shows only when the top is a `TopLevelKey` (and, after item 17, not while Chats is selecting), so it
   is hidden on the search and Starred screens.
-- **Slots:** `chats` becomes `@Composable (ChatsSlot) -> Unit` with `class ChatsSlot(scroll: NestedScrollConnection,
-  bottom: Dp, onOpenChat: (ChatId) -> Unit, onOpenSearch: () -> Unit, onOpenStarred: () -> Unit)`, plus item 17's
-  `onOpenArchived` and `onOpenLabels` as fields if item 17 added them as arguments. `conversation` becomes
+- **Slots:** item 17's `ChatsHooks` gains `onOpenSearch: () -> Unit` and `onOpenStarred: () -> Unit`, and
+  `ArchivedExits` gains `onOpenSearch: () -> Unit`; the default `chats` and `archived` slots pass them on to
+  `ChatsRoute` and `ArchivedRoute`. `conversation` becomes
   `@Composable (ConversationKey, Boolean, ConversationExits) -> Unit`, and `ConversationExits` gains
   `onOpenStarred: () -> Unit`, `pendingJump: StateFlow<MessageRef?>` and `onJumpTaken: () -> Unit`. New: `search:
   @Composable (SearchExits) -> Unit` with `SearchExits(onBack, onOpenChat: (ChatId, MessageRef?) -> Unit)`, by
   default `SearchRoute(…)`, and `starred: @Composable (StarredKey, StarredExits) -> Unit` with `StarredExits(onBack,
   onOpen: (MessageRef) -> Unit)`, by default `StarredRoute(key.chat, …)`. Both exits call `viewModel.open(chat, at)`.
-  Item 17's `ArchivedKey` entry passes `viewModel::openSearch` to Archived.
 - The class doc's stack rule is rewritten: Chats, then optionally Archived, then optionally the search screen or the
   global Starred screen, then one conversation and what sits over it, including a chat's Starred screen.
 
 #### The Chats top bar (`ChatsScreen.kt`, `ZapScrollAway.kt`)
 
 - **Layout:** a `Column` of `ZapLargeTitleBar` ("Chats", the status subtitle, `actions` = the overflow) and a `Box`
-  that holds the list and, drawn over its top, the *scroll-away layer*: `ZapSearchBar` with 16 dp side margins and
-  8 dp under it, then item 17's filter row. The layer is outside the title bar's 20 dp padded column. The list's top
-  content padding is the layer's measured height, so the layer covers nothing at rest.
+  that holds the list and, drawn over its top, the *scroll-away layer* (`ZapSearchBar` with 16 dp side margins and
+  8 dp under it) and, directly under the layer, item 17's `ZapFilterRow`. The layer and the row are outside the title
+  bar's 20 dp padded column. The row moves up with the layer's offset but never leaves, so once the search bar has
+  gone it sits right under the title bar, fixed, as item 17 has it (decided at merge, 2026-12-25). The list's top
+  content padding is the layer's height plus the row's, so neither covers anything at rest.
+- **While selecting:** the search bar fades out with item 17's title bar and filter row, and comes back with them.
 - **`ZapScrollAwayState`** (`rememberZapScrollAwayState()`, saveable): `height` (set by the layer's measure) and
   `offset` in `-height..0`, with `connection: NestedScrollConnection` whose `onPostScroll(consumed, …)` adds
   `consumed.y` to `offset` and consumes nothing. The layer is drawn at `offset` with `Modifier.layout`. The chain is
@@ -938,7 +942,7 @@ All new; each module has its own.
 On `feature/search-screens`, each step leaving the build green:
 
 1. **Design system:** `ZapLargeTitleBar`'s `actions`, `ZapScrollAway`, `ZapSearchBar` and `ZapSearchField`,
-   `ZapMenu` (if item 17 has not built it) and `MenuItem`'s two fields, `ZapDatePicker`, the toolbar's label and
+   `ZapMenu` and `MenuItem`'s two fields, `ZapDatePicker`, the toolbar's label and
    `enabled`, `markupText`'s marks, `matchRing`, `MessageBubble.ring`, `MediaGrid`, `EmptyState`'s blank body,
    `sharedSearch`, `fade`, `TimeLabel`'s move; their tests and screenshots.
 2. **Data:** `SearchRepository`'s `known`, `ensureChat` and `number`, with the fake and tests.
@@ -972,9 +976,8 @@ On `feature/search-screens`, each step leaving the build green:
   checks it is sent.
 - **The scroll-away layer and pull to reconnect:** the pull indicator is drawn under the layer; it is checked in
   `ChatsScrollTest.pullStillShows`.
-- **Item 17's pieces:** `ArchivedKey`, `ZapSubScreenBar`, the filter row and the `chats` slot's new arguments are in
-  item 17's part 2, not agreed yet. If they change, this part follows them; if item 17 builds `ZapMenu` under
-  another name, this part uses that.
+- **Item 17's pieces:** `ArchivedKey`, `ZapSubScreenBar`, `ZapFilterRow`, `ChatsHooks` and `ArchivedExits` come from
+  item 17's part 2 (merged, PR 144). If item 17's build changes them, this part follows them.
 
 #### Existing tests and images that change
 
@@ -1103,6 +1106,11 @@ From part 2's EGM review (2026-12-25):
   **Answer (owner, 2026-12-25):** yes (the owner told us to go ahead on every recommendation).
 
 ## Decided while building
+
+- 2026-12-25, at merge (autonomous rule, owner 2026-12-25): item 17's part 2 merged first with `ChatsHooks`,
+  `ArchivedExits` and a fixed filter row. Part 2 adds its fields to those holders instead of a new `ChatsSlot`, keeps
+  the filter row fixed under the search bar (it moves up only as far as the title bar), and hides the search bar
+  while selecting.
 
 - 2026-12-24, before building (change 022's plan, "Going to a message"): item 11 is built first and brings `jumpTo`,
   `clearJump`, `Jump`, `LoadUntil`, `HistoryUnavailable`, `SetStar`, `StarChanged` and `StarEvent`. It corrects "Opening a chat at a
