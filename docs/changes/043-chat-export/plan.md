@@ -489,7 +489,7 @@ Commands: the fork's `cargo test --locked --no-default-features --features core`
 :core:data:testDebugUnitTest :core:bridge:testDebugUnitTest` then the full run. Hands-on: none in part 1 (nothing on
 screen).
 
-### Part 2 (outline; detailed after steps 3a and 3b merge)
+### Part 2 (outline; detailed in "Part 2: the screens" below)
 
 - `:feature:export` (new module copied from `feature/chats`): `ExportChatRoute`, `ExportChatScreen`,
   `ExportChatViewModel` with the state table, the Back dialog, Saving, the live region and the snackbars.
@@ -515,6 +515,467 @@ screen).
   the writer's own slots.
 - **Reusing `FileHandover`:** it views the media folder only and refuses everything else (FileHandover.kt 48-51);
   sharing is a second, narrow helper.
+
+### Part 2: the screens
+
+**Status of part 2:** Draft. **EGM review of part 2:** not yet run. **Branch:** `feature/chat-export-screens`
+from `main`, after part 1's branch and the part 2s of items 17, 18, 21, 22 and 23 have merged.
+
+Checked against `main` at `cdc51be6`, with the overhaul merged (PR 130). Part 1 and the items below are not built
+yet, so part 2 uses their types as their agreed plans name them:
+
+- part 1 of this plan: `ExportRepository`, `ExportRun`, `CountAnswer`, `ExportFailure`, `ExportFolder`,
+  `ExportHandover`, `ExportSpace`, `ExportProgress`, `ChatSummary.limited`;
+- item 17's part 2 (PR 144): `ChatRepository.chat(id)`, `ZapSubScreenBar`, the snackbar rule (one host per screen);
+- item 18's part 2 (PR 147): the conversation's overflow `ZapMenu` on `conv/TopBar.kt`, and `MenuItem.enabled` and
+  `MenuItem.supporting`;
+- item 20's part 2 (PR 143): `androidx-test-espresso-intents` in the version catalogue;
+- item 21's part 2 (PR 148, open when this was written): `:feature:chatinfo`, `ContactInfoKey`, `InfoExits`,
+  `ContactInfoScreen`'s segmented groups, `ZapSegmentedAction`, the shell's `notice` and `takeNotice()`;
+- item 22's part 2 (PR 149, open): `GroupInfoKey`, `GroupExits`, `GroupInfoScreen`'s groups;
+- item 23's part 1 (PR 122) and part 2 (PR 150, open): `AppLock` (`locked`, `expectReturn()`),
+  `LockedChatRepository.locked(chat)`, `LockedChatGate`, `ZapSettingsRow`, the Lock chat row's place.
+
+PRs 148 to 150 were open when this part was written. If a name here differs from what is on `main` when part 2 is
+built, the builder uses the built name and records it under "Decided while building"; a difference in behaviour is
+an owner question.
+
+| Short | Folder |
+|---|---|
+| `export/` | `android/feature/export/src/main/kotlin/com/xenostar/zapfast/feature/export/` (new) |
+| `conv/` | `android/feature/conversation/src/main/kotlin/com/xenostar/zapfast/feature/conversation/` |
+| `info/` | `android/feature/chatinfo/src/main/kotlin/com/xenostar/zapfast/feature/chatinfo/info/` (item 21) |
+| `ds/` | `android/core/designsystem/src/main/kotlin/com/xenostar/zapfast/core/designsystem/` |
+| `shell/` | `android/app/src/main/kotlin/com/xenostar/zapfast/shell/` |
+| `data/`, `model/`, `testing/` | as in part 1 |
+
+Tests are in the same module's `src/test/kotlin/`, same package path; screenshots in its `src/test/snapshots/`;
+instrumented tests in `src/androidTest/kotlin/`.
+
+**Words of this part:** *the screen* is the export screen. *A run* is one export as part 1's `ExportRun`, known by
+its number. *The screen's runs* are the numbers this screen started; it acts on no other (spec "One export at a
+time"). *The rows* are the three Export chat entries: the conversation's menu item, contact info's row and group
+info's row. *The offer* is whether a chat gets a row, and in which look.
+
+#### What is on `main` today
+
+- No export screen, no `:feature:export` module, and no Export chat entry anywhere. `conv/TopBar.kt` has no overflow
+  menu (item 18 adds it). Contact info and group info do not exist (items 21 and 22).
+- `shell/MainShell.kt` holds `ConversationKey`, `MediaViewerKey`, `ForwardKey` and `MessageInfoKey` over the four
+  top-level keys; screens that take an argument get their view model through Hilt's assisted factory, as
+  `MessageInfoRoute` does (`conv/info/MessageInfoScreen.kt` 62-68).
+- `ds/expressive/Progress.kt` has `ZapWavyProgress(progress: Float?)`; `ds/shape/HeroShape.kt` gives DESIGN's shapes
+  (`Cookie9`, `Clover4` and others) through `HeroShape.toShape()`; `ds/expressive/Buttons.kt` has `ZapButton` with `Filled`,
+  `Tonal` and `Text` styles and `ZapButtonSize`.
+- `ZapIcons` already holds every icon this part uses: `ArrowBack`, `Description`, `FolderZip`, `CheckCircle`,
+  `IosShare`, `Share`, `Save`, `Download`. No icon is added.
+- `scripts/phone-tests.ps1` runs `:core:bridge` and `:service` instrumented tests only (line 88).
+
+#### Files that change, part 2
+
+| File | Change |
+|---|---|
+| `android/settings.gradle.kts` | edited: `include(":feature:export")` |
+| `android/feature/export/build.gradle.kts` | new: a copy of `feature/chats`' file, namespace `com.xenostar.zapfast.feature.export`, plus `androidTestImplementation` of the Compose BOM, the test runner, `ext.junit`, `ui-test-junit4` and `espresso-intents` (item 20's catalogue entry), and `project(":core:testing")` |
+| `android/feature/export/src/main/AndroidManifest.xml` | new: a `<queries>` element with an `<intent>` for `android.intent.action.SEND` and `<data android:mimeType="*/*" />`, so the check for a receiving app sees them (Android 11 package visibility) |
+| `export/ExportChatRoute.kt` | new: `ExportChatRoute(chat: ChatId, exits: ExportExits)`, the save launcher, the share start and the Back handling |
+| `export/ExportChatViewModel.kt` | new: the view model below |
+| `export/ExportChatUi.kt` | new: `ExportChatUi`, `ProgressUi`, `ExportClose`, `ExportNotice`, and `fun progressOf(run: ExportRun): ProgressUi` (no Android types) |
+| `export/ExportChatScreen.kt` | new: the stateless screen |
+| `export/ExportCards.kt` | new: `ExportCards` (the two cards as a radio group) |
+| `export/ExportProgressCard.kt` | new: the progress card with its live region |
+| `export/StopExportDialog.kt` | new: "Stop the export?" |
+| `export/CreateExportDocument.kt` | new: `ActivityResultContract<ExportFile, Uri?>` (below) |
+| `export/ExportWords.kt` | new: `shortSize(context, bytes)` over `Formatter.formatShortFileSize`, and the count words with the phone language's grouping (`NumberFormat.getIntegerInstance(locale)`) |
+| `android/feature/export/src/main/res/values/strings.xml` | new: the words under "Strings" |
+| `model/ChatExport.kt` (part 1's) | edited: `enum class ExportOffer { On, Limited }` |
+| `data/export/ExportOffer.kt` | new: `fun exportOffer(chat: ChatSummary?, locked: Boolean): ExportOffer?` (below) |
+| `data/export/ExportHandover.kt` (part 1's) | edited: `fun hasReceiver(file: ExportFile): Boolean` and `suspend fun discard(target: Uri)` (below); `FakeExportHandover` in `testing/` |
+| `conv/TopBar.kt`, `conv/ConversationViewModel.kt`, `conv/ConversationScreen.kt` | edited: the menu item (below) |
+| `android/feature/conversation/src/main/res/values/strings.xml` | edited: `conv_export`, `conv_export_limited` |
+| `info/ContactInfoViewModel.kt`, `info/ContactInfoScreen.kt` | edited: the contact info row (below) |
+| `info/group/GroupInfoViewModel.kt`, `info/group/GroupInfoScreen.kt` | edited: the group info row and the `notice` host (below) |
+| `android/feature/chatinfo/src/main/res/values/strings.xml` | edited: `info_export`, `info_export_limited` |
+| `ds/component/ZapSubScreenBar.kt` (item 17's) | edited: `subtitle: String? = null`, drawn under the title (below) |
+| `shell/MainShell.kt` | edited: `ExportKey`, `openExport`, the slot and the exits (below) |
+| `android/app/build.gradle.kts` | edited: `implementation(project(":feature:export"))` |
+| `scripts/phone-tests.ps1` | edited: `:feature:export:connectedDebugAndroidTest` added to the Gradle line and its result folder to the folders read (or the same edit in the script item 30 makes, if that is built first) |
+| tests and images | under "Proof of part 2" |
+
+#### The offer (`data/export/ExportOffer.kt`)
+
+One rule for the three rows, with no Android types:
+
+```kotlin
+fun exportOffer(chat: ChatSummary?, locked: Boolean): ExportOffer? = when {
+    chat == null -> null                       // not on this device (contact info with no chat)
+    locked -> null                             // spec "Locked chats"
+    chat.kind == ChatKind.Broadcast -> null    // part 2 question 5
+    chat.limited -> ExportOffer.Limited        // spec "Advanced chat privacy"
+    else -> ExportOffer.On
+}
+```
+
+Archived chats, the owner's own chat and a group the owner has left get `On` (spec "Offered like any other").
+Channels are never a `ChatSummary` (item 24's feed has its own types), so they never reach this rule.
+`ExportOfferTest` covers each line.
+
+#### The export screen's view model (`export/ExportChatViewModel.kt`)
+
+`@HiltViewModel(assistedFactory = ExportChatViewModel.Factory::class) class ExportChatViewModel @AssistedInject
+constructor(@Assisted chat: ChatId, exports: ExportRepository, handover: ExportHandover, folder: ExportFolder,
+chats: ChatRepository, lockedChats: LockedChatRepository, appLock: AppLock, clock: Clock)`, as
+`MessageInfoViewModel`.
+
+- **State** (`ExportChatUi`): `name: String`, `messages: Long?` (null while counting), `chosen: ExportKind`
+  (starts `Text`), `textBytes: Long?` (the ready text file's size), `mediaBytes: Long?` (the count's downloaded
+  total), `missing: Long` (the count's not-downloaded attachments), `progress: ProgressUi`, `cardsOn: Boolean`,
+  `handOn: Boolean` (Share and Save to…), `asking: Boolean` (the Back dialog), `spoken: String?` (the live region's
+  words), `closed: ExportClose?`. `ExportClose { Done; Locked; Gone }`.
+- **`ProgressUi`:** `Counting`, `NotReady`, `Empty`, `Exporting(done: Long, of: Long, files: Long?)` (`files` null
+  for Text only), `Ready(messages: Long, files: Long?, bytes: Long, missing: Long)`, `Saving`, `Stopped`,
+  `StoppedByLock`, `NoSpace(needed: Long?)`, `Failed`, `Limited`. Each maps to one row of spec "The export screen's
+  states"; `cardsOn` and `handOn` follow that table's two right columns (`ExportChatUiTest` walks every row).
+- **Runs:** `numbers: MutableMap<ExportKind, Long>` holds the screen's runs, at most one per kind. The view model
+  collects `exports.runs` and reads only its own numbers; `progressOf(run)` maps a run:
+
+  | Run | `ProgressUi` |
+  |---|---|
+  | `Running(done, of, files, _)` | `Exporting(shownDone(done, of), of, files if WithMedia)`; while `of == 0` the bar is indeterminate and the line reads "Exporting…" alone |
+  | `Ready(file, messages, files, missing)` | `Ready(messages, files if WithMedia, file.bytes, missing)` |
+  | `Stopped(Cancelled)`, `Stopped(Replaced)` | `Stopped` |
+  | `Stopped(AppLocked)` | `StoppedByLock` |
+  | `Stopped(ChatLimited)` | `Limited` |
+  | `Stopped(OutOfSpace)` | `NoSpace(null)` |
+  | `Stopped(NotReady)` | `NotReady` |
+  | `Stopped(Other)` | `Failed` |
+  | `Stopped(ChatLocked)` | closes with `Locked` |
+  | `Stopped(ChatGone)` | closes with `Gone` |
+
+  A `Stopped` run is released (`exports.release(number)`) as soon as it is read and its kind's number dropped, so
+  only `Ready` runs keep files (part 1 already deleted the folder).
+- **Opening:** `name` from `chats.chat(chat)` (the name the top bar shows); then `exports.count(chat)`.
+  `Counted(counts)`: `messages`, `mediaBytes = counts.bytes`, `missing = counts.missing`; with `counts.messages ==
+  0`, `Empty`; otherwise `start(Text)`. `Refused(NotReady)`: `NotReady`. `Refused(ChatLimited)`: `Limited`.
+  `Refused(ChatLocked)`: closes with `Locked`. `Refused(ChatGone)`: closes with `Gone`. `Refused(AppLocked)`:
+  `StoppedByLock` (the screen is covered while locked, so this only shows after an unlock). Any other: `Failed`.
+- **`start(kind)`:** for `WithMedia`, `enoughSpace(counts, folder.freeBytes())` first; if not, `NoSpace(
+  neededBytes(counts))` and nothing is started. Otherwise, if this kind has a `Ready` run, `exports.release(old)`
+  (part 1's folder keeps a file shared less than an hour ago); then `numbers[kind] = exports.start(chat, kind,
+  name)`. The progress shows `Exporting(0, 0, …)` until the first event.
+- **`choose(kind)`:** the same kind does nothing. Otherwise `chosen = kind`; if the other kind's run is `Running`,
+  `exports.cancel()` (part 2 question 3); then, if this kind has a `Ready` run, the screen shows it; otherwise
+  `start(kind)`. Choosing is off while `cardsOn` is false.
+- **`cancel()`** (the card's Cancel): `exports.cancel()` when the chosen kind's run is `Running`; the `Stopped`
+  event then shows "Export stopped".
+- **`again()`** (Try again, Start again): from `NotReady`, counts again; from `StoppedByLock` after a stopped save
+  (below) with the chosen kind's ready file still present (`folder.exists`), shows it ready again; otherwise
+  `start(chosen)`.
+- **Save:** `saveFile(): ExportFile?` returns the chosen kind's ready file after `folder.exists(file)`; when it is
+  gone, the run is released and the progress is `Failed`. Before returning the file it calls
+  `appLock.expectReturn()` (spec "Save to…": the picker is not leaving the screen). `saveTo(target: Uri?)`: null
+  (cancelled) does nothing. With no ready file (the process ended while the picker was up), `handover.discard(target)`
+  removes the empty document the picker made. Otherwise a `save` job in `viewModelScope`: `Saving`, then
+  `handover.save(file, target)`; `true` posts `ExportNotice.Saved`, `false` posts `ExportNotice.SaveFailed`; either
+  way back to `Ready`.
+- **Share:** `shareIntent(title): Intent?`: the chosen kind's ready file after `folder.exists`; gone gives `Failed`
+  as above. `!handover.hasReceiver(file)` posts `ExportNotice.NoReceiver` and returns null. Otherwise it returns
+  `handover.shareIntent(file, title)` and calls `folder.markShared(number)`. No `expectReturn()`: Share leaves the
+  screen (spec "Share").
+- **The app lock:** while `appLock.locked` turns true with the `save` job active, the job is cancelled (part 1's
+  `save` deletes the partial copy) and the progress becomes `StoppedByLock`, remembering that the ready file was not
+  the one stopped (part 2 question 4). A running export is stopped by the core (`Stopped(AppLocked)`), so the view
+  model does nothing more for it.
+- **The chat changing:** `lockedChats.locked(chat)` turning true closes with `Locked`; `chats.chat(chat)` turning
+  null after it was seen closes with `Gone`; `summary.limited` turning true shows `Limited` (the core also stops a
+  running export with `ChatLimited`). Turning not limited changes nothing on an open screen: the owner opens it again
+  (spec "Turned off": the row comes back).
+- **Back:** `back()`: while an own run is `Running` or the `save` job is active, `asking = true`; otherwise closes
+  with `Done`. `keepExporting()` sets `asking = false`. `stop()`: cancels the `save` job or calls
+  `exports.cancel()`, then closes with `Done`.
+- **Closing:** every close sets `closed`; the route leaves on it. `onCleared()` cancels an own run still `Running`
+  (a pop the screen did not ask for, such as `open(chat)` from a notification) and releases every number it holds,
+  so a saved or never-shared file is deleted and a shared one waits its hour (spec "The temporary files").
+- **The live region:** `spoken` is set at once for "Export started", "Export ready" and every state change, and for
+  progress at most once every 10 seconds (`clock.millis()` against the last progress words), to "342 of 1,284
+  messages" (spec "Accessibility").
+- **Notices:** `notices: SharedFlow<ExportNotice>` (`Saved`, `SaveFailed`, `NoReceiver`), shown once by the screen's
+  own `SnackbarHost`, item 17's rule.
+- **Rotation and a split window:** everything lives in the view model, and the run goes on in the repository, so a
+  rotation keeps the state and the dialog (AC-26). The process ending loses the screen's numbers; part 1's first
+  launch empties the folder.
+- **Logs:** none of its own beyond part 1's; `ExportChatUi`'s `toString` hides `name`.
+
+#### The export screen (`export/ExportChatScreen.kt`, `ExportCards.kt`, `ExportProgressCard.kt`)
+
+`ExportChatScreen(state: ExportChatUi, snackbars: SnackbarHostState, onBack, onChoose: (ExportKind) -> Unit,
+onCancel, onAgain, onShare, onSave, onKeep, onStop)`, stateless, previewed and screenshot-tested.
+
+- **Layout:** a `Scaffold` with `ZapSubScreenBar` on top, a scrolling `Column` (`verticalScroll`,
+  `state.nestedScrollConnection`), the bottom bar, and the `SnackbarHost` above the bottom bar.
+- **Top bar:** item 17's `ZapSubScreenBar(title = "Export chat", onBack, backLabel = "Back", state, subtitle =
+  …)`: "{name} · {N} messages saved on this device" (plurals `export_subtitle`, N with the language's grouping), or
+  the name alone while `messages` is null. `ZapSubScreenBar` gains `subtitle: String? = null`: `bodyLarge
+  onSurfaceVariant` under the expanded title, up to two lines, fading out as the bar collapses (the title's own
+  fraction), so the bar matches the mock's two-line subtitle; its other callers pass none and their images do not
+  change (part 2 question 2).
+- **The two cards** (`ExportCards`): a `Row` of two equal-weight cards, 16 dp apart, 20 dp from the edges, as tall
+  as the taller (`IntrinsicSize.Min`), in a `Modifier.selectableGroup()`. Each card: 28 dp corners, 20 dp padding, a
+  56 dp `Box` clipped to `HeroShape.toShape()` (Text only: `Cookie9` on `surfaceContainerHighest` with
+  `description` in `onSurfaceVariant`; With media: `Clover4` on `primary` with `folder_zip` in `onPrimary`, as the
+  mock; not `ZapHero`, which turns round under a finger while the card takes the tap), the name in `titleLarge`, the
+  type line in `bodyMedium onSurfaceVariant`.
+  - **Chosen:** `primaryContainer` fill, a 2 dp `primary` border drawn inside the shape, `check_circle` (filled,
+    24 dp, `onPrimaryContainer`) at the top end; text in `onPrimaryContainer`. **Not chosen:** `surfaceContainerLow`
+    fill with a 1 dp `outlineVariant` border. The change between them uses DESIGN's spatial spring
+    (`zapSpatial()`); under reduced motion it is instant.
+  - **Type lines:** Text only ".txt", then ".txt · {size}" once `textBytes` is known. With media ".zip · about
+    {size}" with `mediaBytes` plus `textBytes` when known, or ".zip" while counting.
+  - **Semantics:** `Modifier.selectable(selected, role = Role.RadioButton, enabled = cardsOn)`; TalkBack reads
+    "Text only, .txt · 180 KB, selected" (the name, the type line, then the state). While `cardsOn` is false the
+    cards are drawn at 38 % and take no tap.
+  - **200 % font:** the text wraps and the cards grow; nothing is cut (the `font200` images check it).
+- **The note:** "Only media already downloaded is included." in `bodyMedium onSurfaceVariant`, 24 dp from the edge;
+  with `missing > 0` a second line, plurals `export_missing_count` ("{M} attachments aren't on this phone and won't be
+  included."). Shown in every state but `Empty` and `Limited`.
+- **The progress card** (`ExportProgressCard`): `surfaceContainerHigh`, 32 dp corners, 20 dp from the edges, 24 dp
+  padding. A row with the state's words in `titleLarge` and, at its end, its button as `ZapButton(style = Text)`
+  (Cancel, Try again or Start again; none where the table has none). Under it `ZapWavyProgress`: indeterminate
+  (`null`) for `Counting`, `Saving` and `Exporting` with `of == 0`; `done / of` while exporting; `1f` when ready; no
+  bar for the other states. Then the counts line in `bodyMedium onSurfaceVariant`: "{done} of {N} messages" with "
+  · {A} attachments" for With media; Ready's "{N} messages · {A} attachments · {size}"; Ready with `missing > 0` adds
+  a line, plurals `export_missing_done`. The other states have their words only, as the spec's table writes them.
+  - **Live region:** the card has `semantics { liveRegion = LiveRegionMode.Polite; contentDescription =
+    state.spoken }`; the bar's `contentDescription` is the same words (spec "Accessibility").
+- **The bottom bar:** a `Row` 16 dp above the system navigation bar inset, 20 dp from the edges, 16 dp between two
+  equal-weight `ZapButton(size = ZapButtonSize.Medium)`: **Share** (`style = Tonal`, `share` icon) and **Save to…**
+  (`style = Filled`, `save` icon, part 2 question 1), both `enabled = handOn`. Each at least 56 dp tall.
+- **The Back dialog** (`StopExportDialog`): M3 `AlertDialog`, title "Stop the export?", buttons `ZapButton(style =
+  Text)` "Keep exporting" (`onKeep`) and "Stop" (`onStop`, in `error`), as item 17's dialogs. Dismissing it is Keep
+  exporting.
+
+#### The route (`export/ExportChatRoute.kt`, `CreateExportDocument.kt`)
+
+- `ExportChatRoute(chat: ChatId, exits: ExportExits)`: `hiltViewModel<ExportChatViewModel,
+  ExportChatViewModel.Factory> { it.create(chat) }`, then the internal `ExportChatContent(viewModel, exits)`, which
+  the instrumented tests call with a view model built by hand. `ExportExits(onBack: () -> Unit, onClosed: (String?)
+  -> Unit)`: `onClosed` gets "Locked chats can't be exported", "This chat is no longer on this device" or null.
+- **Leaving:** `LaunchedEffect(state.closed)` calls `onClosed` with the words for `Locked` and `Gone`, and `onBack`
+  for `Done`. Callbacks are read through `rememberUpdatedState` (CLAUDE.md, change 005).
+- **Back:** `BackHandler(enabled = true) { viewModel.back() }`; the top bar's back calls the same.
+- **Save to…:** `rememberLauncherForActivityResult(CreateExportDocument()) { viewModel.saveTo(it) }`; `onSave`
+  calls `viewModel.saveFile()?.let(launcher::launch)`. `CreateExportDocument` builds
+  `Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(file.mime).putExtra(
+  Intent.EXTRA_TITLE, file.name)` and parses `RESULT_OK` data as the URI (AndroidX's `CreateDocument` fixes its type
+  when it is made, and the type here depends on the kind).
+- **Share:** `onShare` calls `viewModel.shareIntent(context.getString(R.string.export_share_title))` and starts it
+  with `context.startActivity`.
+- **Notices:** collected in a `LaunchedEffect` into the `SnackbarHostState`: "Saved", "Couldn't save the file. Try
+  again.", "No app on this phone can receive this file."
+
+#### The handover additions (`data/export/ExportHandover.kt`)
+
+- `fun hasReceiver(file: ExportFile): Boolean`: `packageManager.queryIntentActivities(Intent(ACTION_SEND).setType(
+  file.mime), 0).isNotEmpty()`, which the manifest's `<queries>` element makes true on Android 11 and later when any
+  app takes the type.
+- `suspend fun discard(target: Uri)`: on `io`, `DocumentsContract.deleteDocument` when the document has
+  `FLAG_SUPPORTS_DELETE`, any failure ignored.
+- `ExportHandoverTest` gains `hasReceiverIsFalseWithNoApp` (Robolectric's package manager with no resolver),
+  `hasReceiverIsTrueWithAnApp`, `discardDeletesWhenAllowed` and `discardIgnoresAFailure`.
+
+#### The rows
+
+- **The conversation's menu** (`conv/TopBar.kt`, item 18's `ZapMenu`): a third item "Export chat" (`IosShare`) after
+  Search and Starred messages, when `state.export != null`. `ConversationUiState` gains `export: ExportOffer?`,
+  from `combine(chats.chat(chat), lockedChats.locked(chat)).map { (c, l) -> exportOffer(c, l) }` in
+  `ConversationViewModel`. With `Limited`, the item is `MenuItem(enabled = false, supporting = "Someone in this chat
+  turned on Advanced chat privacy")`; TalkBack reads its name, the line, then "Disabled" (item 18's `MenuItem`).
+  `ConversationExits` gains `onExport: () -> Unit`.
+- **Contact info** (`info/`): `ContactInfoUiState` gains `export: ExportOffer?`, from the person's chat in the same
+  way (null with no chat, so `hasChat` false shows none). The row: item 23's `ZapSettingsRow(title = "Export chat",
+  icon = ZapIcons.IosShare, tone = IconTone.Secondary, subtitle = the limited line or null, enabled = export ==
+  On, onClick = exits::onExport)`, in the segmented group after Lock chat and before the danger group (spec "Where
+  Export chat is offered"; DESIGN ContactInfo: "Notifications, Disappearing, Lock chat, Export chat, Block").
+  `InfoExits` gains `onExport: () -> Unit`.
+- **Group info** (`info/group/`): `GroupInfoUiState` gains `export: ExportOffer?` from the group's chat; the same
+  `ZapSettingsRow` in a one-row segmented group of its own just before the danger group, shown while a member and
+  after leaving (spec: a left group still has it). `GroupExits` gains `onExport`. Group info's `SnackbarHost` also
+  shows item 21's `notice` once and calls `takeNotice()`, so the export's closing words show there too.
+- **Greyed:** `enabled = false` with the line as the subtitle; the row keeps 48 dp and reads "Export chat, Someone
+  in this chat turned on Advanced chat privacy, Disabled".
+- A chat locked from the primary phone while its info is open: item 23's gate already hides that screen; the row's
+  offer turns null with it.
+
+#### The shell (`shell/MainShell.kt`)
+
+- **Key:** `data class ExportKey(val chat: ChatId, val opening: Int) : ShellKey` (`fromTheSide`; `toString`
+  "ExportKey"). DESIGN §10's `ExportKey`.
+- **`openExport(chat)`** pushes `ExportKey(chat, ++openings)` when the top is that chat's `ConversationKey`, a
+  `ContactInfoKey` whose person's chat is `chat`, or that chat's `GroupInfoKey`; otherwise nothing, as `openInfo`
+  guards its top.
+- **`open(chat)`** (item 18's `open(chat, at)`, items 21 and 22's pops) also pops `ExportKey` before it pushes.
+- **The gate:** item 23's `LockedChatGate(key.chat)` wraps `entry<ExportKey>`, as every entry that shows one chat's
+  name.
+- **Slot:** `export: @Composable (ExportKey, ExportExits) -> Unit`, by default `ExportChatRoute(key.chat, exits)`.
+  `ExportExits(onBack = { leave(key) }, onClosed = { words -> words?.let(::setNotice); leave(key) })`, where
+  `setNotice` is item 21's `notice` setter, so "Locked chats can't be exported" or "This chat is no longer on this
+  device" shows on the screen under it (spec "The export screen's states").
+- **Exits:** `ConversationExits.onExport`, `InfoExits.onExport` and `GroupExits.onExport` all call `openExport` with
+  their chat.
+- **The nav bar** is hidden over `ExportKey`, as over every key that is not top-level.
+- **Unlink and logout** reset the shell as today; part 1's repository empties the folder.
+- **Class doc:** the stack rule gains the export screen over a conversation, contact info or group info.
+
+#### Strings
+
+`feature/export` (`export_` keys): `export_title` "Export chat"; `export_back` "Back"; plurals `export_subtitle`
+"%1$s · %2$s message saved on this device" / "%1$s · %2$s messages saved on this device"; `export_text` "Text
+only"; `export_media` "With media"; `export_txt` ".txt"; `export_txt_size` ".txt · %1$s"; `export_zip` ".zip";
+`export_zip_size` ".zip · about %1$s"; `export_note` "Only media already downloaded is included."; plurals
+`export_missing_count` "%1$s attachment isn't on this phone and won't be included." / "%1$s attachments aren't on
+this phone and won't be included."; `export_counting` "Getting ready…"; `export_not_ready` "ZapFast is still
+finishing its first sync. Try again in a few minutes."; `export_empty` "No messages from this chat are saved on this
+device."; `export_running` "Exporting…"; plurals `export_progress` "%1$s of %2$s message" / "%1$s of %2$s
+messages"; plurals `export_attachments` " · %1$s attachment" / " · %1$s attachments"; `export_ready` "Export
+ready"; plurals `export_ready_messages` "%1$s message" / "%1$s messages"; `export_ready_size` " · %1$s"; plurals
+`export_missing_done` "%1$s attachment wasn't on this phone and isn't included." / "%1$s attachments weren't on this
+phone and aren't included."; `export_saving` "Saving…"; `export_stopped` "Export stopped"; `export_stopped_lock`
+"The export stopped when ZapFast locked."; `export_no_space` "There isn't enough free space on this phone. This
+export needs about %1$s."; `export_no_space_short` "There isn't enough free space on this phone."; `export_failed`
+"Couldn't export this chat."; `export_limited` "Someone in this chat turned on Advanced chat privacy, so it can't
+be exported."; `export_cancel` "Cancel"; `export_try_again` "Try again"; `export_start_again` "Start again";
+`export_share` "Share"; `export_save` "Save to…"; `export_share_title` "Share chat"; `export_saved` "Saved";
+`export_save_failed` "Couldn't save the file. Try again."; `export_no_receiver` "No app on this phone can receive
+this file."; `export_stop_title` "Stop the export?"; `export_stop` "Stop"; `export_keep` "Keep exporting";
+`export_started` "Export started"; `export_closed_locked` "Locked chats can't be exported"; `export_closed_gone`
+"This chat is no longer on this device".
+
+`feature/conversation`: `conv_export` "Export chat"; `conv_export_limited` "Someone in this chat turned on Advanced
+chat privacy". `feature/chatinfo`: `info_export` "Export chat"; `info_export_limited` the same line.
+
+Counts in these words use the phone language's grouping ("1,284"); sizes use `Formatter.formatShortFileSize`
+("412 MB").
+
+#### Screenshots
+
+Sample data from `android/core/samples` (DESIGN §12 names): the chat "Weekend hiking crew", 1,284 messages, 96
+attachments, 342 done, 180 KB of text, 412 MB of media. Each image in dark and light unless named:
+
+| Image | State |
+|---|---|
+| `ExportChat-media-exporting-{dark,light}` | With media chosen, exporting 342 of 1,284 · 96 attachments; matches `screens/ExportChat-*.png` (AC-22) |
+| `ExportChat-text-ready-{dark,light}` | Text only ready, ".txt · 180 KB", Share and Save to… on |
+| `ExportChat-stopped-{dark,light}` | Export stopped, Start again |
+| `ExportChat-limited-{dark,light}` | Limited, everything off |
+| `ExportChat-empty-{dark,light}` | Empty chat |
+| `ExportChat-nospace-{dark,light}` | Not enough space, "about 462 MB" |
+| `ExportChat-media-exporting-font200-light` | 200 % font; the cards grow and nothing is cut |
+| `ExportChat-stop-dialog-dark` | The Back dialog |
+| `ConvMenu-export-{dark,light}` (feature/conversation) | the overflow open with Export chat |
+| `ConvMenu-export-limited-dark` | the item greyed with its line |
+| `ContactInfo-export-limited-dark` (feature/chatinfo) | the row greyed |
+
+Item 21's and item 22's full contact info and group info images change, because the row is added: they are
+re-recorded and named in the pull request.
+
+#### Document edits
+
+- **Spec 043, "Revisions":** one line: "Save to… uses the `save` icon the mock draws, not `download` (owner,
+  2026-12-25, plan part 2 question 1)."
+- **System review 05:** the change row's state and the module's screens list gain the export screen; the open
+  points gain part 2's risks that stay open at build time.
+- **CLAUDE.md commands table:** the unit test, screenshot and instrumented counts as the build finds them, and
+  `ExportSaveTest` and `ExportShareTest` in the instrumented row (by the build, not this plan).
+- **`docs/testing.md`:** a walk-through checklist "Chat export" with AC-24's steps (below).
+
+#### Order of work
+
+1. `ExportOffer` and its test; `ExportHandover.hasReceiver` and `discard` with their tests (`core:data`).
+2. `ZapSubScreenBar`'s subtitle and its test and images (`core:designsystem`).
+3. `:feature:export`: the module, `ExportChatUi` and `progressOf` with `ExportChatUiTest`, the view model with
+   `ExportChatViewModelTest`, then the screen, cards, progress card and dialog with `ExportChatScreenTest` and the
+   images, then the route and `CreateExportDocument`.
+4. The rows: conversation, contact info, group info, each with its tests and images.
+5. The shell: `ExportKey`, `openExport`, the slot, the exits; `MainShellTest`.
+6. The instrumented tests and the phone script's module list.
+7. Module checks first (CLAUDE.md "Module first"), then the full run, the phone tests and the walk-through.
+8. Document edits, `build.md`.
+
+#### Risks of part 2
+
+- **Process death while the picker is up:** the screen's numbers are lost and the file may be gone; `discard`
+  removes the empty document, and the screen counts afresh. Accepted: the owner saves again.
+- **A provider that does not allow deleting** keeps an empty or partial document after a stopped or failed save;
+  the owner's own picker shows it. Accepted (spec "Failed").
+- **`hasReceiver` and package visibility:** without the `<queries>` element the check is always false on Android 11
+  and later; `ExportHandoverTest` and the instrumented share test catch a missing element.
+- **The other kind's run cancelled on choosing a ready card** (question 3) means a ZIP started earlier is lost when
+  the owner goes back to Text only; Start again rebuilds it.
+- **Names from open plans:** PRs 148 to 150 may change before they merge; the builder goes by `main`.
+- **The live region on old TalkBack versions** may read each change; the 10-second rule is in the words, not in the
+  reader.
+
+#### Proof of part 2
+
+| Criterion | Shown by |
+|---|---|
+| AC-1 | `ExportOfferTest` (archived, own chat, left group are `On`); `ConversationViewModelTest.exportOfferFollowsTheChat`, `ContactInfoViewModelTest.exportRow`, `GroupInfoViewModelTest.exportRowStaysAfterLeaving`; `ConvMenu-export` images; walk-through |
+| AC-2 | `ExportOfferTest.lockedHasNone`; the three view model tests with `FakeLockedChatRepository` |
+| AC-3 | `ExportOfferTest.limitedIsGreyed`; `TopBarTest.limitedItemIsDisabledWithItsLine`, `ContactInfoScreenTest.limitedRowReadsDisabled`; the limited images |
+| AC-4 | `ExportChatViewModelTest.opensCountingThenStartsText`; `ExportChatScreenTest.subtitleShowsTheCount` |
+| AC-5 | `ExportChatViewModelTest.textReadyTurnsSharingOn`; `ExportChat-text-ready` images |
+| AC-6 | `ExportChatViewModelTest.choosingMediaStopsTextAndBackShowsTheReadyText`, `eventsOfAnotherNumberChangeNothing` |
+| AC-7 | `ExportChatViewModelTest.cancelThenStartAgain` (fake core: no file left) |
+| AC-8 | `ExportChatScreenTest.backAsksKeepExportingStaysStopCloses` |
+| AC-9 | `ExportSaveTest` (instrumented, espresso-intents with a test documents provider): saved copies the bytes and shows "Saved"; cancelled changes nothing; a refusing provider shows the failure words and deletes the partial copy; a removed file shows Failed; `expectReturn()` is called before the picker (`FakeAppLock`); walk-through for the real app lock |
+| AC-10 | `ExportShareTest` (instrumented): the chooser titled "Share chat" holds `ACTION_SEND` with the content URI, the type and `FLAG_GRANT_READ_URI_PERMISSION`, and the URI opens for reading; `ExportChatViewModelTest.noReceiverPostsItsWords`; walk-through |
+| AC-11 (screen part) | `ExportChatViewModelTest.closingReleasesEveryRun`, `onClearedCancelsAndReleases`, `startAgainReleasesTheOldReadyRun`; part 1's folder tests for the hour |
+| AC-12 | `ExportChatViewModelTest.appLockStopsTheExport`, `appLockStopsSavingThenStartAgainShowsTheReadyFile`; walk-through after the lock's delay |
+| AC-13 | `ExportChatViewModelTest.lockedClosesWithItsWords`, `goneClosesWithItsWords`; `MainShellTest.exportClosedSetsTheNotice` |
+| AC-14 | `ExportChatViewModelTest.turningLimitedShowsLimited`; `ExportOfferTest` for the row coming back |
+| AC-15 (screen part) | `ExportChatViewModelTest.fiftyThousandMessagesMovesTheBar` (fake core's script); walk-through on a real chat |
+| AC-16 (screen part) | `ExportChatViewModelTest.readyMissingComesFromTheRun` |
+| AC-18 | `ExportChatViewModelTest.shortSpaceRefusesWithMedia`, `outOfSpaceDuringARun`; `ExportChat-nospace` images |
+| AC-19 | `ExportChatViewModelTest.notReadyThenTryAgain` |
+| AC-20 | `ExportChatViewModelTest.emptyChat`; `ExportChat-empty` images |
+| AC-21 | `ExportChatScreenTest.cardsAreARadioGroup`, `liveRegionUpdatesAtMostEveryTenSeconds` (fake clock), `everyButtonIsAtLeast48dp`; the `font200` image; walk-through with TalkBack and a keyboard |
+| AC-22 | the `ExportChat-*` images |
+| AC-24 | walk-through record in `build.md` |
+| AC-25 (screen part) | `ExportChatViewModelTest.logsHoldNoNames` (`ShadowLog`); `ExportSaveTest` and `ExportShareTest` read `logcat -d` for the app's process and find no sample name, path or file name |
+| AC-26 | `ExportChatScreenTest.rotationKeepsStateAndDialog` (`StateRestorationTester`); the run goes on in the fake repository |
+| AC-27 (screen part) | `ExportChatViewModelTest.replacedShowsStopped` |
+| Navigation | `MainShellTest`: `openExportFromEachOfTheThreeTops`, `openExportRefusedElsewhere`, `openChatPopsExport` |
+
+**The walk-through (AC-24)**, on the OnePlus by USB, after the owner names one chat for the run, the folder to save
+to and the app to share to:
+
+1. Open the named chat; the menu, then contact or group info, each show Export chat.
+2. Export Text only; Save to… the named folder; open the file in a text viewer: the header lines and the phone's
+   zone.
+3. Choose With media; Share to the named app; open the ZIP in an archive app.
+4. Back during an export: Keep exporting, then Stop.
+5. Turn the app lock on with "Immediately", start an export, go home and come back: "The export stopped when
+   ZapFast locked."
+6. Rotate during an export; the state stays.
+7. TalkBack once over the cards and the progress card; 200 % font once.
+8. The tester deletes every copy from the named folder and the named app at the end, and confirms nothing of the
+   chat is in the repository, logs or screenshots.
+
+Commands: `.\gradlew :feature:export:compileDebugKotlin :feature:export:detekt :feature:export:testDebugUnitTest`
+and the same for the edited modules, then the full `spotlessCheck detekt lint test verifyRoborazziDebug`, then
+`.\scripts\phone-tests.ps1` (the owner told first: about 3 minutes offline).
+
+#### Rejected alternatives (part 2)
+
+- **AndroidX's `CreateDocument`:** its type is fixed when the contract is made; one launcher per kind would work,
+  but one small contract is simpler and tested once.
+- **A split Save button** (DESIGN §9 row 15): the spec chose two buttons.
+- **A bottom sheet for the export:** DESIGN draws a full screen with its own route key.
+- **The export screen in `:feature:chatinfo`:** it opens from the conversation too, and its view model needs none
+  of contact info's types; a module of its own keeps both small.
+- **Keeping a run of the other kind going when a ready card is chosen:** a run the owner cannot see or cancel; the
+  core runs one at a time anyway (question 3).
+- **A full-screen size check for Text only:** the spec checks only With media before it starts.
 
 ## Concerns
 
@@ -546,6 +1007,34 @@ Answered by the owner on 2026-12-24 (PR 127): yes to all four suggestions.
 3. **Spec revision line.** Record in spec 043 that the setting is in `MessageContextInfo`, not `ContextInfo`.
    Recommendation: yes, in this plan's pull request. **Answer: yes**; the line is in spec 043's "Revisions".
 4. **EGM review of this plan.** Recommendation: yes, as for items 22 to 26. **Answer: yes** (installed for this session only).
+
+### Part 2 questions
+
+The owner asked on 2026-12-25 for every open suggestion to be taken ("proceed as per your recommendations and
+suggestions on all questions"), so each recommendation below is taken and recorded as the answer.
+
+1. **Save to…'s icon.** The spec names `download`; the mock (`screens/ExportChat-*.png`) draws `save`, and AC-22
+   asks the image to match the mock. Recommendation: `save`, with a line in spec 043's "Revisions". **Answer: taken.**
+2. **The top bar.** Item 17's `ZapSubScreenBar` has no subtitle. Recommendation: it gains `subtitle: String? =
+   null`, fading as the bar collapses, so the export screen uses the sub-screen bar every other sub-screen uses and
+   no other image changes. **Answer: taken.**
+3. **Choosing a ready card while the other kind is still exporting.** The spec says what happens when the card's
+   file is not ready (the running export stops) but not when it is. Recommendation: the running export stops in
+   both cases, so no export runs that the owner cannot see on the screen. **Answer: taken.**
+4. **The app lock during Saving.** AC-12 shows "The export stopped when ZapFast locked." with Start again for
+   Saving too, but the ready file itself is intact. Recommendation: the same words and button; Start again then
+   shows the ready file again when it is still there, and starts a new export only when it is gone. **Answer:
+   taken.**
+5. **Broadcast lists.** The spec offers Export chat for chats and groups and never for channels; it does not name
+   broadcast lists, and no screen opens one today. Recommendation: no row for a broadcast list. **Answer: taken.**
+6. **Where the closing words show.** Recommendation: through item 21's shell `notice`, which the conversation and
+   contact info already show; group info's snackbar host shows it too (an edit to item 22's screen). **Answer:
+   taken.**
+7. **The instrumented tests.** Recommendation: `ExportSaveTest` and `ExportShareTest` in `:feature:export`, run by
+   `scripts/phone-tests.ps1` with its module list extended, using item 20's `espresso-intents` and a documents
+   provider in the test manifest. **Answer: taken.**
+8. **EGM review of part 2.** Recommendation: yes, as for part 1, and a second round after the fixes. **Answer:
+   taken.**
 
 ## Decided while building
 
