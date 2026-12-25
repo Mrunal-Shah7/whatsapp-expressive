@@ -491,7 +491,7 @@ and the core at `f3e6f0b`. Part 1 and item 15 are not built yet, so this part na
 do: part 1's `ChatAlerts`, `FailedSends`, `HeldReads`, `NotificationPoster`, `NotificationActions`,
 `NotifyWakeLock` and `createChannels()`; item 15's `EXTRA_CHAT`, and its part 2's `onNewIntent`, `LinkRouter` and the
 shell opening a chat over Chats (plan 030, "Part 2"). Item 15's part 2 is not written yet; when it is agreed, this part
-is checked against it again before it is built (part 2 question 4).
+is checked against it again before it is built (owner, part 2 question 4).
 
 **Words of this part:** *the sheet* is the F-NOT-11 sheet, `AnnounceSheet`. *The official app* is the package
 `com.whatsapp`. *Asked* is the one flag the sheet keeps.
@@ -530,7 +530,7 @@ is checked against it again before it is built (part 2 question 4).
 | `feature/chats/…/NotificationSettings.kt` | new: the two settings intents and their fallback |
 | `feature/chats/…/ChatsViewModel.kt`, `ChatsUiState.kt`, `ChatsScreen.kt` | edited: `askAnnounce` in the state, `onShown()`, `onAnnounceShown()`; the sheet over the list |
 | `feature/chats/src/main/res/values/strings.xml` | edited: the sheet's words ("Words") |
-| `docs/design/DESIGN.md` | edited in its own `DESIGN:` pull request before this part is built: a "no mock" line for the sheet in §11 (part 2 question 1) |
+| `docs/design/DESIGN.md` | edited in its own `DESIGN:` pull request before this part is built: a "no mock" line for the sheet in §11 (owner, part 2 question 1) |
 | tests | listed in "Proof of part 2" |
 | `docs/changes/031-message-notifications/build.md`, `docs/handover.md`, `docs/triage.md`, `CLAUDE.md` | edited, as every build does |
 
@@ -586,15 +586,15 @@ is checked against it again before it is built (part 2 question 4).
   list opens.
 - **Asked:** `AnnounceAskStore` is a `FlagSerializer` flag in `filesDir/datastore/notify_asked.pb`, like
   `AcknowledgmentStore`. `onAnnounceShown()` sets it the moment the sheet shows, so closing the sheet in any way
-  (Not now, a button, Back, a swipe, the process ending) never asks again (part 2 question 2). It is kept on
-  unlink and cleared only with the app's data (part 2 question 3). A file that cannot be read counts as asked:
+  (Not now, a button, Back, a swipe, the process ending) never asks again (owner, part 2 question 2). It is kept on
+  unlink and cleared only with the app's data (owner, part 2 question 3). A file that cannot be read counts as asked:
   the sheet is a convenience and must not show twice.
 - **The official app:** `PackageOfficialApp.installed()` is `packageManager.getPackageInfo("com.whatsapp", 0)`
   without `NameNotFoundException`, read off the main thread. Android 11 and later hide other packages without the
   `<queries>` entry, which is a visibility entry and not a permission (spec "What will not change").
 - **Looks:** a `ZapSheet` with the title and text ("Words"), then two blocks, one per choice: the choice's name in
-  `titleMedium`, its line in `bodyMedium`, and its tonal button; then a text button Not now at the end. The `DESIGN:` pull request fixes the
-  tokens (part 2 question 1).
+  `titleMedium`, its line in `bodyMedium`, and its tonal button; then a text button Not now at the end. The
+  `DESIGN:` pull request fixes the tokens (owner, part 2 question 1).
 - **The buttons:**
   - **Open WhatsApp settings:** `Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.
     EXTRA_APP_PACKAGE, "com.whatsapp")`.
@@ -623,7 +623,7 @@ messages.", `announce_open_zapfast` "Open ZapFast settings", `announce_not_now` 
 
 #### Order of work
 
-1. `DESIGN:` pull request for the sheet, merged (part 2 question 1).
+1. `DESIGN:` pull request for the sheet, merged (owner, part 2 question 1).
 2. Starting: `NotificationsStarter`, `HeldReads.start()`, `ZapFastApplication`, the module dependency.
 3. The connection service's two actions and reasons; `WAKE_LOCK`.
 4. The tap's `list` address in `LinkRouter`.
@@ -720,14 +720,19 @@ Review answers (EGM review, 2026-12-22):
 1. **The sheet's DESIGN entry.** DESIGN.md is locked and the sheet has no mock (spec "Concerns"). Recommendation: I
    open a small `DESIGN:` pull request now, text only, with a "no mock" line in §11 as item 11's sheets have; its
    screenshots then become the reference.
+   **Answer (owner, 2026-12-25):** yes.
 2. **When the sheet counts as asked.** Recommendation: the moment it shows, so Back, a swipe or either button never
    brings it back.
+   **Answer (owner, 2026-12-25):** yes.
 3. **Asked and unlink.** Recommendation: kept on unlink and cleared only with the app's data, like Welcome's
    acknowledgment, so a relink does not ask again.
+   **Answer (owner, 2026-12-25):** yes.
 4. **Writing part 2 before item 15's part 2.** The tap goes through item 15's route, which is not written yet.
    Recommendation: write part 2 now against the names item 15's plan already gives, check it again once item 15's
    part 2 is agreed, and build it after item 15's part 2 merges.
+   **Answer (owner, 2026-12-25):** yes.
 5. **EGM review of part 2.** Recommendation: run it here before you agree part 2.
+   **Answer (owner, 2026-12-25):** yes. Run in this session.
 
 ## Decided while building
 
