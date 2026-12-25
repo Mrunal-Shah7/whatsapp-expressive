@@ -53,9 +53,10 @@ debug build linked by the owner (pairing code or QR).
 
 **Instrumented tests on the phone** (`.\scripts\phone-tests.ps1`, from the repository root): the phone is attached
 by USB cable, because Wi-Fi goes off and would cut wireless adb. The script switches on airplane mode and turns Wi-Fi
-and mobile data off, waits until `ping` fails, runs `core:bridge`'s and the service's instrumented tests, reads their
+and mobile data off, waits until `ping` fails, runs the instrumented tests of `core:bridge`, `core:data`, `core:media` and the service, reads their
 result files, then restores airplane mode, Wi-Fi and data to what they were and stops Gradle. The tests install their
-own packages; the debug app, its archive and its key are not touched. The phone has no calls or data for about 3
+own packages; the debug app, its archive and its key are not touched. `core:data`'s save files named `zapfast-device-test` to the
+phone's shared folders and delete them again. The phone has no calls or data for about 3
 minutes, so tell the owner first. Ask the owner to switch off any VPN (WireGuard) for the run: an always-on VPN
 stays "connected" in airplane mode, so the tests' offline check sees a network and fails four of them (change 019).
 The script does not switch it back on; tell the owner when the run is over.

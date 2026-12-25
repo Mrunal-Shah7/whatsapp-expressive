@@ -941,9 +941,18 @@ recommendations below were taken on that word, for the owner to confirm or chang
     bubble has its proportions at once.
 - 2026-12-25, the queue: `UploadSources` reads, holds and releases what was picked, apart from the queue, so that it can be tested. A
   retry keeps the failed item's folder instead of renaming it. A reply that is gone is dropped at the core's word, on a retry.
+- 2026-12-25, the queue, from its review: a cancelled item's reading is stopped, and the queue does not wait for it; an item waits for
+  the preview of none; what Android still lets ZapFast read from an earlier run is given back at start; the connection service makes
+  the queue. Each hold on a picked file is counted (part 2's drafts share them).
+- 2026-12-25, videos, from the review: an HDR video becomes an ordinary one when it is shrunk; Media3 would keep it HDR and HEVC. A
+  track that is neither picture nor sound is emptied (spec: "Every video sent as media goes without its location").
+- 2026-12-25, tests: "a broken MP4 under the limit" is shown by an encoder that refuses, not by a file cut in half, which no phone
+  reads. View-once media and app packages have no path into the viewer, so AC-18 has no test for them.
 - 2026-12-25, saving: WhatsApp's GIFs are MP4s, which Android's list of pictures refuses: they are listed as videos, in
   Pictures/ZapFast as planned.
 - 2026-12-25, the viewer: Share and Save stand in the toolbar change 022 brought, in DESIGN's order, and in a video's menu; the plan
   was written before that toolbar. (night) Words the spec does not give: "Couldn't save. Try again." and "Couldn't share. Try
   again."
+- 2026-12-25, `phone-tests.ps1`: a run was cut off by an unplugged cable, and the script said "Network put back" though the phone was
+  gone. It now asks the phone, waits five minutes for it, and says so if its network is still off.
 - 2026-12-25: tests of the pull requests run on the owner's OnePlus overnight, on the owner's word that it is connected for them.

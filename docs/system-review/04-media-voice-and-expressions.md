@@ -77,11 +77,14 @@ Photos, videos, documents and GIFs in and out: inline rendering, auto-download p
 - **Making a file ready to send (change 028, `core:media`):** a photo becomes an upright JPEG, at most 1,600 px unless in HD; one
   that needs nothing else is copied without its details and not encoded again (`JpegCleaner.kt`). A video over 720p is
   encoded smaller by Media3's Transformer unless in HD; one the phone cannot shrink goes at its size. The place a video was
-  taken is emptied in the file itself (`Mp4Locations.kt`). A document is only copied. No screen uses it yet. [tested:
+  taken is emptied in the file itself (`Mp4Locations.kt`). A track of
+  a video that is neither picture nor sound is emptied too: some cameras write their places there. A document is only copied. No
+  screen uses it yet. [tested:
   `JpegCleanerTest`, `Mp4LocationsTest`; on the phone: `PhotoPreparerTest`, `VideoPreparerTest`, `PreviewMakerTest`]
 - **The upload queue (change 028, `UploadQueue.kt`):** one item at a time for the whole app, in the order sent. It waits for the
   connection, makes the file ready, gives it to the core and waits for its end. A failed one keeps its file for another try;
-  any other end deletes it. Nothing survives a restart, nor an unlink. [tested: `UploadQueueTest`]
+  any other end deletes it. A cancelled item never holds up the next, even while another app is still reading for it. The connection
+  service makes the queue at every start; it deletes what an earlier run left. Nothing survives a restart, nor an unlink. [tested: `UploadQueueTest`]
 
 ## Rules it enforces
 
@@ -100,7 +103,7 @@ Photos, videos, documents and GIFs in and out: inline rendering, auto-download p
 - **What is sent (change 028):** at most 30 items at once and 100 MB each, but for a video that will be shrunk; a GIF, a video that
   is no MP4 and whatever was picked as a document go as documents; view once is for one photo (`SendRules.kt`). [tested:
   `SendRulesTest`]
-- **A saved or sent name** loses path separators, control characters and marks that turn the reading direction
+- **The name of a saved file** loses path separators, control characters and marks that turn the reading direction
   (`SafeNames.kt`). [tested: `SafeNamesTest`]
 - **App packages are never handed to another app,** saved or shared; a type the extension and the sender disagree on opens the
   chooser. [tested: `FileHandoverTest`]

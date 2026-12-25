@@ -83,6 +83,19 @@ class Mp4LocationsTest {
         assertArrayEquals(type + emptied(xmp) + other + data, removed(type + xmp + other + data))
     }
 
+    /** A drone's or an action camera's own track of places; the picture and the sound stay. */
+    @Test
+    fun aTrackThatIsNeitherPictureNorSoundGoes() {
+        fun track(kind: String) = box(
+            "trak",
+            box("tkhd", ByteArray(8)) +
+                box("mdia", box("mdhd", ByteArray(8)) + box("hdlr", int(0) + int(0) + kind.ascii() + ByteArray(12)))
+        )
+        val camera = track("meta")
+        fun file(own: ByteArray) = type + data + box("moov", track("vide") + own + track("soun") + box("trak", int(8)))
+        assertArrayEquals(file(emptied(camera)), removed(file(camera)))
+    }
+
     /** A 64-bit size, a last box that runs to the end, and QuickTime's zero at the end of user data. */
     @Test
     fun everyWayToGiveASize() {

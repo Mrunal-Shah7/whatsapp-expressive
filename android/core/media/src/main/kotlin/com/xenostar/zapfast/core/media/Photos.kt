@@ -17,6 +17,7 @@ import kotlin.math.sqrt
 
 private const val QUARTER = 90f
 private const val QUARTERS = 4
+private val Whole = CropRect(0f, 0f, 1f, 1f)
 
 /** Decodes photos as they are sent and shown: upright, with the owner's edit, on white where they are see-through. */
 internal object Photos {
@@ -42,27 +43,21 @@ internal object Photos {
         return decoded.then { edited(it, edit) }.then { shrunk(it, target) }.then(::onWhite)
     }
 
+    /** Cut out and turned in one step: another whole photo in between would need as much memory again. */
     private fun edited(photo: Bitmap, edit: PhotoEdit?): Bitmap {
         val turns = (edit?.quarterTurns ?: 0) % QUARTERS
-        val turned = if (turns == 0) {
-            photo
-        } else {
-            val turn = Matrix().apply { postRotate(-QUARTER * turns) }
-            Bitmap.createBitmap(photo, 0, 0, photo.width, photo.height, turn, true)
-        }
-        val crop = edit?.crop
-        val kept = if (crop == null) turned else cropped(turned, crop)
-        if (turned !== photo && turned !== kept) turned.recycle()
-        return kept
+        // Where the owner's frame, drawn on the turned photo, lies on the photo as it is.
+        val frame = (0 until turns).fold(edit?.crop ?: Whole) { crop, _ -> crop.turnedBack() }
+        val left = (frame.left * photo.width).roundToInt().coerceIn(0, photo.width - 1)
+        val top = (frame.top * photo.height).roundToInt().coerceIn(0, photo.height - 1)
+        val right = (frame.right * photo.width).roundToInt().coerceIn(left + 1, photo.width)
+        val bottom = (frame.bottom * photo.height).roundToInt().coerceIn(top + 1, photo.height)
+        val turn = Matrix().apply { postRotate(-QUARTER * turns) }
+        return Bitmap.createBitmap(photo, left, top, right - left, bottom - top, turn, true)
     }
 
-    private fun cropped(photo: Bitmap, crop: CropRect): Bitmap {
-        val left = (crop.left * photo.width).roundToInt().coerceIn(0, photo.width - 1)
-        val top = (crop.top * photo.height).roundToInt().coerceIn(0, photo.height - 1)
-        val right = (crop.right * photo.width).roundToInt().coerceIn(left + 1, photo.width)
-        val bottom = (crop.bottom * photo.height).roundToInt().coerceIn(top + 1, photo.height)
-        return Bitmap.createBitmap(photo, left, top, right - left, bottom - top)
-    }
+    /** A quarter clockwise. */
+    private fun CropRect.turnedBack() = CropRect(1 - bottom, left, 1 - top, right)
 
     private fun shrunk(photo: Bitmap, target: ((PixelSize) -> PixelSize)?): Bitmap {
         val size = target?.invoke(PixelSize(photo.width, photo.height)) ?: return photo

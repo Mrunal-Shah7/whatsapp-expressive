@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import uniffi.zapfast_ffi.FfiCommand
@@ -89,9 +90,13 @@ private class Entry(
     var preview: File? = null
     var previewSize: PixelSize? = null
 
-    /** Its first look: copied where that cannot wait, and its preview made. */
-    var arrival: Job? = null
+    /** Its copy, where that cannot wait for its turn; and its preview. */
+    var copying: Job? = null
+    var looking: Job? = null
+
+    /** Its turn. [gone] ends it for the queue at once, though a read may go on until its app answers. */
     var work: Job? = null
+    val gone = CompletableDeferred<Unit>()
 
     /** Set while the core has it. */
     var end: CompletableDeferred<End>? = null
@@ -142,6 +147,7 @@ constructor(
         scope.launch(dispatcher) {
             // What an earlier run left: its uploads are lost (spec question 13).
             folders.wipe()
+            sources.releaseAll()
             launch { bridge.uploads.collect(::onEvent) }
             launch { bridge.state.collect(::onCore) }
             launch { for ((batch, ids) in batches) arrive(batch, ids) }
@@ -213,23 +219,34 @@ constructor(
         }
         entries += arrived
         arrived.forEach { it.holds = sources.hold(it.item.source) }
-        val lent = arrived.filterNot { it.holds }
-        for (entry in lent + (arrived - lent.toSet())) {
-            entry.arrival =
-                scope.launch(dispatcher) { look(entry, entry in lent) }
-        }
+        for (entry in arrived.filterNot { it.holds }) entry.copying = scope.launch(dispatcher) { copy(entry) }
+        for (entry in arrived) entry.looking = scope.launch(dispatcher) { look(entry) }
         publish()
         wake.trySend(Unit)
     }
 
-    private suspend fun look(entry: Entry, copyNow: Boolean) = looking.withLock {
-        // One that fails is told of at its turn, when it is tried again.
-        if (copyNow) entry.copied = sources.copy(entry.item.source, entry.source) == null
-        val from = if (entry.copied) entry.source.path else entry.item.source
+    /** Copies the picked file into the item's folder, unless it is there. */
+    private suspend fun copy(entry: Entry): UploadFailure? {
+        if (entry.copied) return null
+        return sources.copy(entry.item.source, entry.source).also { entry.copied = it == null }
+    }
+
+    /** Its preview, from the best there is of it by then; twice, as that can change while it is read. */
+    private suspend fun look(entry: Entry) = looking.withLock {
+        entry.copying?.join()
         val file = File(entry.folder, "preview.jpg")
-        entry.previewSize = previews.make(from, entry.kind, entry.item.edit, file) ?: return@withLock
-        entry.preview = file
-        publish()
+        repeat(2) {
+            val ready = entry.prepared?.takeIf { entry.kind != UploadKind.Document }
+            val from = ready?.file?.path ?: if (entry.copied) entry.source.path else entry.item.source
+            // What is ready has the owner's edit in it.
+            val size = previews.make(from, entry.kind, entry.item.edit.takeIf { ready == null }, file)
+            if (size != null) {
+                entry.previewSize = size
+                entry.preview = file
+                publish()
+                return
+            }
+        }
     }
 
     /** Takes one item after the other, for as long as the app runs. */
@@ -242,13 +259,19 @@ constructor(
             }
             val work = scope.launch(dispatcher) { process(next) }
             next.work = work
-            work.join()
+            // One that is cancelled does not hold up the others, though another app may still be reading for it.
+            select {
+                work.onJoin {}
+                next.gone.onAwait {}
+            }
         }
     }
 
     private suspend fun process(entry: Entry) {
         try {
             val ready = entry.prepared ?: prepare(entry) ?: return
+            // It took a while: without a core nobody would answer, and the queue would stand still.
+            if (!connected) return set(entry, UploadState.WaitingForConnection)
             var end = give(entry, ready)
             if (entry.retried && end.failure == CoreUploadFailure.QuoteUnavailable) {
                 // The message it replies to is gone by now: it goes without (spec, "Failure").
@@ -269,12 +292,8 @@ constructor(
     /** Makes its file ready; null when it cannot be, which is told. */
     private suspend fun prepare(entry: Entry): PrepareResult.Ready? {
         set(entry, UploadState.Preparing)
-        entry.arrival?.join()
-        if (!entry.copied) {
-            val failure = sources.copy(entry.item.source, entry.source)
-            if (failure != null) return null.also { notReady(entry, failure) }
-            entry.copied = true
-        }
+        entry.copying?.join()
+        copy(entry)?.let { failure -> return null.also { notReady(entry, failure) } }
         release(entry)
         return when (val result = preparer.prepare(entry.source, entry.item, entry.hd, entry.folder)) {
             is PrepareResult.Ready -> {
@@ -385,8 +404,10 @@ constructor(
 
     private fun remove(entry: Entry) {
         if (!entries.remove(entry)) return
-        entry.arrival?.cancel()
+        entry.copying?.cancel()
+        entry.looking?.cancel()
         entry.work?.cancel()
+        entry.gone.complete(Unit)
         release(entry)
         entry.folder.deleteRecursively()
         publish()

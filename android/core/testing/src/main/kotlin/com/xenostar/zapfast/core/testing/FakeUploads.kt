@@ -17,8 +17,10 @@ import com.xenostar.zapfast.core.model.UploadKind
 import com.xenostar.zapfast.core.model.UploadNotice
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
 
 /** Uploads as a test puts them, and what a screen asked for. */
 class FakeUploadRepository : UploadRepository {
@@ -114,8 +116,18 @@ class FakeUploadSources : UploadSources {
         check(holds.remove(source)) { "released more often than held" }
     }
 
+    var releasedAll = 0
+
+    /** Reads that no cancel ends, by source. */
+    val stubborn = mutableMapOf<String, CompletableDeferred<Unit>>()
+
+    override fun releaseAll() {
+        releasedAll++
+    }
+
     override suspend fun copy(source: String, to: File): UploadFailure? {
         copies += source
+        stubborn[source]?.let { withContext(NonCancellable) { it.await() } }
         failures[source]?.let { return it }
         to.writeText(source)
         return null

@@ -185,7 +185,7 @@ jobs:
       - run: ./gradlew :app:assembleDebug
 
   # Whether the instrumented job is worth its emulator: pull requests that touch the core, the bridge, the service, the
-  # data and test modules, the app or the build; every push to main. The release build (change 008) runs for any change
+  # data, media and test modules, the app or the build; every push to main. The release build (change 008) runs for any change
   # under android/ too, since R8 can break code in any module. A pull request whose every file is under docs/ or ends in
   # .md is documents only (code=false): the core, the Android checks and both emulator jobs are skipped (TR-041).
   changes:
@@ -211,7 +211,7 @@ jobs:
             | grep -qE '^(android/|rust/|core/|scripts/|\.github/workflows/|\.gitmodules)'
           then echo "release=true" >> "$GITHUB_OUTPUT"; else echo "release=false" >> "$GITHUB_OUTPUT"; fi
           if git diff --name-only "${{ github.event.pull_request.base.sha }}"...HEAD \
-            | grep -qE '^(rust/|core/|scripts/|\.gitmodules|\.github/workflows/|android/gradle/|android/build-logic/|android/core/bridge/|android/app/|android/service/|android/core/data/|android/core/model/|android/core/testing/)'
+            | grep -qE '^(rust/|core/|scripts/|\.gitmodules|\.github/workflows/|android/gradle/|android/build-logic/|android/core/bridge/|android/app/|android/service/|android/core/data/|android/core/media/|android/core/model/|android/core/testing/)'
           then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=false" >> "$GITHUB_OUTPUT"; fi
 
   # The bridge's smoke, Keystore and stop tests and the service's network and notification tests, on an emulator with no

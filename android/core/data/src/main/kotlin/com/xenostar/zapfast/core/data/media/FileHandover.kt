@@ -104,7 +104,9 @@ constructor(@param:ApplicationContext private val context: Context) :
         }
     }
 
-    private fun nameOf(file: File, fileName: String?): String = fileName?.takeIf { it.contains('.') } ?: file.name
+    /** As Save would call it: marks and dots at its end do not hide what it is. */
+    private fun nameOf(file: File, fileName: String?): String =
+        SafeNames.clean(fileName)?.takeIf { it.contains('.') } ?: file.name
 
     private fun refusal(file: File, name: String, declaredMime: String): Handover? {
         val folder = File(context.cacheDir, MediaFolder.RELATIVE).canonicalFile
