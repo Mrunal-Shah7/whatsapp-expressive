@@ -534,3 +534,15 @@ It will hold, for the screens on step 3a's conversation and composer and step 3b
   - From its review (1 important, 5 small, all fixed): message info counts a voice note as played in its new form; the reply card keeps
     the length; `sendVoice` says so when the core stopped while the recording was read; a waveform that is not 64 bars from 0 to
     100 is left out; the samples have the new form.
+- 2026-12-26, the engine:
+  - `UploadRepository.sendVoice` takes the recorder's `StopResult.Kept` (draft, seconds, bars) instead of the draft alone, so the bubble
+    has its length and bars at once. The queue makes a `SendItem` of the recording, so `Entry.item` stays as it was.
+  - `RecorderState.Recording` carries the last 64 levels (`recent`), not all of them: fifteen minutes are 18,000. `Paused` carries the 64
+    bars of all of it, for the preview.
+  - `PcmStream.read` suspends, so that stopping cancels it. `AudioOut` gains `clearNext` and `holdAtEnd`; its state is null when nothing
+    is loaded, and names the message that plays, since the player goes on to the next by itself.
+  - The run follows `MediaRepository.gone` for a deleted message, not the window, which may drop old messages too. What comes next is
+    looked up again whenever the chat changes.
+  - The service's buttons and its tap are in `VoiceSession`, tested without the service. `TYPE_USB_DEVICE` counts as headphones too.
+  - `UploadFailure.Interrupted` is new. `note.bin` is put in place by an atomic move (`renameTo` does not replace on Windows, where
+    the tests run).

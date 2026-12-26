@@ -1,5 +1,7 @@
 package com.xenostar.zapfast.core.data.upload
 
+import com.xenostar.zapfast.core.data.voice.StopResult
+import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.PendingUpload
 import com.xenostar.zapfast.core.model.SendBatch
 import com.xenostar.zapfast.core.model.UploadId
@@ -20,6 +22,9 @@ interface UploadRepository {
 
     /** Queues a batch and gives its items' ids, in their order. */
     fun send(batch: SendBatch): List<UploadId>
+
+    /** Queues a recording, after what is queued already (change 029). */
+    fun sendVoice(chat: ChatId, note: StopResult.Kept, quoteId: String?): UploadId
 
     /** Too late for an item WhatsApp already has: it is sent. */
     fun cancel(id: UploadId)

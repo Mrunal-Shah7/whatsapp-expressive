@@ -213,6 +213,7 @@ private fun spokenUpload(item: ConvItem.Upload, time: String): String {
         UploadKind.Photo -> stringResource(R.string.media_photo)
         UploadKind.Video -> stringResource(R.string.media_video)
         UploadKind.Document -> stringResource(R.string.doc_default)
+        UploadKind.Voice -> stringResource(R.string.media_voice)
     }
     val state = when (val now = upload.state) {
         UploadState.Waiting -> stringResource(R.string.upload_waiting)

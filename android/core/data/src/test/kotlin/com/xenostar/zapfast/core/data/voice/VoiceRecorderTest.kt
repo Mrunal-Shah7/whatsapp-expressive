@@ -1,0 +1,166 @@
+package com.xenostar.zapfast.core.data.voice
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.xenostar.zapfast.core.media.voice.WavReader
+import com.xenostar.zapfast.core.model.ChatId
+import com.xenostar.zapfast.core.model.CoreState
+import com.xenostar.zapfast.core.model.LinkStatus
+import com.xenostar.zapfast.core.model.MediaKey
+import com.xenostar.zapfast.core.testing.FakeCoreBridge
+import java.io.File
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+
+/** AC-10 and AC-12 to AC-14 (spec 029): a recording from the first word until it is sent or gone. */
+@RunWith(AndroidJUnit4::class)
+class VoiceRecorderTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val bridge = FakeCoreBridge().apply { state.value = CoreState.Running(LinkStatus.Connected) }
+    private val mic = FakePcmSource()
+    private val focus = FakeSoundFocus()
+    private val sound = AppSound()
+    private val foreground = FakeForeground()
+    private val chat = ChatId("chat")
+    private val root by lazy { File(folder.root, "outgoing") }
+
+    private fun TestScope.recorder(): DefaultVoiceRecorder {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val drafts = DefaultVoiceDrafts(root, Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), dispatcher)
+        return DefaultVoiceRecorder(mic, focus, sound, foreground, drafts, bridge, backgroundScope, dispatcher)
+            .also { runCurrent() }
+    }
+
+    private fun TestScope.speak(seconds: Double) {
+        mic.speak(seconds)
+        runCurrent()
+    }
+
+    private val left: List<String> get() = root.list().orEmpty().toList()
+
+    private fun paused(recorder: VoiceRecorder) = recorder.state.value as RecorderState.Paused
+
+    @Test
+    fun aRecordingIsKeptToBeSent() = runTest {
+        val recorder = recorder()
+        val draft = recorder.start(chat, "q")
+        speak(3.0)
+        val now = recorder.state.value as RecorderState.Recording
+        assertEquals(draft to 3_000L, now.draft to now.elapsedMs)
+        assertEquals(60, now.recent.size)
+        assertEquals(SoundOwner.Recording, sound.owner.value)
+
+        val kept = recorder.stop() as StopResult.Kept
+        assertEquals(draft to 3, kept.draft to kept.seconds)
+        assertEquals(64, kept.waveform.size)
+        assertEquals(RecorderState.Idle, recorder.state.value)
+        assertEquals(listOf(draft!!.value), left)
+        assertEquals("the microphone and the sound are given back", 1 to false, mic.closed to focus.held)
+        assertNull(sound.owner.value)
+    }
+
+    @Test
+    fun tooShortIsNotSent() = runTest {
+        val recorder = recorder()
+        recorder.start(chat, null)
+        speak(0.5)
+        assertEquals(StopResult.TooShort, recorder.stop())
+        assertEquals(emptyList<String>(), left)
+        assertEquals(StopResult.Nothing, recorder.stop())
+    }
+
+    @Test
+    fun resumingAddsToIt() = runTest {
+        val recorder = recorder()
+        val draft = recorder.start(chat, null)!!
+        speak(1.0)
+        recorder.pause()
+        assertEquals(1_000L to null, paused(recorder).elapsedMs to paused(recorder).reason)
+        assertFalse("other apps may sound meanwhile", focus.held)
+        assertTrue(recorder.resume())
+        speak(1.0)
+        assertEquals(2, (recorder.stop() as StopResult.Kept).seconds)
+        assertEquals(96_000L, WavReader.samples(File(root, "${draft.value}/recording.wav")))
+    }
+
+    @Test
+    fun discardingLeavesNothing() = runTest {
+        val recorder = recorder()
+        recorder.start(chat, null)
+        speak(2.0)
+        recorder.discard()
+        assertEquals(RecorderState.Idle to emptyList<String>(), recorder.state.value to left)
+    }
+
+    @Test
+    fun pausesAtFifteenMinutes() = runTest {
+        val recorder = recorder()
+        recorder.start(chat, null)
+        speak(15 * 60 + 5.0)
+        assertEquals(900_000L to PauseReason.Cap, paused(recorder).elapsedMs to paused(recorder).reason)
+        assertFalse(recorder.resume())
+        assertEquals(900, (recorder.stop() as StopResult.Kept).seconds)
+    }
+
+    @Test
+    fun anInterruptionPausesIt() = runTest {
+        val another = SoundOwner.Voice(MediaKey(chat, "m"))
+        val ways = listOf<() -> Unit>(
+            { focus.losses.tryEmit(Unit) },
+            { mic.silenced.value = true },
+            { foreground.started.value = false },
+            { sound.claim(another) },
+            { mic.breakOff() }
+        )
+        val recorder = recorder()
+        for (way in ways) {
+            recorder.start(chat, null)
+            speak(1.0)
+            way()
+            runCurrent()
+            assertEquals(1_000L to PauseReason.Interrupted, paused(recorder).elapsedMs to paused(recorder).reason)
+            assertEquals(mic.opened, mic.closed)
+            foreground.started.value = true
+            recorder.discard()
+        }
+    }
+
+    @Test
+    fun withoutAMicrophoneNothingStarts() = runTest {
+        val recorder = recorder()
+        mic.available = false
+        assertNull(recorder.start(chat, null))
+        mic.available = true
+        focus.given = false
+        assertNull("during a call", recorder.start(chat, null))
+        assertEquals(Triple(false, null, 0), Triple(focus.held, sound.owner.value, left.size))
+        focus.given = true
+        assertNotNull(recorder.start(chat, null))
+        assertNull("one at a time", recorder.start(chat, null))
+    }
+
+    @Test
+    fun unlinkingDiscardsIt() = runTest {
+        val recorder = recorder()
+        recorder.start(chat, null)
+        speak(2.0)
+        bridge.state.value = CoreState.Running(LinkStatus.LoggedOut)
+        runCurrent()
+        assertEquals(RecorderState.Idle to emptyList<String>(), recorder.state.value to left)
+    }
+}

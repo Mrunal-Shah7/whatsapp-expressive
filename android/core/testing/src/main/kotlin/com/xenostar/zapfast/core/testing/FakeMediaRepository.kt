@@ -42,6 +42,15 @@ class FakeMediaRepository : MediaRepository {
         downloads += key to manual
     }
 
+    /** What [fetch] was asked for, and what it answers. */
+    val fetches = mutableListOf<Pair<MediaKey, Boolean>>()
+    var fetched: suspend (MediaKey, Boolean) -> String? = { _, _ -> null }
+
+    override suspend fun fetch(key: MediaKey, background: Boolean): String? {
+        fetches += key to background
+        return fetched(key, background)
+    }
+
     override fun cancel(key: MediaKey) {
         cancels += key
     }

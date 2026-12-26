@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- The test APK has no Hilt application: the service would crash it (change 006). -->
+    <application>
+        <service
+            android:name="com.xenostar.zapfast.core.media.voice.VoicePlaybackService"
+            tools:node="remove" />
+    </application>
+</manifest>

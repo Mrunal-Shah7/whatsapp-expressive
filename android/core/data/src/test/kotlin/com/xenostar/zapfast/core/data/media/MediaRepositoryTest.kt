@@ -20,6 +20,7 @@ import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.testing.FakeCoreBridge
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -425,5 +426,47 @@ class MediaRepositoryTest {
         repository.shown(chat, listOf(media("1", path = "/m/1.jpg"), media("2", path = "/m/2.jpg")))
         runCurrent()
         assertEquals(listOf(FfiCommand.FileMissing("a", "1", "/m/1.jpg")), bridge.sent)
+    }
+
+    /** AC-6 and AC-9 (spec 029): a run in the background asks for no more than the owner's network allows. */
+    @Test
+    fun fetchWaitsForTheFile() = runTest {
+        val repository = repository()
+        connect(true)
+        runCurrent()
+        val file = backgroundScope.async { repository.fetch(key("1"), background = true) }
+        runCurrent()
+        assertEquals(listOf(FfiCommand.Download("a", "1", true)), downloads())
+        bridge.media.emit(MediaEvent.Done(key("1"), "/1"))
+        runCurrent()
+        assertEquals("/1", file.await())
+
+        val failing = backgroundScope.async { repository.fetch(key("2"), background = false) }
+        runCurrent()
+        bridge.media.emit(MediaEvent.Failed(key("2"), DownloadFailure.Unavailable))
+        runCurrent()
+        assertNull(failing.await())
+    }
+
+    @Test
+    fun fetchInTheBackgroundRefusesCostlyNetworks() = runTest {
+        val repository = repository()
+        connect(true)
+        val usable = NetworkSnapshot(usable = true, handle = 1L)
+        for (costly in listOf(
+            usable.copy(roaming = true),
+            usable.copy(restricted = true),
+            usable.copy(usable = false)
+        )) {
+            snapshot.value = costly
+            runCurrent()
+            assertNull(repository.fetch(key("1"), background = true))
+        }
+        assertEquals(0, downloads().size)
+        snapshot.value = usable.copy(metered = true)
+        runCurrent()
+        backgroundScope.launch { repository.fetch(key("1"), background = true) }
+        runCurrent()
+        assertEquals(1, downloads().size)
     }
 }

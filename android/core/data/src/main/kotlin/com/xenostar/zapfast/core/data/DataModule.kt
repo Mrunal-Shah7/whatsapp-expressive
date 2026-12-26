@@ -25,6 +25,14 @@ import com.xenostar.zapfast.core.data.upload.UploadDispatcher
 import com.xenostar.zapfast.core.data.upload.UploadQueue
 import com.xenostar.zapfast.core.data.upload.UploadRepository
 import com.xenostar.zapfast.core.data.upload.UploadSources
+import com.xenostar.zapfast.core.data.voice.DefaultVoiceDrafts
+import com.xenostar.zapfast.core.data.voice.DefaultVoicePlayer
+import com.xenostar.zapfast.core.data.voice.DefaultVoiceRecorder
+import com.xenostar.zapfast.core.data.voice.PlayerDispatcher
+import com.xenostar.zapfast.core.data.voice.VoiceDispatcher
+import com.xenostar.zapfast.core.data.voice.VoiceDrafts
+import com.xenostar.zapfast.core.data.voice.VoicePlayer
+import com.xenostar.zapfast.core.data.voice.VoiceRecorder
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -113,6 +121,15 @@ abstract class DataModule {
     @Binds
     abstract fun sendQualityStore(store: DataStoreSendQualityStore): SendQualityStore
 
+    @Binds
+    abstract fun voiceDrafts(drafts: DefaultVoiceDrafts): VoiceDrafts
+
+    @Binds
+    abstract fun voiceRecorder(recorder: DefaultVoiceRecorder): VoiceRecorder
+
+    @Binds
+    abstract fun voicePlayer(player: DefaultVoicePlayer): VoicePlayer
+
     companion object {
         /** UTC instants; the zone is read separately, each time (spec 015, "Time"). */
         @Provides
@@ -140,5 +157,16 @@ abstract class DataModule {
         @Singleton
         @UploadDispatcher
         fun uploadDispatcher(): CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
+
+        /** For files and the microphone, which wait. */
+        @Provides
+        @Singleton
+        @VoiceDispatcher
+        fun voiceDispatcher(): CoroutineDispatcher = Dispatchers.IO
+
+        @Provides
+        @Singleton
+        @PlayerDispatcher
+        fun playerDispatcher(): CoroutineDispatcher = Dispatchers.Main.immediate
     }
 }

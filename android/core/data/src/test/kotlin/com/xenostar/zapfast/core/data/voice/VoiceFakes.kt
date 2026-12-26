@@ -1,0 +1,147 @@
+package com.xenostar.zapfast.core.data.voice
+
+import com.xenostar.zapfast.core.data.AppForeground
+import com.xenostar.zapfast.core.media.voice.AudioOut
+import com.xenostar.zapfast.core.media.voice.EarRouter
+import com.xenostar.zapfast.core.media.voice.NowPlaying
+import com.xenostar.zapfast.core.media.voice.OutState
+import com.xenostar.zapfast.core.media.voice.PcmSource
+import com.xenostar.zapfast.core.media.voice.PcmStream
+import com.xenostar.zapfast.core.media.voice.SoundFocus
+import com.xenostar.zapfast.core.media.voice.Wav
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/** A microphone that hears what the test [speak]s. */
+internal class FakePcmSource : PcmSource {
+    var available = true
+    var opened = 0
+    var closed = 0
+    val silenced = MutableStateFlow(false)
+    private val blocks = Channel<Float?>(Channel.UNLIMITED)
+
+    fun speak(seconds: Double, level: Float = 0.5f) =
+        repeat((seconds * Wav.RATE / Wav.BLOCK_SAMPLES).toInt()) { blocks.trySend(level) }
+
+    /** The microphone ends by itself. */
+    fun breakOff() {
+        blocks.trySend(null)
+    }
+
+    override fun open(): PcmStream? {
+        if (!available) return null
+        opened++
+        silenced.value = false
+        return object : PcmStream {
+            override val silenced = this@FakePcmSource.silenced
+
+            override suspend fun read(block: FloatArray): Int {
+                val level = blocks.receive() ?: return -1
+                block.fill(level)
+                return block.size
+            }
+
+            override fun close() {
+                closed++
+            }
+        }
+    }
+}
+
+internal class FakeSoundFocus : SoundFocus {
+    var given = true
+    var held = false
+    override val losses = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    override fun request(): Boolean {
+        if (given) held = true
+        return given
+    }
+
+    override fun abandon() {
+        held = false
+    }
+}
+
+internal class FakeForeground : AppForeground {
+    override val started = MutableStateFlow(true)
+}
+
+/** A player that plays only as far as the test says. */
+internal class FakeAudioOut : AudioOut {
+    override val state = MutableStateFlow<OutState?>(null)
+    val loaded = mutableListOf<NowPlaying>()
+    var next: NowPlaying? = null
+    var factor = 0f
+    var holds = false
+    var atEar = false
+
+    private fun put(item: NowPlaying, playing: Boolean) {
+        loaded += item
+        state.value = OutState(item.messageId, playing, 0, LENGTH, ended = false)
+    }
+
+    override fun load(path: String, nowPlaying: NowPlaying, next: Boolean) {
+        if (next) this.next = nowPlaying else put(nowPlaying, playing = false)
+    }
+
+    override fun play() = change { it.copy(playing = true) }
+
+    override fun pause() = change { it.copy(playing = false) }
+
+    override fun seekTo(ms: Long) = change { it.copy(positionMs = ms) }
+
+    private fun change(how: (OutState) -> OutState) {
+        state.value = state.value?.let(how)
+    }
+
+    override fun stop() {
+        state.value = null
+        next = null
+    }
+
+    override fun setSpeed(factor: Float) {
+        this.factor = factor
+    }
+
+    override fun setEarpiece(on: Boolean) {
+        atEar = on
+    }
+
+    override fun clearNext() {
+        next = null
+    }
+
+    override fun holdAtEnd(hold: Boolean) {
+        holds = hold
+    }
+
+    /** What plays comes to its end, and the next one plays if it is there. */
+    fun finish() {
+        val following = next.also { next = null }
+        if (following != null && !holds) {
+            put(following, playing = true)
+        } else {
+            change { it.copy(playing = false, positionMs = LENGTH, ended = true) }
+        }
+    }
+
+    companion object {
+        const val LENGTH = 5_000L
+    }
+}
+
+internal class FakeEar : EarRouter {
+    override val atEar = MutableStateFlow(false)
+    var listening = false
+
+    override fun start() {
+        listening = true
+    }
+
+    override fun stop() {
+        listening = false
+        atEar.value = false
+    }
+}
