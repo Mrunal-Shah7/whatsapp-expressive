@@ -1,6 +1,6 @@
 # Build note: sending photos, videos and documents (TR-055)
 
-Part 1 in two pull requests, built 2026-12-25; part 2's screens in a third, built 2026-12-26. **First:** branch `feature/media-send-bridge`, from `main`. **Second:**
+Part 1 in two pull requests (PR 140, PR 141), built 2026-12-25; part 2 in two more (PR 153, PR 154), built 2026-12-26. **First:** branch `feature/media-send-bridge`, from `main`. **Second:**
 `feature/media-send-data`, on top of it. **Third:** `feature/media-send-screens`, on top of that. **Fourth:** `feature/media-send-extras`, from `main`.
 
 ## Problem

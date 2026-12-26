@@ -1,6 +1,6 @@
 # Plan: voice notes
 
-**Status:** Agreed (owner, 2026-12-22)
+**Status:** Building (part 1 agreed: owner, 2026-12-22; part 2 not written yet)
 **Triage:** [TR-056](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/voice-bridge`, then
 `feature/voice-engine`, from `main`; part 2 on `feature/voice-screens` (see "Two parts")
 **EGM review:** plan 2026-12-22: 3 blocker, 22 major, 33 nit; 55 fixed, 0 contested, 0 escalated, 3 declined
@@ -520,4 +520,8 @@ It will hold, for the screens on step 3a's conversation and composer and step 3b
 
 ## Decided while building
 
-None.
+- 2026-12-26, the fork (its requirements 1, 4 and 5): a voice note with a caller takes a turn in the chat's line and is watched as item
+  13's uploads are, instead of a `caller` on `Command::Outbound`. So a sign-out before it is stored ends it as `Cancelled` (by the
+  plan's way it could have gone out from the account linked next), a connection that stands still for two minutes ends it as
+  `Network` (a voice upload would have waited without a limit, and the queue with it), and `cancelUpload` works for it. It reports
+  progress as a file does, which the app may leave out. The window's own recordings are sent as before.

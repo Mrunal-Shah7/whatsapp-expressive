@@ -9,8 +9,8 @@ entry before anything else. This file keeps the latest five entries; older ones 
 _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Added when the branch is cut,
 removed after it merges._
 
-- `feature/media-send-bridge` (TR-055, change 028): item 13, plan part 1 (agreed: owner, 2026-12-22): the core change in the
-  fork (`feature/android-media-send`), then the bridge, then `feature/media-send-data`. Part 2, the screens, still needs its plan.
+- `feature/voice-bridge` (TR-056, change 029): item 14, plan part 1 (agreed: owner, 2026-12-22): the core change in the fork
+  (`feature/android-voice-send`), then the bridge, then `feature/voice-engine`. Part 2, the screens, still needs its plan.
 - `docs/042-video-calls-plan` (TR-076, change 042): intent and spec accepted and merged (owner, 2026-12-24, PRs 108 and 120; the call window and the camera-off start for item 31 included); plan part 1 agreed (owner, 2026-12-24, PR 129; yes to all six, EGM review done and its fixes applied); part 2 is written after part 1 is built and its frame copy benchmark passes on both phones. Documents only: built after item 25 and the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22). The merged branches `docs/042-video-calls-spec` and `docs/042-video-calls-plan` are left for the owner to delete.
 - `docs/047-group-calls-tile-plan` (TR-075, change 047): intent accepted and merged (owner, 2026-12-24, PR 113; yes to all eleven, one fork change); spec accepted (owner, 2026-12-24, PR 119; EGM done, the fork change is the switch only); plan part 1 agreed (owner, 2026-12-24, PR 128; EGM done); part 2 (screens) after the UI overhaul. Documents only: built after items 25, 26 and 30, in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/044-settings-plan` (TR-072, change 044): intent accepted (owner, 2026-12-24, PR 110; yes to all fourteen, one fork change: a logout keeps the archive); spec accepted (owner, 2026-12-24, PR 117; yes to all five, EGM fixes accepted); plan part 1 agreed (owner, 2026-12-24, PR 126; yes to all five, EGM fixes accepted); part 2 after the UI overhaul. Documents only: built after the UI overhaul (steps 3b and 3c) and items 16 and 23, in the owner's own Claude Code session (owner, 2026-12-22).
@@ -56,6 +56,28 @@ removed after it merges._
 - `docs/029-voice-notes-plan` (TR-056, change 029): intent (PR 53) and spec (PR 56) accepted and merged; plan part 1
   agreed (owner, 2026-12-22, PR 59); part 2 (the screens) is written after steps 3a and 3b merge. Documents only: nothing is built in this environment;
   building starts after the UI overhaul (steps 2b, 3a, 3b) and item 13's part 1 (owner, 2026-12-22).
+
+## 2026-12-26 - item 13 merged: sending photos, videos and documents (TR-055, change 028, PR 140, 141, 153, 154)
+
+- **Done** (merged as PR 140, PR 141, `1cf89c7`, PR 153, `0338e08`, and PR 154, `97ab252`; fork PR 10): Attach and the camera, the send
+  preview with captions, HD, view once, crop and rotate, uploads with progress, Cancel and Retry, pasted and keyboard pictures, Save
+  to phone and Share ([build note](changes/028-media-send/build.md)). Built in autopilot mode. The owner accepted the send preview,
+  the attach sheet and the uploads.
+- **Left for the owner:**
+  - The repair of drive D: Windows says its file system needs a full one (`chkdsk D: /f`, after a backup).
+  - A look at the crop editor, which has no design, and at the viewer's Share and Save: both merged on Claude's choice.
+  - The phone's custom Android 17 refuses files that apps lend each other, official WhatsApp's too: photos from the camera do not come
+    back, and documents do not open in other apps.
+  - From item 11: a forward to and from the contact chat (CNV-25), message info in a group the owner names (CNV-27).
+- **Next:** item 14, voice notes (change 029): its fork change and bridge; its plan part 2 is not written. TR-079, a small fault in the viewer.
+- **Still running:** item 14, in the same session.
+- **Settings changed and not put back:** none. Gradle's files for this session are in its scratch folder on C:, not on D:. The OnePlus
+  has this change's release build, signed with the debug key and compiled; it is still linked. Ten "You deleted this message" rows
+  stay in "You".
+- **Slowed down by:**
+  - Damaged files on D: made builds fail with errors that looked like the code's; the libraries were downloaded again to C:.
+  - Images do not show what only a phone does: a video hidden behind the window, and a crop corner that went back.
+  - A test that skips itself on Windows ran first in CI, and failed there.
 
 ## 2026-12-25 - item 11 merged: forward, pins, message info (TR-049, change 022, PR 137, PR 138)
 
@@ -133,28 +155,3 @@ removed after it merges._
   - Two new tests passed with the fault still there, because the made-up rows looked alike. A test for something drawn is
     run once without the fix.
   - Three flaws showed only in the recordings or to the verifier, not in the first tests.
-
-## 2026-12-22 - overhaul step 3a merged: the expressive conversation (TR-052, change 025, PR 83)
-
-- **Done** (merged as PR 83, `e4d89d6`): new messages rise, reactions pop on every change, the back, jump and send buttons
-  answer a press, the message box's cards grow and fold, a chat comes from the side and follows the back gesture, and a
-  failed message is felt once ([build note](changes/025-expressive-conversation/build.md)). The owner accepted the buzz and
-  closed the step. Documents: PR 70, 73 and 75.
-- **Left for the owner:** deleting "ZapFast test 1" and "ZapFast test 2" from "You".
-- **Next:** step 3b (TR-053, change 026), the chat list and tabs, which needs its intent. Item 11 waits for the owner's word.
-  The lag next to WhatsApp (TR-064) is explained and closed, 2026-12-23: the fresh install was not compiled; compiled, the
-  owner finds it smooth. Compile after every install ([testing.md](testing.md)).
-- **Still running:** nothing. Gradle stopped.
-- **Settings changed and not put back:** the phone's three animation speeds are written as 1, at the owner's request (one was
-  unset before). The OnePlus has the release build of this change, signed with the debug key and compiled; it has
-  no sample host.
-- **Slowed down by:**
-  - The owner judged smoothness on a debug build, which drops a fifth of its frames; the release build drops none in the chat
-    list. Builds given to the owner to judge motion should be release builds.
-  - The recording script deleted the animation setting instead of writing 1, and probably left other apps without
-    animations. A setting is put back as a value, never deleted.
-  - The scroll script tapped a fixed place on the real chat list; the branch's review stopped it. Scripts find their target by
-    name and check what opened.
-  - Recordings showed what tests had not: messages sliding over each other for a moment.
-  - The session that watched CI is gone; its results are now read by hand.
-
