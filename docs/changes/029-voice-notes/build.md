@@ -73,7 +73,9 @@ ZapFast had nothing that records, and only the players inside the conversation a
 
 ### How it was checked
 
-- **Commands:** @@E-COMMANDS@@
+- **Commands:** `spotlessCheck detekt lint test verifyRoborazziDebug :app:assembleDebug` clean, 1427 tests in 185 classes, 283 images
+  unchanged. Device tests (`phone-tests.ps1`) on the Moto Edge 40 Neo, Android 15: 39 passed. On the OnePlus the new `PlaybackTest`
+  crashed on a fault of its own, since fixed; it has not run there again.
 - **Hands-on:** none: no screen uses it.
 - **Run log:** none.
 
@@ -81,10 +83,13 @@ ZapFast had nothing that records, and only the players inside the conversation a
 
 - The branch's review: 9 important and 5 small findings, all fixed, with tests (plan, "Decided while building"). Most were hidden by a fake
   player that answered at once; it answers late now, as Android's does.
+- On the Moto the script began while Android still had its mobile network, some 40 s after it was switched off, and two tests refused to start
+  the core. It waits until there is no network at all now, and those tests say why they fail.
 - `RealCoreBridgeTest` failed now and then: it read lists while another thread added to them. Fixed.
 
 ### Not checked
 
+- The device tests on the OnePlus, on the final code.
 - Real sound, in or out; the earpiece and the screen going dark; the notification; a headset; a call. All with the screens, on the
   OnePlus (AC-7, AC-9, AC-14, AC-19).
 - Memory and storage on a 15-minute recording (AC-24).

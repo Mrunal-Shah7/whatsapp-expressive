@@ -1,10 +1,8 @@
 package com.xenostar.zapfast.core.media.voice
 
 import android.content.Context
-import androidx.media3.session.MediaController
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -19,14 +17,21 @@ import org.robolectric.shadows.ShadowLooper
 /** AC-9 and AC-19 (spec 029): the real player, up to the sound itself. */
 @RunWith(AndroidJUnit4::class)
 class ExoAudioOutTest {
-    private val service = SettableFuture.create<MediaController?>()
+    private val service = SettableFuture.create<Unit>()
+    private var released = 0
     private val out = ExoAudioOut(ApplicationProvider.getApplicationContext<Context>())
 
-    // Whether it is there is all that counts, not what it is.
-    @Suppress("UNCHECKED_CAST")
     @Before
     fun connect() {
-        out.connect = { service as ListenableFuture<MediaController> }
+        out.connect = {
+            object : ServiceLink {
+                override val ready = service
+
+                override fun release() {
+                    released++
+                }
+            }
+        }
     }
 
     private fun note(id: String) = NowPlaying("Lena", "Voice message", "L", 0, "4915550001111@s.whatsapp.net", id)
@@ -52,7 +57,7 @@ class ExoAudioOutTest {
         out.load("/a", note("a"))
         out.play()
         out.pause()
-        service.set(null)
+        service.set(Unit)
         idle()
         assertFalse(out.player.playWhenReady)
     }
@@ -64,9 +69,17 @@ class ExoAudioOutTest {
         idle()
         assertFalse("not without its notification", out.player.playWhenReady)
         assertTrue("but its button says pause", out.state.value!!.playing)
-        service.set(null)
+        service.set(Unit)
         idle()
         assertTrue(out.player.playWhenReady)
+    }
+
+    @Test
+    fun stoppingLetsTheServiceGo() {
+        out.load("/a", note("a"))
+        out.play()
+        out.stop()
+        assertEquals(1, released)
     }
 
     /** What the notification's swipe and a headset's stop key do. */

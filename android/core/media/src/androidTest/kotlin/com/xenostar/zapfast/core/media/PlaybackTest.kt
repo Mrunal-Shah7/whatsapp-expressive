@@ -1,13 +1,12 @@
 package com.xenostar.zapfast.core.media
 
-import androidx.media3.session.MediaController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.google.common.util.concurrent.ListenableFuture
-import com.google.common.util.concurrent.SettableFuture
+import com.google.common.util.concurrent.Futures
 import com.xenostar.zapfast.core.media.voice.ExoAudioOut
 import com.xenostar.zapfast.core.media.voice.NowPlaying
 import com.xenostar.zapfast.core.media.voice.OutState
+import com.xenostar.zapfast.core.media.voice.ServiceLink
 import com.xenostar.zapfast.core.media.voice.Wav
 import com.xenostar.zapfast.core.media.voice.WavWriter
 import java.io.File
@@ -33,12 +32,16 @@ class PlaybackTest {
     private lateinit var out: ExoAudioOut
 
     // The service is not in a module's tests; that it is there is all the player asks.
-    @Suppress("UNCHECKED_CAST")
     @Before
     fun start() = onMain {
         out = ExoAudioOut(instrumentation.targetContext)
-        val service = SettableFuture.create<MediaController?>().apply { set(null) }
-        out.connect = { service as ListenableFuture<MediaController> }
+        out.connect = {
+            object : ServiceLink {
+                override val ready = Futures.immediateFuture(Unit)
+
+                override fun release() = Unit
+            }
+        }
     }
 
     @After

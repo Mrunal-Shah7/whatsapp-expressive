@@ -60,6 +60,13 @@ data class OutState(
     override fun toString(): String = "OutState(playing=$playing, ended=$ended)"
 }
 
+/** Holds the playback service: [ready] once it is there. */
+internal interface ServiceLink {
+    val ready: ListenableFuture<*>
+
+    fun release()
+}
+
 /** ZapFast's one player for voice notes and audio files (change 029). On the main thread. */
 interface AudioOut {
     /** Null when nothing is loaded: nothing was yet, it was stopped, closed from its notification, or it broke. */
@@ -110,13 +117,18 @@ constructor(@param:ApplicationContext private val context: Context) : AudioOut {
             .also { it.addListener(listener) }
     }
 
-    /** Keeps the service, and with it the notification, for as long as something is loaded. */
-    private var controller: ListenableFuture<MediaController>? = null
+    /** The service, and with it the notification, for as long as something is loaded. */
+    private var service: ServiceLink? = null
 
     /** Connects to the service; replaced in tests. */
-    internal var connect: () -> ListenableFuture<MediaController> = {
-        val service = ComponentName(context, VoicePlaybackService::class.java)
-        MediaController.Builder(context, SessionToken(context, service)).buildAsync()
+    internal var connect: () -> ServiceLink = {
+        val name = ComponentName(context, VoicePlaybackService::class.java)
+        val controller = MediaController.Builder(context, SessionToken(context, name)).buildAsync()
+        object : ServiceLink {
+            override val ready = controller
+
+            override fun release() = MediaController.releaseFuture(controller)
+        }
     }
 
     /** It plays, or is to play once the service is there; a pause before that counts. */
@@ -187,12 +199,12 @@ constructor(@param:ApplicationContext private val context: Context) : AudioOut {
 
     override fun play() {
         wanted = true
-        val service = controller ?: connect().also { controller = it }
-        service.addListener({
+        val link = service ?: connect().also { service = it }
+        link.ready.addListener({
             // Paused, stopped or closed before the service was there.
-            if (controller !== service || !wanted) return@addListener
+            if (service !== link || !wanted) return@addListener
             try {
-                service.get()
+                link.ready.get()
                 if (player.playbackState == Player.STATE_ENDED) player.seekTo(0)
                 player.play()
             } catch (_: ExecutionException) {
@@ -220,8 +232,8 @@ constructor(@param:ApplicationContext private val context: Context) : AudioOut {
         ticks?.cancel()
         player.stop()
         player.clearMediaItems()
-        controller?.let(MediaController::releaseFuture)
-        controller = null
+        service?.release()
+        service = null
         publish()
     }
 
