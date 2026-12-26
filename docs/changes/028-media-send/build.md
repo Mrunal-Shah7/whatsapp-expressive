@@ -53,8 +53,8 @@ Not a bug: the bridge had no command for files, and the core told a sender only 
   failures; 261 images, 3 changed (the viewer's toolbar and a video's menu), looked at beside DESIGN's Viewer.
 - **Review of the second pull request** (a fresh reader): 4 important, 4 small, 2 questions; all fixed. The worst: the queue stood
   still for good when the core stopped while a video was being shrunk.
-- **On the phone** (the OnePlus by USB, offline, `phone-tests.ps1`): 34 tests, 0 failures, 2 minutes 16 seconds, before the review's fixes. The run on the final code was cut off by an
-  unplugged cable; CI's emulator runs the same tests, and the phone runs them again before the merge.
+- **On the phone** (the OnePlus by USB, offline, `phone-tests.ps1`): 35 tests, 0 failures, on the final code (2026-12-26, on the third
+  pull request's branch, which changes none of what they test). Before the review's fixes: 34 tests, 0 failures.
 - **APK:** the release APK is 48.50 MB, 86 KB more than before Media3's Transformer came in.
 - **Hands-on, second pull request:** Share and Save in the viewer are for the owner's next run.
 - **Third pull request:** `spotlessCheck detekt lint test verifyRoborazziDebug :app:assembleDebug`: 1329 tests in 171 classes, 0
