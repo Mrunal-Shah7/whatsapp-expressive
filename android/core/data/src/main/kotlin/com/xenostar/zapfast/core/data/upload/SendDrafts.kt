@@ -8,12 +8,14 @@ import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.DraftItem
 import com.xenostar.zapfast.core.model.DraftReply
 import com.xenostar.zapfast.core.model.LinkStatus
+import com.xenostar.zapfast.core.model.PhotoEdit
 import com.xenostar.zapfast.core.model.PickResult
 import com.xenostar.zapfast.core.model.SendDraft
 import com.xenostar.zapfast.core.model.SendItem
 import com.xenostar.zapfast.core.model.SendOrigin
 import com.xenostar.zapfast.core.model.SendRules
 import com.xenostar.zapfast.core.model.UploadFailure
+import com.xenostar.zapfast.core.model.UploadKind
 import java.io.File
 import java.util.UUID
 import javax.inject.Inject
@@ -60,6 +62,12 @@ interface SendDrafts {
 
     fun viewOnce(chat: ChatId, on: Boolean)
 
+    /**
+     * A photo as cropped and turned, null as picked. Its pictures follow, and Send waits for them; when they cannot be
+     * made it stays as it was, and [results] says so.
+     */
+    fun edit(chat: ChatId, id: String, edit: PhotoEdit?)
+
     /** Takes an item out; the last one takes the draft with it. */
     fun remove(chat: ChatId, id: String)
 
@@ -68,6 +76,9 @@ interface SendDrafts {
     /** Gives the draft away, to be sent with [SendRules]: its sources stay held, for whoever sends them. */
     fun take(chat: ChatId): SendDraft?
 }
+
+/** The page's picture of an edited photo: enough for the screen's width. */
+private const val LARGE = 1440
 
 // One function for each thing the owner does to a draft, and the steps of a pick.
 @Suppress("TooManyFunctions", "LongParameterList")
@@ -203,7 +214,8 @@ constructor(
         val picture = folders.picked("${item.id}-0.jpg")
         previews.make(item.item.source, SendRules.kindOf(item.item), item.item.edit, picture) ?: return
         val shown = synchronized(lock) {
-            val there = mutableDrafts.value[chat]?.items?.any { it.id == item.id } == true
+            // An edit made meanwhile has a newer one.
+            val there = mutableDrafts.value[chat]?.items?.any { it.id == item.id && it.thumbnail == null } == true
             if (there) change(chat, item.id) { it.copy(thumbnail = picture.path) }
             there
         }
@@ -220,6 +232,48 @@ constructor(
         synchronized(lock) { change(chat, id) { it.copy(item = it.item.copy(caption = text)) } }
 
     override fun viewOnce(chat: ChatId, on: Boolean) = update(chat) { it.copy(viewOnce = on) }
+
+    override fun edit(chat: ChatId, id: String, edit: PhotoEdit?) {
+        val item = synchronized(lock) {
+            val item = mutableDrafts.value[chat]?.items?.firstOrNull { it.id == id } ?: return
+            if (item.editing || item.item.edit == edit) return
+            reads(chat, 1)
+            change(chat, id) { it.copy(editing = true) }
+            item
+        }
+        scope.launch(dispatcher) {
+            // New names: the image loader keeps a picture by its path.
+            val name = "$id-${UUID.randomUUID()}"
+            val small = folders.picked("$name-s.jpg")
+            val large = folders.picked("$name-l.jpg")
+            val source = item.item.source
+            var made = false
+            var old = emptyList<String>()
+            try {
+                made = previews.make(source, UploadKind.Photo, edit, small) != null &&
+                    (edit == null || previews.make(source, UploadKind.Photo, edit, large, LARGE) != null)
+            } finally {
+                synchronized(lock) {
+                    change(chat, id) {
+                        old = if (made) listOfNotNull(it.thumbnail, it.large) else emptyList()
+                        val shown = it.copy(
+                            item = it.item.copy(edit = edit),
+                            thumbnail = small.path,
+                            large = large.path.takeIf { edit != null }
+                        )
+                        (if (made) shown else it).copy(editing = false)
+                    }
+                    reads(chat, -1)
+                    made = made && mutableDrafts.value[chat]?.items?.any { it.id == id } == true
+                }
+                if (made) old.forEach { File(it).delete() } else listOf(small, large).forEach { it.delete() }
+            }
+            val there = mutableDrafts.value[chat]?.items?.any { it.id == id } == true
+            if (!made && there) {
+                mutableResults.update { it + (chat to PickResult(0, failure = UploadFailure.Unreadable)) }
+            }
+        }
+    }
 
     override fun remove(chat: ChatId, id: String) {
         val gone = synchronized(lock) {
@@ -272,7 +326,7 @@ constructor(
         scope.launch(dispatcher) {
             for (item in items) {
                 if (release) sources.release(item.item.source)
-                item.thumbnail?.let { File(it).delete() }
+                listOfNotNull(item.thumbnail, item.large).forEach { File(it).delete() }
             }
         }
     }

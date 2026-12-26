@@ -90,7 +90,7 @@ class ConversationUploadsTest {
         FakeForwardRepository(),
         FakePinRepository(),
         uploads,
-        attaching(drafts)
+        attaching(drafts), keeping()
     ) { _, _, _ -> Handover.Opened }
 
     /** The chat on screen. */

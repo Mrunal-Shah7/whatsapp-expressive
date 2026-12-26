@@ -12,7 +12,21 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /** What can be done with a selection (spec 022, the button table), in the toolbar's order. */
-enum class SelectionAction { Reply, Forward, Copy, Star, Unstar, Pin, Unpin, Info, Edit, Delete, SelectText }
+enum class SelectionAction {
+    Reply,
+    Forward,
+    Copy,
+    Star,
+    Unstar,
+    Pin,
+    Unpin,
+    Info,
+    Edit,
+    Delete,
+    Save,
+    Share,
+    SelectText
+}
 
 /** The quick reactions over the one selected message: its [id], its side, and the owner's [current] reaction. */
 data class QuickBar(val id: String, val outgoing: Boolean, val current: String?) {
@@ -66,11 +80,16 @@ sealed interface SelectionEffect {
 
     /** Something is said. */
     sealed interface Notice : SelectionEffect {
+        /** Of something that did not work. */
+        val unwelcome: Boolean get() = true
+
         fun text(resources: Resources): String
     }
 
     /** "Copied", or how many. */
     data class CopiedNotice(val count: Int) : Notice {
+        override val unwelcome = false
+
         override fun text(resources: Resources): String = if (count == 1) {
             resources.getString(R.string.conv_copied)
         } else {
@@ -83,6 +102,13 @@ sealed interface SelectionEffect {
         override fun text(resources: Resources): String = resources.getString(words)
     }
 
+    /** A copy is in the phone's own [folder]. */
+    data class Saved(val folder: String) : Notice {
+        override val unwelcome = false
+
+        override fun text(resources: Resources): String = resources.getString(R.string.media_saved, folder)
+    }
+
     /** What a pick left out, one sentence for each reason (change 028). */
     data class LeftOut(val words: List<Int>) : Notice {
         override fun text(resources: Resources): String = words.joinToString(". ") { resources.getString(it) }
@@ -90,6 +116,8 @@ sealed interface SelectionEffect {
 
     /** A forward is over; [failed] messages did not reach every chat. */
     data class Forwarded(val failed: Int) : Notice {
+        override val unwelcome = failed > 0
+
         override fun text(resources: Resources): String = if (failed == 0) {
             resources.getString(R.string.conv_forwarded_all)
         } else {
@@ -202,6 +230,10 @@ fun selectionUi(
         if (one != null && settled && one.message.fromMe) add(SelectionAction.Info)
         if (one != null && canEdit(one)) add(SelectionAction.Edit)
         if (selected.all { it.message.settled || it.shownFailed }) add(SelectionAction.Delete)
+        if (one?.message?.keepable == true) {
+            add(SelectionAction.Save)
+            add(SelectionAction.Share)
+        }
         if (words) add(SelectionAction.SelectText)
     }
     val quickBar = one?.takeIf { settled && chat.writable }?.message?.let { message ->

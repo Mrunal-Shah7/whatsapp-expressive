@@ -6,8 +6,17 @@ data class DraftReply(val id: String, val name: String?, val summary: String, va
 }
 
 /** An item of the send preview (change 028), with the picture the strip shows once there is one. */
-data class DraftItem(val id: String, val item: SendItem, val thumbnail: String? = null) {
-    override fun toString(): String = "DraftItem(id=$id, item=$item, thumbnail=${thumbnail != null})"
+data class DraftItem(
+    val id: String,
+    val item: SendItem,
+    val thumbnail: String? = null,
+    /** The page's picture of an edited photo; null while it is as picked. */
+    val large: String? = null,
+    /** Its new pictures are being made: the old ones stay until then. */
+    val editing: Boolean = false
+) {
+    override fun toString(): String =
+        "DraftItem(id=$id, item=$item, thumbnail=${thumbnail != null}, edited=${large != null}, editing=$editing)"
 }
 
 /** What a chat's send preview holds; it outlives the screen, not the process. */

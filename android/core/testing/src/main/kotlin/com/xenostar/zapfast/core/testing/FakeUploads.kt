@@ -189,6 +189,15 @@ class FakeSendDrafts : SendDrafts {
 
     override fun viewOnce(chat: ChatId, on: Boolean) = change(chat) { it.copy(viewOnce = on) }
 
+    val edits = mutableListOf<Pair<String, PhotoEdit?>>()
+
+    override fun edit(chat: ChatId, id: String, edit: PhotoEdit?) {
+        edits += id to edit
+        change(chat) { draft ->
+            draft.copy(items = draft.items.map { if (it.id == id) it.copy(item = it.item.copy(edit = edit)) else it })
+        }
+    }
+
     override fun remove(chat: ChatId, id: String) = drafts.update { all ->
         val draft = all[chat] ?: return@update all
         val left = draft.items.filterNot { it.id == id }

@@ -59,7 +59,9 @@ constructor(
     /** The field took the focus it was to have (change 022). */
     val onFocusTaken: () -> Unit = {},
     /** Opens the attach sheet, turns its page, or closes it with null (change 028). */
-    val onAttach: (AttachPage?) -> Unit = {}
+    val onAttach: (AttachPage?) -> Unit = {},
+    /** A picture pasted, or inserted by the keyboard (change 028). */
+    val onPicture: OnPicture = { _, done -> done() }
 )
 
 /**
@@ -88,6 +90,25 @@ fun ConversationComposer(
         latestTaken()
     }
     val editing = state.mode is Mode.Edit
+    // What is edited is a text: it takes no picture.
+    val field = if (editing) fieldModifier else fieldModifier.pastingPictures(callbacks.onPicture)
+    if (editing) {
+        Pill(state, callbacks, true, modifier, field.focusRequester(focus))
+    } else {
+        KeyboardPictures(callbacks.onPicture) {
+            Pill(state, callbacks, false, modifier, field.focusRequester(focus))
+        }
+    }
+}
+
+@Composable
+private fun Pill(
+    state: ComposerUi,
+    callbacks: ComposerCallbacks,
+    editing: Boolean,
+    modifier: Modifier,
+    fieldModifier: Modifier
+) {
     ComposerPill(
         value = state.value,
         onValueChange = callbacks.onValueChange,
@@ -98,7 +119,7 @@ fun ConversationComposer(
         replyCard = modeCard(state.mode, callbacks.onCancel),
         previewCard = state.preview?.let { preview -> { PreviewCard(preview, callbacks.onClosePreview) } },
         attachSelected = state.attach != null,
-        fieldModifier = fieldModifier.focusRequester(focus),
+        fieldModifier = fieldModifier,
         // While editing the button stays Save, blank or not, so nothing turns and nothing ticks.
         ticks = !editing
     ) {

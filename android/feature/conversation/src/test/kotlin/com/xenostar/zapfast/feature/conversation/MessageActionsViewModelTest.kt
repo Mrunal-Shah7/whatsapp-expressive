@@ -16,11 +16,14 @@ import com.xenostar.zapfast.core.data.REVOKE_WINDOW_MS
 import com.xenostar.zapfast.core.data.ReplyRequests
 import com.xenostar.zapfast.core.data.VisibleChat
 import com.xenostar.zapfast.core.data.media.Handover
+import com.xenostar.zapfast.core.data.media.SaveResult
+import com.xenostar.zapfast.core.model.Attachment
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.ForwardRequest
 import com.xenostar.zapfast.core.model.LinkStatus
+import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MentionRef
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.MessageRef
@@ -96,7 +99,7 @@ class MessageActionsViewModelTest {
         forwards,
         pins,
         FakeUploadRepository(),
-        attaching()
+        attaching(), keeping()
     ) { _, _, _ -> Handover.Opened }
 
     private fun test(block: suspend TestScope.(ConversationViewModel) -> Unit) = runTest(main.dispatcher) {
@@ -663,5 +666,37 @@ class MessageActionsViewModelTest {
         runCurrent()
         assertNull("another chat's is dropped", replies.asked.value)
         assertEquals(Mode.Normal, vm.composerUi.value.mode)
+    }
+
+    /** AC-16 and AC-17 (spec 028): it ends the selection, and says where the copy is. */
+    @Test
+    fun savesAndShares() = runTest(main.dispatcher) {
+        val message = SampleConversations.mayaMessages.last().copy(
+            content = MessageContent.Media(
+                MediaKind.Document,
+                Attachment("application/pdf", 5L, null, null, null, "map.pdf", null, "/files/map.pdf", null),
+                null
+            )
+        )
+        val done = mutableListOf<String>()
+        var saved: SaveResult = SaveResult.Saved("Download/ZapFast")
+        var shared = Handover.Chooser
+        val keeper = keeping(
+            { path, kind, name, _, _ -> saved.also { done += "$path $kind $name" } },
+            { path, _, name -> shared.also { done += "$path $name" } }
+        )
+        assertEquals(SelectionEffect.Saved("Download/ZapFast"), keeper.act(SelectionAction.Save, message))
+        assertNull(keeper.act(SelectionAction.Share, message))
+        assertEquals(listOf("/files/map.pdf Document map.pdf", "/files/map.pdf map.pdf"), done)
+        saved = SaveResult.StorageFull
+        shared = Handover.NoApp
+        assertEquals(
+            SelectionEffect.Failed(R.string.media_storage_full),
+            keeper.act(SelectionAction.Save, message)
+        )
+        assertEquals(
+            SelectionEffect.Failed(R.string.media_share_failed),
+            keeper.act(SelectionAction.Share, message)
+        )
     }
 }

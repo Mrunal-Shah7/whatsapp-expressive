@@ -127,17 +127,24 @@ internal fun SelectionBar(selection: SelectionUi, callbacks: SelectionCallbacks)
                 tint = if (selection.deletes) tint else tint.copy(alpha = DIMMED_ALPHA)
             )
         }
-        if (SelectionAction.SelectText in selection.actions) {
+        val more = overflow(selection.actions, callbacks.onAction)
+        if (more.isNotEmpty()) {
             Box {
                 var open by remember { mutableStateOf(false) }
                 ZapIconButton(ZapIcons.MoreVert, stringResource(R.string.conv_more), { open = true }, tint = tint)
-                val select = MenuItem(stringResource(R.string.conv_select_text), ZapIcons.SelectAll) {
-                    callbacks.onAction(SelectionAction.SelectText)
-                }
-                MessageMenu(open, { open = false }, listOf(select))
+                MessageMenu(open, { open = false }, more)
             }
         }
     }
+}
+
+@Composable
+private fun overflow(actions: Set<SelectionAction>, onAction: (SelectionAction) -> Unit): List<MenuItem> = listOf(
+    Triple(SelectionAction.Save, R.string.media_save, ZapIcons.Download),
+    Triple(SelectionAction.Share, R.string.media_share, ZapIcons.Share),
+    Triple(SelectionAction.SelectText, R.string.conv_select_text, ZapIcons.SelectAll)
+).filter { (action) -> action in actions }.map { (action, words, icon) ->
+    MenuItem(stringResource(words), icon) { onAction(action) }
 }
 
 /** The floating toolbar's buttons, in DESIGN ConvSelect's order; a button that does not fit is left out. */
@@ -174,7 +181,8 @@ internal fun SelectionToolbar(selection: SelectionUi, callbacks: SelectionCallba
             SelectionAction.Unstar ->
                 ToolbarItem(ZapIcons.Star, unstar, dimmed = away, iconFilled = true, onClick = act(action))
 
-            SelectionAction.Edit, SelectionAction.Delete, SelectionAction.SelectText -> null
+            SelectionAction.Edit, SelectionAction.Delete, SelectionAction.Save, SelectionAction.Share,
+            SelectionAction.SelectText -> null
         }
     }
     if (items.isNotEmpty()) ZapSelectionToolbar(items, modifier)

@@ -50,6 +50,7 @@ import com.xenostar.zapfast.core.designsystem.component.MediaScrim
 import com.xenostar.zapfast.core.designsystem.component.MorphingActionButton
 import com.xenostar.zapfast.core.designsystem.component.ShapeAvatar
 import com.xenostar.zapfast.core.designsystem.expressive.ZapIconButton
+import com.xenostar.zapfast.core.designsystem.expressive.ZapWavyCircularProgress
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcon
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.haptics.ZapHaptic
@@ -112,6 +113,14 @@ internal fun SendTopBar(state: SendUiState, callbacks: SendCallbacks) {
             }
         }
         if (state.showsHd) Toggle(ZapIcons.Hd, stringResource(R.string.send_hd), state.hd, callbacks.onHd)
+        if (state.showsCrop) {
+            ZapIconButton(
+                ZapIcons.CropRotate,
+                stringResource(R.string.send_crop),
+                callbacks.onCrop,
+                tint = colors.onSurface
+            )
+        }
     }
 }
 
@@ -185,7 +194,10 @@ private fun Page(page: SendPage, index: Int, count: Int, player: PreviewPlayer) 
     ) {
         when (page.kind) {
             // Whole, not cut to the frame: this is what will be sent.
-            UploadKind.Photo -> AsyncImage(page.source, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            UploadKind.Photo -> {
+                AsyncImage(page.edited ?: page.source, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                if (page.editing) ZapWavyCircularProgress(null)
+            }
 
             UploadKind.Video -> VideoPage(page, player)
 

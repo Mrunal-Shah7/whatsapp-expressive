@@ -62,6 +62,20 @@
         <item quantity="other">Discard %d items?</item>
     </plurals>
     <string name="send_discard">Discard</string>
+    <string name="send_crop">Crop and rotate</string>
+    <string name="crop_cancel">Cancel</string>
+    <string name="crop_done">Done</string>
+    <string name="crop_rotate">Rotate</string>
+    <string name="crop_reset">Reset</string>
+    <string name="crop_frame">Crop frame</string>
+    <string name="crop_left_in">Move the left edge in</string>
+    <string name="crop_left_out">Move the left edge out</string>
+    <string name="crop_top_in">Move the top edge in</string>
+    <string name="crop_top_out">Move the top edge out</string>
+    <string name="crop_right_in">Move the right edge in</string>
+    <string name="crop_right_out">Move the right edge out</string>
+    <string name="crop_bottom_in">Move the bottom edge in</string>
+    <string name="crop_bottom_out">Move the bottom edge out</string>
     <string name="send_keep">Keep editing</string>
     <string name="attach_no_app">No app on this phone can do this</string>
     <string name="attach_over_count">You can send up to 30 at a time</string>
@@ -72,6 +86,12 @@
     <string name="media_open_on_phone">Open this file on your phone</string>
     <string name="media_not_connected">Not connected</string>
     <string name="media_storage_full">Phone storage is full</string>
+    <string name="conv_paste_picture">Paste picture</string>
+    <string name="media_save">Save to phone</string>
+    <string name="media_saved">Saved to %s</string>
+    <string name="media_save_failed">Couldn\'t save. Try again.</string>
+    <string name="media_share">Share</string>
+    <string name="media_share_failed">Couldn\'t share. Try again.</string>
     <string name="media_cant_show">Can\'t show this photo</string>
     <string name="media_not_downloaded">Not downloaded</string>
     <string name="media_downloading">Downloading</string>
