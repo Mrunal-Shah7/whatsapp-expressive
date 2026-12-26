@@ -273,7 +273,7 @@ internal fun SendBottom(state: SendUiState, callbacks: SendCallbacks) {
         onEmoji = null,
         onAttach = null,
         onCamera = null,
-        replyCard = reply?.let { { ReplyCard(it.name, it.summary, it.media, onCancel = null) } },
+        replyCard = reply?.let { { ReplyCard(it.name, it.summary, it.media, it.seconds, onCancel = null) } },
         hint = stringResource(R.string.send_caption),
         trailing = if (state.showsViewOnce) {
             {

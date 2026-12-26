@@ -16,6 +16,7 @@ import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
+import com.xenostar.zapfast.core.model.isSound
 import com.xenostar.zapfast.core.samples.SampleChats
 import com.xenostar.zapfast.core.samples.SampleConversations
 import com.xenostar.zapfast.feature.conversation.BubbleActions
@@ -180,7 +181,14 @@ internal class SampleConversation(private val group: Boolean, picks: () -> List<
     }
 
     fun reply(message: ChatMessage) {
-        val mode = ComposerUi.Mode.Reply(message.id, sampleSender(message), ComposerController.summaryOf(message))
+        val media = message.content as? MessageContent.Media
+        val mode = ComposerUi.Mode.Reply(
+            message.id,
+            sampleSender(message),
+            ComposerController.summaryOf(message),
+            media?.kind,
+            media?.takeIf { it.kind.isSound }?.attachment?.seconds
+        )
         composer = composer.copy(mode = mode)
     }
 

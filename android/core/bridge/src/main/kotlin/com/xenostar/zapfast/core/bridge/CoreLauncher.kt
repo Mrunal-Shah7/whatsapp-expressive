@@ -18,6 +18,9 @@ interface CoreHandle {
     /** Cancels an upload at once, not behind the commands sent before it. */
     fun cancelUpload(caller: String)
 
+    /** Sends one of the app's own recordings; throws `FfiException` when it cannot be read (change 029). */
+    fun sendVoiceFile(caller: String, chat: String, path: String, quoteId: String?)
+
     /** Blocks until the core has stopped or [deadlineMs] has passed; false when it missed the deadline. */
     fun shutdown(deadlineMs: UInt): Boolean
 }
@@ -47,6 +50,9 @@ constructor(@param:ApplicationContext private val context: Context) : CoreLaunch
         override fun send(command: FfiCommand) = core.send(command)
 
         override fun cancelUpload(caller: String) = core.cancelUpload(caller)
+
+        override fun sendVoiceFile(caller: String, chat: String, path: String, quoteId: String?) =
+            core.sendVoiceFile(caller, chat, path, quoteId)
 
         override fun shutdown(deadlineMs: UInt): Boolean = core.shutdown(deadlineMs)
     }

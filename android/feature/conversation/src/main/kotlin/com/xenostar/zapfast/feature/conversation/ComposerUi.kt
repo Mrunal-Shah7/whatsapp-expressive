@@ -33,10 +33,15 @@ data class ComposerUi(
 
         /**
          * Replying to [id]; [name] null for the owner's own message ("yourself"). A [media] message without a caption
-         * has a blank [summary]: the card says what it is.
+         * has a blank [summary]: the card says what it is, with the [seconds] of a sound.
          */
-        data class Reply(val id: String, val name: String?, val summary: String, val media: MediaKind? = null) :
-            Mode {
+        data class Reply(
+            val id: String,
+            val name: String?,
+            val summary: String,
+            val media: MediaKind? = null,
+            val seconds: Int? = null
+        ) : Mode {
             override fun toString(): String = "Reply"
         }
 

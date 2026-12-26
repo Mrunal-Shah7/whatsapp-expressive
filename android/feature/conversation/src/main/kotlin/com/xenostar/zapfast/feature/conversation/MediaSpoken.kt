@@ -9,6 +9,7 @@ import com.xenostar.zapfast.core.model.DownloadFailure
 import com.xenostar.zapfast.core.model.DownloadState
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
+import com.xenostar.zapfast.core.model.isSound
 
 private const val SECONDS_PER_MINUTE = 60
 
@@ -26,7 +27,8 @@ internal fun mediaSpoken(id: String, content: MessageContent): MediaSpoken? {
     val download = ui.downloads[id]
     val size = content.attachment.sizeBytes.takeIf { it > 0 }
         ?.let { Formatter.formatShortFileSize(LocalContext.current, it) }
-    val state = stateWords(content, download, size, undecodable = id in ui.undecodable)
+    // A sound cannot be opened yet, so how far its file is says nothing.
+    val state = if (content.kind.isSound) null else stateWords(content, download, size, id in ui.undecodable)
     val action = actionWord(content, download, playing = ui.playing == id)
     return MediaSpoken(whatWords(content, size), state, stringResource(action))
 }
@@ -71,7 +73,8 @@ private fun actionWord(content: MessageContent.Media, download: DownloadState?, 
 private fun whatWords(content: MessageContent.Media, size: String?): String {
     val attachment = content.attachment
     val details = when (content.kind) {
-        MediaKind.Video -> listOf(attachment.seconds?.takeIf { it > 0 }?.let { spokenLength(it) })
+        MediaKind.Video, MediaKind.Voice, MediaKind.Audio ->
+            listOf(attachment.seconds?.takeIf { it > 0 }?.let { spokenLength(it) })
 
         MediaKind.Document -> listOf(
             attachment.fileName,

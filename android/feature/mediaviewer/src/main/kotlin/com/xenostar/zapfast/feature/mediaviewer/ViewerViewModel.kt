@@ -37,6 +37,7 @@ import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.Preview
 import com.xenostar.zapfast.core.model.ViewerRequest
 import com.xenostar.zapfast.core.model.Writable
+import com.xenostar.zapfast.core.model.isSound
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -315,7 +316,8 @@ constructor(
 
     private fun itemOf(message: ChatMessage, names: Names, savedPath: String?): ViewerItem? {
         val content =
-            (message.content as? MessageContent.Media)?.takeIf { it.kind != MediaKind.Document } ?: return null
+            (message.content as? MessageContent.Media)
+                ?.takeIf { it.kind != MediaKind.Document && !it.kind.isSound } ?: return null
         val attachment = content.attachment
         return ViewerItem(
             id = message.id,

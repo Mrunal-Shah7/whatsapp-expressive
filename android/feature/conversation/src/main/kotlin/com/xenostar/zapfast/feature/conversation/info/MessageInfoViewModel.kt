@@ -12,6 +12,7 @@ import com.xenostar.zapfast.core.data.ZoneProvider
 import com.xenostar.zapfast.core.model.ChatKind
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.ContentKind
+import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.ReceiptKind
@@ -134,8 +135,10 @@ constructor(
 
     /** Only a voice or video note is played. */
     private val ChatMessage.playable: Boolean
-        get() = (content as? MessageContent.Labelled)?.kind.let {
-            it == ContentKind.VoiceMessage || it == ContentKind.VideoMessage
+        get() = when (val content = content) {
+            is MessageContent.Media -> content.kind == MediaKind.Voice
+            is MessageContent.Labelled -> content.kind == ContentKind.VideoMessage
+            else -> false
         }
 
     /** The message alone, as the conversation draws it. */

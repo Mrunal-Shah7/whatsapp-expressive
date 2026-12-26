@@ -1,7 +1,30 @@
 package com.xenostar.zapfast.core.model
 
-/** The kinds of attachment drawn as media (change 019). */
-enum class MediaKind { Photo, Video, Gif, Document }
+/** The kinds of attachment drawn as media (change 019). [Voice] was recorded in WhatsApp; [Audio] is other sound. */
+enum class MediaKind { Photo, Video, Gif, Document, Voice, Audio }
+
+/** Heard, not seen: no viewer opens it (change 029). */
+val MediaKind.isSound: Boolean get() = this == MediaKind.Voice || this == MediaKind.Audio
+
+/**
+ * What a voice note brings besides its file (change 029): the [waveform] it was sent with, 64 bars from 0 to 100 or
+ * none, and whether it was [played]: by the owner, or an own one by who got it.
+ */
+data class VoiceFacts(val waveform: ByteArray, val played: Boolean) {
+    /** The bars from 0 to 1. */
+    fun levels(): List<Float> = waveform.map { it.coerceIn(0, MOST) / MOST.toFloat() }
+
+    override fun equals(other: Any?): Boolean =
+        other is VoiceFacts && played == other.played && waveform.contentEquals(other.waveform)
+
+    override fun hashCode(): Int = 31 * waveform.contentHashCode() + played.hashCode()
+
+    override fun toString(): String = "VoiceFacts(played=$played)"
+
+    private companion object {
+        const val MOST: Byte = 100
+    }
+}
 
 /**
  * A message's attachment (change 019). [sizeBytes] is 0 when unknown; [path] is the downloaded file; [preview] the

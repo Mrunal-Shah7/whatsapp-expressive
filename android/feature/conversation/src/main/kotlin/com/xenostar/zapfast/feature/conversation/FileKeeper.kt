@@ -8,6 +8,7 @@ import com.xenostar.zapfast.core.data.media.isAppPackage
 import com.xenostar.zapfast.core.model.Attachment
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.MessageContent
+import com.xenostar.zapfast.core.model.isSound
 import javax.inject.Inject
 
 /** Save to phone and Share for one selected message (spec 028, "Save and share"), as the viewer has them. */
@@ -43,7 +44,7 @@ constructor(private val saver: MediaSaver, private val sharer: FileSharer) {
         }
 }
 
-/** Downloaded, and no app package. View-once media are no [MessageContent.Media] here. */
+/** Downloaded, and neither a sound nor an app package. View-once media are no [MessageContent.Media] here. */
 internal val ChatMessage.keepable: Boolean
-    get() = (content as? MessageContent.Media)?.attachment
+    get() = (content as? MessageContent.Media)?.takeIf { !it.kind.isSound }?.attachment
         ?.let { it.path != null && !isAppPackage(it.fileName, it.mime) } == true

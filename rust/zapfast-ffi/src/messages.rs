@@ -3,7 +3,7 @@
 
 use zapfast::i18n::Locale;
 use zapfast::model::{
-    CallStatus, ComposedPreview, Contact, Content, LinkPreview, MentionRef, Message,
+    CallStatus, ComposedPreview, Contact, Content, Delivery, LinkPreview, MentionRef, Message,
 };
 
 use crate::api::{
@@ -23,7 +23,7 @@ pub(crate) fn message(m: Message) -> FfiMessage {
         _ => false,
     };
     let marker = marker(&m.content);
-    let content = match (content(&m.content, m.thumbnail.as_deref()), &m.content) {
+    let mut content = match (content(&m.content, m.thumbnail.as_deref()), &m.content) {
         (
             FfiContent::Text { text, .. },
             Content::Text {
@@ -35,6 +35,14 @@ pub(crate) fn message(m: Message) -> FfiMessage {
         },
         (other, _) => other,
     };
+    if let FfiContent::Media {
+        kind: FfiMediaKind::Voice,
+        played,
+        ..
+    } = &mut content
+    {
+        *played = m.status == Delivery::Played;
+    }
     FfiMessage {
         content,
         receipt: chats::receipt(m.status),
@@ -192,7 +200,7 @@ pub(crate) fn content(c: &Content, thumbnail: Option<&[u8]>) -> FfiContent {
     }
 }
 
-/// A photo, video, GIF or document as media (change 019); `None` for every other kind, round videos included,
+/// A photo, video, GIF, document (change 019), voice note or audio file (change 029) as media; `None` for every other kind, round videos included,
 /// which stay labelled until build-order item 19.
 pub(crate) fn media(c: &Content, thumbnail: Option<&[u8]>) -> Option<FfiContent> {
     let (kind, media, seconds, file_name, pages) = match c {
@@ -226,7 +234,31 @@ pub(crate) fn media(c: &Content, thumbnail: Option<&[u8]>) -> Option<FfiContent>
             Some(file_name.clone()).filter(|name| !name.is_empty()),
             *pages,
         ),
+        Content::Audio {
+            media,
+            seconds,
+            voice_note,
+            ..
+        } => (
+            if *voice_note {
+                FfiMediaKind::Voice
+            } else {
+                FfiMediaKind::Audio
+            },
+            media,
+            *seconds,
+            None,
+            None,
+        ),
         _ => return None,
+    };
+    let waveform = match c {
+        Content::Audio {
+            voice_note: true,
+            waveform,
+            ..
+        } if waveform.len() == 64 && waveform.iter().all(|bar| *bar <= 100) => waveform.clone(),
+        _ => Vec::new(),
     };
     let (_, caption) = without_caption(c);
     Some(FfiContent::Media {
@@ -244,6 +276,9 @@ pub(crate) fn media(c: &Content, thumbnail: Option<&[u8]>) -> Option<FfiContent>
             .as_ref()
             .map(|path| path.to_string_lossy().into_owned()),
         preview: thumbnail.map(<[u8]>::to_vec),
+        waveform,
+        // The message says, not its content.
+        played: false,
     })
 }
 

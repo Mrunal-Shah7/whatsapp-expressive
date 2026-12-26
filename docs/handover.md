@@ -65,10 +65,8 @@ removed after it merges._
   the attach sheet and the uploads.
 - **Left for the owner:**
   - The repair of drive D: Windows says its file system needs a full one (`chkdsk D: /f`, after a backup).
-  - A look at the crop editor, which has no design, and at the viewer's Share and Save: both merged on Claude's choice.
   - The phone's custom Android 17 refuses files that apps lend each other, official WhatsApp's too: photos from the camera do not come
     back, and documents do not open in other apps.
-  - From item 11: a forward to and from the contact chat (CNV-25), message info in a group the owner names (CNV-27).
 - **Next:** item 14, voice notes (change 029): its fork change and bridge; its plan part 2 is not written. TR-079, a small fault in the viewer.
 - **Still running:** item 14, in the same session.
 - **Settings changed and not put back:** none. Gradle's files for this session are in its scratch folder on C:, not on D:. The OnePlus

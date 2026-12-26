@@ -39,12 +39,12 @@ import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.ChatMessage
-import com.xenostar.zapfast.core.model.ContentKind
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.UploadId
+import com.xenostar.zapfast.core.model.isSound
 import com.xenostar.zapfast.core.model.markup.Span
 
 /** The three most-used emoji, most used first, and the total when above one (spec 016, "Reactions"). */
@@ -171,8 +171,10 @@ internal fun ConvBubble(
     val latestToggle by rememberUpdatedState(onToggle)
     val latest by rememberUpdatedState(actions)
     val mediaContent = content as? MessageContent.Media
-    val picture = mediaContent?.takeIf { it.kind != MediaKind.Document }
-    val tapsMedia = mediaContent != null && !deleted && !inert
+    val sound = mediaContent?.kind?.isSound == true
+    val picture = mediaContent?.takeIf { it.kind != MediaKind.Document && !sound }
+    // Voice notes play once item 14's screens are there; until then they are the labelled bubble of before.
+    val tapsMedia = mediaContent != null && !sound && !deleted && !inert
     val hasReactions = message.reactions.isNotEmpty() && !deleted
     val hasQuote = message.quote != null && !deleted
     val deletable = item.selectable && (message.settled || item.shownFailed)
@@ -326,6 +328,12 @@ internal fun ConvBubble(
                 // The picture is the bubble's media slot; here are a document's row and the caption (change 019).
                 is MessageContent.Media -> {
                     if (content.kind == MediaKind.Document) DocumentContent(message.id, content)
+                    if (content.kind.isSound) {
+                        IconLine(
+                            contentIcon(content.kind.toContentKind()),
+                            mediaName(content.kind, content.attachment.seconds)
+                        )
+                    }
                     if (item.captionSpans.isNotEmpty()) MarkupBody(item.captionSpans)
                 }
 
@@ -379,20 +387,3 @@ private fun OnPhoneLine() {
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
-
-internal fun MediaKind.toContentKind(): ContentKind = when (this) {
-    MediaKind.Photo -> ContentKind.Photo
-    MediaKind.Video -> ContentKind.Video
-    MediaKind.Gif -> ContentKind.Gif
-    MediaKind.Document -> ContentKind.Document
-}
-
-@Composable
-internal fun mediaName(kind: MediaKind): String = stringResource(
-    when (kind) {
-        MediaKind.Photo -> R.string.media_photo
-        MediaKind.Video -> R.string.media_video
-        MediaKind.Gif -> R.string.media_gif
-        MediaKind.Document -> R.string.doc_default
-    }
-)

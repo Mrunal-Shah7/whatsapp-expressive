@@ -1,9 +1,11 @@
 package com.xenostar.zapfast.core.data
 
+import com.xenostar.zapfast.core.model.Attachment
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.Contact
 import com.xenostar.zapfast.core.model.ContentKind
+import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MentionRef
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Quote
@@ -88,7 +90,11 @@ class CopyTextTest {
     @Test
     fun aMarkerAloneAndALabelWithoutMarker() {
         val voice = message(
-            MessageContent.Labelled(ContentKind.VoiceMessage, "Voice message", null, false),
+            MessageContent.Media(
+                MediaKind.Voice,
+                Attachment("audio/ogg", 1L, null, null, 12, null, null, null, null),
+                null
+            ),
             marker = "[voice message, 0:12]"
         )
         assertEquals("[9:05, 8/18/2026] Ada Lovelace: [voice message, 0:12]", line(voice))

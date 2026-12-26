@@ -20,11 +20,15 @@ import com.xenostar.zapfast.core.model.SyncState
 import com.xenostar.zapfast.core.model.TypingEvent
 import com.xenostar.zapfast.core.model.UploadEvent
 import com.xenostar.zapfast.core.model.UploadId
+import com.xenostar.zapfast.core.model.VoiceSpeed
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import uniffi.zapfast_ffi.FfiCommand
+
+/** What became of handing a recording to the core (change 029). */
+enum class VoiceSendResult { Sent, Unreadable, NotRunning }
 
 /**
  * The one owner of the core in the app (TRD §6.3, changes 004 and 006). `state` keeps the latest state, so a screen
@@ -132,6 +136,18 @@ interface CoreBridge {
      * [uploads]: `Cancelled`, or `Sent` when the cancel was too late.
      */
     fun cancelUpload(id: UploadId)
+
+    /**
+     * Sends the recording at [path], one of ZapFast's own, as a voice note (change 029). `Sent` means handed to the
+     * core: its end comes in [uploads], under [caller]. Reads the file on the caller's thread.
+     */
+    suspend fun sendVoice(caller: UploadId, chat: ChatId, path: String, quoteId: String?): VoiceSendResult
+
+    /** Tells [sender] that the voice note was played, as far as the account's receipts setting allows. */
+    fun markPlayed(chat: ChatId, message: String, sender: String)
+
+    /** How fast voice notes play in [chat] from now on; it comes back with the chat. */
+    fun setVoiceSpeed(chat: ChatId, speed: VoiceSpeed)
 
     /**
      * Stops the core on the lifecycle dispatcher, never on the main thread; starts and stops run one at a time, in

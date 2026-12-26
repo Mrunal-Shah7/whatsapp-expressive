@@ -77,8 +77,13 @@ sealed interface MessageContent {
     /** A call; [length] only for an answered call. */
     data class Call(val video: Boolean, val missed: Boolean, val length: String?) : MessageContent
 
-    /** A photo, video, GIF or document (change 019). */
-    data class Media(val kind: MediaKind, val attachment: Attachment, val caption: String?) : MessageContent {
+    /** A photo, video, GIF or document (change 019), a voice note with its [voice], or an audio file (change 029). */
+    data class Media(
+        val kind: MediaKind,
+        val attachment: Attachment,
+        val caption: String?,
+        val voice: VoiceFacts? = null
+    ) : MessageContent {
         override fun toString(): String = "Media(kind=$kind, $attachment)"
     }
 }

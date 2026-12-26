@@ -1,20 +1,20 @@
 //! `ZapCore`: starts the core, carries commands in and events out, and stops it (TRD §5.1, §5.5).
 
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use zapfast::backend::{Backend, Event, UploadResult, Waker};
-use zapfast::model::{AccountId, UploadGate};
+use zapfast::backend::{Backend, Command, Event, UploadResult, Waker};
+use zapfast::model::{AccountId, ReplyTarget, UploadGate};
 use zapfast::paths::AppDirs;
 
 use crate::api::{CoreConfig, EventSink, FfiCommand, FfiError, SecretStore};
 use crate::store::BridgeStore;
-use crate::{logging, map};
+use crate::{logging, map, voice_file};
 
 /// One core per process: `keyring-core`'s default store and the logger are process-wide.
 static RUNNING: AtomicBool = AtomicBool::new(false);
@@ -99,6 +99,24 @@ pub(crate) fn dispatch<T>(
     }
 }
 
+/// Reads the recording at `path` into the command that sends it. The error does not say where the file is.
+pub(crate) fn voice_command(
+    caller: String,
+    chat: String,
+    path: &str,
+    quote_id: Option<String>,
+) -> Result<Command, FfiError> {
+    let samples = voice_file::read(Path::new(path)).map_err(|_| FfiError::Invalid {
+        reason: "The recording could not be read".to_owned(),
+    })?;
+    Ok(Command::SendVoice {
+        chat,
+        samples,
+        quoting: quote_id.map(|id| ReplyTarget { id, chat: None }),
+        caller: Some(caller),
+    })
+}
+
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex
         .lock()
@@ -135,6 +153,30 @@ impl ZapCore {
         debug_assert!(map::exposed(&command));
         if let Some(backend) = lock(&self.backend).as_ref() {
             backend.send(command);
+        }
+    }
+
+    /// Sends the recording at `path`, one of the app's own (change 029), as a voice note. Its end comes as that of a
+    /// `SendUpload` with the same `caller`. An error is told at once, and nothing is sent: `Invalid` for a file that is
+    /// no recording, `Internal` when the core has stopped.
+    pub fn send_voice_file(
+        &self,
+        caller: String,
+        chat: String,
+        path: String,
+        quote_id: Option<String>,
+    ) -> Result<(), FfiError> {
+        let command = voice_command(caller, chat, &path, quote_id)?;
+        debug_assert!(map::exposed(&command));
+        // Reading took a while: the core may have stopped meanwhile, and nobody would tell how it ended.
+        match lock(&self.backend).as_ref() {
+            Some(backend) => {
+                backend.send(command);
+                Ok(())
+            }
+            None => Err(FfiError::Internal {
+                reason: "The core has stopped".to_owned(),
+            }),
         }
     }
 

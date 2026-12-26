@@ -15,7 +15,8 @@ class AutoDownloadTest {
             MediaKind.entries.filter { AutoDownload.allows(it, 1_000L, network) }.toSet()
         }
         assertEquals(MediaKind.entries.toSet(), allowed[NetworkKind.Unmetered])
-        assertEquals(setOf(MediaKind.Photo, MediaKind.Gif), allowed[NetworkKind.Metered])
+        // Spec 029: voice notes too, other sounds not.
+        assertEquals(setOf(MediaKind.Photo, MediaKind.Gif, MediaKind.Voice), allowed[NetworkKind.Metered])
         assertEquals(emptySet<MediaKind>(), allowed[NetworkKind.Roaming])
         assertEquals(emptySet<MediaKind>(), allowed[NetworkKind.Restricted])
         assertEquals(emptySet<MediaKind>(), allowed[NetworkKind.None])

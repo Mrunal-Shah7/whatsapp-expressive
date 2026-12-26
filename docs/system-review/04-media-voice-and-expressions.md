@@ -1,8 +1,8 @@
 # 04. Media, voice and expressions
 
 _2026-11-29; receiving media built 2026-12-22 (change 019): photos, videos, GIFs and documents in a conversation,
-the viewer and the player. Photos, videos and documents are sent, cropped, pasted and saved (change 028). Voice notes, stickers and emoji are not
-built yet.
+the viewer and the player. Photos, videos and documents are sent, cropped, pasted and saved (change 028). Of voice notes only
+the data is there (change 029, step 2): nothing plays or records yet. Stickers and emoji are not built.
 Marks: see [README.md](README.md)._
 
 ## Planned changes
@@ -43,6 +43,9 @@ Photos, videos, documents and GIFs in and out: inline rendering, auto-download p
   arrow and size, the wavy ring with a close icon, "Retry", "No longer available". Documents are a `DocumentRow`
   with the type icon, the name cut in the middle and "PDF · 12 pages · 2.4 MB" (`DocumentWords.kt`). [tested:
   `MediaScreenshotTest`, `MediaSizeTest`, `DocumentRowTest`, `DocumentWordsTest`]
+- **Voice notes and audio files (change 029)** are media of the kinds `Voice` and `Audio` now, and still look as before: an icon with
+  "Voice message (0:42)" or the audio's label. A tap on one does nothing, and the viewer leaves them out. [tested:
+  `MediaBubbleTest.aSoundIsItsNameAndLength`]
 - **Downloads** (`core:data`, `media/MediaRepository.kt`): one state per message (`DownloadState`) from the core's
   progress and outcome events; the bubbles read it through `MediaController` and `MediaUi`, so progress redraws one
   bubble. A tap downloads, cancels or retries; the owner's cancel waits for the core's "cancelled", and progress for
@@ -92,7 +95,7 @@ Photos, videos, documents and GIFs in and out: inline rendering, auto-download p
 ## Rules it enforces
 
 - **Automatic downloads** only while the chat is visible and connected, for bubbles on screen: on unmetered
-  networks every kind, on metered ones photos and GIFs, nothing on roaming, Data Saver or no network; never over
+  networks every kind, on metered ones photos, GIFs and voice notes (change 029), nothing on roaming, Data Saver or no network; never over
   64 MiB; never asking the primary phone to resend (`AutoDownload.kt`). A network change cancels automatic
   downloads it no longer allows; the owner's continue. One retry when the link returns, if the network still
   allows it; a tap is never repeated by itself. A stopped core leaves no download running. The last list shown is

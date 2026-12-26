@@ -42,6 +42,8 @@ import com.xenostar.zapfast.core.model.SyncState
 import com.xenostar.zapfast.core.model.TypingEvent
 import com.xenostar.zapfast.core.model.UploadEvent
 import com.xenostar.zapfast.core.model.UploadId
+import com.xenostar.zapfast.core.model.VoiceFacts
+import com.xenostar.zapfast.core.model.VoiceSpeed
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -75,6 +77,7 @@ import uniffi.zapfast_ffi.FfiContent
 import uniffi.zapfast_ffi.FfiContentKind
 import uniffi.zapfast_ffi.FfiDraft
 import uniffi.zapfast_ffi.FfiEvent
+import uniffi.zapfast_ffi.FfiException
 import uniffi.zapfast_ffi.FfiForwardCopy
 import uniffi.zapfast_ffi.FfiLastMessage
 import uniffi.zapfast_ffi.FfiLinkCard
@@ -91,6 +94,7 @@ import uniffi.zapfast_ffi.FfiReceipt
 import uniffi.zapfast_ffi.FfiRecipient
 import uniffi.zapfast_ffi.FfiRefusal
 import uniffi.zapfast_ffi.FfiUploadFailure
+import uniffi.zapfast_ffi.FfiVoiceSpeed
 
 /** The bridge's lifecycle with a fake core: order, the stop's thread, events while stopping, a missed deadline. */
 class RealCoreBridgeTest {
@@ -319,7 +323,8 @@ class RealCoreBridgeTest {
                 readOnly = true,
                 left = true,
                 admin = false,
-                infoLocked = false
+                infoLocked = false,
+                voiceSpeed = FfiVoiceSpeed.ONE_AND_HALF
             ).toModel()
         assertEquals(
             ChatSummary(
@@ -337,7 +342,8 @@ class RealCoreBridgeTest {
                 readOnly = true,
                 left = true,
                 admin = false,
-                infoLocked = false
+                infoLocked = false,
+                voiceSpeed = VoiceSpeed.OneAndHalf
             ),
             mapped
         )
@@ -420,9 +426,18 @@ class RealCoreBridgeTest {
             ),
             FfiContent.Media(
                 FfiMediaKind.DOCUMENT, "application/pdf", 2_400_000uL, null, null, null, "Trail map.pdf", 3u, "cap",
-                "/m/a.pdf", byteArrayOf(1, 2)
+                "/m/a.pdf", byteArrayOf(1, 2), byteArrayOf(), false
             ).toModel()
         )
+        val bars = byteArrayOf(0, 100)
+        fun sound(kind: FfiMediaKind, waveform: ByteArray) = FfiContent.Media(
+            kind, "audio/ogg; codecs=opus", 9uL, null, null, 42u, null, null, null, null, null, waveform, true
+        ).toModel() as MessageContent.Media
+        val voice = sound(FfiMediaKind.VOICE, bars)
+        assertEquals(MediaKind.Voice to VoiceFacts(bars, played = true), voice.kind to voice.voice)
+        assertEquals(42, voice.attachment.seconds)
+        val audio = sound(FfiMediaKind.AUDIO, byteArrayOf())
+        assertEquals(MediaKind.Audio to null, audio.kind to audio.voice)
         assertEquals(MessageContent.Deleted, FfiContent.Deleted.toModel())
         assertEquals(MessageContent.Timer(604_800, "7 days"), FfiContent.Timer(604_800u, "7 days").toModel())
     }
@@ -635,7 +650,8 @@ class RealCoreBridgeTest {
         readOnly = false,
         left = false,
         admin = false,
-        infoLocked = false
+        infoLocked = false,
+        voiceSpeed = FfiVoiceSpeed.ONE_AND_HALF
     )
 
     /** Change 028: what the core says of an upload, in order, under the app's own id. */
@@ -682,6 +698,37 @@ class RealCoreBridgeTest {
         held.countDown()
     }
 
+    /** Change 029: a recording handed over, unreadable, or without a core; nothing of the error is kept. */
+    @Test
+    fun aRecordingIsHandedOver() = runBlocking {
+        suspend fun send() = bridge.sendVoice(UploadId("v1"), ChatId("c"), "/voice/v1.wav", "quoted")
+        assertEquals(VoiceSendResult.NotRunning, send())
+        started()
+        val handle = launcher.handles.single()
+        assertEquals(VoiceSendResult.Sent, send())
+        assertEquals(listOf<String?>("v1", "c", "/voice/v1.wav", "quoted"), handle.voices.single())
+        handle.voiceError = FfiException.Invalid("The recording could not be read")
+        assertEquals(VoiceSendResult.Unreadable, send())
+        handle.voiceError = FfiException.Io("closed")
+        assertEquals(VoiceSendResult.NotRunning, send())
+        assertEquals(1, handle.voices.size)
+    }
+
+    @Test
+    fun playedAndSpeedAreSent() {
+        started()
+        bridge.markPlayed(ChatId("c"), "m", "s")
+        VoiceSpeed.entries.forEach { bridge.setVoiceSpeed(ChatId("c"), it) }
+        val sent = launcher.handles.single().sent
+        waitUntil { sent.size == 1 + VoiceSpeed.entries.size }
+        assertEquals(FfiCommand.MarkPlayed("c", "m", "s"), sent.first())
+        assertEquals(
+            FfiVoiceSpeed.entries.map { FfiCommand.SetChatVoiceSpeed("c", it) },
+            sent.drop(1)
+        )
+        assertEquals("both ways", VoiceSpeed.entries, FfiVoiceSpeed.entries.map { it.toModel() })
+    }
+
     private fun started(): EventSink {
         bridge.start()
         waitUntil { launcher.handles.size == 1 }
@@ -724,6 +771,14 @@ class RealCoreBridgeTest {
 
             override fun cancelUpload(caller: String) {
                 cancelled += caller
+            }
+
+            val voices: MutableList<List<String?>> = Collections.synchronizedList(mutableListOf())
+            var voiceError: FfiException? = null
+
+            override fun sendVoiceFile(caller: String, chat: String, path: String, quoteId: String?) {
+                voiceError?.let { throw it }
+                voices += listOf(caller, chat, path, quoteId)
             }
 
             override fun shutdown(deadlineMs: UInt): Boolean {

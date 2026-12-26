@@ -114,6 +114,18 @@ pub enum FfiCommand {
         mentions: Vec<String>,
         quote_id: Option<String>,
     },
+    /// Tells the sender that their voice note was played, as far as the account's setting for receipts allows, and
+    /// keeps that here (change 029).
+    MarkPlayed {
+        chat: String,
+        message: String,
+        sender: String,
+    },
+    /// How fast voice notes play in a chat (change 029).
+    SetChatVoiceSpeed {
+        chat: String,
+        speed: FfiVoiceSpeed,
+    },
     /// Replaces the text of one of the owner's own messages.
     EditText {
         chat: String,
@@ -209,6 +221,14 @@ pub enum FfiPinFor {
     Month,
 }
 
+/// How fast voice notes play (change 029).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiVoiceSpeed {
+    Normal,
+    OneAndHalf,
+    Double,
+}
+
 impl std::fmt::Debug for FfiCommand {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         if let Self::SendUpload { caller, .. } = self {
@@ -233,6 +253,12 @@ impl std::fmt::Debug for FfiCommand {
             Self::FileMissing { .. } => "FileMissing",
             Self::SendText { .. } => "SendText",
             Self::SendUpload { .. } => "SendUpload",
+            Self::MarkPlayed { .. } => "MarkPlayed",
+            Self::SetChatVoiceSpeed { speed, .. } => match speed {
+                FfiVoiceSpeed::Normal => "SetChatVoiceSpeed(Normal)",
+                FfiVoiceSpeed::OneAndHalf => "SetChatVoiceSpeed(OneAndHalf)",
+                FfiVoiceSpeed::Double => "SetChatVoiceSpeed(Double)",
+            },
             Self::EditText { .. } => "EditText",
             Self::SaveDraft { .. } => "SaveDraft",
             Self::Composing {
@@ -626,6 +652,10 @@ pub enum FfiMediaKind {
     Video,
     Gif,
     Document,
+    /// Recorded in WhatsApp, with a waveform (change 029).
+    Voice,
+    /// Any other sound file.
+    Audio,
 }
 
 /// A chat message as the conversation shows it (change 016). `Debug` prints kinds and flags only.
@@ -696,6 +726,10 @@ pub enum FfiContent {
         caption: Option<String>,
         path: Option<String>,
         preview: Option<Vec<u8>>,
+        /// A voice note's bars as sent: 64 values from 0 to 100, or none, also when what was sent is not that.
+        waveform: Vec<u8>,
+        /// A voice note that was played: by the owner, or an own one by who got it.
+        played: bool,
     },
 }
 
@@ -829,6 +863,8 @@ pub struct FfiChat {
     pub admin: bool,
     /// The core knows that only admins edit this group's settings, which is who may pin in it.
     pub info_locked: bool,
+    /// How fast its voice notes play (change 029).
+    pub voice_speed: FfiVoiceSpeed,
 }
 
 /// A chat's last message, as its one-line preview. `Debug` hides the sender's name and the summary.
@@ -906,6 +942,7 @@ impl std::fmt::Debug for FfiChat {
             .field("members", &self.members.len())
             .field("read_only", &self.read_only)
             .field("left", &self.left)
+            .field("voice_speed", &self.voice_speed)
             .finish()
     }
 }

@@ -57,6 +57,8 @@ class StopTest {
 
             override fun cancelUpload(caller: String) = Unit
 
+            override fun sendVoiceFile(caller: String, chat: String, path: String, quoteId: String?) = Unit
+
             override fun shutdown(deadlineMs: UInt): Boolean {
                 shutdownThread = Thread.currentThread().name
                 return core.shutdown(deadlineMs)

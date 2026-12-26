@@ -135,7 +135,7 @@ private fun modeCard(mode: Mode, onCancel: () -> Unit): (@Composable () -> Unit)
     Mode.Normal -> null
 
     is Mode.Reply -> {
-        { ReplyCard(mode.name, mode.summary, mode.media, onCancel) }
+        { ReplyCard(mode.name, mode.summary, mode.media, mode.seconds, onCancel) }
     }
 
     is Mode.Edit -> {
@@ -151,17 +151,18 @@ private fun modeCard(mode: Mode, onCancel: () -> Unit): (@Composable () -> Unit)
     }
 }
 
-/** Who and what is replied to; [name] null for the owner's own message. */
+/** Who and what is replied to; [name] null for the owner's own message, [seconds] the length of a sound. */
 @Composable
-internal fun ReplyCard(name: String?, summary: String, media: MediaKind?, onCancel: (() -> Unit)?) = ComposerCard(
-    icon = ZapIcons.Reply,
-    title =
-        name?.let { stringResource(R.string.conv_replying_to, it) }
-            ?: stringResource(R.string.conv_replying_to_yourself),
-    body = summary.ifEmpty { media?.let { mediaName(it) }.orEmpty() },
-    closeLabel = stringResource(R.string.conv_cancel_reply),
-    onClose = onCancel
-)
+internal fun ReplyCard(name: String?, summary: String, media: MediaKind?, seconds: Int?, onCancel: (() -> Unit)?) =
+    ComposerCard(
+        icon = ZapIcons.Reply,
+        title =
+            name?.let { stringResource(R.string.conv_replying_to, it) }
+                ?: stringResource(R.string.conv_replying_to_yourself),
+        body = summary.ifEmpty { media?.let { mediaName(it, seconds) }.orEmpty() },
+        closeLabel = stringResource(R.string.conv_cancel_reply),
+        onClose = onCancel
+    )
 
 @Composable
 private fun PreviewCard(preview: PreviewUi, onClose: () -> Unit) {

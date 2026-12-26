@@ -16,6 +16,7 @@ import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.Refusal
 import com.xenostar.zapfast.core.model.SendRefusal
 import com.xenostar.zapfast.core.model.Writable
+import com.xenostar.zapfast.core.model.isSound
 import com.xenostar.zapfast.core.model.markup.parseMarkup
 import com.xenostar.zapfast.feature.conversation.ComposerUi.Mode
 import com.xenostar.zapfast.feature.conversation.ComposerUi.PreviewUi
@@ -180,7 +181,7 @@ class ComposerController(
     fun forMedia(): Pair<String, DraftReply?> {
         val now = state.value
         if (now.mode is Mode.Edit) return "" to null
-        val reply = (now.mode as? Mode.Reply)?.let { DraftReply(it.id, it.name, it.summary, it.media) }
+        val reply = (now.mode as? Mode.Reply)?.let { DraftReply(it.id, it.name, it.summary, it.media, it.seconds) }
         return now.value.text to reply
     }
 
@@ -424,12 +425,16 @@ class ComposerController(
         state.update { it.copy(preview = null) }
     }
 
-    private fun replyTo(message: ChatMessage): Mode.Reply = Mode.Reply(
-        message.id,
-        if (message.fromMe) null else names(message),
-        summaryOf(message),
-        (message.content as? MessageContent.Media)?.kind
-    )
+    private fun replyTo(message: ChatMessage): Mode.Reply {
+        val media = message.content as? MessageContent.Media
+        return Mode.Reply(
+            message.id,
+            if (message.fromMe) null else names(message),
+            summaryOf(message),
+            media?.kind,
+            media?.takeIf { it.kind.isSound }?.attachment?.seconds
+        )
+    }
 
     companion object {
         /** The most the field holds, in UTF-16 units (spec 018). */
