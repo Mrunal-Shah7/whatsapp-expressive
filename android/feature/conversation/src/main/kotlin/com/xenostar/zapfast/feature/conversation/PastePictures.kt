@@ -31,10 +31,11 @@ private data object PastePicture
 /** Takes a picture by its content URI; `done` once it is copied, and its app may take it back. */
 typealias OnPicture = (uri: String, done: () -> Unit) -> Unit
 
-/** Only another app's content: a file path would be ZapFast's own to read. */
-internal fun Uri.lent(): String? = toString().takeIf { scheme == ContentResolver.SCHEME_CONTENT }
+/** Only another app's content: ZapFast may read all of its [own], by path or through its provider. */
+internal fun Uri.lent(own: String): String? =
+    toString().takeIf { scheme == ContentResolver.SCHEME_CONTENT && authority?.startsWith(own) == false }
 
-private fun ClipDescription.isPicture(): Boolean = Types.any(::hasMimeType)
+internal fun ClipDescription.isPicture(): Boolean = Types.any(::hasMimeType)
 
 /**
  * "Paste picture" in the field's menu while the clipboard holds one. Only the tap reads the clip, so Android's notice
@@ -50,23 +51,31 @@ internal fun Modifier.pastingPictures(onPicture: OnPicture): Modifier {
         if (clipboard?.primaryClipDescription?.isPicture() != true) return@appendTextContextMenuComponents
         item(PastePicture, words) {
             val clip = clipboard.primaryClip
-            val uri = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri?.lent()
+            val uri = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri?.lent(context.packageName)
             if (uri != null) latest(uri) {}
             close()
         }
     }
 }
 
-/** Lets the keyboard insert a picture into a field in [content]. */
+/** Lets the keyboard insert a picture into a field in [content]; refused while not [enabled]. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun KeyboardPictures(onPicture: OnPicture, content: @Composable () -> Unit) {
+internal fun KeyboardPictures(onPicture: OnPicture, enabled: Boolean, content: @Composable () -> Unit) {
+    val own = LocalContext.current.packageName
+    val takes by rememberUpdatedState(enabled)
     val latest by rememberUpdatedState(onPicture)
     val interceptor = remember {
         PlatformTextInputInterceptor { request, next ->
             next.startInputMethod(
                 PlatformTextInputMethodRequest { info ->
-                    takingPictures(request.createInputConnection(info), info) { uri, done -> latest(uri, done) }
+                    takingPictures(request.createInputConnection(info), info) { picture, flags ->
+                        val uri = picture.contentUri.lent(own)?.takeIf { takes && picture.description.isPicture() }
+                        val lent = flags and InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION != 0
+                        uri != null && borrow(lent, picture::requestPermission, picture::releasePermission) { done ->
+                            latest(uri, done)
+                        }
+                    }
                 }
             )
         }
@@ -74,19 +83,19 @@ internal fun KeyboardPictures(onPicture: OnPicture, content: @Composable () -> U
     InterceptPlatformTextInput(interceptor, content)
 }
 
-private fun takingPictures(connection: InputConnection, info: EditorInfo, onPicture: OnPicture): InputConnection {
+private fun takingPictures(
+    connection: InputConnection,
+    info: EditorInfo,
+    take: (InputContentInfoCompat, Int) -> Boolean
+): InputConnection {
     EditorInfoCompat.setContentMimeTypes(info, Types)
-    return InputConnectionCompat.createWrapper(connection, info) { picture, flags, _ ->
-        takePicture(picture, flags, onPicture)
-    }
+    // False refuses it, which the keyboard then says.
+    return InputConnectionCompat.createWrapper(connection, info) { picture, flags, _ -> take(picture, flags) }
 }
 
-/** False refuses it, which the keyboard then says. */
-internal fun takePicture(picture: InputContentInfoCompat, flags: Int, onPicture: OnPicture): Boolean {
-    val uri = picture.contentUri.lent()
-    if (uri == null || !picture.description.isPicture()) return false
-    val lent = flags and InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION != 0
-    val allowed = !lent || runCatching { picture.requestPermission() }.isSuccess
-    if (allowed) onPicture(uri) { if (lent) picture.releasePermission() }
-    return allowed
+/** Asks for what is [lent] before [take], and gives it back once that is done; false when it is not given. */
+internal fun borrow(lent: Boolean, ask: () -> Unit, giveBack: () -> Unit, take: (done: () -> Unit) -> Unit): Boolean {
+    val given = !lent || runCatching(ask).isSuccess
+    if (given) take { if (lent) giveBack() }
+    return given
 }

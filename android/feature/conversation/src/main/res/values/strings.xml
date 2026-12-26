@@ -68,6 +68,7 @@
     <string name="crop_rotate">Rotate</string>
     <string name="crop_reset">Reset</string>
     <string name="crop_frame">Crop frame</string>
+    <string name="crop_state">%1$d percent of the width, %2$d percent of the height, turned %3$d degrees</string>
     <string name="crop_left_in">Move the left edge in</string>
     <string name="crop_left_out">Move the left edge out</string>
     <string name="crop_top_in">Move the top edge in</string>

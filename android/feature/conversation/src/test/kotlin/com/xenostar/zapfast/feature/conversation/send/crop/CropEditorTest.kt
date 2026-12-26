@@ -12,6 +12,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -121,14 +123,28 @@ class CropEditorTest {
         rule.onNodeWithContentDescription("Crop frame").performTouchInput {
             val margin = 24.dp.toPx()
             val corner = Offset(margin, margin)
-            swipe(corner, corner + Offset((width - 2 * margin) / 4, (height - 2 * margin) / 4))
+            // Well past the edge first: that way back counts too.
+            down(corner)
+            moveBy(Offset(-margin / 2, -margin / 2))
+            moveTo(corner + Offset((width - 2 * margin) / 4, (height - 2 * margin) / 4))
+            up()
         }
         val rect = state.frame.rect
         assertTrue("$rect", rect.left in 0.2f..0.3f && rect.top in 0.2f..0.3f)
         assertEquals(1f to 1f, rect.right to rect.bottom)
     }
 
-    /** TalkBack moves each edge by a tenth. */
+    @Test
+    fun whatCannotBeReadIsSaid() {
+        state = state.copy(source = "/none.png")
+        show()
+        rule.onNodeWithText("Couldn't read the file").assertIsDisplayed()
+        rule.onNodeWithText("Done").assertIsNotEnabled()
+        rule.onNodeWithText("Cancel").performClick()
+        assertEquals(1, cancelled)
+    }
+
+    /** TalkBack moves each edge by a tenth, and says where the frame is. */
     @Test
     fun theEdgesMoveWithoutADrag() {
         show()
@@ -142,6 +158,11 @@ class CropEditorTest {
         act("Move the left edge in")
         act("Move the bottom edge in")
         assertEquals(CropRect(0.1f, 0f, 1f, 0.9f), state.frame.rect)
+        assertEquals(
+            "90 percent of the width, 90 percent of the height, turned 0 degrees",
+            rule.onNodeWithContentDescription("Crop frame").fetchSemanticsNode()
+                .config[SemanticsProperties.StateDescription]
+        )
         act("Move the left edge out")
         assertEquals(CropRect(0f, 0f, 1f, 0.9f), state.frame.rect)
     }

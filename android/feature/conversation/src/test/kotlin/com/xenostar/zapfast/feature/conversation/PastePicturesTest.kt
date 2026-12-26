@@ -2,8 +2,6 @@ package com.xenostar.zapfast.feature.conversation
 
 import android.content.ClipDescription
 import androidx.core.net.toUri
-import androidx.core.view.inputmethod.InputConnectionCompat
-import androidx.core.view.inputmethod.InputContentInfoCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -12,34 +10,49 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** AC-15 (spec 028): what the keyboard may insert. */
+private const val OWN = "com.xenostar.zapfast"
+
+/** AC-15 (spec 028): what the clipboard and the keyboard may give, and what they get back. */
 @RunWith(AndroidJUnit4::class)
 class PastePicturesTest {
-    private val taken = mutableListOf<String>()
+    private val steps = mutableListOf<String>()
 
-    private fun insert(uri: String, mime: String, flags: Int = 0): Boolean {
-        val picture = InputContentInfoCompat(uri.toUri(), ClipDescription("a picture", arrayOf(mime)), null)
-        return takePicture(picture, flags) { source, done ->
-            taken += source
+    private fun picture(mime: String) = ClipDescription("a picture", arrayOf(mime)).isPicture()
+
+    /** GIFs and stickers come with item 19. */
+    @Test
+    fun onlyPicturesAreTaken() {
+        assertTrue(listOf("image/jpeg", "image/png", "image/webp").all(::picture))
+        assertFalse(listOf("image/gif", "video/mp4", "text/plain").any(::picture))
+    }
+
+    /** ZapFast may read all of its own files, whoever names them. */
+    @Test
+    fun itsOwnFilesAreRefused() {
+        assertEquals("content://keys/a", "content://keys/a".toUri().lent(OWN))
+        assertNull("file:///data/user/0/$OWN/files/secret.png".toUri().lent(OWN))
+        assertNull("content://$OWN.media/media/secret.png".toUri().lent(OWN))
+        assertNull("https://example.com/a.png".toUri().lent(OWN))
+    }
+
+    private fun borrow(lent: Boolean, ask: () -> Unit = { steps += "ask" }) =
+        borrow(lent, ask, { steps += "give back" }) { done ->
+            steps += "take"
             done()
         }
+
+    @Test
+    fun whatIsLentIsGivenBackAfterIt() {
+        assertTrue(borrow(lent = true))
+        assertEquals(listOf("ask", "take", "give back"), steps)
+        steps.clear()
+        assertTrue(borrow(lent = false))
+        assertEquals(listOf("take"), steps)
     }
 
     @Test
-    fun picturesAreTaken() {
-        assertTrue(insert("content://keys/a", "image/png"))
-        val lent = InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION
-        assertTrue(insert("content://keys/b", "image/jpeg", lent))
-        assertTrue(insert("content://keys/c", "image/webp"))
-        assertEquals(listOf("content://keys/a", "content://keys/b", "content://keys/c"), taken)
-    }
-
-    /** GIFs and stickers come with item 19; a path would be ZapFast's own file. */
-    @Test
-    fun anythingElseIsRefused() {
-        assertFalse(insert("content://keys/a", "image/gif"))
-        assertFalse(insert("content://keys/b", "video/mp4"))
-        assertNull("on the clipboard", "file:///data/user/0/com.xenostar.zapfast/files/secret.png".toUri().lent())
-        assertTrue(taken.isEmpty())
+    fun whatIsNotGivenIsNotTaken() {
+        assertFalse(borrow(lent = true) { throw SecurityException() })
+        assertTrue(steps.isEmpty())
     }
 }

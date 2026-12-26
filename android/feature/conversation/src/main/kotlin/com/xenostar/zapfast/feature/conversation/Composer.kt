@@ -92,12 +92,9 @@ fun ConversationComposer(
     val editing = state.mode is Mode.Edit
     // What is edited is a text: it takes no picture.
     val field = if (editing) fieldModifier else fieldModifier.pastingPictures(callbacks.onPicture)
-    if (editing) {
-        Pill(state, callbacks, true, modifier, field.focusRequester(focus))
-    } else {
-        KeyboardPictures(callbacks.onPicture) {
-            Pill(state, callbacks, false, modifier, field.focusRequester(focus))
-        }
+    // One pill for both: a second one would lose the keyboard, and the card's way in and out.
+    KeyboardPictures(callbacks.onPicture, enabled = !editing) {
+        Pill(state, callbacks, editing, modifier, field.focusRequester(focus))
     }
 }
 

@@ -27,8 +27,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -46,15 +48,21 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
+import coil3.request.ImageRequest
 import com.xenostar.zapfast.core.designsystem.expressive.ZapButton
 import com.xenostar.zapfast.core.designsystem.expressive.ZapButtonStyle
 import com.xenostar.zapfast.core.designsystem.expressive.ZapWavyCircularProgress
@@ -64,6 +72,7 @@ import com.xenostar.zapfast.core.model.CropHandle
 import com.xenostar.zapfast.core.model.CropRect
 import com.xenostar.zapfast.feature.conversation.R
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** The least a finger can hold, and so the least the frame can be. */
 private val Least = 48.dp
@@ -75,6 +84,7 @@ private const val THIRDS = 3
 private const val STEP = 0.1f
 private const val QUARTER = 90f
 private const val TURNS = 4
+private const val PERCENT = 100
 
 /** The photo [source] of the item [id] in the crop editor, with its [frame] so far. */
 data class CropUi(val id: String, val source: String, val frame: CropFrame) {
@@ -91,20 +101,27 @@ class CropCallbacks(val onFrame: (CropFrame) -> Unit = {}, val onCancel: () -> U
 internal fun CropEditor(state: CropUi, callbacks: CropCallbacks, modifier: Modifier = Modifier) {
     val latest by rememberUpdatedState(callbacks)
     BackHandler { latest.onCancel() }
+    var shown by remember(state.source) { mutableStateOf(false) }
     Column(
         modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLowest).safeDrawingPadding(),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             ZapButton(callbacks.onCancel, style = ZapButtonStyle.Text) { Text(stringResource(R.string.crop_cancel)) }
-            ZapButton(callbacks.onDone) { Text(stringResource(R.string.crop_done)) }
+            ZapButton(callbacks.onDone, enabled = shown) { Text(stringResource(R.string.crop_done)) }
         }
-        Photo(state, callbacks.onFrame, Modifier.weight(1f).fillMaxWidth().padding(horizontal = 32.dp))
+        Photo(state, callbacks.onFrame, {
+            shown = true
+        }, Modifier.weight(1f).fillMaxWidth().padding(horizontal = 32.dp))
         Row(
             Modifier.fillMaxWidth().padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
         ) {
-            ZapButton({ callbacks.onFrame(state.frame.turned()) }, style = ZapButtonStyle.Tonal) {
+            ZapButton(
+                { callbacks.onFrame(state.frame.turned()) },
+                style = ZapButtonStyle.Tonal,
+                enabled = shown
+            ) {
                 Text(stringResource(R.string.crop_rotate))
             }
             ZapButton(
@@ -118,16 +135,31 @@ internal fun CropEditor(state: CropUi, callbacks: CropCallbacks, modifier: Modif
 
 /** The photo as large as there is room for it, turned, with the frame over it. */
 @Composable
-private fun Photo(state: CropUi, onFrame: (CropFrame) -> Unit, modifier: Modifier) =
+private fun Photo(state: CropUi, onFrame: (CropFrame) -> Unit, onShown: () -> Unit, modifier: Modifier) =
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        val painter = rememberAsyncImagePainter(state.source, contentScale = ContentScale.Fit)
+        val context = LocalContext.current
+        // Enough for the screen, whichever way the photo is turned.
+        val most = maxOf(constraints.maxWidth, constraints.maxHeight)
+        val request = remember(state.source, most) {
+            ImageRequest.Builder(context).data(state.source).size(most).build()
+        }
+        val painter = rememberAsyncImagePainter(request)
+        val loading by painter.state.collectAsState()
         val size = painter.intrinsicSize.takeIf { it.isSpecified && it.minDimension > 0f }
-        if (size == null) {
-            // Loaded only once it is drawn somewhere.
-            Image(painter, null, Modifier.fillMaxSize(), alpha = 0f)
+        if (loading is AsyncImagePainter.State.Error) {
+            Text(
+                stringResource(R.string.upload_unreadable),
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodyLarge
+            )
+            return@BoxWithConstraints
+        }
+        if (loading !is AsyncImagePainter.State.Success || size == null) {
             ZapWavyCircularProgress(null)
             return@BoxWithConstraints
         }
+        val latestShown by rememberUpdatedState(onShown)
+        LaunchedEffect(Unit) { latestShown() }
         val sideways = state.frame.turns % 2 == 1
         val (wide, high) = if (sideways) size.height to size.width else size.width to size.height
         val scale = minOf(maxWidth.value / wide, maxHeight.value / high)
@@ -167,6 +199,13 @@ private fun Frame(frame: CropFrame, width: Dp, height: Dp, onFrame: (CropFrame) 
     val leastHeight = Least / height
     val edges = LocalDensity.current.run { Least.toPx() }
     val words = stringResource(R.string.crop_frame)
+    val rect = frame.rect
+    val place = stringResource(
+        R.string.crop_state,
+        ((rect.right - rect.left) * PERCENT).roundToInt(),
+        ((rect.bottom - rect.top) * PERCENT).roundToInt(),
+        frame.turns * QUARTER.toInt()
+    )
 
     fun moved(handle: CropHandle, dx: Float, dy: Float) = change(now.dragged(handle, dx, dy, leastWidth, leastHeight))
 
@@ -186,6 +225,8 @@ private fun Frame(frame: CropFrame, width: Dp, height: Dp, onFrame: (CropFrame) 
             .requiredSize(width + Least, height + Least)
             .semantics {
                 contentDescription = words
+                stateDescription = place
+                liveRegion = LiveRegionMode.Polite
                 customActions = actions
             }.pointerInput(leastWidth, leastHeight) {
                 val margin = edges / 2
@@ -207,7 +248,6 @@ private fun Frame(frame: CropFrame, width: Dp, height: Dp, onFrame: (CropFrame) 
         contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.requiredSize(width, height)) { frame(frame.rect.on(size)) }
-        val rect = frame.rect
         for (x in listOf(rect.left, rect.right)) {
             for (y in listOf(rect.top, (rect.top + rect.bottom) / 2, rect.bottom)) NoBackGesture(width * x, height * y)
         }

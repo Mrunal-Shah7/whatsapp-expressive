@@ -81,6 +81,8 @@ class SelectionUiTest {
         assertTrue("an app", kept(file("/a", name = "game.apk")).isEmpty())
         assertTrue("two", kept(file("/a"), file("/b")).isEmpty())
         assertTrue("text", kept(bubble()).isEmpty())
+        val once = bubble(content = labelled(ContentKind.ViewOnce, phoneOnly = true))
+        assertTrue("view once", kept(once).isEmpty())
     }
 
     @Test

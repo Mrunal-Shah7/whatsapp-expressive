@@ -80,6 +80,15 @@ interface SendDrafts {
 /** The page's picture of an edited photo: enough for the screen's width. */
 private const val LARGE = 1440
 
+/** With less than this left on the phone, that is why a picture could not be written. */
+private const val FULL_BELOW_BYTES = 12L * 1024 * 1024
+
+private fun whyNotMade(picture: File): UploadFailure = if ((picture.parentFile?.usableSpace ?: 0L) < FULL_BELOW_BYTES) {
+    UploadFailure.StorageFull
+} else {
+    UploadFailure.Unreadable
+}
+
 // One function for each thing the owner does to a draft, and the steps of a pick.
 @Suppress("TooManyFunctions", "LongParameterList")
 @Singleton
@@ -270,7 +279,7 @@ constructor(
             }
             val there = mutableDrafts.value[chat]?.items?.any { it.id == id } == true
             if (!made && there) {
-                mutableResults.update { it + (chat to PickResult(0, failure = UploadFailure.Unreadable)) }
+                mutableResults.update { it + (chat to PickResult(0, failure = whyNotMade(small))) }
             }
         }
     }
