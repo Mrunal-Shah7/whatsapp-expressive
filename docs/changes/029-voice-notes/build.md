@@ -30,7 +30,7 @@ note's waveform, whether it was played, nor the chat's playback speed.
 - **Commands:** the core: 1469 tests passed, clippy clean; the desktop's tests and builds on the fork's CI. The bridge: clippy clean,
   82 tests. Android: `spotlessCheck detekt lint test verifyRoborazziDebug :app:assembleDebug` clean, 1360 tests in 175 classes, 283
   images unchanged.
-- **Hands-on:** @@HANDS@@
+- **Hands-on:** (release build, OnePlus, the owner's account, 2026-12-26): ZapFast starts, and "You" opens and scrolls; no crash. Nothing was sent.
 - **Run log:** none.
 
 ### Found while building
@@ -42,6 +42,8 @@ note's waveform, whether it was played, nor the chat's playback speed.
 
 ### Not checked
 
+- A real voice note's bubble, its reply card and its download on mobile data: "You" has none among its recent messages, a new one would
+  have recorded the room, and opening another chat tells people it was read. Shown by tests and unchanged screenshots only.
 - Sending a voice note to WhatsApp, a played receipt and the speed on another device: nothing in the app calls them yet. They are
   walked in "You" with the screens (AC-10, AC-4, AC-3).
 - The bridge's memory on a 15-minute note (AC-24): with the screens, on the phone.
