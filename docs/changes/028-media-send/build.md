@@ -1,6 +1,7 @@
 # Build note: sending photos, videos and documents (TR-055)
 
-Part 1 in two pull requests. **First:** branch `feature/media-send-bridge`, from `main`. Built 2026-12-25.
+Part 1 in two pull requests, built 2026-12-25. **First:** branch `feature/media-send-bridge`, from `main`. **Second:**
+`feature/media-send-data`, on top of it.
 
 ## Problem
 
@@ -20,6 +21,15 @@ Not a bug: the bridge had no command for files, and the core told a sender only 
 - **`core:bridge`:** `CoreBridge.uploads` and `cancelUpload`.
 - **Docs:** system review 10.
 
+### Second pull request: preparing, queueing, saving and sharing
+
+- **`core:model`:** `SendRules`.
+- **`core:media`:** photos, videos and documents made ready; previews. It uses Media3's Transformer.
+- **`core:data`:** `UploadQueue` behind `UploadRepository`, the HD switch's store, `MediaSaver`, `FileSharer`, `SafeNames`.
+- **Viewer:** Share and Save to phone, in the toolbar and in a video's menu.
+- **Scripts and CI:** the device tests of `core:media` and `core:data` run with the others.
+- **Docs:** system review 04, checklist row MED-11.
+
 ## How it was checked
 
 - **Core:** 1,463 tests (15 new), `clippy` with and without the desktop, `fmt`.
@@ -28,9 +38,21 @@ Not a bug: the bridge had no command for files, and the core told a sender only 
   images, none changed.
 - **Review of the core and the bridge** (a fresh reader): 5 important, 3 small; all fixed but one small one (plan, "Decided while
   building"), each important one with a test but the archive failing in the middle of a delete.
-- **Hands-on:** none: nothing can be reached from the screen.
+- **Second pull request:** `spotlessCheck detekt lint test verifyRoborazziDebug :app:assembleDebug`: 1243 tests in 159 classes, 0
+  failures; 261 images, 3 changed (the viewer's toolbar and a video's menu), looked at beside DESIGN's Viewer.
+- **Review of the second pull request** (a fresh reader): 4 important, 4 small, 2 questions; all fixed. The worst: the queue stood
+  still for good when the core stopped while a video was being shrunk.
+- **On the phone** (the OnePlus by USB, offline, `phone-tests.ps1`): 34 tests, 0 failures, 2 minutes 16 seconds, before the review's fixes. The run on the final code was cut off by an
+  unplugged cable; CI's emulator runs the same tests, and the phone runs them again before the merge.
+- **APK:** the release APK is 48.50 MB, 86 KB more than before Media3's Transformer came in.
+- **Hands-on:** Share and Save in the viewer are for the owner's next run; nothing else can be reached from the screen.
 
 ## Not checked
+
+- Share and Save by hand (MED-11): the run needs a photo and a video in a chat the owner names.
+- An HDR video on a phone that encodes HEVC in HDR: it is asked to come out as H.264 in ordinary colours; the samples are not HDR.
+- A video's sound after shrinking: the samples have none.
+- The bytes of an emptied data track stay in the file, though nothing names them any more.
 
 - A real upload to WhatsApp, its progress, a cancel in the middle and a dropped connection: part 2's run, in the chats the owner
   named.
@@ -38,4 +60,5 @@ Not a bug: the bridge had no command for files, and the core told a sender only 
 
 ## Way back
 
-Revert the merge, which moves the core back too. Nothing is stored.
+Revert the merge, which moves the core back too. The HD switch's small file (`send-quality.pb`) stays and does nothing; files saved to
+Pictures, Movies and Download stay where they are.

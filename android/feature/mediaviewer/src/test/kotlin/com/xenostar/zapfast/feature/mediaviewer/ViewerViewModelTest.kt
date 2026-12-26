@@ -12,6 +12,7 @@ import com.xenostar.zapfast.core.data.ReplyRequests
 import com.xenostar.zapfast.core.data.VisibleChat
 import com.xenostar.zapfast.core.data.media.Handover
 import com.xenostar.zapfast.core.data.media.MediaGone
+import com.xenostar.zapfast.core.data.media.SaveResult
 import com.xenostar.zapfast.core.model.AlbumItem
 import com.xenostar.zapfast.core.model.Attachment
 import com.xenostar.zapfast.core.model.CoreState
@@ -38,6 +39,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -62,6 +64,10 @@ class ViewerViewModelTest {
     private val pip = PictureInPicture()
     private val chat = SampleConversations.maya.id
     private val opened = mutableListOf<String>()
+    private val shared = mutableListOf<String>()
+    private var sharing = Handover.Chooser
+    private val saves = mutableListOf<Pair<String, MediaKind>>()
+    private var saving = CompletableDeferred<SaveResult>()
     private val link = FakeLinkRepository()
     private val actions = FakeMessageActionsRepository()
     private val replies = ReplyRequests()
@@ -112,6 +118,14 @@ class ViewerViewModelTest {
             { path, _, _ ->
                 opened += path
                 Handover.Opened
+            },
+            { path, _, _ ->
+                shared += path
+                sharing
+            },
+            { path, kind, _, _, _ ->
+                saves += path to kind
+                saving.await()
             },
             context
         )
@@ -305,6 +319,44 @@ class ViewerViewModelTest {
         forwards.outcomes.value = listOf(ForwardOutcome(chat, 3))
         runCurrent()
         assertEquals(listOf(0, 3), told)
+    }
+
+    /** AC-18 (spec 028): saved and shared as it is on the phone; one tap makes one copy. */
+    @Test
+    fun savesAndSharesTheDownloadedFile() = test { vm ->
+        photoSent()
+        val folders = mutableListOf<String>()
+        val notices = mutableListOf<Int>()
+        backgroundScope.launch { vm.saved.collect { folders += it } }
+        backgroundScope.launch { vm.notices.collect { notices += it } }
+        val item = online(vm).copy(path = "/media/p1.jpg")
+        vm.save(item.copy(path = null))
+        vm.share(item.copy(path = null))
+        runCurrent()
+        assertTrue("not downloaded", saves.isEmpty() && shared.isEmpty())
+        vm.save(item)
+        vm.save(item)
+        runCurrent()
+        assertEquals(listOf("/media/p1.jpg" to item.kind), saves)
+        saving.complete(SaveResult.Saved("Pictures/ZapFast"))
+        runCurrent()
+        assertEquals(listOf("Pictures/ZapFast"), folders)
+        for ((result, words) in listOf(
+            SaveResult.StorageFull to R.string.viewer_storage_full,
+            SaveResult.Failed to R.string.viewer_save_failed
+        )) {
+            saving = CompletableDeferred(result)
+            vm.save(item)
+            runCurrent()
+            assertEquals(words, notices.last())
+        }
+        vm.share(item)
+        assertEquals(listOf("/media/p1.jpg"), shared)
+        assertEquals("the sheet says enough", 2, notices.size)
+        sharing = Handover.Outside
+        vm.share(item)
+        runCurrent()
+        assertEquals(R.string.viewer_share_failed, notices.last())
     }
 
     /** AC-17: a reaction sent in the chat can be refused once the viewer is open over it. */

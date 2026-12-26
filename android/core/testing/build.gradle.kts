@@ -21,6 +21,7 @@ dependencies {
     api(libs.junit4)
     implementation(project(":core:bridge"))
     implementation(project(":core:data"))
+    implementation(project(":core:media"))
     implementation(libs.kotlinx.coroutines.android)
     api(libs.kotlinx.coroutines.test)
 }

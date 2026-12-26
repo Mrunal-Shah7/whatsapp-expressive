@@ -17,9 +17,12 @@ import com.xenostar.zapfast.core.data.ReplyRequests
 import com.xenostar.zapfast.core.data.VisibleChat
 import com.xenostar.zapfast.core.data.forEveryone
 import com.xenostar.zapfast.core.data.media.FileOpener
+import com.xenostar.zapfast.core.data.media.FileSharer
 import com.xenostar.zapfast.core.data.media.Handover
 import com.xenostar.zapfast.core.data.media.MediaGone
 import com.xenostar.zapfast.core.data.media.MediaRepository
+import com.xenostar.zapfast.core.data.media.MediaSaver
+import com.xenostar.zapfast.core.data.media.SaveResult
 import com.xenostar.zapfast.core.data.writable
 import com.xenostar.zapfast.core.model.AlbumItem
 import com.xenostar.zapfast.core.model.ChatMessage
@@ -114,6 +117,8 @@ constructor(
     private val forwards: ForwardRepository,
     private val clock: Clock,
     private val opener: FileOpener,
+    private val sharer: FileSharer,
+    private val saver: MediaSaver,
     @ApplicationContext context: Context
 ) : ViewModel() {
     @AssistedFactory
@@ -140,6 +145,11 @@ constructor(
 
     /** What the owner chose to forward: the picker opens for it. */
     val forwarding: Flow<ForwardRequest> = forwardChannel.receiveAsFlow()
+    private val savedChannel = Channel<String>(Channel.BUFFERED)
+
+    /** A file was saved to the phone: the folder it is in. */
+    val saved: Flow<String> = savedChannel.receiveAsFlow()
+    private val saving = mutableSetOf<String>()
     private val sentChannel = Channel<Int>(Channel.BUFFERED)
 
     /** A forward from this chat ended, the chat's own ones too: how many messages did not go. */
@@ -334,6 +344,25 @@ constructor(
 
     fun forward(item: ViewerItem) = whileOnline {
         forwardChannel.trySend(ForwardRequest(request.chat, listOf(item.id), item.labelled))
+    }
+
+    fun share(item: ViewerItem) {
+        val path = item.path ?: return
+        if (sharer.share(path, item.mime, item.fileName) != Handover.Chooser) tell(R.string.viewer_share_failed)
+    }
+
+    /** Copies it to the phone's own pictures or videos; a second tap meanwhile makes no second copy. */
+    fun save(item: ViewerItem) {
+        val path = item.path ?: return
+        if (!saving.add(item.id)) return
+        viewModelScope.launch {
+            when (val result = saver.save(path, item.kind, item.fileName, item.mime, item.timeMs)) {
+                is SaveResult.Saved -> savedChannel.trySend(result.folder)
+                SaveResult.StorageFull -> tell(R.string.viewer_storage_full)
+                SaveResult.Refused, SaveResult.Failed -> tell(R.string.viewer_save_failed)
+            }
+            saving -= item.id
+        }
     }
 
     fun askDelete(item: ViewerItem) = whileOnline { asking.value = item.id }

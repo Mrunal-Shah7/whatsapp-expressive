@@ -1,7 +1,8 @@
 # 04. Media, voice and expressions
 
 _2026-11-29; receiving media built 2026-12-22 (change 019): photos, videos, GIFs and documents in a conversation,
-the viewer and the player. Sending media, voice notes, stickers and emoji are not built yet.
+the viewer and the player. Sending is built up to the screens (change 028, part 1). Voice notes, stickers and emoji are not
+built yet.
 Marks: see [README.md](README.md)._
 
 ## Planned changes
@@ -11,7 +12,7 @@ Marks: see [README.md](README.md)._
 | [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | Vivid colours and the outline on media bubbles and the caption sheet | TR-051 | merged (PR 61) |
 | [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | The viewer and player get press shapes, motion speeds and seek ticks | TR-050 | merged (PR 47) |
 | [019-media-receive](../changes/019-media-receive/spec.md) (build order #12) | full | Media receive and viewer: inline photos, videos, GIFs and documents, automatic downloads on screen, progress with cancel and retry, the viewer, the player with picture-in-picture (F-MED-1–7/11/12) | TR-043 | merged (PR 38) |
-| [028-media-send](../changes/028-media-send/spec.md) (build order #13) | full | Media send: attach sheet (Gallery, Camera, Document), send preview with captions, crop and rotate, HD for photos and videos, upload progress with cancel and retry, pasted and keyboard pictures, save and share (F-CMP-7/8/11/12, F-ACT-4) | TR-055 | spec accepted; plan part 1 agreed |
+| [028-media-send](../changes/028-media-send/spec.md) (build order #13) | full | Media send: attach sheet (Gallery, Camera, Document), send preview with captions, crop and rotate, HD for photos and videos, upload progress with cancel and retry, pasted and keyboard pictures, save and share (F-CMP-7/8/11/12, F-ACT-4) | TR-055 | building; part 1: preparing, the upload queue, save and share |
 | [029-voice-notes](../changes/029-voice-notes/spec.md) (build order #14) | full | Voice notes: hold to record, lock, pause, preview, playback with waveform and speed per chat, following on with played receipts, the earpiece at the ear, the player card, received audio files (F-VOI-1 to F-VOI-7) | TR-056 | plan part 1 agreed |
 | [022-message-actions](../changes/022-message-actions/spec.md) (build order #11) | full | The viewer's Reply, Forward, Star and Delete (Share and Save stay item 13's) | TR-049 | part 1 merged (PR 132, PR 133); building part 2 |
 | [030-share-and-links](../changes/030-share-and-links/spec.md) (build order #15) | full | Shared photos, videos and files are sent through item 13's uploads; one chat opens item 13's send preview | TR-057 | spec accepted |
@@ -69,6 +70,22 @@ Photos, videos, documents and GIFs in and out: inline rendering, auto-download p
   chat with the reply open (`ReplyRequests`); after a delete the viewer goes to the next item, or closes. Under the forward screen a video waits, paused, where it was. [tested:
   `ViewerScreenTest`, `ViewerViewModelTest`]
 
+- **Share and Save (change 028):** in the viewer, once the item is downloaded: in the toolbar of a photo or GIF, in a video's menu.
+  Share opens the phone's sheet with the file, read only; Save copies it to Pictures, Movies or Download, in a folder
+  ZapFast, and says where. [tested: `ViewerViewModelTest`, `ViewerScreenTest`, `FileHandoverTest`; on the phone:
+  `MediaStoreSaverTest`]
+- **Making a file ready to send (change 028, `core:media`):** a photo becomes an upright JPEG, at most 1,600 px unless in HD; one
+  that needs nothing else is copied without its details and not encoded again (`JpegCleaner.kt`). A video over 720p is
+  encoded smaller by Media3's Transformer unless in HD; one the phone cannot shrink goes at its size. The place a video was
+  taken is emptied in the file itself (`Mp4Locations.kt`). A track of
+  a video that is neither picture nor sound is emptied too: some cameras write their places there. A document is only copied. No
+  screen uses it yet. [tested:
+  `JpegCleanerTest`, `Mp4LocationsTest`; on the phone: `PhotoPreparerTest`, `VideoPreparerTest`, `PreviewMakerTest`]
+- **The upload queue (change 028, `UploadQueue.kt`):** one item at a time for the whole app, in the order sent. It waits for the
+  connection, makes the file ready, gives it to the core and waits for its end. A failed one keeps its file for another try;
+  any other end deletes it. A cancelled item never holds up the next, even while another app is still reading for it. The connection
+  service makes the queue at every start; it deletes what an earlier run left. Nothing survives a restart, nor an unlink. [tested: `UploadQueueTest`]
+
 ## Rules it enforces
 
 - **Automatic downloads** only while the chat is visible and connected, for bubbles on screen: on unmetered
@@ -83,7 +100,12 @@ Photos, videos, documents and GIFs in and out: inline rendering, auto-download p
 - **The chat stays visible under the viewer,** and not in picture-in-picture (`VisibleChat` owners,
   `PictureInPicture.kt`). [tested: `VisibleChatTest`, `ViewerViewModelTest.showsTheChatWhileVisible`,
   `PresenceTest`]
-- **App packages are never handed to another app;** a type the extension and the sender disagree on opens the
+- **What is sent (change 028):** at most 30 items at once and 100 MB each, but for a video that will be shrunk; a GIF, a video that
+  is no MP4 and whatever was picked as a document go as documents; view once is for one photo (`SendRules.kt`). [tested:
+  `SendRulesTest`]
+- **The name of a saved file** loses path separators, control characters and marks that turn the reading direction
+  (`SafeNames.kt`). [tested: `SafeNamesTest`]
+- **App packages are never handed to another app,** saved or shared; a type the extension and the sender disagree on opens the
   chooser. [tested: `FileHandoverTest`]
 - **Logs** carry no names, paths or captions (`ViewerItem.toString`, the bridge's debug forms). [observed: logcat,
   run 2026-12-21]

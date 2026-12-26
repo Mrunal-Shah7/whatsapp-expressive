@@ -1,10 +1,11 @@
 # Plan: sending photos, videos and documents
 
-**Status:** Building (part 1; agreed: owner, 2026-12-22)
+**Status:** Building (part 1 agreed: owner, 2026-12-22; part 2 agreed: owner, 2026-12-25)
 **Triage:** [TR-055](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/media-send-bridge`, then
-`feature/media-send-data`, from `main`; part 2 on `feature/media-send-screens` (see "Two parts")
+`feature/media-send-data`, from `main`; part 2 on `feature/media-send-screens` and `feature/media-send-extras` (see "Two parts")
 **EGM review:** plan 2026-12-22: 2 blocker, 29 major, 37 nit; 59 fixed, 0 contested, 3 escalated, 6 declined
-(escalated: plan questions 6 to 8, answered)
+(escalated: plan questions 6 to 8, answered); part 2 2026-12-25: 4 blocker, 58 major, 42 nit; 101 fixed, 0 contested,
+3 escalated (plan questions 9 to 11), 0 declined
 
 <!-- Status becomes: Agreed (engineer, YYYY-MM-DD) | Building | Built | Merged (PR n) | Dropped: reason.
      EGM review becomes the result line written by the egm-gate skill, or: skipped (role, YYYY-MM-DD): reason.
@@ -509,22 +510,348 @@ Hands-on: part 1 sends nothing from the screen. In the viewer, on a downloaded p
 names: Save (twice), then the file in the phone's Files app; Share to the owner's own Notes or Drive; the way back:
 delete the saved copies from Files. The sends are walked in part 2.
 
-### Part 2 (written after step 3a merges)
+### Part 2: the screens
 
-It will hold, for the screens on step 3a's composer and conversation:
-- the attach button and the camera button (`onAttach` and `onCamera`, today inert in `core:designsystem`'s
-  `Composer.kt` 95-96), hidden while editing;
-- the attach sheet and its HD switch on `SendQualityStore`;
-- the photo picker (`PickMultipleVisualMedia(30)`), the file picker (`OpenMultipleDocuments`), and the camera
-  (`TakePicture`, `CaptureVideo`) into `filesDir/uploads/camera/` through a new FileProvider path;
-- the send preview and its view model on `SendRules`, the crop editor producing `PhotoEdit`, the discard question;
-- the upload bubbles from `UploadRepository.uploads`, a `Sending` item hidden once its message is shown, Retry and
-  Delete in their menu, the notices as snackbars;
-- Save to phone and Share in the message menu;
-- paste and the keyboard's image insertion (JPEG, PNG and WebP only);
-- the screenshots against DESIGN AttachSheet and SendPreview, with the departures the spec names, and the crop
-  editor's for the owner's approval;
-- the hands-on runs: every send in the chats the owner named (intent question 6), with the measurements in "Risks".
+Written 2026-12-25, on the conversation, selection and forward screens as merged with [change 022](../022-message-actions/plan.md)
+(PR 138) and on part 1. Two pull requests, each from `main`:
+- **P1, `feature/media-send-screens`:** the attach sheet, the pickers and the camera, the send preview without crop, the upload
+  bubbles, Retry and Delete.
+- **P2, `feature/media-send-extras`:** the crop editor, paste and the keyboard's pictures, Save to phone and Share in the
+  selection.
+
+Paths: `conv/` is `android/feature/conversation/src/main/kotlin/com/xenostar/zapfast/feature/conversation/`, `ds/`
+`android/core/designsystem/src/main/kotlin/com/xenostar/zapfast/core/designsystem/`, `shell/`
+`android/app/src/main/kotlin/com/xenostar/zapfast/shell/`; `data/` and `model/` as in part 1.
+
+Words: the **send preview** is the screen; a **draft** is what it holds for one chat; an item's **thumbnail** is its JPEG of at most
+480 px, its **large picture** one of at most 1,440 px; an **upload** is an item after Send.
+
+#### What differs from the spec
+
+- The long-press menu is a selection now (spec, "Revisions", 2026-12-22): Save and Share are in its overflow; a failed upload is
+  selected like a message and offers only Delete, with "Delete for me" alone; Retry is its own button.
+- The viewer's toolbar has Reply, Forward and Delete beside Share and Save (AC-18 asked for the two alone; DESIGN draws all).
+- @mentions in captions come with item 22, which brings them to the composer's field; until then `SendItem.mentions` is empty.
+- The camera button goes while there is text in the field, as DESIGN has it; Attach stays (plan question 9; see "The composer").
+
+#### Drafts (`data/upload/SendDrafts.kt`)
+
+A draft outlives its screen and a change of chat, not the process (spec, "Leaving the chat"). There is one at most for each chat.
+
+```kotlin
+// model/Drafts.kt
+data class DraftReply(val id: String, val name: String?, val summary: String, val media: MediaKind?)
+data class DraftItem(val id: String, val item: SendItem, val thumbnail: String? = null, val large: String? = null)
+data class SendDraft(
+    val items: List<DraftItem>,
+    val current: String,
+    val origin: SendOrigin,          // the first pick's; a later one does not change it
+    val reply: DraftReply?,
+    val typed: String?,              // the field's text, which the first item's caption began with
+    val viewOnce: Boolean = false,
+    val adding: Boolean = false      // a later pick is being read
+)
+/** What a pick came to; [added] 0 leaves no new draft. */
+data class PickResult(val added: Int, val leftOutTooLarge: Boolean, val leftOutOverCount: Boolean, val failure: UploadFailure?)
+
+interface SendDrafts {
+    val drafts: StateFlow<Map<ChatId, SendDraft>>
+    val results: SharedFlow<Pair<ChatId, PickResult>>          // only picks with something to say; not replayed
+    fun add(chat: ChatId, sources: List<String>, origin: SendOrigin, typed: String?, reply: DraftReply?, done: () -> Unit = {})
+    fun show(chat: ChatId, id: String)
+    fun caption(chat: ChatId, id: String, text: String)
+    fun viewOnce(chat: ChatId, on: Boolean)
+    fun edit(chat: ChatId, id: String, edit: PhotoEdit?)
+    fun remove(chat: ChatId, id: String)
+    fun discard(chat: ChatId)
+    fun take(chat: ChatId): SendDraft?
+}
+```
+
+- **Threads:** the draft's changes are atomic updates of one `MutableStateFlow`, called from the main thread. Everything that reads
+  or writes a file runs in the application scope on `Dispatchers.IO`, one pick at a time for each chat, so that it goes on when the
+  screen goes.
+- **`add`, for each source in order:**
+  1. **Hold it:** `UploadSources.hold`. One that is `Pasted`, or cannot be held, is copied at once to `UploadFolder.picked()`
+     (`filesDir/uploads/picked/<uuid>`), and that file is held in its place. A copy that fails leaves the item out; `failure` says
+     why. The camera's files are in the same folder; this replaces the `uploads/camera/` that part 1, "Model types", names.
+  2. **Read its facts:** `PickedFiles.read(source, origin): SendItem`, new, suspending: name and size from `OpenableColumns`, the
+     resolver's MIME type, else by the name's extension, else `application/octet-stream`; for the camera's file its length,
+     `image/jpeg` or `video/mp4`, and no name. What cannot be read has size 0 and no name, and fails at its turn (spec, "Empty or
+     unreadable files").
+  3. **Leave out** what `SendRules.admits(item, hd)` refuses, with `hd` from `HdSwitch`; then, from the end, what is over 30 with
+     the items there already.
+  4. **Join** the chat's draft, or make one. `typed` becomes the first item's caption, and `reply` is kept, only when this `add`
+     makes the draft. While it reads, a draft that is there has `adding` set, and Send waits.
+  5. **Release** whatever did not join: left out, or the draft was discarded, taken or unlinked meanwhile.
+  6. `done()` is called when step 1 is over for all of them: a keyboard may take its picture back then.
+  - **Thumbnails** follow, one at a time, through `PreviewMaker`; one whose item is gone by then is deleted.
+- **`edit`** (P2) makes the item's thumbnail and large picture under new names (`picked/<item id>-<n>.jpg`), puts both in the item in
+  one update and deletes the old ones. New names, because the image loader keeps a picture by its path.
+- **`remove`, `discard`:** release the sources and delete the pictures. A draft without items is no draft.
+- **`take`** removes the draft and gives it away: its holds go to the queue with it (`SendBatch.held = true`, new: the queue does not
+  hold again), its pictures are deleted.
+- **Unlink** (`Running(Unlinked)` or `LoggedOut`): all picks under way stop and every draft is discarded.
+- **`viewOnce`** turns off whenever the items stop being one photo. A draft that comes back keeps it; a new draft starts without.
+- Every `toString` hides sources, names, captions and the reply.
+- **`HdSwitch`** (`data/upload/HdSwitch.kt`, `@Singleton`): `hd: StateFlow<Boolean>`, begun from `SendQualityStore`, and `set(on)`, which
+  shows at once and stores in the application scope. The sheet, the preview and `add` use it; the queue gets the value from the
+  batch.
+
+#### What the preview tells the composer (`data/upload/MediaSent.kt`)
+
+`@Singleton`, by chat: `tell(chat, typed: String?, replyId: String?)` and `take(chat)`, with `waiting: StateFlow<Set<ChatId>>`. The send
+preview is only ever over its chat's conversation, so that conversation's view model is alive: it takes the message at once, on
+screen or not:
+- the field and the stored draft are cleared only if the field still holds `typed`; `typed` is null when its item was removed, and
+  then the text stays. A refused text that came back meanwhile stays too;
+- the reply is closed only if it is still that reply;
+- `ConversationViewModel.toBottom` is set: once the chat has a session again it goes to the bottom, after `reopenNewest` when the
+  window ends before the newest message.
+
+#### Picking (`conv/attach/Attach.kt`)
+
+- **`rememberAttach(room: Int, onPicked: (List<String>, SendOrigin) -> Unit)`** holds the launchers. The conversation's route uses it with
+  room for 30, the send preview's for its Add with 30 less what is there.
+  - Gallery: `PickMultipleVisualMedia(room)` with `ImageAndVideo`; with room for one, `PickVisualMedia`;
+  - Document: `OpenMultipleDocuments` with `*/*`;
+  - Take photo: `TakePicture`; Record video: `CaptureVideo`; each to a new file from `CameraFiles.next(video): CameraFile(path, uri)`
+    (`data/upload/CameraFiles.kt`: a file in `picked()` and its FileProvider URI). The intent gets the read and write flags and the
+    URI as `ClipData`, set by a subclass of each contract.
+  - The file under way is in `rememberSaveable`: the activity may be made anew while the camera app is open. When the launcher
+    returns false, or its file is empty, the file is deleted.
+  - No app for it (`ActivityNotFoundException`): a new string, "No app on this phone can do this" (night).
+- **`media_paths.xml`** gains `<files-path name="picked" path="uploads/picked/"/>`, and its comment changes. No permission is asked;
+  `CAMERA` stays out of the manifest, since declaring it would make the camera's intents need it.
+- **`ConversationViewModel.onPicked(sources, origin, done = {})`** calls `drafts.add` with the field's text and reply, unless it is empty.
+- **What was left out** is said where the owner is: by the send preview's own `SnackbarHost` when there is a draft, else by the
+  conversation's. Each collects `results` of its chat while it is on top. When both limits apply the two sentences follow each other
+  in one snackbar.
+
+#### The attach sheet (`ds/component/AttachSheet.kt`)
+
+- On `ZapSheet`: the title "Share", then in the design's 4-column grid the 68 dp buttons Gallery (`Cookie9`, `primaryContainer`), Camera
+  (`Clover4`, `tertiaryContainer`) and Document (rounded 24, `secondaryContainer`), then the switch row "Send photos and videos in
+  HD". The shapes are `HeroShape`'s; the buttons are `ShapeButton`, new.
+- Camera changes the content to two rows, "Take photo" and "Record video"; Back returns to the buttons (a `BackHandler` in the
+  content; if the sheet takes Back first, it closes, and that is accepted). The composer's camera button opens the sheet on these
+  two rows.
+- Which page is open, or none, is in `ComposerUi.attach: AttachPage?`: it outlives a rotation and closes when the chat stops being
+  writable, when an edit begins and after a pick.
+
+#### The composer (`ds/component/Composer.kt`, `conv/Composer.kt`)
+
+- `ComposerPill`'s `extras` becomes nullable `onEmoji`, `onAttach` and `onCamera`: null leaves the button out. The field's padding is
+  16 dp at the start without the emoji button and 12 dp at the end without any button there, else none, as today.
+- Emoji is null until item 19. Attach shows with and without text, so that a text can become a caption (spec, "Replies and text already
+  typed"; WhatsApp does the same). The camera shows only without text. While a message is edited both are null.
+- `attachSelected` draws the attach button on `secondaryContainer` while the sheet is open. New for the preview: `hint: String` and
+  `trailing: (@Composable () -> Unit)?`.
+- **This changes** DESIGN §11, Conv, "hides attach and camera"; `ComposerTest.textHidesAttachAndCamera…`, whose attach half turns round;
+  the images `Composer-text` and `Composer-sixlines`; `ConversationComposerTest`, which asserts neither button is there; and every
+  conversation image with a composer, which gains them. The owner sees the changed images.
+
+#### The send preview (`conv/send/`)
+
+- **`SendKey(chat, opening)`** in `shell/MainShell.kt`, over its chat's conversation, built as `ForwardKey` is: `opening` counts openings,
+  `leave(key)` closes only itself, the content key names nobody. `ConversationExits` and `ConversationRoute` gain `onSend: () -> Unit`;
+  `MainShell` gains the slot `send: @Composable (ChatId, () -> Unit) -> Unit`, for its tests.
+- **When it opens** is a rule, not an event: while the conversation is on top with a session and its chat has a draft, it asks for the
+  send preview. `openSend(chat)` adds the key only over that chat. So it comes back after a notification led to another chat, or to
+  the same one. Send and Discard remove the draft before they leave, so it does not come back after them.
+- **`SendViewModel(chat)`**, assisted, from `drafts.drafts`, `HdSwitch`, the chat's name, picture and `writable`:
+
+  ```kotlin
+  data class SendUiState(
+      val title: String, val avatarId: String, val items: List<SendPage>, val current: String, val reply: DraftReply?,
+      val hd: Boolean, val showsHd: Boolean, val showsCrop: Boolean, val showsViewOnce: Boolean, val viewOnce: Boolean,
+      val canAdd: Boolean, val canSend: Boolean, val discarding: Boolean)
+  data class SendPage(val id: String, val kind: UploadKind, val source: String, val picture: String?, val name: String?,
+      val sizeBytes: Long, val tooLarge: Boolean)
+  ```
+  - `kind` is `SendRules.kindOf`; `showsHd`: an item of kind Photo or Video; `showsCrop`: the current one is a Photo (P2; false in P1);
+    `tooLarge`: a Video over the limit with HD on; `picture`: the large picture, else the thumbnail; `canAdd`: fewer than 30.
+  - `canSend`: writable, no item too large, not `adding`, not sent.
+  - The caption's `TextFieldValue` for each item is in the view model and goes to the draft with each change, cut as
+    `ComposerController.cap` cuts. At Send it is trimmed; a blank one is none.
+- **Send**, on the main thread in this order: `sent = true`; `drafts.take(chat)`; `uploads.send(SendBatch(chat, items, reply?.id, viewOnce,
+  hd, held = true))`; `mediaSent.tell(chat, typed, reply?.id)`; the effect `Leave`. A second tap finds `sent`.
+- **The draft can go under the screen** (Send, Discard, unlink): the view model keeps the last state for drawing, so the screen does not
+  empty while it leaves, and emits `Leave` once.
+- **Close and Back** ask "Discard N items?" (plural; `ChoiceDialog`) with "Discard" and "Keep editing". Removing the last item leaves
+  without a question. The reply card has no close button here: the reply belongs to the composer.
+- **The screen** (DESIGN SendPreview): always dark (`OnBlackColors` on `surfaceContainerLowest`; `DarkSystemBars`, new in `ds/theme/`, turns
+  the bars' icons light while it is shown and puts them back).
+  - **Top row:** Close, the chip with avatar and name, HD (`ZapIcons.Hd`, tonal when on; "HD, on"), Crop and rotate (P2).
+  - **Pager:** a `HorizontalPager`, radius 28, 440 dp high at most; the "1 / 3" chip from two items on. A photo: its large picture, else
+    its source, by the image loader at the screen's size. A video: `PreviewPlayer`. A document: `DocumentRow` in the middle. A video that
+    is too large: "Files over 100 MB can't be sent yet" over it.
+  - **`PreviewPlayer`** (`conv/send/PreviewPlayer.kt`): one ExoPlayer for the screen, without sound and without audio focus; it plays the
+    shown page's video when its button is tapped; at the end it goes back to the start and waits; another page, or the app in the
+    background, pauses it; it is released with the screen. What cannot be played shows its thumbnail without the button.
+  - **Strip:** 56 dp, radius 16; the current one with a 3 dp `primary` ring and a remove button ("Remove photo 2 of 3", "Remove video …",
+    "Remove document …"); the Add tile while `canAdd`. Add opens the file picker when `origin` is `Document`, else the photo picker.
+  - **Bottom:** the reply card; the caption pill with the hint "Add a caption" (night) and the view-once toggle in `trailing` (`Counter1`,
+    "View once, off"); the send button (`MorphingActionButton`, always send).
+  - The pager and `current` follow each other by id, so that removing an item before the current one keeps it shown. `FollowItem` belongs
+    to the viewer's module; its rule is written again here for this state.
+  - **200 % text, small screens:** the pager gives way first, down to 160 dp; below that the whole column scrolls. **Right to left:** the
+    pager and the strip run from the right; the order stays the order sent.
+
+#### Uploads in the conversation
+
+- **`ConvItem.Upload(upload: PendingUpload, spans: List<Span>)`**, key `u:<upload id>`, in `Items.kt`. `items()` gains `uploads`. On screen they
+  stand below every message and notice and above the typing bubble, the first sent on top, each on its own, not in a run; none while
+  the window ends before the newest message.
+  - **Their day** is the day of `sentAtMs`, or the last pill's if that is later; a pill is added only for a later day than the last. (A day
+    twice would be a key twice, which stops the list.)
+  - **Its message takes its place:** an upload in `Sending(messageId)` is left out as soon as the window has that message, and the
+    message's bubble gets `wasUpload = true`. The queue and the messages come by two threads: when the message is first, both show for a
+    moment; that is accepted.
+  - **Nothing moves for it:** `Rise` and the list's "following" (`ConversationScreen`) take a bubble with `wasUpload` as one that was there,
+    and never follow an `Upload`, come or gone. Going to the bottom after Send is `toBottom`'s alone.
+- **`UploadBubble`** (`conv/UploadBubble.kt`): `MessageBubble` as an own one, without reply; the meta line has the clock, or "Not sent". The
+  thumbnail at `mediaSize(width, height)`, or `DocumentRow`; the caption under it. Its badge, by `MediaStateBadge`:
+
+| State | Badge | A tap |
+|---|---|---|
+| `Waiting` | `Queued("Waiting", turning = false)`: the close icon in an empty ring, the words under it | `onCancelUpload(id)` |
+| `WaitingForConnection` | `Queued("Waiting for connection", turning = false)` | `onCancelUpload(id)` |
+| `Preparing` | `Queued("Preparing…", turning = true)`: the ring turns, without a value | `onCancelUpload(id)` |
+| `Uploading(percent)` | `Queued("40%", fraction = 0.4)`: the ring filled so far, the number under it | `onCancelUpload(id)` |
+| `Sending` | `Progress(1f, cancel = false)` | nothing |
+| `Failed` | `Retry("Retry")` | `onRetryUpload(id)` |
+
+  - `MediaBadge.Queued(label: String, turning: Boolean = false, fraction: Float? = null)` is new. In a `DocumentRow` the ring stands at the
+    row's end as today, and the words take the detail line's place.
+  - Cancel and Retry are two callbacks: the queue ignores each in the wrong state, so a tap on Cancel never sends again.
+  - TalkBack reads kind, caption and state as one, with "Cancel" or "Retry" as its action; `Sending` has none.
+- **Selecting a failed upload:** a long press; its id among the selected is its key, `u:<id>`. Uploads in any other state are not selectable.
+  What changes, all of it bubbles-only today:
+  - `SelectableRow.kt`: the layer over a row covers uploads: a tap toggles a failed one and does nothing on another;
+  - `ConversationViewModel`: `present` and `chosen` count failed uploads; `keepSelected` runs when the uploads change too; `onAction` and the
+    delete work with uploads alone;
+  - `selectionUi(selected, uploads, …)`: with an upload among them Delete is the only action and there is no quick bar; the count is of
+    both; `deletes = connected ||` nothing but uploads and surely failed messages is selected;
+  - the question offers only "Delete for me", which calls `uploads.delete(id)` for each upload and deletes the messages as today.
+- **`uploads.notices`** of this chat show as snackbars while it is on screen: "Couldn't read the file", "Phone storage is full", "Video too large
+  to send". Elsewhere nothing is said: the bubble says "Not sent" (plan question 10). A failed upload is felt as a failed message is.
+
+#### Crop and rotate (P2, `conv/send/crop/`)
+
+- **`CropFrame`** (`model/CropFrame.kt`, plain Kotlin): `turns: Int`, `rect: CropRect` in fractions of the turned photo.
+  - `turned()`: a quarter anticlockwise; the frame turns with the photo: `(l, t, r, b)` becomes `(t, 1 - r, b, 1 - l)`.
+  - `dragged(handle, dx, dy, leastWidth, leastHeight)`: eight handles, or the inside, which moves the whole frame; kept within 0 to 1, no
+    narrower or lower than the two given (48 dp in fractions of the drawn photo).
+  - `toEdit()`: null for the whole photo unturned; the crop is null when it is the whole.
+- **`CropEditor`:** a full-screen layer over the send preview, not a key of the shell. Cancel and Back end it without a change; Done calls
+  `drafts.edit`. It opens with the item's last edit. The photo is decoded once, at the screen's size; Rotate turns its layer (without
+  movement under reduced motion). A `Canvas` draws the frame, the thirds, the handles and the dimmed outside. Buttons: Cancel, Rotate
+  (`CropRotate`), Reset (dimmed while there is nothing to reset), Done.
+  - TalkBack: the four buttons; the frame has actions that move each edge inward, and others outward, by a tenth of the photo.
+  - DESIGN has no picture of it: its screenshots need the owner's approval (spec, "Concerns").
+- Until the new pictures are there the old ones stay under the wavy ring, and Send waits (`adding`).
+
+#### Paste and the keyboard (P2, `conv/PastePictures.kt`)
+
+- **First a trial on the phone** of both, with the field as it is (a value, not a state): `appendTextContextMenuComponents` (foundation 1.13; does
+  the menu open on an empty field with only a picture copied?) and `InterceptPlatformTextInput`. What does not work is left out, said in
+  `build.md` and put to the owner.
+- **Paste:** the field's menu gets "Paste picture" when the clipboard's description names JPEG, PNG or WebP. Only the tap reads the clip,
+  so Android's notice shows then and not when the menu opens.
+- **Keyboard:** the input connection is wrapped with `InputConnectionCompat` and the three types are set with
+  `EditorInfoCompat.setContentMimeTypes`; any other type is refused. In order: `requestPermission()` (when it throws, the picture is refused);
+  `onPicked(listOf(uri), Pasted, done)`; `done`, which `add` calls once it has copied, calls `releasePermission()`.
+- Neither is offered while a message is edited, nor in the caption's field.
+
+#### Save and Share in the selection (P2)
+
+- `SelectionAction.Save` and `Share`, in the overflow, for exactly one selected photo, video, GIF or document that is downloaded and no app
+  package (`isAppPackage`). View-once messages have neither. They work offline. The overflow is drawn when it has any entry, not only with
+  Select text (`SelectionBars.kt`).
+- `ConversationViewModel` calls `MediaSaver` and `FileSharer`, as `ViewerViewModel` does; the words are the same, in this module's strings.
+
+#### Files that change, part 2
+
+| PR | File | Change |
+|---|---|---|
+| P1 | `model/Drafts.kt`, `model/Upload.kt` | the drafts' types; `SendBatch.held` |
+| P1 | `data/upload/SendDrafts.kt`, `PickedFiles.kt`, `CameraFiles.kt`, `HdSwitch.kt`, `MediaSent.kt` | new |
+| P1 | `data/upload/UploadFolder.kt`, `UploadQueue.kt`, `data/DataModule.kt`, `core/testing/.../FakeUploads.kt` | `picked()`; holds handed over; bindings; fakes |
+| P1 | `ds/component/AttachSheet.kt`, `ShapeButton.kt`, `ds/theme/DarkSystemBars.kt` | new |
+| P1 | `ds/component/Composer.kt`, `MediaBadge.kt`, `DocumentRow.kt` | "The composer", `Queued` |
+| P1 | `conv/attach/Attach.kt`, `conv/send/SendViewModel.kt`, `SendScreen.kt`, `SendParts.kt`, `PreviewPlayer.kt`, `conv/UploadBubble.kt` | new |
+| P1 | `conv/Composer.kt`, `ComposerUi.kt`, `ComposerController.kt`, `Items.kt`, `Rise.kt`, `Selection.kt`, `SelectableRow.kt`, `ConversationPanels.kt`, `ConversationUiState.kt`, `ConversationViewModel.kt`, `ConversationScreen.kt` | as above. The view model gains `UploadRepository`, `SendDrafts`, `HdSwitch`, `MediaSent` and `CameraFiles`; `uploads` joins `marks`' flow, since `combine` has its five |
+| P1 | `shell/MainShell.kt`, `app/src/main/res/xml/media_paths.xml` | the key, the slot; the path |
+| P1 | `app/src/debug/kotlin/com/xenostar/zapfast/sample/SampleSending.kt` (new), `SampleConversation.kt`, `SamplePages.kt` | the sheet, the preview and every upload state on made-up files |
+| P2 | `model/CropFrame.kt`, `conv/send/crop/CropEditor.kt`, `conv/PastePictures.kt` | new |
+| P2 | `conv/Selection.kt`, `SelectionBars.kt`, `ConversationViewModel.kt`, `conv/Composer.kt`, `conv/send/SendScreen.kt`, `feature/conversation/build.gradle.kts` (`androidx.core`) | Save and Share, paste, the editor |
+| both | strings; tests ("Proof, part 2"); DESIGN, system reviews 03, 04 and 10, checklists 03 and 04, `CLAUDE.md`'s counts, `build.md`, `handover.md` | |
+
+Migrations: none.
+
+#### Order of work, part 2
+
+P1:
+1. The drafts' types, `PickedFiles`, `CameraFiles`, `HdSwitch`, `SendDrafts`, `MediaSent`, the queue's `held`, with their tests.
+2. `Items.kt`, `UploadBubble`, the badge, `Rise` and following, selection and delete, on the fake repository; screenshots.
+3. The composer's buttons, the attach sheet, the launchers; screenshots.
+4. The send preview: its view model, its screen, the shell's key; screenshots.
+5. The sample host, the project's documents, the full checks (`CLAUDE.md`, "Module first, then everything"), a fresh review of the branch,
+   the run on the phone, the owner's look.
+
+P2: the trial of paste and the keyboard; `CropFrame` and the editor; paste and the keyboard; Save and Share; then as step 5.
+
+#### Risks, part 2
+
+- **A picture sent to the wrong chat, or twice.** A draft belongs to a chat, not to a screen, and carries its own reply; Send works once and
+  takes the draft away first. Riskiest step: P1's 4.
+- **The composer's text lost, or sent again.** It is cleared only by `MediaSent`, and only when it is the text that became a caption.
+- **A private copy left on the phone.** Everything `add` holds or copies ends in the draft or is released; the queue's wipe at every start of
+  the connection service takes what a killed app leaves.
+- **Thirty large photos:** the strip shows thumbnails; only the pager's page and its neighbours load a photo, at the screen's size.
+- **The camera app ends ZapFast** for want of memory: the draft is gone (spec, "Leaving the chat").
+- **Young Compose interfaces** for paste and the keyboard: tried first, and nothing else depends on them.
+
+#### Proof, part 2
+
+| Criterion | Shown by |
+|---|---|
+| AC-1 | `AttachSheetScreenshotTest` (dark, light, 200 %, right to left); `ConversationComposerTest.editingHidesAttachAndCamera`, `.textHidesOnlyTheCamera` |
+| AC-2 | `HdSwitchTest` (shown at once, stored, one for all); `SendViewModelTest.theShownQualityIsSent` |
+| AC-3 | `AttachTest` with a fake registry: each launcher's result, backing out, a cancelled camera deletes its file, no camera app; hands-on |
+| AC-4, AC-5 | `SendDraftsTest` (35 picked, too large, both, all left out, added at the end, removed, the last removed, captions stay); `SendViewModelTest.aLargeVideoBlocksSendInHd`; `SendScreenTest.whatWasLeftOutIsSaid`; `SendScreenshotTest` |
+| AC-6 | `SendDraftsTest.viewOnceEndsWithTheSinglePhoto`; `SendViewModelTest.viewOnceOnlyForOnePhoto` |
+| AC-7 (P2) | `CropFrameTest` (four turns are none, the frame turns along, every handle's limits, no edit is null); `CropEditorTest` (Done, Cancel, Reset); `SendDraftsTest.anEditShowsUnderANewName`; its screenshots |
+| AC-9 | `SendViewModelTest.sendGivesTheItemsOnceWithTheReply`; `ConversationRouteTest.sendingMediaClearsWhatBecameACaption`, `.aRefusedTextStays`, `.sendingMediaGoesToTheBottom` (also after a jump); hands-on |
+| AC-10, AC-13 | part 1's queue tests; `ConversationScreenTest.uploadsWaitForTheConnection` |
+| AC-11 | `SendScreenTest.discardAsks`, `.keepEditingStays`, `.removingTheLastLeaves` |
+| AC-12 | part 1's queue tests; `ItemsTest.uploads…` (order, below text, after a jump, over midnight and a failed one of yesterday, their message takes their place); `UploadBubbleTest` (each state's tap; Cancel is never Retry); `ConversationRouteTest.aFinishedUploadDoesNotMoveTheList`; `MessageActionsViewModelTest.aFailedUploadIsDeletedOffline`; `ConversationScreenshotTest.uploads`; hands-on |
+| AC-14 | `ConversationRouteTest.comingBackShowsTheUploadWhereItIs`; hands-on: the screen off, ZapFast stopped |
+| "Leaving the chat" | `MainShellTest.anotherChatAndBackShowsThePreviewAgain`, `.theSameChatOpenedAgainShowsIt`, `.notAfterSendOrDiscard` |
+| AC-15 (P2) | `PastePicturesTest` (types, the order of the permission, a refused one); hands-on with the phone's keyboard |
+| AC-16, AC-17 | part 1; P2: `SelectionUiTest`'s cells for Save and Share, `MessageActionsViewModelTest.savesAndShares` |
+| AC-18 | part 1, as "What differs from the spec" has it |
+| AC-19 | `SendDraftsTest`: no file and no hold left after a left-out item, remove, discard, unlink during a pick, a late thumbnail, `take`; `MainShellTest.unlinkClosesThePreview`; part 1's queue tests |
+| AC-20 | the screenshots at 200 % and right to left of the sheet, the preview, the uploads and the editor; `SendScreenTest.rotationKeepsTheCaption`, `.reducedMotion`; spoken words in `SendScreenTest` and `UploadBubbleTest`; TalkBack by hand |
+| AC-21 | `UploadLoggingTest` (`core:model`) with the drafts' types; the log of the run |
+| AC-8, AC-22 | part 1's device tests; the received files looked at on the primary phone |
+
+Hands-on, on the OnePlus with a compiled release build, only in the "You" chat unless the owner names another for that run: a photo and a
+video, each with HD on and off, and a document; three at once with captions and a reply; cancel in the middle; Wi-Fi off in the middle; the
+screen off; the camera; P2: crop, paste, the keyboard, save and share. The memory while a 100 MB video goes out (`dumpsys meminfo`), and the
+log. At the end, delete the messages that were sent and the files that Save to phone wrote.
+
+#### Document changes, part 2
+
+Agreeing to this part also approves these:
+- **DESIGN §11, Conv:** "typing morphs mic → send and hides the camera; Attach stays, so that a text can become a caption."
+- **DESIGN §11, AttachSheet:** "As built in change 028: Gallery, Camera and Document; Location, Contact, Poll and Sticker come with items 19 and
+  20. Camera offers Take photo and Record video. The row reads "Send photos and videos in HD"."
+- **DESIGN §11, SendPreview:** "The current thumbnail has a remove button. Emoji come with item 19."
+- **DESIGN §11, new line, Crop editor** (no mock): "The photo on black with a free frame, thirds and eight handles → Cancel, Rotate, Reset, Done."
+- **DESIGN §8, "Media bubble":** the words "Waiting", "Waiting for connection", "Preparing…" and the percentage under the ring.
+- **Spec 028, "Revisions":** the points of "What differs from the spec".
 
 ### Rejected alternatives
 
@@ -579,6 +906,18 @@ From the plan's EGM review (2026-12-22).
    accept, and record the time in `build.md`.
    **Answer (owner, 2026-12-22):** accepted.
 
+From part 2's EGM review (2026-12-25). The recommendations below were taken overnight on the owner's
+word and confirmed in the morning.
+
+9. **Attach beside a typed text.** DESIGN hides Attach and the camera as soon as there is text; the spec wants a typed text to become the
+   first caption, which then only a paste could do. Recommendation: Attach stays, the camera goes, as in WhatsApp.
+   **Answer (owner, 2026-12-25):** yes.
+10. **Where a failed file is told.** A notice shows only in its own chat, while that is on screen; elsewhere only the bubble says "Not sent".
+    Recommendation: that.
+    **Answer (owner, 2026-12-25):** yes.
+11. **A typed text whose photo is removed** in the preview. Recommendation: it stays in the chat's field, also after Send.
+    **Answer (owner, 2026-12-25):** yes.
+
 ## Decided while building
 
 - 2026-12-25, the fork: from its review (5 important, 3 small; all but one small one fixed):
@@ -592,4 +931,27 @@ From the plan's EGM review (2026-12-22).
 - 2026-12-25, the fork: an empty file is refused, and the error without a path is used, only for `SendUpload`; the desktop's files
   behave as before. The delete that part 2 of change 022 added and this one share `drop_message`.
 - 2026-12-25, the model: chats are `ChatId`, as everywhere since change 015, not `String`.
+- 2026-12-25, preparing:
+  - `JpegCleaner` also drops every other application segment but the colour profile, JFIF and Adobe's: they hold small copies of the
+    picture, other pictures' indexes and signed origins. A file that ends inside its picture is ended there and sent.
+  - All of Apple's `com.apple.quicktime.location.` values go, not the place alone, and `©xyz` in `ilst` too.
+  - The brighter layer (gain map) of newer phones' photos is left out: it would be written as a second picture.
+  - `PreviewMaker` takes a content URI too, because a preview is made before the item's turn, and tells the picture's size, so that a
+    bubble has its proportions at once.
+- 2026-12-25, the queue: `UploadSources` reads, holds and releases what was picked, apart from the queue, so that it can be tested. A
+  retry keeps the failed item's folder instead of renaming it. A reply that is gone is dropped at the core's word, on a retry.
+- 2026-12-25, the queue, from its review: a cancelled item's reading is stopped, and the queue does not wait for it; an item waits for
+  the preview of none; what Android still lets ZapFast read from an earlier run is given back at start; the connection service makes
+  the queue. Each hold on a picked file is counted (part 2's drafts share them).
+- 2026-12-25, videos, from the review: an HDR video becomes an ordinary one when it is shrunk; Media3 would keep it HDR and HEVC. A
+  track that is neither picture nor sound is emptied (spec: "Every video sent as media goes without its location").
+- 2026-12-25, tests: "a broken MP4 under the limit" is shown by an encoder that refuses, not by a file cut in half, which no phone
+  reads. View-once media and app packages have no path into the viewer, so AC-18 has no test for them.
+- 2026-12-25, saving: WhatsApp's GIFs are MP4s, which Android's list of pictures refuses: they are listed as videos, in
+  Pictures/ZapFast as planned.
+- 2026-12-25, the viewer: Share and Save stand in the toolbar change 022 brought, in DESIGN's order, and in a video's menu; the plan
+  was written before that toolbar. (night) Words the spec does not give: "Couldn't save. Try again." and "Couldn't share. Try
+  again."
+- 2026-12-25, `phone-tests.ps1`: a run was cut off by an unplugged cable, and the script said "Network put back" though the phone was
+  gone. It now asks the phone, waits five minutes for it, and says so if its network is still off.
 - 2026-12-25: tests of the pull requests run on the owner's OnePlus overnight, on the owner's word that it is connected for them.

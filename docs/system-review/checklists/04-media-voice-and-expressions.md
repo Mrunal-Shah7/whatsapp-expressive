@@ -23,6 +23,7 @@ forward or delete.
 | MED-08 | P | Tap a downloaded PDF | It opens in the phone's PDF app, read only | Rules: documents |
 | MED-09 | P | Open a chat with a GIF | It loops silently in the bubble; a tap opens it alone in the viewer | How it works: GIFs |
 | MED-10 | P | In the viewer, on a photo sent for the run: star, unstar, Reply, Forward (to a chat named for the run), then Delete; on a video the same from the menu | The star shows; Reply opens the chat with the keyboard; after Delete the next item shows, or the viewer closes | How it works: Reply, star and Delete |
+| MED-11 | P | In the viewer, on a photo and a video sent for the run: Save to phone, twice; Share, then leave the sheet | The words name the folder; both copies are in the Files app, the second with a number; the sheet shows the picture. Delete the copies after | How it works: Share and Save |
 
 ## YOU
 

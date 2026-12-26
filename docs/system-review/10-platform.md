@@ -203,7 +203,7 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   `build-core.sh` and the `rust` job's own lines of `ci.yml` match a run that built them, TR-033, TR-037), `android`,
   `changes` (a pull request whose every file is under `docs/` or ends in `.md` skips `rust`, `android` and both
   emulator jobs, TR-041; a push to `main` runs everything) and
-  `instrumented` (the bridge's and the service's tests on an API 35 emulator in airplane mode, started only once
+  `instrumented` (the device tests of the bridge, `core:data`, `core:media` and the service on an API 35 emulator in airplane mode, started only once
   `dumpsys connectivity` reports no active network three reads in a row, TR-035; for pull requests
   touching the core, the bridge, the service, `core:data`, `core:model`, `core:testing`, the app or the build, and
   every push to `main`; it fails on any `<failure`, `tests="0"` or missing result file, change 006); all five passed

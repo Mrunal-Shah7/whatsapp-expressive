@@ -9,6 +9,7 @@ android {
 
 dependencies {
     implementation(project(":core:bridge"))
+    implementation(project(":core:media"))
     api(project(":core:model"))
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.datastore)
@@ -21,4 +22,7 @@ dependencies {
     // core:testing exports Compose test libraries whose versions come from the Compose BOM (change 005).
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(project(":core:testing"))
+
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
 }

@@ -185,7 +185,7 @@ jobs:
       - run: ./gradlew :app:assembleDebug
 
   # Whether the instrumented job is worth its emulator: pull requests that touch the core, the bridge, the service, the
-  # data and test modules, the app or the build; every push to main. The release build (change 008) runs for any change
+  # data, media and test modules, the app or the build; every push to main. The release build (change 008) runs for any change
   # under android/ too, since R8 can break code in any module. A pull request whose every file is under docs/ or ends in
   # .md is documents only (code=false): the core, the Android checks and both emulator jobs are skipped (TR-041).
   changes:
@@ -211,7 +211,7 @@ jobs:
             | grep -qE '^(android/|rust/|core/|scripts/|\.github/workflows/|\.gitmodules)'
           then echo "release=true" >> "$GITHUB_OUTPUT"; else echo "release=false" >> "$GITHUB_OUTPUT"; fi
           if git diff --name-only "${{ github.event.pull_request.base.sha }}"...HEAD \
-            | grep -qE '^(rust/|core/|scripts/|\.gitmodules|\.github/workflows/|android/gradle/|android/build-logic/|android/core/bridge/|android/app/|android/service/|android/core/data/|android/core/model/|android/core/testing/)'
+            | grep -qE '^(rust/|core/|scripts/|\.gitmodules|\.github/workflows/|android/gradle/|android/build-logic/|android/core/bridge/|android/app/|android/service/|android/core/data/|android/core/media/|android/core/model/|android/core/testing/)'
           then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=false" >> "$GITHUB_OUTPUT"; fi
 
   # The bridge's smoke, Keystore and stop tests and the service's network and notification tests, on an emulator with no
@@ -253,14 +253,16 @@ jobs:
             # three reads in a row, for up to two minutes, then refuse to run online.
             ok=0; for i in $(seq 1 60); do adb shell cmd connectivity airplane-mode enable; adb shell svc wifi disable; adb shell svc data disable; if adb shell dumpsys connectivity | grep -q 'Active default network: none'; then ok=$((ok + 1)); else ok=0; fi; if [ "$ok" -ge 3 ]; then echo "offline after $i tries"; break; fi; sleep 2; done
             if ! adb shell dumpsys connectivity | grep -q 'Active default network: none'; then echo "the emulator is still online"; adb shell dumpsys connectivity | grep 'Active default network'; exit 1; fi
-            ./gradlew --continue :core:bridge:connectedDebugAndroidTest :service:connectedDebugAndroidTest || { cat core/bridge/build/outputs/androidTest-results/connected/debug/*.xml service/build/outputs/androidTest-results/connected/debug/*.xml; exit 1; }
+            ./gradlew --continue :core:bridge:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest :core:media:connectedDebugAndroidTest :service:connectedDebugAndroidTest || { cat core/bridge/build/outputs/androidTest-results/connected/debug/*.xml core/data/build/outputs/androidTest-results/connected/debug/*.xml core/media/build/outputs/androidTest-results/connected/debug/*.xml service/build/outputs/androidTest-results/connected/debug/*.xml; exit 1; }
             # A crashed instrumentation run can leave Gradle successful (change 006), so the results are read too. The
             # runner executes each line on its own, so these lines repeat the paths.
-            if grep -q '<failure' core/bridge/build/outputs/androidTest-results/connected/debug/*.xml service/build/outputs/androidTest-results/connected/debug/*.xml; then cat core/bridge/build/outputs/androidTest-results/connected/debug/*.xml service/build/outputs/androidTest-results/connected/debug/*.xml; exit 1; fi
+            if grep -q '<failure' core/bridge/build/outputs/androidTest-results/connected/debug/*.xml core/data/build/outputs/androidTest-results/connected/debug/*.xml core/media/build/outputs/androidTest-results/connected/debug/*.xml service/build/outputs/androidTest-results/connected/debug/*.xml; then cat core/bridge/build/outputs/androidTest-results/connected/debug/*.xml core/data/build/outputs/androidTest-results/connected/debug/*.xml core/media/build/outputs/androidTest-results/connected/debug/*.xml service/build/outputs/androidTest-results/connected/debug/*.xml; exit 1; fi
             ls core/bridge/build/outputs/androidTest-results/connected/debug/*.xml > /dev/null
+            ls core/data/build/outputs/androidTest-results/connected/debug/*.xml > /dev/null
+            ls core/media/build/outputs/androidTest-results/connected/debug/*.xml > /dev/null
             ls service/build/outputs/androidTest-results/connected/debug/*.xml > /dev/null
             # A device that never ran the tests reports tests="0" and success too (change 006).
-            if grep -q 'tests="0"' core/bridge/build/outputs/androidTest-results/connected/debug/*.xml service/build/outputs/androidTest-results/connected/debug/*.xml; then cat core/bridge/build/outputs/androidTest-results/connected/debug/*.xml service/build/outputs/androidTest-results/connected/debug/*.xml; exit 1; fi
+            if grep -q 'tests="0"' core/bridge/build/outputs/androidTest-results/connected/debug/*.xml core/data/build/outputs/androidTest-results/connected/debug/*.xml core/media/build/outputs/androidTest-results/connected/debug/*.xml service/build/outputs/androidTest-results/connected/debug/*.xml; then cat core/bridge/build/outputs/androidTest-results/connected/debug/*.xml core/data/build/outputs/androidTest-results/connected/debug/*.xml core/media/build/outputs/androidTest-results/connected/debug/*.xml service/build/outputs/androidTest-results/connected/debug/*.xml; exit 1; fi
 
   # The release build (change 008, spec AC-1 to AC-3, AC-6, AC-9 to AC-11): the arm64 release APK, signed with a key
   # made for this run, its checksum, size and would-be notes, then the start-up check of that exact APK on the

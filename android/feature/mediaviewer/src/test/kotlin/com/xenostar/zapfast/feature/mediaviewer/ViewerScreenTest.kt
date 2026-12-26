@@ -239,17 +239,19 @@ class ViewerScreenTest {
                         onReply = { done += "reply" },
                         onStar = { done += "star" },
                         onForward = { done += "forward" },
+                        onShare = { done += "share" },
+                        onSave = { done += "save" },
                         onDelete = { done += "delete" }
                     )
                 )
             }
         }
         rule.onNodeWithContentDescription("Reply").assertDoesNotExist()
-        for (label in listOf("Reply", "Forward", "Star", "Delete")) {
+        for (label in listOf("Reply", "Forward", "Share", "Save to phone", "Star", "Delete")) {
             rule.onNodeWithContentDescription("More options").performClick()
             rule.onNodeWithText(label).performClick()
         }
-        assertEquals(listOf("reply", "forward", "star", "delete"), done)
+        assertEquals(listOf("reply", "forward", "share", "save", "star", "delete"), done)
     }
 
     /** AC-14 (spec 022): the toolbar under the strip, the star in the top bar, and the question. */
@@ -276,6 +278,8 @@ class ViewerScreenTest {
                         onReply = { done += "reply ${it.id}" },
                         onStar = { done += "star ${it.id}" },
                         onForward = { done += "forward ${it.id}" },
+                        onShare = { done += "share ${it.id}" },
+                        onSave = { done += "save ${it.id}" },
                         onDelete = { done += "delete ${it.id}" },
                         onDeleteForMe = { done += "me" },
                         onKeep = { done += "keep" }
@@ -283,7 +287,8 @@ class ViewerScreenTest {
                 )
             }
         }
-        listOf("Reply", "Forward", "Star", "Delete").forEach { rule.onNodeWithContentDescription(it).performClick() }
+        listOf("Reply", "Forward", "Share", "Save to phone", "Star", "Delete")
+            .forEach { rule.onNodeWithContentDescription(it).performClick() }
         val strip = rule.onNodeWithContentDescription("Photo 2 of 2").getBoundsInRoot()
         val toolbar = rule.onNodeWithContentDescription("Reply").getBoundsInRoot()
         assertTrue("the toolbar is under the strip", toolbar.top >= strip.bottom)
@@ -292,9 +297,18 @@ class ViewerScreenTest {
         rule.onNodeWithText("Delete for everyone").assertDoesNotExist()
         rule.onNodeWithText("Delete for me").performClick()
         rule.onNodeWithText("Cancel").performClick()
-        assertEquals(listOf("reply p2", "forward p2", "star p2", "delete p2", "me", "keep"), done)
+        assertEquals(
+            listOf("reply p2", "forward p2", "share p2", "save p2", "star p2", "delete p2", "me", "keep"),
+            done
+        )
         shown = shown.copy(deleting = null, canReply = false)
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Reply").assertDoesNotExist()
+        shown = shown.copy(items = shown.items.map { it.copy(path = null) })
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Forward").assertExists()
+        for (label in listOf("Share", "Save to phone")) {
+            rule.onNodeWithContentDescription(label).assertDoesNotExist()
+        }
     }
 }

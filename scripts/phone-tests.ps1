@@ -1,11 +1,12 @@
 <#
 .SYNOPSIS
-  Runs the instrumented tests (core:bridge, service) on the OnePlus, offline, then puts its network back (TR-032).
+  Runs the instrumented tests (core:bridge, core:data, core:media, service) on the OnePlus, offline, then puts its network back (TR-032).
 
 .DESCRIPTION
   Some of these tests start the real core, which must never reach WhatsApp (TRD §10). The script switches the phone
   to airplane mode with Wi-Fi and mobile data off, waits until it cannot reach the internet, runs the tests, and in
-  every case restores airplane mode, Wi-Fi and mobile data to what they were. The tests check for no network
+  every case restores airplane mode, Wi-Fi and mobile data to what they were. Unplugged in the middle it waits five
+  minutes for the phone and says so if it stays away. The tests check for no network
   themselves too (assertOffline) and fail before the core starts if the phone is online.
 
   The phone must be attached by USB cable: switching Wi-Fi off would cut a wireless adb connection mid-run.
@@ -53,11 +54,23 @@ $wasAirplane = (Invoke-Phone 'settings get global airplane_mode_on') -eq '1'
 $wasWifi = (Invoke-Phone 'settings get global wifi_on') -ne '0'
 $wasData = (Invoke-Phone 'settings get global mobile_data') -eq '1'
 
+# True once the phone says itself that it is back as it was. Unplugged in the middle of a run it cannot be told (2026-12-25).
 function Restore-Network {
-    if (-not $wasAirplane) { & $adb shell cmd connectivity airplane-mode disable | Out-Null }
-    if ($wasWifi) { & $adb shell svc wifi enable | Out-Null }
-    if ($wasData) { & $adb shell svc data enable | Out-Null }
-    Write-Output "Network put back (airplane mode $(if ($wasAirplane) { 'on' } else { 'off' }), Wi-Fi $(if ($wasWifi) { 'on' } else { 'off' }), mobile data $(if ($wasData) { 'on' } else { 'off' }))."
+    $ErrorActionPreference = 'Continue'
+    foreach ($try in 1..20) {
+        if (-not $wasAirplane) { & $adb shell cmd connectivity airplane-mode disable *> $null }
+        if ($wasWifi) { & $adb shell svc wifi enable *> $null }
+        if ($wasData) { & $adb shell svc data enable *> $null }
+        $airplane = Invoke-Phone 'settings get global airplane_mode_on'
+        if ($airplane -eq $(if ($wasAirplane) { '1' } else { '0' })) {
+            Write-Output "Network put back (airplane mode $(if ($wasAirplane) { 'on' } else { 'off' }), Wi-Fi $(if ($wasWifi) { 'on' } else { 'off' }), mobile data $(if ($wasData) { 'on' } else { 'off' }))."
+            return
+        }
+        if ($try -eq 1) { Write-Output 'The phone does not answer. Plug the cable in again: its network is still off.' }
+        Start-Sleep -Seconds 15
+    }
+    Write-Output 'NETWORK NOT PUT BACK: the phone is gone. On the phone, turn airplane mode off and Wi-Fi on.'
+    $script:exitCode = 1
 }
 
 $exitCode = 1
@@ -78,14 +91,14 @@ try {
     if (-not $offline) { throw 'The phone is still online after 30 s; not running the tests.' }
     Write-Output "Phone $Serial is offline; running the instrumented tests."
 
-    $modules = @('core/bridge', 'service')
+    $modules = @('core/bridge', 'core/data', 'core/media', 'service')
     foreach ($m in $modules) {
         Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $repo "android/$m/build/outputs/androidTest-results/connected")
     }
     Push-Location (Join-Path $repo 'android')
     try {
         $ErrorActionPreference = 'Continue'
-        & .\gradlew.bat --continue :core:bridge:connectedDebugAndroidTest :service:connectedDebugAndroidTest 2>&1 |
+        & .\gradlew.bat --continue :core:bridge:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest :core:media:connectedDebugAndroidTest :service:connectedDebugAndroidTest 2>&1 |
             ForEach-Object { "$_" }
         $gradleCode = $LASTEXITCODE
         $ErrorActionPreference = 'Stop'
