@@ -44,7 +44,7 @@ import com.xenostar.zapfast.core.model.UploadEvent
 import com.xenostar.zapfast.core.model.UploadId
 import com.xenostar.zapfast.core.model.VoiceFacts
 import com.xenostar.zapfast.core.model.VoiceSpeed
-import java.util.Collections
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.seconds
@@ -657,7 +657,7 @@ class RealCoreBridgeTest {
     /** Change 028: what the core says of an upload, in order, under the app's own id. */
     @Test
     fun uploadEventsArePassedOn() = runBlocking {
-        val heard = Collections.synchronizedList(mutableListOf<UploadEvent>())
+        val heard = CopyOnWriteArrayList<UploadEvent>()
         val collecting = scope.launch { bridge.uploads.collect { heard += it } }
         waitUntil { collecting.isActive }
         val sink = started()
@@ -738,7 +738,7 @@ class RealCoreBridgeTest {
     private fun unlinked(): LinkStatus.Unlinked = (bridge.state.value as CoreState.Running).link as LinkStatus.Unlinked
 
     private inner class FakeLauncher : CoreLauncher {
-        val handles: MutableList<FakeHandle> = Collections.synchronizedList(mutableListOf())
+        val handles: MutableList<FakeHandle> = CopyOnWriteArrayList()
         var duringShutdown: (EventSink) -> Unit = {}
         var shutdownResult = true
         var failWith: Throwable? = null
@@ -753,13 +753,13 @@ class RealCoreBridgeTest {
         }
 
         inner class FakeHandle(val sink: EventSink) : CoreHandle {
-            val sent: MutableList<FfiCommand> = Collections.synchronizedList(mutableListOf())
+            val sent: MutableList<FfiCommand> = CopyOnWriteArrayList()
 
             @Volatile var shutdownThread: String? = null
 
             @Volatile var stateAfterEvents: CoreState? = null
 
-            val cancelled: MutableList<String> = Collections.synchronizedList(mutableListOf())
+            val cancelled: MutableList<String> = CopyOnWriteArrayList()
 
             /** Runs in place of `send`'s work, as a slow command would. */
             var duringSend: () -> Unit = {}
@@ -773,7 +773,7 @@ class RealCoreBridgeTest {
                 cancelled += caller
             }
 
-            val voices: MutableList<List<String?>> = Collections.synchronizedList(mutableListOf())
+            val voices: MutableList<List<String?>> = CopyOnWriteArrayList()
             var voiceError: FfiException? = null
 
             override fun sendVoiceFile(caller: String, chat: String, path: String, quoteId: String?) {

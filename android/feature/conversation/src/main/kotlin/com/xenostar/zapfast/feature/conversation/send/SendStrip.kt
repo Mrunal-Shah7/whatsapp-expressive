@@ -119,13 +119,13 @@ private val SendPage.isPicturedVideo: Boolean get() = kind == UploadKind.Video &
 private fun kindIcon(item: SendPage) = when (item.kind) {
     UploadKind.Photo -> ZapIcons.Image
     UploadKind.Video -> ZapIcons.Videocam
-    UploadKind.Document -> docIcon(extensionOf(item.name))
+    UploadKind.Document, UploadKind.Voice -> docIcon(extensionOf(item.name))
 }.painter()
 
 private fun thumbWords(kind: UploadKind, shown: Boolean): Int = when (kind) {
     UploadKind.Photo -> if (shown) R.string.send_remove_photo else R.string.send_photo_of
     UploadKind.Video -> if (shown) R.string.send_remove_video else R.string.send_video_of
-    UploadKind.Document -> if (shown) R.string.send_remove_document else R.string.send_document_of
+    UploadKind.Document, UploadKind.Voice -> if (shown) R.string.send_remove_document else R.string.send_document_of
 }
 
 @Composable
