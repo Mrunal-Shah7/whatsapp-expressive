@@ -993,3 +993,8 @@ word and confirmed in the morning.
   - Dragging a corner at the screen's side went back instead. Android keeps at most 200 dp of each side free of that gesture, so it is
     asked for the handles alone, and the photo stands 32 dp in.
   - Save and Share are in `FileKeeper`; every notice of the chat goes through one function, for the view model's size.
+- 2026-12-26, the last part, from its review (1 important, 5 small; all fixed):
+  - An edit's start and end made a new message box: the keyboard closed and the card did not fold. One box stays now, and a picture is
+    refused while editing.
+  - The editor decodes the photo at the screen's size, says "Couldn't read the file" and leaves only Cancel when it cannot, and tells
+    TalkBack where the frame is. ZapFast's own provider is refused as a source. A full phone is named as the reason.

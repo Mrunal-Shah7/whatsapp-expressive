@@ -74,6 +74,9 @@ Not a bug: the bridge had no command for files, and the core told a sender only 
   sent", and Retry sent it.
   The most memory seen during a 91 MB upload was 363 MB. The log holds no caption, file name or number. The messages were deleted.
 
+- **Fourth pull request:** `spotlessCheck detekt lint test verifyRoborazziDebug :app:assembleDebug`: 1352 tests in 174 classes, 0
+  failures; 283 images. A fresh review: 1 important, 5 small; all fixed. `ConversationComposerTest.theFieldStaysThroughAnEdit` fails on
+  the code before its fix.
 - **Hands-on, fourth** (the same phone, "You" only, 2026-12-26): a copied picture pasted from the menu and inserted from the keyboard; a
   copy that was gone by then says "Couldn't read the file"; cropped, turned, sent as framed; saved from the selection and again from the
   viewer ("(2)"); the phone's share sheet from both. This also walked MED-11 for a photo. All of it deleted after.
