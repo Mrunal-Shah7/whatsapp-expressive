@@ -64,6 +64,8 @@ Not a bug: the bridge had no command for files, and the core told a sender only 
   video with HD on and off, two documents, three at once with captions, a reply, view once, a cancel in the middle of 91 MB, sending
   with the screen off, discard and keep, home and back. Official WhatsApp shows them all, the cancelled one not. The files it got: the
   photo 1,600 px, upright and without details; the video 720p, or its own 1080p in HD; the place that was in one video is gone.
+  Sent while offline, a photo waited and went by itself on reconnecting; a video whose connection was lost in the middle read "Not
+  sent", and Retry sent it.
   The most memory seen during a 91 MB upload was 363 MB. The log holds no caption, file name or number. The messages were deleted.
 
 ## Not checked
@@ -73,7 +75,6 @@ Not a bug: the bridge had no command for files, and the core told a sender only 
 - A video's sound after shrinking: the samples have none.
 - The bytes of an emptied data track stay in the file, though nothing names them any more.
 
-- A dropped connection in the middle of an upload, and sending while offline (CNV-32): both need the cable.
 - The camera to the end (MED-13) and a document in another app: this phone's Android refuses files lent between apps, official
   WhatsApp's too. Until that is over the camera's photo does not come back; `CameraFilesTest` and `AttachTest` cover ZapFast's part.
 - A video in HD with a place in it, by hand: the device tests cover it.
