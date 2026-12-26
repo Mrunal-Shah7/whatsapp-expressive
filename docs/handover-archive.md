@@ -2,6 +2,30 @@
 
 _Entries moved from [handover.md](handover.md) once it holds more than five, newest first, unchanged._
 
+## 2026-12-22 - overhaul step 3a merged: the expressive conversation (TR-052, change 025, PR 83)
+
+- **Done** (merged as PR 83, `e4d89d6`): new messages rise, reactions pop on every change, the back, jump and send buttons
+  answer a press, the message box's cards grow and fold, a chat comes from the side and follows the back gesture, and a
+  failed message is felt once ([build note](changes/025-expressive-conversation/build.md)). The owner accepted the buzz and
+  closed the step. Documents: PR 70, 73 and 75.
+- **Left for the owner:** deleting "ZapFast test 1" and "ZapFast test 2" from "You".
+- **Next:** step 3b (TR-053, change 026), the chat list and tabs, which needs its intent. Item 11 waits for the owner's word.
+  The lag next to WhatsApp (TR-064) is explained and closed, 2026-12-23: the fresh install was not compiled; compiled, the
+  owner finds it smooth. Compile after every install ([testing.md](testing.md)).
+- **Still running:** nothing. Gradle stopped.
+- **Settings changed and not put back:** the phone's three animation speeds are written as 1, at the owner's request (one was
+  unset before). The OnePlus has the release build of this change, signed with the debug key and compiled; it has
+  no sample host.
+- **Slowed down by:**
+  - The owner judged smoothness on a debug build, which drops a fifth of its frames; the release build drops none in the chat
+    list. Builds given to the owner to judge motion should be release builds.
+  - The recording script deleted the animation setting instead of writing 1, and probably left other apps without
+    animations. A setting is put back as a value, never deleted.
+  - The scroll script tapped a fixed place on the real chat list; the branch's review stopped it. Scripts find their target by
+    name and check what opened.
+  - Recordings showed what tests had not: messages sliding over each other for a moment.
+  - The session that watched CI is gone; its results are now read by hand.
+
 ## 2026-12-22 - overhaul step 2b merged: vivid colours and the contrast outline (TR-051, change 024, PR 61)
 
 - **Done** (merged as PR 61, `74a13af`): ZapFast builds its own vivid colours from the phone's accent, and outlines its
