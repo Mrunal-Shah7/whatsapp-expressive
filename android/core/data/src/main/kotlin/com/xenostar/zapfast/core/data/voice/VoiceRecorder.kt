@@ -18,8 +18,10 @@ import com.xenostar.zapfast.core.model.Waveform
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -115,8 +117,14 @@ constructor(
     /** Every step of the owner's, and each pause by itself, one after the other. */
     private val turn = Mutex()
 
-    /** To its end, also when the screen that asked is gone meanwhile: else nobody would close the microphone. */
-    private suspend fun <T> step(block: suspend () -> T): T = scope.async { turn.withLock { block() } }.await()
+    /**
+     * To its end, also when the screen that asked is gone meanwhile: else nobody would close the microphone. It takes
+     * its turn before anything else, so that two steps go in the order they were asked for.
+     */
+    private fun <T> begun(block: suspend () -> T): Deferred<T> =
+        scope.async(start = CoroutineStart.UNDISPATCHED) { turn.withLock { block() } }
+
+    private suspend fun <T> step(block: suspend () -> T): T = begun(block).await()
 
     private class Session(val draft: VoiceDraftId, val chat: ChatId, val writer: WavWriter) {
         val levels = Levels()
@@ -140,7 +148,23 @@ constructor(
         }
     }
 
-    override suspend fun start(chat: ChatId, quoteId: String?): VoiceDraftId? = step { begin(chat, quoteId) }
+    override suspend fun start(chat: ChatId, quoteId: String?): VoiceDraftId? {
+        val made = begun { begin(chat, quoteId) }
+        return try {
+            made.await()
+        } catch (left: CancellationException) {
+            // Nobody holds the mic any more: nothing listens on.
+            scope.launch { made.await()?.let { drop(it) } }
+            throw left
+        }
+    }
+
+    private suspend fun drop(draft: VoiceDraftId) = step {
+        session?.takeIf { it.draft == draft }?.let {
+            halt(it)
+            forget(it)
+        } ?: Unit
+    }
 
     @Suppress("ReturnCount") // Each is a reason not to record.
     private suspend fun begin(chat: ChatId, quoteId: String?): VoiceDraftId? {

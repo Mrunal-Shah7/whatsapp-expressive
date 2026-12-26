@@ -63,6 +63,7 @@ class ExoAudioOutTest {
         out.play()
         idle()
         assertFalse("not without its notification", out.player.playWhenReady)
+        assertTrue("but its button says pause", out.state.value!!.playing)
         service.set(null)
         idle()
         assertTrue(out.player.playWhenReady)

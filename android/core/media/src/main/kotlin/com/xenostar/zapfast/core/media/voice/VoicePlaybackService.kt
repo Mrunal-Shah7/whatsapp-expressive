@@ -21,10 +21,13 @@ class VoicePlaybackService : MediaSessionService() {
 
     private var voice: VoiceSession? = null
 
+    /** It asked to be stopped: what plays by the time it is destroyed is another service's. */
+    private var leaving = false
+
     /** Whatever ended it, the service is not needed any more: a new note starts it again. */
     private val over = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
-            if (playbackState == Player.STATE_IDLE) stopSelf()
+            if (playbackState == Player.STATE_IDLE) leave()
         }
     }
 
@@ -45,12 +48,18 @@ class VoicePlaybackService : MediaSessionService() {
 
     private fun close() {
         out.stop()
+        leave()
+    }
+
+    private fun leave() {
+        leaving = true
         stopSelf()
     }
 
     override fun onDestroy() {
         out.player.removeListener(over)
-        out.stop()
+        // Taken away by Android: nothing plays on without a notification.
+        if (!leaving) out.stop()
         voice?.release()
         voice = null
         super.onDestroy()

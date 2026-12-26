@@ -48,7 +48,7 @@
 | T-07 | DI and state | Hilt, ViewModel + `StateFlow<UiState>`, Kotlin coroutines and Flows; unidirectional data flow |
 | T-08 | Media playback | **AndroidX Media3 (ExoPlayer)** for video, voice notes, GIF-MP4 and audio files. The core only downloads and decrypts to a file |
 | T-09 | Images | **Coil 3** (+ `coil-gif` for animated WebP on API 28+); Lottie stickers via **lottie-compose** **[VERIFY@M0: sticker JSON format compatibility]** |
-| T-10 | Voice recording | Kotlin `AudioRecord` captures 48 kHz mono PCM to a WAV file in `filesDir/zapfast/outgoing/`. `send_voice_file(chat, path, quoting)` has `zapfast-ffi` read the file and call the core's existing `SendVoice`, which encodes Opus (`voice::RATE = 48_000`). Rejected: passing all samples as one `Vec<f32>` (15 minutes is 172.8 MB of float PCM) |
+| T-10 | Voice recording | Kotlin `AudioRecord` captures 48 kHz mono PCM to a WAV file in `filesDir/voice/outgoing/`. `send_voice_file(caller, chat, path, quote_id)` has `zapfast-ffi` read the file and call the core's existing `SendVoice`, which encodes Opus (`voice::RATE = 48_000`). Rejected: passing all samples as one `Vec<f32>` (15 minutes is 172.8 MB of float PCM) |
 | T-11 | Call audio | Kotlin owns the audio I/O (`AudioRecord`/`AudioTrack` with the voice-communication source and usage, platform AEC/NS/AGC) and exchanges 16 kHz mono `i16` frames of 960 samples with the core's call engine. The core's software AEC (sonora AEC3) stays available as a fallback. Rejected: core audio I/O through cpal, which gets no platform AEC/NS/AGC on Android |
 | T-12 | Call video | CameraX `ImageAnalysis` (YUV_420_888 → I420) feeds the core's openh264 encoder; the core decodes the remote H.264 to I420, rendered via OpenGL ES in a `GLSurfaceView`/`AndroidExternalSurface`. Rejected for now: MediaCodec, since the core's encoder is openh264; MediaCodec stays the TR-3 fallback |
 | T-13 | Telecom | **androidx.core:core-telecom** `CallsManager` (self-managed VoIP calls) |
@@ -257,7 +257,7 @@ impl ZapCore {
     pub fn send(&self, command: FfiCommand);                 // fire-and-forget; queries too (§5.4)
     pub fn shutdown(&self, deadline_ms: u32) -> bool;
     // bulk/real-time data paths (never via FfiCommand):
-    pub fn send_voice_file(&self, chat: String, path: String, quoting: Option<FfiReplyTarget>); // WAV in filesDir (T-10)
+    pub fn send_voice_file(&self, caller: String, chat: String, path: String, quote_id: Option<String>) -> Result<(), FfiError>; // WAV in filesDir (T-10)
     pub fn call_push_mic(&self, frame: Vec<i16>);            // 960 samples @16 kHz
     pub fn call_pull_speaker(&self) -> Vec<i16>;             // 960 samples, zero-filled if starved
     pub fn call_push_camera(&self, frame: FfiI420Frame);
@@ -406,6 +406,7 @@ A stop that misses its 10 s deadline → CoreState.Failed; the process ends afte
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL"/>
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
 <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
 <uses-permission android:name="android.permission.WAKE_LOCK"/>
@@ -428,6 +429,8 @@ A stop that misses its 10 s deadline → CoreState.Failed; the process ends afte
       android:foregroundServiceType="remoteMessaging" android:exported="false"/>
   <service android:name=".service.CallService"
       android:foregroundServiceType="phoneCall|microphone|camera" android:exported="false"/>
+  <service android:name=".core.media.voice.VoicePlaybackService"
+      android:foregroundServiceType="mediaPlayback" android:exported="false"/>
   <receiver android:name=".service.BootReceiver" android:exported="false">
     <intent-filter>
       <action android:name="android.intent.action.BOOT_COMPLETED"/>
@@ -477,9 +480,9 @@ As built in change 006 ([spec](docs/changes/006-connection-service/spec.md)):
 
 ### 7.5 Voice messages (F-VOI-*)
 
-- **Record:** `AudioRecord(MIC, 48000, MONO, ENCODING_PCM_FLOAT)` on a dedicated thread, streaming to a WAV file in `filesDir/zapfast/outgoing/`. A live amplitude (RMS per 50 ms) feeds the waveform UI. The 15-minute cap matches WhatsApp. Preview (F-VOI-2) plays the file through Media3. On send → `ZapCore.send_voice_file(chat, path, quoting)`; the file survives a process kill and is deleted after `UploadEnded`.
+- **Record:** `AudioRecord(MIC, 48000, MONO, ENCODING_PCM_FLOAT)` on a dedicated thread, streaming to a WAV file in `filesDir/voice/outgoing/<draft>/`. A live amplitude (RMS per 50 ms) feeds the waveform UI. The 15-minute cap matches WhatsApp. Preview (F-VOI-2) plays the file through Media3. On send → `ZapCore.send_voice_file(caller, chat, path, quote_id)`; the file survives a process kill and is deleted once sent or deleted.
 - Cancel and lock gestures are implemented with `pointerInput` drag tracking, thresholds at 30% width (cancel) and 80 dp up (lock), with haptics at each threshold.
-- **Play:** Media3 with a `PlaybackParameters` speed of 1/1.5/2. The waveform comes from the `Voice` event (core-computed) or is computed on first play. The scrubber is the custom `WaveformSeekBar` (§8.6).
+- **Play:** Media3 with a `PlaybackParameters` speed of 1/1.5/2. The waveform comes with the message; one sent without it shows even bars (spec 029). The scrubber is the custom `WaveformSeekBar` (§8.6).
 - **Earpiece:** `SensorManager` `TYPE_PROXIMITY` plus `PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK`. Audio attributes switch to `USAGE_VOICE_COMMUNICATION` and route to the earpiece via `AudioManager.setCommunicationDevice` while near.
 - **Audio focus:** `AUDIOFOCUS_GAIN_TRANSIENT` for playback and recording (F-VOI-7).
 
@@ -615,7 +618,7 @@ fun ZapTheme(prefs: ThemePrefs, content: @Composable () -> Unit) {
 | `MessageBubble` | Slot API (content, quote, reactions, meta). `BubbleShape`; color by direction. Max width per DESIGN.md §6. Long-press and swipe-to-reply via `anchoredDraggable` with resistance and a haptic at 64 dp |
 | `ComposerPill` | A `Surface(shape = full)` floating with the insets in DESIGN.md §6; `BasicTextField` inside; leading emoji toggle, trailing attach and camera; `imePadding()` |
 | `MorphingActionButton` | 56 dp; `MorphShape(Cookie4Sided ↔ RoundedSquare)`; icon crossfade mic↔send; `HapticFeedback CONFIRM` |
-| `WaveformSeekBar` | Canvas bars (core waveform, normalized to 48 bars); played portion in `primary`, rest in `onSurfaceVariant` at 38%; drag to seek with SEGMENT_TICK haptics; a wavy-line style in the in-call/mini-player context to echo the reference |
+| `WaveformSeekBar` | Canvas bars (core waveform, normalized to 28 bars, DESIGN §8); played portion in `primary`, rest in `onSurfaceVariant` at 38%; drag to seek with SEGMENT_TICK haptics; a wavy-line style in the in-call/mini-player context to echo the reference |
 | `ReactionPill` | Overlaps the bubble's bottom edge; pop-in spring; counts |
 | `DoodleBackground` | Pre-rendered tile (`ImageBitmap` 512×512) from vector sources in `assets-src/`, tinted with `ColorFilter.tint(onSurface.copy(alpha = …))` at the alpha in DESIGN.md §3.4; drawn with `drawWithCache` as a repeated `ImageShader`; parallax offset tied to the list scroll |
 | `ShapeAvatar` | A circle in lists; hero `MaterialShape` in headers; initials fallback |
@@ -816,3 +819,4 @@ Status after change 004: 1 and 2 are met; 3 is met except `ZapTheme` (item 4), w
 | 2026-12-07 | 1.0.8 | Releases (change 008, TR-031; owner approved the wording in PR 16, 2026-12-07): §11.1 item 5 is the release build (single-use key, size reported, start-up check); §11.2 the core from the passing CI run, secrets in the `release` Environment, asset `zapfast-<version>-mapping.txt`, public repository, no Obtainium token |
 | 2026-12-22 | 1.0.9 | Locations without map tiles (change 035, TR-062; owner's answers to intent 035 question 4 and spec 035 question 3): §7.11 the sender's map picture or ZapFast's drawn map card, no place-name lookup; §12.3 Kotlin's only network call is GIF previews |
 | 2026-12-24 | 1.0.10 | App lock and locked chats (change 038, TR-066; owner accepted spec 038, PR 97): §7.8 search and the share picker always leave locked chats out, even while the folder is open; a locked conversation's hidden screens include its contact or group info and everything opened from it |
+| 2026-12-26 | 1.0.11 | Voice notes (change 029, TR-056; owner agreed, plan 029 question 1): §7.1 the media playback service and its permission; §7.5 even bars for notes sent without a waveform, recordings in `filesDir/voice/outgoing/`; T-10, §5.1 `send_voice_file` as built; §8.6 28 bars |

@@ -17,6 +17,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -171,20 +172,40 @@ class VoiceRecorderTest {
         assertEquals(RecorderState.Idle to emptyList<String>(), recorder.state.value to left)
     }
 
-    /** The screen that asked is gone: the microphone is closed all the same. */
+    /** The owner left while the microphone was opening: nobody holds it, so nothing records. */
     @Test
-    fun aStepIsFinishedWithoutWhoAskedForIt() = runTest {
+    fun aRecordingNobodyHoldsIsGone() = runTest {
         val recorder = recorder()
         val asking = backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { recorder.start(chat, null) }
         asking.cancel()
         runCurrent()
-        assertTrue(recorder.state.value is RecorderState.Recording)
+        assertEquals(RecorderState.Idle to emptyList<String>(), recorder.state.value to left)
+        assertEquals(1 to 1, mic.opened to mic.closed)
+        assertFalse(focus.held)
+    }
+
+    /** The screen that asked is gone: the microphone is closed all the same. */
+    @Test
+    fun aStepIsFinishedWithoutWhoAskedForIt() = runTest {
+        val recorder = recorder()
+        recorder.start(chat, null)
         speak(2.0)
         val stopping = backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { recorder.discard() }
         stopping.cancel()
         runCurrent()
         assertEquals(RecorderState.Idle to 1, recorder.state.value to mic.closed)
         assertFalse(focus.held)
+    }
+
+    /** A very quick tap: the end comes before the beginning is done, and still after it. */
+    @Test
+    fun stepsGoInTheOrderTheyWereAskedFor() = runTest {
+        val recorder = recorder()
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { recorder.start(chat, null) }
+        val stopped = backgroundScope.async(start = CoroutineStart.UNDISPATCHED) { recorder.stop() }
+        runCurrent()
+        assertEquals(StopResult.TooShort, stopped.await())
+        assertEquals(RecorderState.Idle, recorder.state.value)
     }
 
     /** One focus for both: who stops last must not give away the other's (AC-14, AC-19). */

@@ -119,7 +119,7 @@ constructor(@param:ApplicationContext private val context: Context) : AudioOut {
         MediaController.Builder(context, SessionToken(context, service)).buildAsync()
     }
 
-    /** It is to play once the service is there; a pause before that counts. */
+    /** It plays, or is to play once the service is there; a pause before that counts. */
     private var wanted = false
 
     /** It waits at its end, as [holdAtEnd] asked. */
@@ -132,6 +132,7 @@ constructor(@param:ApplicationContext private val context: Context) : AudioOut {
 
     private val listener = object : Player.Listener {
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            wanted = playWhenReady
             held = !playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM
         }
 
@@ -199,11 +200,13 @@ constructor(@param:ApplicationContext private val context: Context) : AudioOut {
                 stop()
             }
         }, context.mainExecutor)
+        publish()
     }
 
     override fun pause() {
         wanted = false
         player.pause()
+        publish()
     }
 
     override fun seekTo(ms: Long) {
@@ -267,7 +270,7 @@ constructor(@param:ApplicationContext private val context: Context) : AudioOut {
             val length = player.duration.takeIf { it != C.TIME_UNSET } ?: 0
             OutState(
                 messageId = it.messageId,
-                playing = player.playWhenReady && player.playbackState in sounding,
+                playing = wanted && player.playbackState in sounding,
                 positionMs = player.currentPosition,
                 durationMs = length,
                 // Held at its end it counts too: the next one is not there yet.

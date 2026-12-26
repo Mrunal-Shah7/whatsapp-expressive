@@ -75,6 +75,9 @@ internal class FakeForeground : AppForeground {
  */
 internal class FakeAudioOut : AudioOut {
     var later: (() -> Unit) -> Unit = { it() }
+
+    /** Whether it says only later what it has loaded: the player must not take the one before for it. */
+    var slowLoads = false
     override val state = MutableStateFlow<OutState?>(null)
     val loaded = mutableListOf<NowPlaying>()
     var next: NowPlaying? = null
@@ -88,7 +91,12 @@ internal class FakeAudioOut : AudioOut {
     }
 
     override fun load(path: String, nowPlaying: NowPlaying, next: Boolean) {
-        if (next) this.next = nowPlaying else put(nowPlaying, playing = false)
+        val put = { put(nowPlaying, playing = false) }
+        when {
+            next -> this.next = nowPlaying
+            slowLoads -> later(put)
+            else -> put()
+        }
     }
 
     override fun play() = change { it.copy(playing = true) }

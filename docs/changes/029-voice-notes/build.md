@@ -51,3 +51,44 @@ note's waveform, whether it was played, nor the chat's playback speed.
 ### Way back
 
 Revert the merge. The core's archive has no new data; the submodule goes back with the revert.
+
+## The engine: branch `feature/voice-engine`, from `feature/voice-bridge`. Built 2026-12-26.
+
+### Problem
+
+[Spec 029](spec.md): recording, playing, the run of unplayed notes, the notification, the earpiece, and recordings that are not lost.
+
+### Cause
+
+ZapFast had nothing that records, and only the players inside the conversation and the viewer.
+
+### Change
+
+- **`core:media`, package `voice`:** the recording file, the microphone, the phone's sound, the player with its service and notification,
+  the earpiece.
+- **`core:data`, package `voice`:** the recorder, unsent recordings, the player's rules and the run; `MediaRepository.fetch`; voice notes in
+  `UploadQueue`.
+- **Manifest:** the microphone, audio settings, wake lock and media playback permissions, and `VoicePlaybackService`.
+- **Docs:** the TRD lines the owner agreed to (plan question 1), reviews 04 and 10.
+
+### How it was checked
+
+- **Commands:** @@E-COMMANDS@@
+- **Hands-on:** none: no screen uses it.
+- **Run log:** none.
+
+### Found while building
+
+- The branch's review: 9 important and 5 small findings, all fixed, with tests (plan, "Decided while building"). Most were hidden by a fake
+  player that answered at once; it answers late now, as Android's does.
+- `RealCoreBridgeTest` failed now and then: it read lists while another thread added to them. Fixed.
+
+### Not checked
+
+- Real sound, in or out; the earpiece and the screen going dark; the notification; a headset; a call. All with the screens, on the
+  OnePlus (AC-7, AC-9, AC-14, AC-19).
+- Memory and storage on a 15-minute recording (AC-24).
+
+### Way back
+
+Revert the merge. `filesDir/voice/` then stays on the phone, unused, until ZapFast's data is cleared.

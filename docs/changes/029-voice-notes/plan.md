@@ -551,5 +551,8 @@ It will hold, for the screens on step 3a's conversation and composer and step 3b
     holder, so that the player and the recorder cannot give away each other's. The recorder's steps run to their end without
     whoever asked. The session tells other apps neither the chat nor the message (they are in the item's tag), and offers no
     previous or next. A player stopped from outside counts as closed.
+  - From the second look at those fixes (2 important, 4 small, all fixed): a recording whose asker is gone is dropped; the recorder's steps
+    go in the order they were asked for; a service that is on its way out leaves the next note alone. `PlaybackTest` plays silent
+    recordings through the real player on a device.
   - `VoicePlaybackService` is not exported (the plan said it is): only ZapFast connects to it, and headset buttons reach the session
     through Android. `MODIFY_AUDIO_SETTINGS` is declared for the earpiece.

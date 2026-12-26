@@ -296,7 +296,11 @@ constructor(
     private fun heard(playing: Boolean, item: Playable) {
         wasPlaying = playing
         when {
+            // A deleted one is never heard again.
+            playing && deleted -> out.pause()
+
             playing && !sounding -> if (!take(item)) out.pause()
+
             !playing && sounding -> quiet()
         }
     }

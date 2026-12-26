@@ -296,6 +296,7 @@ class VoicePlayerTest {
     /** The one before has ended, and the player says so until the new one is heard of. */
     @Test
     fun aRunNeverSkipsANote() = runTest {
+        out.slowLoads = true
         window(note("a"), note("b", path = null), note("c"))
         val file = CompletableDeferred<String?>()
         media.fetched = { _, _ -> file.await() }
@@ -323,6 +324,9 @@ class VoicePlayerTest {
         player.resume()
         runCurrent()
         assertFalse("and for good", player.state.value!!.playing)
+        out.play()
+        runCurrent()
+        assertFalse("from the notification too", player.state.value!!.playing)
         file.complete("/b")
         runCurrent()
         assertEquals("b" to true, player.state.value!!.let { it.messageId to it.playing })
