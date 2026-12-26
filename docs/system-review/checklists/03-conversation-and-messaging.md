@@ -47,6 +47,8 @@ the run made. A "You deleted this message" row can only be removed in WhatsApp i
 | CNV-31 | P | Pick files, open another chat, come back; then close the preview and discard | The preview is there again with its captions; discarding asks, and the typed text is still in the field | How it works: the send preview |
 | CNV-32 | P | Wi-Fi and data off, send a photo; then on again | "Waiting for connection", then it goes by itself | How it works: uploads |
 | CNV-33 | P | TalkBack and 200 % on the attach sheet, the preview and an upload | Every button is named and reachable; nothing is cut off | How it works: attaching |
+| CNV-34 | P | Copy a picture in the browser; hold a finger on the empty message box, Paste picture; then the same from the keyboard | Each opens the send preview with the picture; while a message is edited neither is offered | How it works: pasted and keyboard pictures |
+| CNV-35 | P | Crop a photo from each corner, rotate it, Done; open the editor again, Reset, Cancel; send | The preview shows the frame; Cancel keeps the last Done; dragging at the screen's side does not go back; what arrives is what was framed | How it works: crop and rotate |
 
 ## YOU
 

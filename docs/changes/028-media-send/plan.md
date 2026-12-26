@@ -985,3 +985,11 @@ word and confirmed in the morning.
     Android refused both, though the right had been given. The same PDF opened from official WhatsApp is refused in the same way: it
     is this phone's Android 17 (a custom build), not ZapFast. Naming those apps in the manifest (`queries`) changed nothing and was
     taken out again. Nothing of ZapFast's changed for it; a cancelled camera leaves the chat as it was.
+- 2026-12-26, the last part (part 2, P2):
+  - The trial: "Paste picture" shows on the phone also in an empty field, and the phone's keyboard inserts a copied picture. Both stay.
+  - `DraftItem.large` is back, for an edited photo only: the page shows the photo as picked by itself, but an edit needs a picture.
+  - An edit whose pictures cannot be made leaves the photo as it was, with "Couldn't read the file".
+  - The crop editor's Cancel and Done stand above the photo, Rotate and Reset below it: four in a row did not fit at 200 % text.
+  - Dragging a corner at the screen's side went back instead. Android keeps at most 200 dp of each side free of that gesture, so it is
+    asked for the handles alone, and the photo stands 32 dp in.
+  - Save and Share are in `FileKeeper`; every notice of the chat goes through one function, for the view model's size.
