@@ -57,7 +57,7 @@ Not a bug: the bridge had no command for files, and the core told a sender only 
   pull request's branch, which changes none of what they test). Before the review's fixes: 34 tests, 0 failures.
 - **APK:** the release APK is 48.50 MB, 86 KB more than before Media3's Transformer came in.
 - **Hands-on, second pull request:** Share and Save in the viewer are for the owner's next run.
-- **Third pull request:** `spotlessCheck detekt lint test verifyRoborazziDebug :app:assembleDebug`: 1329 tests in 171 classes, 0
+- **Third pull request:** `spotlessCheck detekt lint test verifyRoborazziDebug :app:assembleDebug`: 1328 tests in 171 classes, 0
   failures; 279 images, looked at beside DESIGN's AttachSheet and SendPreview. The owner accepted the screens (2026-12-26).
 - **Review of the third** (a fresh reader): 3 important, 5 small; all fixed, with tests (plan, "Decided while building").
 - **Hands-on, third** (the OnePlus over Wi-Fi, a compiled release build, only the "You" chat, made-up files, 2026-12-26): a photo and a

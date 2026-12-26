@@ -11,7 +11,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -21,27 +20,25 @@ class CameraFilesTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val files = AndroidCameraFiles(context, UploadFolder(context))
 
-    /** FileProvider knows only "/" between folders: on Windows it finds none of them. CI runs these. */
-    @Before
-    fun whereFileProviderWorks() = assumeTrue(File.separatorChar == '/')
-
+    /**
+     * One test, because FileProvider keeps the first test's folder for the whole run. It knows only "/" between
+     * folders, so on Windows it finds none of them: CI runs this.
+     */
     @Test
     fun theCameraWritesToTheFile() {
-        val file = files.next(video = false)
-        assertEquals("content", file.uri.toUri().scheme)
-        assertTrue(file.path.endsWith(".jpg"))
-        context.contentResolver.openOutputStream(file.uri.toUri())!!.use { it.write(byteArrayOf(1, 2, 3)) }
-        assertTrue(files.taken(file.path))
-        assertEquals(3L, File(file.path).length())
-        files.delete(file.path)
-        assertFalse(File(file.path).exists())
-    }
+        assumeTrue(File.separatorChar == '/')
+        val photo = files.next(video = false)
+        assertEquals("content", photo.uri.toUri().scheme)
+        assertTrue(photo.path.endsWith(".jpg"))
+        context.contentResolver.openOutputStream(photo.uri.toUri())!!.use { it.write(byteArrayOf(1, 2, 3)) }
+        assertTrue(files.taken(photo.path))
+        assertEquals(3L, File(photo.path).length())
+        files.delete(photo.path)
+        assertFalse(File(photo.path).exists())
 
-    @Test
-    fun nothingTakenLeavesNothing() {
-        val file = files.next(video = true)
-        assertTrue(file.path.endsWith(".mp4"))
-        assertFalse(files.taken(file.path))
-        assertFalse(File(file.path).exists())
+        val video = files.next(video = true)
+        assertTrue(video.path.endsWith(".mp4"))
+        assertFalse("nothing was taken", files.taken(video.path))
+        assertFalse("nothing is left", File(video.path).exists())
     }
 }
