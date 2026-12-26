@@ -113,6 +113,8 @@ class ViewerHooks(
     val onEnterPip: () -> Unit = {},
     /** The picture-in-picture window's play/pause action. */
     val playPause: Flow<Unit> = emptyFlow(),
+    /** The sound of a video, by its message: the route's own (change 029). */
+    val sound: (String) -> VideoSound = { VideoSound() },
     /** Whether the viewer shows and hides the system bars; the sample host keeps them hidden (change 023). */
     val ownsSystemBars: Boolean = true
 )
@@ -159,7 +161,14 @@ fun MediaViewerRoute(
         onOpenWith = { viewModel.openWith(it) },
         onPage = viewModel::pageShown,
         openedId = request.messageId,
-        hooks = hooks,
+        hooks = ViewerHooks(
+            hooks.pipActive,
+            hooks.onPip,
+            hooks.onEnterPip,
+            hooks.playPause,
+            { id -> VideoSound({ on -> viewModel.onSounding(id, on) }, viewModel.quiet) },
+            hooks.ownsSystemBars
+        ),
         actions =
             ViewerActions(
                 onReply = {
@@ -260,7 +269,8 @@ fun ViewerScreen(
                         onCantPlay = { onOpenWith(shown) },
                         onCaption = { sheet = shown.id },
                         onStarted = { if (shown.id == openedId) started = true },
-                        playPause = hooks.playPause
+                        playPause = hooks.playPause,
+                        sound = hooks.sound(shown.id)
                     ),
                     pipActive = hooks.pipActive,
                     active = shown.id == restingOn,

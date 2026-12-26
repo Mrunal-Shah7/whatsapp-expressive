@@ -75,8 +75,28 @@ class PlayerHooks(
     val onCaption: () -> Unit = {},
     /** The player was made: the opened video starts by itself once, not again when swiped back to. */
     val onStarted: () -> Unit = {},
-    val playPause: Flow<Unit> = emptyFlow()
+    val playPause: Flow<Unit> = emptyFlow(),
+    val sound: VideoSound = VideoSound()
 )
+
+/** One sound at a time in ZapFast (change 029). */
+class VideoSound(
+    /** Whether the video is heard: it plays, and is not muted. */
+    val onSounding: (Boolean) -> Unit = {},
+    /** Another sound has started. */
+    val quiet: Flow<Unit> = emptyFlow()
+)
+
+@Composable
+private fun OneSoundEffects(playback: VideoPlayback, active: Boolean, sound: VideoSound) {
+    val latest by rememberUpdatedState(sound)
+    val heard = active && playback.playing && !playback.muted
+    DisposableEffect(playback, heard) {
+        if (heard) latest.onSounding(true)
+        onDispose { if (heard) latest.onSounding(false) }
+    }
+    LaunchedEffect(playback) { latest.quiet.collect { if (!playback.muted) playback.player.pause() } }
+}
 
 /**
  * A downloaded video full screen (plan 019, "Player"): its own player, released when the page leaves, starting at
@@ -140,6 +160,7 @@ internal fun PlayerPage(
     LaunchedEffect(playback, active) {
         if (active) latest.playPause.collect { playback.toggle() } else playback.player.pause()
     }
+    OneSoundEffects(playback, active, hooks.sound)
     LaunchedEffect(playback, active, playback.playing, playback.size) {
         val size = playback.size
         if (active) {

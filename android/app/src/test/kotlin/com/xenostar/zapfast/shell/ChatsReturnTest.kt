@@ -89,7 +89,8 @@ class ChatsReturnTest {
                         }
                     },
                     viewer = { _, _, _ -> },
-                    pictureInPictureClosed = { emptyFlow() }
+                    pictureInPictureClosed = { emptyFlow() },
+                    voice = { ShellVoice() }
                 )
             }
         }

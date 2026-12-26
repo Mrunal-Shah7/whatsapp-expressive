@@ -16,11 +16,13 @@
         android:theme="@android:style/Theme.Material.NoActionBar">
 
         <!-- Change 019: a video keeps playing in picture-in-picture; rotating or entering it does not recreate the
-             activity (Compose screens follow configuration changes). -->
+             activity (Compose screens follow configuration changes). Change 029: singleTop, so that a tap on a
+             notification reaches the screen that is open. -->
         <activity
             android:name=".MainActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:exported="true"
+            android:launchMode="singleTop"
             android:supportsPictureInPicture="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

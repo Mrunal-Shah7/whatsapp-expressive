@@ -23,6 +23,8 @@ import com.xenostar.zapfast.core.data.media.MediaGone
 import com.xenostar.zapfast.core.data.media.MediaRepository
 import com.xenostar.zapfast.core.data.media.MediaSaver
 import com.xenostar.zapfast.core.data.media.SaveResult
+import com.xenostar.zapfast.core.data.voice.AppSound
+import com.xenostar.zapfast.core.data.voice.SoundOwner
 import com.xenostar.zapfast.core.data.writable
 import com.xenostar.zapfast.core.model.AlbumItem
 import com.xenostar.zapfast.core.model.ChatMessage
@@ -52,6 +54,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -120,8 +123,18 @@ constructor(
     private val opener: FileOpener,
     private val sharer: FileSharer,
     private val saver: MediaSaver,
+    private val sound: AppSound,
     @ApplicationContext context: Context
 ) : ViewModel() {
+    /** Another sound has started: a voice note from the notification's button, say. */
+    val quiet: Flow<Unit> = sound.owner.filter { it != null && it !is SoundOwner.Video }.map { }
+
+    /** The video [id] is heard, or is not any more. */
+    fun onSounding(id: String, on: Boolean) {
+        val own = SoundOwner.Video(MediaKey(request.chat, id))
+        if (on) sound.claim(own) else sound.release(own)
+    }
+
     @AssistedFactory
     interface Factory {
         fun create(request: ViewerRequest): ViewerViewModel

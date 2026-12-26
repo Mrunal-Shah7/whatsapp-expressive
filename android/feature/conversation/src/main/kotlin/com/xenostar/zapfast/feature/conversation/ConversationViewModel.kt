@@ -32,6 +32,7 @@ import com.xenostar.zapfast.core.data.media.FileOpener
 import com.xenostar.zapfast.core.data.media.MediaRepository
 import com.xenostar.zapfast.core.data.upload.CameraFiles
 import com.xenostar.zapfast.core.data.upload.UploadRepository
+import com.xenostar.zapfast.core.data.voice.Playable
 import com.xenostar.zapfast.core.data.writable
 import com.xenostar.zapfast.core.designsystem.component.AttachPage
 import com.xenostar.zapfast.core.model.ChatId
@@ -344,6 +345,11 @@ constructor(
                 .collect { if (it) replies.take(chat)?.let { ref -> replyFromViewer(ref) } }
         }
         viewModelScope.launch {
+            combine(voiceParts.requests.asked, conversation) { ref, window -> ref?.chat == chat && window.loaded }
+                .distinctUntilChanged()
+                .collect { if (it) voiceParts.requests.take(chat)?.let(::openAt) }
+        }
+        viewModelScope.launch {
             actions.outcomes.collect { if (it.chat == chat && session.value != null) tell(it.failure.words()) }
         }
         viewModelScope.launch {
@@ -414,6 +420,13 @@ constructor(
             askedEmpty = true
             repository.askPhone(chat)
         }
+    }
+
+    /** To a message asked for from outside. An own note that is not sent yet is no message: the chat is enough. */
+    private fun openAt(ref: MessageRef) {
+        // Else the list would go on to the unread divider.
+        if (openAt == null) openAt = OpenAt.Newest
+        if (!Playable.isUnsent(ref.id)) repository.jumpTo(ref)
     }
 
     private fun keepSelected(window: Conversation) {

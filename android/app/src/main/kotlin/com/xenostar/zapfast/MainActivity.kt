@@ -21,8 +21,10 @@ import com.xenostar.zapfast.core.data.AcknowledgmentStore
 import com.xenostar.zapfast.core.data.LinkedStore
 import com.xenostar.zapfast.core.data.PictureInPicture
 import com.xenostar.zapfast.core.data.PipParams
+import com.xenostar.zapfast.core.data.voice.OpenRequests
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
+import com.xenostar.zapfast.core.model.OpenChat
 import com.xenostar.zapfast.feature.onboarding.OnboardingHost
 import com.xenostar.zapfast.service.ConnectionServiceStarter
 import com.xenostar.zapfast.shell.MainShell
@@ -43,6 +45,8 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var pictureInPicture: PictureInPicture
 
+    @Inject lateinit var requests: OpenRequests
+
     /** The picture-in-picture window's play/pause button (change 019). */
     private val playPause =
         object : BroadcastReceiver() {
@@ -51,6 +55,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        takeRequest(restored = savedInstanceState != null)
         enableEdgeToEdge()
         ContextCompat.registerReceiver(
             this,
@@ -72,6 +77,19 @@ class MainActivity : ComponentActivity() {
                 })
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        takeRequest(restored = false)
+    }
+
+    /** Once: the intent stays with the activity. It only ever opens one of the owner's own chats. */
+    private fun takeRequest(restored: Boolean) {
+        openRequestOf(intent, restored)?.let(requests::ask)
+        intent?.removeExtra(OpenChat.EXTRA_CHAT)
+        intent?.removeExtra(OpenChat.EXTRA_MESSAGE)
     }
 
     override fun onDestroy() {

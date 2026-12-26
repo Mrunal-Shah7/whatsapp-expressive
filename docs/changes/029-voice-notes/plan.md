@@ -857,5 +857,15 @@ Each step leaves the checks passing. Riskiest: step 4, one touch kept from the m
     recordings through the real player on a device.
 - 2026-12-26, from the review of part 2: a recording cut short gets its sizes put right when it is restored; players would have played nothing.
 - 2026-12-26 (owner): tests rotate between the OnePlus and the Moto, so the checks the spec asks of both phones are done on both.
+- 2026-12-26, the screens (part 2):
+  - `VoiceController` became `SoundsController` (playing) and `RecordingController` (recording), behind `ChatVoice`; what they need is
+    injected as `VoiceParts`. `VoiceNotes.leave` takes the reply too, for the note that is kept.
+  - The pair in the panel is drawn in `RecordingPanel.kt`; there is no `ZapActionPair`. `PreviewOut` has its own small state.
+  - A sound's bubble offers its actions to TalkBack; while there is a recording, select, react and delete are still read out and do nothing,
+    and forward pauses it.
+  - The hold is measured from where the finger went down, in the window. `VoiceUi` carries a hook with which a test counts compositions.
+  - A damaged file says "Couldn't play this message", for a voice note and an audio file alike.
+  - The shell's part is `ShellVoice` with its view model: it holds a request back while another chat has a recording.
+  - The full-screen video claims its sound while it is heard, and gives it back when it is paused or muted (`VideoSound`).
   - `VoicePlaybackService` is not exported (the plan said it is): only ZapFast connects to it, and headset buttons reach the session
     through Android. `MODIFY_AUDIO_SETTINGS` is declared for the earpiece.

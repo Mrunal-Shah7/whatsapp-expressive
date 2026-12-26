@@ -9,6 +9,9 @@ import com.xenostar.zapfast.core.data.PhoneHistory
 import com.xenostar.zapfast.core.data.ReplyRequests
 import com.xenostar.zapfast.core.data.VisibleChat
 import com.xenostar.zapfast.core.data.media.Handover
+import com.xenostar.zapfast.core.data.voice.AppSound
+import com.xenostar.zapfast.core.data.voice.OpenRequests
+import com.xenostar.zapfast.core.data.voice.SoundOwner
 import com.xenostar.zapfast.core.model.Attachment
 import com.xenostar.zapfast.core.model.ChatActivity
 import com.xenostar.zapfast.core.model.ChatId
@@ -20,6 +23,7 @@ import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MediaKey
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
+import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.Presence
 import com.xenostar.zapfast.core.model.Quote
 import com.xenostar.zapfast.core.model.Refusal
@@ -71,6 +75,8 @@ class ConversationViewModelTest {
     private val media = FakeMediaRepository()
     private val opened = mutableListOf<String>()
     private var handover = Handover.Opened
+    private val requests = OpenRequests()
+    private val sound = AppSound()
 
     private fun viewModel(chat: ChatId = maya.id) = ConversationViewModel(
         chat.value, conversations, chats, link, visible, {
@@ -78,7 +84,7 @@ class ConversationViewModelTest {
         }, context, main.dispatcher, composer, java.time.Clock.systemUTC(), media,
         FakeMessageActionsRepository(), FakeTextClipboard(), ReplyRequests(),
         FakeForwardRepository(), FakePinRepository(), FakeUploadRepository(), attaching(), keeping(),
-        voiceParts()
+        voiceParts(requests = requests, sound = sound)
     ) { path, _, _ ->
         opened += path
         handover
@@ -568,5 +574,42 @@ class ConversationViewModelTest {
         composer.refusals.emit(refusal)
         runCurrent()
         assertEquals("under the viewer", 1, failures)
+    }
+
+    /** AC-8, AC-9 (spec 029): to the message, once the chat is there; an unsent note is none. */
+    @Test
+    fun aRequestGoesToItsMessage() = test { vm ->
+        val window = conversations.window(maya.id)
+        requests.ask(MessageRef(group.id, "x"))
+        requests.ask(MessageRef(maya.id, "m5"))
+        window.value = Conversation(SampleConversations.mayaMessages, loaded = true)
+        runCurrent()
+        assertEquals(MessageRef(maya.id, "m5"), conversations.jumpedTo)
+        assertEquals(null, requests.asked.value)
+        requests.ask(MessageRef(maya.id, "u:one"))
+        runCurrent()
+        assertEquals("the chat is enough", 1, conversations.jumps.size)
+        requests.ask(MessageRef(group.id, "x"))
+        runCurrent()
+        assertEquals("another chat's is left for it", MessageRef(group.id, "x"), requests.asked.value)
+        assertEquals(maya.id, vm.chat)
+    }
+
+    /** AC-19: the inline video has the sound, and gives way to a voice note. */
+    @Test
+    fun oneSoundAtATime() = test { vm ->
+        backgroundScope.launch { vm.media.collect {} }
+        vm.onMediaTap(mediaMessage(MediaKind.Video, path = "/v"))
+        runCurrent()
+        assertEquals(SoundOwner.Video(MediaKey(maya.id, "media1")), sound.owner.value)
+        sound.claim(SoundOwner.Voice(MediaKey(maya.id, "m5")))
+        runCurrent()
+        assertEquals(null, vm.media.value.playing)
+        assertEquals("not taken back", SoundOwner.Voice(MediaKey(maya.id, "m5")), sound.owner.value)
+        vm.onMediaTap(mediaMessage(MediaKind.Video, path = "/v"))
+        runCurrent()
+        vm.onPausePlayback()
+        runCurrent()
+        assertEquals(null, sound.owner.value)
     }
 }

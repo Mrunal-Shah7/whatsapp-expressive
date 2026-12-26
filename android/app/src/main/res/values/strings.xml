@@ -12,4 +12,10 @@
     <string name="placeholder_settings">Settings will live here.</string>
     <string name="pip_play">Play</string>
     <string name="pip_pause">Pause</string>
+    <!-- The card of what plays after its chat was left (change 029): "Voice message · 0:17 / 0:42". -->
+    <string name="card_voice">Voice message</string>
+    <string name="card_audio">Audio</string>
+    <string name="card_position">%1$s · %2$s / %3$s</string>
+    <string name="card_open">Open chat</string>
+    <string name="card_close">Close</string>
 </resources>

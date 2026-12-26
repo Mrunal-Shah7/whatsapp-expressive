@@ -50,6 +50,7 @@ import com.xenostar.zapfast.feature.onboarding.link.LinkUiState
 import com.xenostar.zapfast.feature.onboarding.link.ShownCode
 import com.xenostar.zapfast.shell.MainShell
 import com.xenostar.zapfast.shell.MainShellViewModel
+import com.xenostar.zapfast.shell.ShellVoice
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -112,7 +113,8 @@ private fun ChatsPage(events: Flow<String>) {
             SampleConversationPage(chat, events, exits.onBack, id, chatList.name(id))
         },
         viewer = { _, _, _ -> },
-        pictureInPictureClosed = { emptyFlow() }
+        pictureInPictureClosed = { emptyFlow() },
+        voice = { ShellVoice() }
     )
 }
 

@@ -121,7 +121,7 @@ fun FloatingOngoingCard(
         border = contrastBorder()
     ) {
         Row(
-            Modifier.padding(horizontal = 16.dp),
+            Modifier.padding(start = 12.dp, end = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

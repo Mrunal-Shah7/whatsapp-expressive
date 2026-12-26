@@ -13,6 +13,8 @@ import com.xenostar.zapfast.core.data.VisibleChat
 import com.xenostar.zapfast.core.data.media.Handover
 import com.xenostar.zapfast.core.data.media.MediaGone
 import com.xenostar.zapfast.core.data.media.SaveResult
+import com.xenostar.zapfast.core.data.voice.AppSound
+import com.xenostar.zapfast.core.data.voice.SoundOwner
 import com.xenostar.zapfast.core.model.AlbumItem
 import com.xenostar.zapfast.core.model.Attachment
 import com.xenostar.zapfast.core.model.CoreState
@@ -92,6 +94,8 @@ class ViewerViewModelTest {
         )
     )
 
+    private val sound = AppSound()
+
     private fun album(id: String, timeMs: Long, video: Boolean = false) =
         AlbumItem(id, timeMs, video, null, null, "", false, null, 1080, 1920, null, 0L, "image/jpeg")
 
@@ -127,6 +131,7 @@ class ViewerViewModelTest {
                 saves += path to kind
                 saving.await()
             },
+            sound,
             context
         )
         backgroundScope.launch { vm.state.collect {} }
@@ -381,5 +386,19 @@ class ViewerViewModelTest {
         media.gone.emit(MediaGone.Back(MediaKey(chat, "p1")))
         runCurrent()
         assertEquals(listOf("p0", "p1"), vm.state.value.items.map { it.id })
+    }
+
+    /** AC-19 (spec 029): a heard video has the sound; a voice note started meanwhile quiets it. */
+    @Test
+    fun oneSoundAtATime() = test { vm ->
+        var quieted = 0
+        backgroundScope.launch { vm.quiet.collect { quieted++ } }
+        vm.onSounding("v", true)
+        runCurrent()
+        assertEquals(SoundOwner.Video(MediaKey(chat, "v")) to 0, sound.owner.value to quieted)
+        sound.claim(SoundOwner.Voice(MediaKey(chat, "m")))
+        runCurrent()
+        vm.onSounding("v", false)
+        assertEquals(SoundOwner.Voice(MediaKey(chat, "m")) to 1, sound.owner.value to quieted)
     }
 }

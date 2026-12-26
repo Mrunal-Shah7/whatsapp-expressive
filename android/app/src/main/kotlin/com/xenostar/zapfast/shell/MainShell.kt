@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
@@ -64,6 +66,8 @@ import com.xenostar.zapfast.feature.mediaviewer.ViewerHooks
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /** An entry of the shell's back stack: a top-level destination or a conversation (change 016). */
 sealed interface ShellKey
@@ -126,6 +130,11 @@ constructor() : ViewModel() {
         if (stack.lastOrNull() == key) return
         if (stack.lastOrNull() is ConversationKey) stack.removeAt(stack.lastIndex)
         stack.add(key)
+    }
+
+    /** Closes what lies over the conversation, for a question it has. */
+    fun showConversation() {
+        while (stack.last() !is ConversationKey && stack.last() !is TopLevelKey) stack.removeAt(stack.lastIndex)
     }
 
     /** Opens the viewer over the conversation of its chat; a viewer already on top is replaced. */
@@ -216,12 +225,25 @@ fun MainShell(
     forward: @Composable (ForwardRequest, () -> Unit) -> Unit = { request, onDone -> ForwardRoute(request, onDone) },
     info: @Composable (MessageRef, () -> Unit) -> Unit = { ref, onBack -> MessageInfoRoute(ref, onBack) },
     send: @Composable (ChatId, () -> Unit) -> Unit = { chat, onDone -> SendRoute(chat.value, onDone) },
-    pictureInPictureClosed: @Composable () -> Flow<Unit> = { hiltViewModel<PictureInPictureViewModel>().closed }
+    pictureInPictureClosed: @Composable () -> Flow<Unit> = { hiltViewModel<PictureInPictureViewModel>().closed },
+    voice: @Composable () -> ShellVoice = { hiltViewModel<ShellVoiceViewModel>().voice }
 ) {
     val closed = pictureInPictureClosed()
     LaunchedEffect(closed) { closed.collect { viewModel.closeViewer() } }
+    val sounds = voice()
+    LaunchedEffect(sounds) {
+        sounds.openings.collect { opening ->
+            when (opening) {
+                is Opening.Open -> viewModel.open(opening.chat)
+                Opening.ShowQuestion -> viewModel.showConversation()
+            }
+        }
+    }
     val navBar = rememberZapNavBarState()
-    val bottom = NavBarRoom + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val barRoom = NavBarRoom + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val playing by remember(sounds) { sounds.playback.map { it != null }.distinctUntilChanged() }
+        .collectAsState(sounds.playback.value != null)
+    val bottom = if (playing) barRoom + PlayerCardRoom else barRoom
     val items =
         listOf(
             ZapNavItem(ZapIcons.Chat, stringResource(R.string.nav_chats)),
@@ -304,6 +326,12 @@ fun MainShell(
                     }
             )
         }
+        PlayerCard(
+            sounds,
+            shown = viewModel.top is TopLevelKey,
+            barHidden = navBar.hidden,
+            Modifier.align(Alignment.BottomCenter).padding(bottom = barRoom)
+        )
         FadingNavBar(
             shown = viewModel.top is TopLevelKey,
             items = items,

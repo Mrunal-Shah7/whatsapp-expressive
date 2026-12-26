@@ -122,7 +122,8 @@ class MainShellTest {
             forward = { request, onDone -> Text("Forward ${request.ids}", Modifier.clickable(onClick = onDone)) },
             info = { ref, onBack -> Text("Info ${ref.id}", Modifier.clickable(onClick = onBack)) },
             send = { to, onDone -> Text("Send to ${to.value}", Modifier.clickable(onClick = onDone)) },
-            pictureInPictureClosed = { emptyFlow() }
+            pictureInPictureClosed = { emptyFlow() },
+            voice = { ShellVoice() }
         )
     }
 
@@ -235,7 +236,8 @@ class MainShellTest {
                     chats = { _, _, _ -> },
                     conversation = { _, _, _ -> },
                     forward = { _, _ -> Text("Forward ${rememberSaveable { ++made }}") },
-                    pictureInPictureClosed = { emptyFlow() }
+                    pictureInPictureClosed = { emptyFlow() },
+                    voice = { ShellVoice() }
                 )
             }
         }
