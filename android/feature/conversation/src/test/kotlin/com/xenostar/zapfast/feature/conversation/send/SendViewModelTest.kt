@@ -4,8 +4,10 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.data.upload.MediaSent
 import com.xenostar.zapfast.core.data.upload.SentMedia
+import com.xenostar.zapfast.core.model.CropFrame
 import com.xenostar.zapfast.core.model.DraftItem
 import com.xenostar.zapfast.core.model.DraftReply
+import com.xenostar.zapfast.core.model.PhotoEdit
 import com.xenostar.zapfast.core.model.PickResult
 import com.xenostar.zapfast.core.model.SendDraft
 import com.xenostar.zapfast.core.model.SendItem
@@ -139,6 +141,36 @@ class SendViewModelTest {
         assertEquals(listOf(maya.id), drafts.discarded)
         assertEquals(listOf<SendEffect>(SendEffect.Leave), effects)
         assertTrue(uploads.batches.isEmpty())
+    }
+
+    /** AC-7: the editor starts from the last Done; Cancel leaves the photo as it was. */
+    @Test
+    fun cropAndRotate() = previewing(draft(item("a"), item("v", "video/mp4"))) { vm ->
+        assertTrue(vm.state.value.showsCrop)
+        vm.onCrop()
+        runCurrent()
+        assertEquals("a" to CropFrame(), vm.state.value.crop?.let { it.id to it.frame })
+        vm.onCropFrame(CropFrame().turned())
+        vm.onCropCancel()
+        runCurrent()
+        assertNull(vm.state.value.crop)
+        assertTrue(drafts.edits.isEmpty())
+        vm.onCrop()
+        vm.onCropFrame(CropFrame().turned())
+        vm.onCropDone()
+        assertEquals(listOf("a" to PhotoEdit(1, null)), drafts.edits)
+        vm.onCrop()
+        runCurrent()
+        assertEquals(1, vm.state.value.crop?.frame?.turns)
+        vm.onCropFrame(CropFrame())
+        vm.onCropDone()
+        assertEquals("a" to null, drafts.edits.last())
+        vm.onShow("v")
+        runCurrent()
+        assertFalse("videos are sent uncut", vm.state.value.showsCrop)
+        vm.onCrop()
+        runCurrent()
+        assertNull(vm.state.value.crop)
     }
 
     /** The last item taken out, or the phone unlinked. */

@@ -43,6 +43,8 @@ import com.xenostar.zapfast.core.designsystem.theme.OnBlackColors
 import com.xenostar.zapfast.core.model.SendOrigin
 import com.xenostar.zapfast.feature.conversation.R
 import com.xenostar.zapfast.feature.conversation.attach.rememberAttach
+import com.xenostar.zapfast.feature.conversation.send.crop.CropCallbacks
+import com.xenostar.zapfast.feature.conversation.send.crop.CropEditor
 import kotlinx.coroutines.flow.collectLatest
 
 private val PagerMost = 440.dp
@@ -63,7 +65,9 @@ class SendCallbacks(
     val onViewOnce: () -> Unit = {},
     val onRemove: (String) -> Unit = {},
     val onAdd: () -> Unit = {},
-    val onSend: () -> Boolean? = { true }
+    val onSend: () -> Boolean? = { true },
+    val onCrop: () -> Unit = {},
+    val cropping: CropCallbacks = CropCallbacks()
 )
 
 /** The send preview of [chatId], over its conversation; [onDone] leaves, sent or not. */
@@ -106,7 +110,13 @@ internal fun SendRoute(viewModel: SendViewModel, onDone: () -> Unit) {
             onViewOnce = viewModel::onViewOnce,
             onRemove = viewModel::onRemove,
             onAdd = { if (state.origin == SendOrigin.Document) attach.document() else attach.gallery() },
-            onSend = viewModel::onSend
+            onSend = viewModel::onSend,
+            onCrop = viewModel::onCrop,
+            cropping = CropCallbacks(
+                onFrame = viewModel::onCropFrame,
+                onCancel = viewModel::onCropCancel,
+                onDone = viewModel::onCropDone
+            )
         ),
         snackbars = snackbars
     )
@@ -131,7 +141,14 @@ fun SendScreen(
         state.items.size
     }
     FollowCurrent(pager, state) { latest.onShow(it) }
-    LaunchedEffect(state.current) { if (player.item != null && player.item != state.current) player.stop() }
+    LaunchedEffect(state.current) {
+        if (player.item != null &&
+            player.item != state.current
+        ) {
+            player.stop()
+        }
+    }
+    if (state.crop != null) return@OnBlackColors CropEditor(state.crop, callbacks.cropping, modifier)
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLowest)) {
         BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding()) {
             Stacked(

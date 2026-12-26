@@ -76,7 +76,7 @@ class ConversationViewModelTest {
             SampleChats.ZONE
         }, context, main.dispatcher, composer, java.time.Clock.systemUTC(), media,
         FakeMessageActionsRepository(), FakeTextClipboard(), ReplyRequests(),
-        FakeForwardRepository(), FakePinRepository(), FakeUploadRepository(), attaching()
+        FakeForwardRepository(), FakePinRepository(), FakeUploadRepository(), attaching(), keeping()
     ) { path, _, _ ->
         opened += path
         handover

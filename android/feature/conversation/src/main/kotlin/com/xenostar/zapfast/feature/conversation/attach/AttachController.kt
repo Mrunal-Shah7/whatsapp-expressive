@@ -51,11 +51,11 @@ internal class AttachController(
     fun setHd(on: Boolean) = attaching.hd.set(on)
 
     /** Files to send: they go to the send preview, with the field's text and reply. */
-    fun picked(sources: List<String>, origin: SendOrigin) {
-        if (sources.isEmpty()) return
+    fun picked(sources: List<String>, origin: SendOrigin, done: () -> Unit = {}) {
+        if (sources.isEmpty()) return done()
         val (typed, reply) = composer.forMedia()
         taken = typed
-        attaching.drafts.add(chat, sources, origin, typed, reply)
+        attaching.drafts.add(chat, sources, origin, typed, reply, done)
         composer.attach(null)
     }
 

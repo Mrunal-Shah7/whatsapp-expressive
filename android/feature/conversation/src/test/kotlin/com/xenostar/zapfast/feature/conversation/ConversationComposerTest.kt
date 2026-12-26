@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -39,6 +40,18 @@ class ConversationComposerTest {
     )
 
     private fun show(state: ComposerUi) = rule.setContent { ZapTheme { ConversationComposer(state, callbacks) } }
+
+    /** Review of change 028: an edit made a new field, and the keyboard closed. */
+    @Test
+    fun theFieldStaysThroughAnEdit() {
+        var state by mutableStateOf(ComposerUi())
+        rule.setContent { ZapTheme { ConversationComposer(state, callbacks) } }
+        rule.onNode(hasSetTextAction()).performClick().assertIsFocused()
+        state = state.copy(mode = ComposerUi.Mode.Edit("m", "Hi"))
+        rule.onNode(hasSetTextAction()).assertIsFocused()
+        state = state.copy(mode = ComposerUi.Mode.Normal)
+        rule.onNode(hasSetTextAction()).assertIsFocused()
+    }
 
     /** AC-1: a field, no emoji, and a mic that reads as unavailable. */
     @Test

@@ -98,6 +98,13 @@ delete, info, copy); polls, interactive messages, view-once, location and contac
   works once. The first caption begins with the text that was in the field, and the reply goes along; the field is cleared only
   after Send, and only of what went. Leaving asks first. Another chat, or a turned phone, keeps the draft; ZapFast stopped
   loses it. [tested: `SendViewModelTest`, `SendScreenTest`, `SendDraftsTest`, `MainShellTest`]
+- **Crop and rotate (change 028, `send/crop/`):** an editor over the send preview for the shown photo. It starts from the last Done;
+  Cancel and Back leave the photo as it was; the picked file is never changed. [tested: `CropFrameTest`, `CropEditorTest`,
+  `SendViewModelTest.cropAndRotate`, `SendDraftsTest.anEdit…`]
+- **Pasted and keyboard pictures (change 028, `PastePictures.kt`):** JPEG, PNG and WebP open the send preview; the clipboard is read only
+  by the tap. Not while editing. [tested: `PastePicturesTest`; observed: run 2026-12-26]
+- **Save to phone and Share (change 028, `FileKeeper.kt`):** in the selection's menu for one downloaded photo, video, GIF or document
+  that is no app package. [tested: `SelectionUiTest`, `MessageActionsViewModelTest.savesAndShares`]
 - **Uploads (change 028, `UploadBubble.kt`):** they stand below the messages with their state, Cancel or Retry. An upload's message
   takes its place without a movement. A failed one can be selected and deleted, offline too. [tested: `ItemsTest`,
   `UploadBubbleTest`, `ConversationUploadsTest`, `ConversationRouteTest`]

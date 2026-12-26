@@ -6,6 +6,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.xenostar.zapfast.core.data.Conversation
 import com.xenostar.zapfast.core.data.Names
+import com.xenostar.zapfast.core.data.media.FileSharer
+import com.xenostar.zapfast.core.data.media.Handover
+import com.xenostar.zapfast.core.data.media.MediaSaver
+import com.xenostar.zapfast.core.data.media.SaveResult
 import com.xenostar.zapfast.core.data.upload.CameraFiles
 import com.xenostar.zapfast.core.data.upload.HdSwitch
 import com.xenostar.zapfast.core.data.upload.MediaSent
@@ -135,3 +139,9 @@ internal fun attaching(
     camera: CameraFiles = FakeCameraFiles(),
     sent: MediaSent = MediaSent()
 ) = Attaching(drafts, HdSwitch(FakeSendQualityStore(), CoroutineScope(Dispatchers.Unconfined)), camera, sent)
+
+/** Save and Share that work, unless told otherwise. */
+internal fun keeping(
+    saver: MediaSaver = MediaSaver { _, _, _, _, _ -> SaveResult.Saved("Pictures/ZapFast") },
+    sharer: FileSharer = FileSharer { _, _, _ -> Handover.Chooser }
+) = FileKeeper(saver, sharer)

@@ -4,6 +4,7 @@ import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.DraftReply
 import com.xenostar.zapfast.core.model.LinkStatus
+import com.xenostar.zapfast.core.model.PhotoEdit
 import com.xenostar.zapfast.core.model.PickResult
 import com.xenostar.zapfast.core.model.SendDraft
 import com.xenostar.zapfast.core.model.SendItem
@@ -275,6 +276,59 @@ class SendDraftsTest {
         previews.gate!!.complete(Unit)
         runCurrent()
         assertTrue(drafts.draft!!.items.all { it.thumbnail != null })
+    }
+
+    /** AC-7: the picked file stays; new names, because the image loader keeps a picture by its path. */
+    @Test
+    fun anEditShowsUnderANewName() = runTest {
+        val drafts = drafts()
+        add(drafts, "a", "b")
+        val id = drafts.draft!!.current
+        val before = drafts.draft!!.items.first()
+        val edit = PhotoEdit(1, null)
+        previews.gate = CompletableDeferred()
+        drafts.edit(chat, id, edit)
+        runCurrent()
+        assertTrue("Send waits", drafts.draft!!.adding && drafts.draft!!.items.first().editing)
+        assertEquals("the old picture stays", before.thumbnail, drafts.draft!!.items.first().thumbnail)
+        previews.gate!!.complete(Unit)
+        runCurrent()
+        val after = drafts.draft!!.items.first()
+        assertFalse(drafts.draft!!.adding || after.editing)
+        assertEquals(edit to "a", after.item.edit to after.item.source)
+        assertTrue(after.thumbnail != before.thumbnail && after.large != null)
+        assertEquals("the old one is gone", 3, left().size)
+        drafts.edit(chat, id, null)
+        runCurrent()
+        val back = drafts.draft!!.items.first()
+        assertEquals(null to null, back.item.edit to back.large)
+        assertEquals(2, left().size)
+        drafts.discard(chat)
+        runCurrent()
+        assertNothingLeft()
+    }
+
+    @Test
+    fun anEditThatFailsOrComesTooLateChangesNothing() = runTest {
+        val drafts = drafts()
+        add(drafts, "a")
+        val before = drafts.draft!!
+        previews.works = false
+        drafts.edit(chat, before.current, PhotoEdit(1, null))
+        runCurrent()
+        assertEquals(before, drafts.draft)
+        assertEquals(listOf(PickResult(0, failure = UploadFailure.Unreadable)), results)
+        previews.works = true
+        previews.gate = CompletableDeferred()
+        drafts.edit(chat, before.current, PhotoEdit(2, null))
+        runCurrent()
+        drafts.discard(chat)
+        previews.gate!!.complete(Unit)
+        runCurrent()
+        assertNothingLeft()
+        assertEquals("nothing is said of it", 1, results.size)
+        add(drafts, "b")
+        assertFalse("the next draft does not wait", drafts.draft!!.adding)
     }
 
     /** AC-19: what is made for an item that is gone by then goes too. */

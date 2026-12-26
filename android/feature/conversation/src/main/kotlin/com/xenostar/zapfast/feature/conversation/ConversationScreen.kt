@@ -264,6 +264,7 @@ internal fun ConversationRoute(
                 onCancel = viewModel::onCancel,
                 onClosePreview = viewModel::onClosePreview,
                 onFocusTaken = viewModel::onFocusTaken,
+                onPicture = viewModel::onPicture,
                 onAttach = viewModel::onAttach
             ),
         attach = AttachActions(

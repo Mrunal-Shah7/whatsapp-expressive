@@ -1,7 +1,7 @@
 # 04. Media, voice and expressions
 
 _2026-11-29; receiving media built 2026-12-22 (change 019): photos, videos, GIFs and documents in a conversation,
-the viewer and the player. Photos, videos and documents are sent (change 028); crop, paste and saving from a selection are its last part. Voice notes, stickers and emoji are not
+the viewer and the player. Photos, videos and documents are sent, cropped, pasted and saved (change 028). Voice notes, stickers and emoji are not
 built yet.
 Marks: see [README.md](README.md)._
 
@@ -12,7 +12,7 @@ Marks: see [README.md](README.md)._
 | [024-scheme-and-contrast](../changes/024-scheme-and-contrast/spec.md) | full | Vivid colours and the outline on media bubbles and the caption sheet | TR-051 | merged (PR 61) |
 | [023-expressive-foundation](../changes/023-expressive-foundation/spec.md) | full | The viewer and player get press shapes, motion speeds and seek ticks | TR-050 | merged (PR 47) |
 | [019-media-receive](../changes/019-media-receive/spec.md) (build order #12) | full | Media receive and viewer: inline photos, videos, GIFs and documents, automatic downloads on screen, progress with cancel and retry, the viewer, the player with picture-in-picture (F-MED-1–7/11/12) | TR-043 | merged (PR 38) |
-| [028-media-send](../changes/028-media-send/spec.md) (build order #13) | full | Media send: attach sheet (Gallery, Camera, Document), send preview with captions, crop and rotate, HD for photos and videos, upload progress with cancel and retry, pasted and keyboard pictures, save and share (F-CMP-7/8/11/12, F-ACT-4) | TR-055 | building; part 1 and the screens; left: crop, paste, save and share in the selection |
+| [028-media-send](../changes/028-media-send/spec.md) (build order #13) | full | Media send: attach sheet (Gallery, Camera, Document), send preview with captions, crop and rotate, HD for photos and videos, upload progress with cancel and retry, pasted and keyboard pictures, save and share (F-CMP-7/8/11/12, F-ACT-4) | TR-055 | merged but for its last part (PR 140, PR 141, PR 153): crop, paste, save and share in the selection |
 | [029-voice-notes](../changes/029-voice-notes/spec.md) (build order #14) | full | Voice notes: hold to record, lock, pause, preview, playback with waveform and speed per chat, following on with played receipts, the earpiece at the ear, the player card, received audio files (F-VOI-1 to F-VOI-7) | TR-056 | plan part 1 agreed |
 | [022-message-actions](../changes/022-message-actions/spec.md) (build order #11) | full | The viewer's Reply, Forward, Star and Delete (Share and Save stay item 13's) | TR-049 | part 1 merged (PR 132, PR 133); building part 2 |
 | [030-share-and-links](../changes/030-share-and-links/spec.md) (build order #15) | full | Shared photos, videos and files are sent through item 13's uploads; one chat opens item 13's send preview | TR-057 | spec accepted |

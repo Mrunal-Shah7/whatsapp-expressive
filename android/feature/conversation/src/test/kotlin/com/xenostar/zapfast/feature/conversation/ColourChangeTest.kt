@@ -85,7 +85,8 @@ class ColourChangeTest {
                     FakeMediaRepository(),
                     FakeMessageActionsRepository(),
                     FakeTextClipboard(),
-                    ReplyRequests(), FakeForwardRepository(), FakePinRepository(), FakeUploadRepository(), attaching()
+                    ReplyRequests(), FakeForwardRepository(), FakePinRepository(), FakeUploadRepository(), attaching(),
+                    keeping()
                 ) { _, _, _ -> Handover.Opened }
             }
         }

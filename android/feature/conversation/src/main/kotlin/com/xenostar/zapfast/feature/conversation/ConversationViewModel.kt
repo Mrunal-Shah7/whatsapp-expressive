@@ -124,6 +124,7 @@ constructor(
     private val pins: PinRepository,
     uploads: UploadRepository,
     attaching: Attaching,
+    private val keeper: FileKeeper,
     opener: FileOpener
 ) : ViewModel() {
     @AssistedFactory
@@ -284,12 +285,7 @@ constructor(
         }
         viewModelScope.launch { conversation.collect(::onWindow) }
         viewModelScope.launch { sending.all.collect { keepSelected(conversation.value) } }
-        viewModelScope.launch {
-            attach.leftOut.collect { words ->
-                effectChannel.trySend(SelectionEffect.LeftOut(words))
-                refused.tryEmit(Unit)
-            }
-        }
+        viewModelScope.launch { attach.leftOut.collect { say(SelectionEffect.LeftOut(it)) } }
         viewModelScope.launch { attach.followPicks() }
         viewModelScope.launch {
             attach.followSent { if (conversation.value.newestTrimmed) repository.reopenNewest(chat) }
@@ -345,7 +341,7 @@ constructor(
         viewModelScope.launch {
             // One that ended under the picker or the viewer is told once this chat is on screen again.
             combine(forwards.outcomes, session) { _, on -> on != null }.collect { on ->
-                if (on) forwards.take(chat)?.let(::tellForward)
+                if (on) forwards.take(chat)?.let { say(SelectionEffect.Forwarded(it.failed)) }
             }
         }
         viewModelScope.launch {
@@ -615,6 +611,8 @@ constructor(
 
     fun onPicked(sources: List<String>, origin: SendOrigin) = attach.picked(sources, origin)
 
+    fun onPicture(uri: String, done: () -> Unit) = attach.picked(listOf(uri), SendOrigin.Pasted, done)
+
     fun onCancelUpload(id: UploadId) = sending.cancel(id)
 
     fun onRetryUpload(id: UploadId) = sending.retry(id)
@@ -700,6 +698,11 @@ constructor(
             }
 
             SelectionAction.Delete -> Unit
+
+            SelectionAction.Save, SelectionAction.Share -> {
+                selected.clear()
+                viewModelScope.launch { keeper.act(action, one)?.let(::say) }
+            }
 
             SelectionAction.SelectText -> selected.open(Panel.SelectText)
         }
@@ -822,15 +825,12 @@ constructor(
         tell(words)
     }
 
-    /** A notice of something that did not work, felt once. */
-    private fun tell(words: Int) {
-        effectChannel.trySend(SelectionEffect.Failed(words))
-        refused.tryEmit(Unit)
-    }
+    private fun tell(words: Int) = say(SelectionEffect.Failed(words))
 
-    private fun tellForward(outcome: ForwardOutcome) {
-        effectChannel.trySend(SelectionEffect.Forwarded(outcome.failed))
-        if (outcome.failed > 0) refused.tryEmit(Unit)
+    /** Something that did not work is felt too, once. */
+    private fun say(notice: SelectionEffect.Notice) {
+        effectChannel.trySend(notice)
+        if (notice.unwelcome) refused.tryEmit(Unit)
     }
 
     private fun PinFailure.words(): Int = if (pinning) R.string.conv_pin_failed else R.string.conv_unpin_failed

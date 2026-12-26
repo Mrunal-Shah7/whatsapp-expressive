@@ -16,11 +16,14 @@ import com.xenostar.zapfast.core.data.REVOKE_WINDOW_MS
 import com.xenostar.zapfast.core.data.ReplyRequests
 import com.xenostar.zapfast.core.data.VisibleChat
 import com.xenostar.zapfast.core.data.media.Handover
+import com.xenostar.zapfast.core.data.media.SaveResult
+import com.xenostar.zapfast.core.model.Attachment
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.ForwardRequest
 import com.xenostar.zapfast.core.model.LinkStatus
+import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MentionRef
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.MessageRef
@@ -77,6 +80,7 @@ class MessageActionsViewModelTest {
     private val forwards = FakeForwardRepository()
     private val pins = FakePinRepository()
     private var clock: Clock = Clock.systemUTC()
+    private var keeper = keeping()
 
     private fun viewModel() = ConversationViewModel(
         maya.id.value,
@@ -96,7 +100,8 @@ class MessageActionsViewModelTest {
         forwards,
         pins,
         FakeUploadRepository(),
-        attaching()
+        attaching(),
+        keeper
     ) { _, _, _ -> Handover.Opened }
 
     private fun test(block: suspend TestScope.(ConversationViewModel) -> Unit) = runTest(main.dispatcher) {
@@ -663,5 +668,44 @@ class MessageActionsViewModelTest {
         runCurrent()
         assertNull("another chat's is dropped", replies.asked.value)
         assertEquals(Mode.Normal, vm.composerUi.value.mode)
+    }
+
+    /** AC-16 and AC-17 (spec 028): it ends the selection; the place of the copy is said, a failure felt too. */
+    @Test
+    fun savesAndShares() {
+        val attachment = Attachment("application/pdf", 5L, null, null, null, "map.pdf", null, "/files/map.pdf", null)
+        val file = SampleConversations.mayaMessages.last().copy(
+            id = "file",
+            content = MessageContent.Media(MediaKind.Document, attachment, null)
+        )
+        val done = mutableListOf<String>()
+        var saved: SaveResult = SaveResult.Saved("Download/ZapFast")
+        var shared = Handover.Chooser
+        keeper = keeping(
+            { path, kind, name, _, _ -> saved.also { done += "$path $kind $name" } },
+            { path, _, name -> shared.also { done += "$path $name" } }
+        )
+        selecting(SampleConversations.mayaMessages + file) { vm ->
+            val felt = mutableListOf<Unit>()
+            backgroundScope.launch { vm.failures.collect { felt += it } }
+            fun act(action: SelectionAction) {
+                pick(vm, "file")
+                assertTrue(action in vm.state.value.selection!!.actions)
+                vm.onAction(action)
+                runCurrent()
+                assertNull(vm.state.value.selection)
+            }
+            act(SelectionAction.Save)
+            act(SelectionAction.Share)
+            assertEquals(listOf<SelectionEffect>(SelectionEffect.Saved("Download/ZapFast")), effects)
+            assertEquals(listOf("/files/map.pdf Document map.pdf", "/files/map.pdf map.pdf"), done)
+            assertTrue(felt.isEmpty())
+            saved = SaveResult.StorageFull
+            shared = Handover.NoApp
+            act(SelectionAction.Save)
+            act(SelectionAction.Share)
+            assertEquals(listOf(R.string.media_storage_full, R.string.media_share_failed), failed())
+            assertEquals(2, felt.size)
+        }
     }
 }

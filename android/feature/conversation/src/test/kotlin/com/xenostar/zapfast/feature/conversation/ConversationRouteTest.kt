@@ -129,7 +129,7 @@ class ConversationRouteTest {
             FakeForwardRepository(),
             pins,
             uploads,
-            attaching(drafts, sent = mediaSent)
+            attaching(drafts, sent = mediaSent), keeping()
         ) { _, _, _ -> Handover.Opened }
     }
 

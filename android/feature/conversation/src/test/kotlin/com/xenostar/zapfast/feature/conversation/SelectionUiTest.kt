@@ -2,10 +2,12 @@ package com.xenostar.zapfast.feature.conversation
 
 import com.xenostar.zapfast.core.data.Names
 import com.xenostar.zapfast.core.designsystem.shape.BubblePosition
+import com.xenostar.zapfast.core.model.Attachment
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.Contact
 import com.xenostar.zapfast.core.model.ContentKind
+import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
@@ -60,6 +62,28 @@ class SelectionUiTest {
 
     private fun actions(vararg bubbles: ConvItem.Bubble, writable: Boolean = true, canEdit: Boolean = false) =
         ui(*bubbles, writable = writable, canEdit = canEdit).actions
+
+    /** AC-17 (spec 028): one downloaded file that is no app. */
+    @Test
+    fun aDownloadedFileIsSavedAndShared() {
+        fun file(path: String?, name: String? = "map.pdf", mime: String = "application/pdf") = bubble(
+            content = MessageContent.Media(
+                MediaKind.Document,
+                Attachment(mime, 5L, null, null, null, name, null, path, null),
+                null
+            )
+        )
+
+        fun kept(vararg bubbles: ConvItem.Bubble) =
+            actions(*bubbles) intersect setOf(SelectionAction.Save, SelectionAction.Share)
+        assertEquals(setOf(SelectionAction.Save, SelectionAction.Share), kept(file("/map.pdf")))
+        assertTrue("not downloaded", kept(file(null)).isEmpty())
+        assertTrue("an app", kept(file("/a", name = "game.apk")).isEmpty())
+        assertTrue("two", kept(file("/a"), file("/b")).isEmpty())
+        assertTrue("text", kept(bubble()).isEmpty())
+        val once = bubble(content = labelled(ContentKind.ViewOnce, phoneOnly = true))
+        assertTrue("view once", kept(once).isEmpty())
+    }
 
     @Test
     fun oneMessage() {

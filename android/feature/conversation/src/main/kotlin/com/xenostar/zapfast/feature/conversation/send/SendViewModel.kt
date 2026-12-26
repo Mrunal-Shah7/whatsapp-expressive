@@ -12,6 +12,7 @@ import com.xenostar.zapfast.core.data.upload.UploadRepository
 import com.xenostar.zapfast.core.data.writable
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatSummary
+import com.xenostar.zapfast.core.model.CropFrame
 import com.xenostar.zapfast.core.model.DraftReply
 import com.xenostar.zapfast.core.model.SendBatch
 import com.xenostar.zapfast.core.model.SendDraft
@@ -22,6 +23,7 @@ import com.xenostar.zapfast.core.model.Writable
 import com.xenostar.zapfast.feature.conversation.ComposerController
 import com.xenostar.zapfast.feature.conversation.attach.Attaching
 import com.xenostar.zapfast.feature.conversation.attach.words
+import com.xenostar.zapfast.feature.conversation.send.crop.CropUi
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -46,7 +48,11 @@ data class SendPage(
     val picture: String?,
     val name: String?,
     val sizeBytes: Long,
-    val tooLarge: Boolean
+    val tooLarge: Boolean,
+    /** The page's picture of an edited photo. */
+    val edited: String? = null,
+    /** Its new pictures are on their way. */
+    val editing: Boolean = false
 ) {
     override fun toString(): String = "SendPage(id=$id, kind=$kind, tooLarge=$tooLarge)"
 }
@@ -65,8 +71,14 @@ data class SendUiState(
     val viewOnce: Boolean = false,
     val canSend: Boolean = false,
     val origin: SendOrigin = SendOrigin.Gallery,
-    val discarding: Boolean = false
+    val discarding: Boolean = false,
+    /** The photo in the crop editor, while that is open. */
+    val crop: CropUi? = null
 ) {
+    /** Cropping is for photos, one edit at a time. */
+    val showsCrop: Boolean
+        get() = items.firstOrNull { it.id == current }.let { it?.kind == UploadKind.Photo && !it.editing }
+
     /** How many more fit. */
     val room: Int get() = SendRules.MAX_ITEMS - items.size
 
@@ -106,6 +118,7 @@ constructor(
     /** The captions as the field has them, with its cursor; the draft has their text. */
     private val captions = MutableStateFlow<Map<String, TextFieldValue>>(emptyMap())
     private val discarding = MutableStateFlow(false)
+    private val crop = MutableStateFlow<CropUi?>(null)
 
     /** Left, or about to: the screen takes taps until it is gone, and a second one must not send again. */
     private var over = false
@@ -119,15 +132,15 @@ constructor(
         combine(chats.chats.map { list -> list?.firstOrNull { it.id == chat } }, composer.blocked) { s, b -> s to b }
 
     val state: StateFlow<SendUiState> =
-        combine(drafts.drafts, attaching.hd.hd, about, captions, discarding) {
+        combine(drafts.drafts, attaching.hd.hd, about, captions, combine(discarding, crop, ::Pair)) {
                 all,
                 hd,
                 (summary, blocked),
                 texts,
-                ask
+                (ask, cropped)
             ->
-            val draft = all[chat] ?: return@combine last.copy(canSend = false, discarding = false)
-            shown(draft, hd, summary, blocked, texts).copy(discarding = ask).also { last = it }
+            val draft = all[chat] ?: return@combine last.copy(canSend = false, discarding = false, crop = null)
+            shown(draft, hd, summary, blocked, texts).copy(discarding = ask, crop = cropped).also { last = it }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, SendUiState())
 
     init {
@@ -149,16 +162,19 @@ constructor(
         texts: Map<String, TextFieldValue>
     ): SendUiState {
         val items = draft.items.map { it.item }
-        val pages = draft.items.map { (id, item, thumbnail) ->
+        val pages = draft.items.map { one ->
+            val item = one.item
             val kind = SendRules.kindOf(item)
             SendPage(
-                id,
+                one.id,
                 kind,
                 item.source,
-                thumbnail,
+                one.thumbnail,
                 item.fileName,
                 item.sizeBytes,
-                tooLarge = SendRules.blocksSend(listOf(item), hd)
+                tooLarge = SendRules.blocksSend(listOf(item), hd),
+                edited = one.large,
+                editing = one.editing
             )
         }
         val current = draft.items.firstOrNull { it.id == draft.current }
@@ -192,6 +208,26 @@ constructor(
     fun onHd() = attaching.hd.set(!attaching.hd.hd.value)
 
     fun onViewOnce() = drafts.viewOnce(chat, !state.value.viewOnce)
+
+    /** Opens the crop editor on the current photo, with its last edit. */
+    fun onCrop() {
+        val item = drafts.drafts.value[chat]?.let { draft -> draft.items.firstOrNull { it.id == draft.current } }
+        val photo = item?.takeIf { !it.editing && SendRules.kindOf(it.item) == UploadKind.Photo }
+        if (over || photo == null) return
+        crop.value = CropUi(photo.id, photo.item.source, CropFrame.of(photo.item.edit))
+    }
+
+    fun onCropFrame(frame: CropFrame) = crop.update { it?.copy(frame = frame) }
+
+    fun onCropCancel() {
+        crop.value = null
+    }
+
+    fun onCropDone() {
+        val done = crop.value ?: return
+        crop.value = null
+        drafts.edit(chat, done.id, done.frame.toEdit())
+    }
 
     fun onRemove(id: String) = drafts.remove(chat, id)
 

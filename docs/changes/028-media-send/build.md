@@ -1,7 +1,7 @@
 # Build note: sending photos, videos and documents (TR-055)
 
 Part 1 in two pull requests, built 2026-12-25; part 2's screens in a third, built 2026-12-26. **First:** branch `feature/media-send-bridge`, from `main`. **Second:**
-`feature/media-send-data`, on top of it. **Third:** `feature/media-send-screens`, on top of that.
+`feature/media-send-data`, on top of it. **Third:** `feature/media-send-screens`, on top of that. **Fourth:** `feature/media-send-extras`, from `main`.
 
 ## Problem
 
@@ -41,6 +41,12 @@ Not a bug: the bridge had no command for files, and the core told a sender only 
 - **Sample host:** Attach, the preview and every state of an upload on made-up files (`--es do uploads`).
 - **Docs:** DESIGN, system reviews 03 and 04, checklist rows CNV-29 to CNV-33, MED-12 and MED-13.
 
+### Fourth pull request: crop, paste, save and share
+
+- **`core:model`:** `CropFrame`. **`core:data`:** `SendDrafts.edit`.
+- **Conversation:** the crop editor, "Paste picture" and the keyboard's pictures, Save to phone and Share in the selection's menu.
+- **Docs:** DESIGN, system reviews 03 and 04, checklist rows CNV-34, CNV-35 and MED-14.
+
 ## How it was checked
 
 - **Core:** 1,463 tests (15 new), `clippy` with and without the desktop, `fmt`.
@@ -64,16 +70,24 @@ Not a bug: the bridge had no command for files, and the core told a sender only 
   video with HD on and off, two documents, three at once with captions, a reply, view once, a cancel in the middle of 91 MB, sending
   with the screen off, discard and keep, home and back. Official WhatsApp shows them all, the cancelled one not. The files it got: the
   photo 1,600 px, upright and without details; the video 720p, or its own 1080p in HD; the place that was in one video is gone.
+  Sent while offline, a photo waited and went by itself on reconnecting; a video whose connection was lost in the middle read "Not
+  sent", and Retry sent it.
   The most memory seen during a 91 MB upload was 363 MB. The log holds no caption, file name or number. The messages were deleted.
+
+- **Fourth pull request:** `spotlessCheck detekt lint test verifyRoborazziDebug :app:assembleDebug`: 1352 tests in 174 classes, 0
+  failures; 283 images. A fresh review: 1 important, 5 small; all fixed. `ConversationComposerTest.theFieldStaysThroughAnEdit` fails on
+  the code before its fix.
+- **Hands-on, fourth** (the same phone, "You" only, 2026-12-26): a copied picture pasted from the menu and inserted from the keyboard; a
+  copy that was gone by then says "Couldn't read the file"; cropped, turned, sent as framed; saved from the selection and again from the
+  viewer ("(2)"); the phone's share sheet from both. This also walked MED-11 for a photo. All of it deleted after.
 
 ## Not checked
 
-- Share and Save by hand (MED-11): the run needs a photo and a video in a chat the owner names.
+- Save and Share of a video by hand (MED-11), and what another app gets from Share: this phone's Android refuses lent files.
 - An HDR video on a phone that encodes HEVC in HDR: it is asked to come out as H.264 in ordinary colours; the samples are not HDR.
 - A video's sound after shrinking: the samples have none.
 - The bytes of an emptied data track stay in the file, though nothing names them any more.
 
-- A dropped connection in the middle of an upload, and sending while offline (CNV-32): both need the cable.
 - The camera to the end (MED-13) and a document in another app: this phone's Android refuses files lent between apps, official
   WhatsApp's too. Until that is over the camera's photo does not come back; `CameraFilesTest` and `AttachTest` cover ZapFast's part.
 - A video in HD with a place in it, by hand: the device tests cover it.
