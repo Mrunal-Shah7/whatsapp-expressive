@@ -1,7 +1,7 @@
 # Build note: sending photos, videos and documents (TR-055)
 
-Part 1 in two pull requests, built 2026-12-25. **First:** branch `feature/media-send-bridge`, from `main`. **Second:**
-`feature/media-send-data`, on top of it.
+Part 1 in two pull requests, built 2026-12-25; part 2's screens in a third, built 2026-12-26. **First:** branch `feature/media-send-bridge`, from `main`. **Second:**
+`feature/media-send-data`, on top of it. **Third:** `feature/media-send-screens`, on top of that.
 
 ## Problem
 
@@ -30,6 +30,17 @@ Not a bug: the bridge had no command for files, and the core told a sender only 
 - **Scripts and CI:** the device tests of `core:media` and `core:data` run with the others.
 - **Docs:** system review 04, checklist row MED-11.
 
+### Third pull request: the screens
+
+- **`core:data`:** `SendDrafts`, what each chat is about to send; `PickedFiles` and `CameraFiles`; one `HdSwitch`; `MediaSent`, which
+  tells the chat what went.
+- **`core:designsystem`:** the attach sheet, the message box's Attach and camera buttons, a badge with words for uploads.
+- **Conversation:** Attach, the phone's pickers and camera, the send preview, uploads under the messages with Cancel, Retry and
+  Delete.
+- **Shell:** the send preview as a screen over its chat.
+- **Sample host:** Attach, the preview and every state of an upload on made-up files (`--es do uploads`).
+- **Docs:** DESIGN, system reviews 03 and 04, checklist rows CNV-29 to CNV-33, MED-12 and MED-13.
+
 ## How it was checked
 
 - **Core:** 1,463 tests (15 new), `clippy` with and without the desktop, `fmt`.
@@ -45,7 +56,15 @@ Not a bug: the bridge had no command for files, and the core told a sender only 
 - **On the phone** (the OnePlus by USB, offline, `phone-tests.ps1`): 34 tests, 0 failures, 2 minutes 16 seconds, before the review's fixes. The run on the final code was cut off by an
   unplugged cable; CI's emulator runs the same tests, and the phone runs them again before the merge.
 - **APK:** the release APK is 48.50 MB, 86 KB more than before Media3's Transformer came in.
-- **Hands-on:** Share and Save in the viewer are for the owner's next run; nothing else can be reached from the screen.
+- **Hands-on, second pull request:** Share and Save in the viewer are for the owner's next run.
+- **Third pull request:** `spotlessCheck detekt lint test verifyRoborazziDebug :app:assembleDebug`: 1329 tests in 171 classes, 0
+  failures; 279 images, looked at beside DESIGN's AttachSheet and SendPreview. The owner accepted the screens (2026-12-26).
+- **Review of the third** (a fresh reader): 3 important, 5 small; all fixed, with tests (plan, "Decided while building").
+- **Hands-on, third** (the OnePlus over Wi-Fi, a compiled release build, only the "You" chat, made-up files, 2026-12-26): a photo and a
+  video with HD on and off, two documents, three at once with captions, a reply, view once, a cancel in the middle of 91 MB, sending
+  with the screen off, discard and keep, home and back. Official WhatsApp shows them all, the cancelled one not. The files it got: the
+  photo 1,600 px, upright and without details; the video 720p, or its own 1080p in HD; the place that was in one video is gone.
+  The most memory seen during a 91 MB upload was 363 MB. The log holds no caption, file name or number. The messages were deleted.
 
 ## Not checked
 
@@ -54,8 +73,11 @@ Not a bug: the bridge had no command for files, and the core told a sender only 
 - A video's sound after shrinking: the samples have none.
 - The bytes of an emptied data track stay in the file, though nothing names them any more.
 
-- A real upload to WhatsApp, its progress, a cancel in the middle and a dropped connection: part 2's run, in the chats the owner
-  named.
+- A dropped connection in the middle of an upload, and sending while offline (CNV-32): both need the cable.
+- The camera to the end (MED-13) and a document in another app: this phone's Android refuses files lent between apps, official
+  WhatsApp's too. Until that is over the camera's photo does not come back; `CameraFilesTest` and `AttachTest` cover ZapFast's part.
+- A video in HD with a place in it, by hand: the device tests cover it.
+- TalkBack on the new screens (CNV-33). The motions, which also need the cable.
 - The archive failing while a failed upload is taken out.
 
 ## Way back
