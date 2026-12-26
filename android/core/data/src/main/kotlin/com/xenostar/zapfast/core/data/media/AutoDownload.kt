@@ -11,7 +11,10 @@ object AutoDownload {
     fun allows(kind: MediaKind, sizeBytes: Long, network: NetworkKind): Boolean = sizeBytes <= LIMIT &&
         when (network) {
             NetworkKind.Unmetered -> true
-            NetworkKind.Metered -> kind == MediaKind.Photo || kind == MediaKind.Gif
+
+            // Voice notes are small, and wanted at once (spec 029).
+            NetworkKind.Metered -> kind == MediaKind.Photo || kind == MediaKind.Gif || kind == MediaKind.Voice
+
             NetworkKind.Roaming, NetworkKind.Restricted, NetworkKind.None -> false
         }
 }

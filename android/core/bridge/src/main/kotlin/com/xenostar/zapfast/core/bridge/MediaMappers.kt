@@ -10,10 +10,13 @@ import com.xenostar.zapfast.core.model.MediaKey
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Preview
+import com.xenostar.zapfast.core.model.VoiceFacts
+import com.xenostar.zapfast.core.model.VoiceSpeed
 import uniffi.zapfast_ffi.FfiContent
 import uniffi.zapfast_ffi.FfiDownloadFailure
 import uniffi.zapfast_ffi.FfiEvent
 import uniffi.zapfast_ffi.FfiMediaKind
+import uniffi.zapfast_ffi.FfiVoiceSpeed
 
 /** A download's progress or end as the app's own type (change 019); null for any other event. */
 internal fun FfiEvent.toMediaEvent(): MediaEvent? = when (this) {
@@ -28,7 +31,7 @@ internal fun FfiEvent.toMediaEvent(): MediaEvent? = when (this) {
     else -> null
 }
 
-/** A photo, video, GIF or document with its attachment's details (change 019). */
+/** An attachment with its details (change 019), and a voice note's own (change 029). */
 internal fun FfiContent.Media.toMediaContent(): MessageContent.Media = MessageContent.Media(
     kind = kind.toModel(),
     attachment = Attachment(
@@ -42,7 +45,8 @@ internal fun FfiContent.Media.toMediaContent(): MessageContent.Media = MessageCo
         path = path,
         preview = preview?.let { Preview(it) }
     ),
-    caption = caption
+    caption = caption,
+    voice = if (kind == FfiMediaKind.VOICE) VoiceFacts(waveform, played) else null
 )
 
 internal fun FfiEvent.Album.toAlbumPage(): AlbumPage = AlbumPage(
@@ -79,4 +83,18 @@ private fun FfiMediaKind.toModel(): MediaKind = when (this) {
     FfiMediaKind.VIDEO -> MediaKind.Video
     FfiMediaKind.GIF -> MediaKind.Gif
     FfiMediaKind.DOCUMENT -> MediaKind.Document
+    FfiMediaKind.VOICE -> MediaKind.Voice
+    FfiMediaKind.AUDIO -> MediaKind.Audio
+}
+
+internal fun FfiVoiceSpeed.toModel(): VoiceSpeed = when (this) {
+    FfiVoiceSpeed.NORMAL -> VoiceSpeed.Normal
+    FfiVoiceSpeed.ONE_AND_HALF -> VoiceSpeed.OneAndHalf
+    FfiVoiceSpeed.DOUBLE -> VoiceSpeed.Twice
+}
+
+internal fun VoiceSpeed.toFfi(): FfiVoiceSpeed = when (this) {
+    VoiceSpeed.Normal -> FfiVoiceSpeed.NORMAL
+    VoiceSpeed.OneAndHalf -> FfiVoiceSpeed.ONE_AND_HALF
+    VoiceSpeed.Twice -> FfiVoiceSpeed.DOUBLE
 }

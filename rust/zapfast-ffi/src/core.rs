@@ -1,20 +1,20 @@
 //! `ZapCore`: starts the core, carries commands in and events out, and stops it (TRD §5.1, §5.5).
 
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use zapfast::backend::{Backend, Event, UploadResult, Waker};
-use zapfast::model::{AccountId, UploadGate};
+use zapfast::backend::{Backend, Command, Event, UploadResult, Waker};
+use zapfast::model::{AccountId, ReplyTarget, UploadGate};
 use zapfast::paths::AppDirs;
 
 use crate::api::{CoreConfig, EventSink, FfiCommand, FfiError, SecretStore};
 use crate::store::BridgeStore;
-use crate::{logging, map};
+use crate::{logging, map, voice_file};
 
 /// One core per process: `keyring-core`'s default store and the logger are process-wide.
 static RUNNING: AtomicBool = AtomicBool::new(false);
@@ -136,6 +136,31 @@ impl ZapCore {
         if let Some(backend) = lock(&self.backend).as_ref() {
             backend.send(command);
         }
+    }
+
+    /// Sends the recording at `path`, one of the app's own (change 029), as a voice note. Its end comes as that of a
+    /// `SendUpload` with the same `caller`. An error is told at once, and nothing is sent.
+    pub fn send_voice_file(
+        &self,
+        caller: String,
+        chat: String,
+        path: String,
+        quote_id: Option<String>,
+    ) -> Result<(), FfiError> {
+        let samples = voice_file::read(Path::new(&path)).map_err(|_| FfiError::Invalid {
+            reason: "The recording could not be read".to_owned(),
+        })?;
+        let command = Command::SendVoice {
+            chat,
+            samples,
+            quoting: quote_id.map(|id| ReplyTarget { id, chat: None }),
+            caller: Some(caller),
+        };
+        debug_assert!(map::exposed(&command));
+        if let Some(backend) = lock(&self.backend).as_ref() {
+            backend.send(command);
+        }
+        Ok(())
     }
 
     /// Cancels a `SendUpload` that has not ended yet. Its end still comes: `UploadCancelled`, or `UploadSent` when the

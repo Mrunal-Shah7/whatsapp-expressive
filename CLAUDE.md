@@ -149,6 +149,10 @@ Each comes from a fixed bug; the story is in the change named.
 - A module that declares `@AndroidEntryPoint` receivers or services removes them from its androidTest manifest
   (`tools:node="remove"`): installing the test APK otherwise crashes the instrumentation through Hilt, and Gradle
   still reports success (change 006).
+- A screen that is leaving pops only its own key from the back stack, never whatever is on top: a second quick tap on it
+  otherwise closes the screen under it (change 022, part 2).
+- A navigation key whose text form is redacted gets a content key of its own: Navigation 3 tells entries apart by the key's
+  text, so two redacted ones are one screen to it (change 022, part 2).
 
 ## Things Claude gets wrong
 

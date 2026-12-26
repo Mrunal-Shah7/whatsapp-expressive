@@ -36,6 +36,15 @@ enum class Receipt { None, Pending, Sent, Delivered, Read, Failed }
 
 enum class ChatActivity { Typing, Recording }
 
+/** How fast a chat's voice notes play; the button goes through them in this order (change 029). */
+enum class VoiceSpeed(val factor: Float) {
+    Normal(1f),
+    OneAndHalf(1.5f),
+    Twice(2f);
+
+    fun next(): VoiceSpeed = entries[(ordinal + 1) % entries.size]
+}
+
 /** A chat's last message as its one-line preview. The text form hides the sender and the summary. */
 data class LastMessage(
     val fromMe: Boolean,
@@ -72,7 +81,9 @@ data class ChatSummary(
     /** The owner is an admin of this group (change 022). */
     val admin: Boolean = false,
     /** Only admins edit this group's settings, as far as the core knows. */
-    val infoLocked: Boolean = false
+    val infoLocked: Boolean = false,
+    /** How fast its voice notes play (change 029). */
+    val voiceSpeed: VoiceSpeed = VoiceSpeed.Normal
 ) {
     /** Where only admins edit a group, only they pin in it (owner, spec 022 question 7). */
     val mayPin: Boolean get() = !infoLocked || admin

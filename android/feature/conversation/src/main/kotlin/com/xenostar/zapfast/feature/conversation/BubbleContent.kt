@@ -45,6 +45,7 @@ import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.UploadId
+import com.xenostar.zapfast.core.model.isSound
 import com.xenostar.zapfast.core.model.markup.Span
 
 /** The three most-used emoji, most used first, and the total when above one (spec 016, "Reactions"). */
@@ -171,8 +172,10 @@ internal fun ConvBubble(
     val latestToggle by rememberUpdatedState(onToggle)
     val latest by rememberUpdatedState(actions)
     val mediaContent = content as? MessageContent.Media
-    val picture = mediaContent?.takeIf { it.kind != MediaKind.Document }
-    val tapsMedia = mediaContent != null && !deleted && !inert
+    val sound = mediaContent?.kind?.isSound == true
+    val picture = mediaContent?.takeIf { it.kind != MediaKind.Document && !sound }
+    // Voice notes play once item 14's screens are there; until then they are the labelled bubble of before.
+    val tapsMedia = mediaContent != null && !sound && !deleted && !inert
     val hasReactions = message.reactions.isNotEmpty() && !deleted
     val hasQuote = message.quote != null && !deleted
     val deletable = item.selectable && (message.settled || item.shownFailed)
@@ -326,6 +329,7 @@ internal fun ConvBubble(
                 // The picture is the bubble's media slot; here are a document's row and the caption (change 019).
                 is MessageContent.Media -> {
                     if (content.kind == MediaKind.Document) DocumentContent(message.id, content)
+                    if (content.kind.isSound) IconLine(contentIcon(content.kind.toContentKind()), soundName(content))
                     if (item.captionSpans.isNotEmpty()) MarkupBody(item.captionSpans)
                 }
 
@@ -385,6 +389,15 @@ internal fun MediaKind.toContentKind(): ContentKind = when (this) {
     MediaKind.Video -> ContentKind.Video
     MediaKind.Gif -> ContentKind.Gif
     MediaKind.Document -> ContentKind.Document
+    MediaKind.Voice -> ContentKind.VoiceMessage
+    MediaKind.Audio -> ContentKind.Audio
+}
+
+/** "Voice message (0:42)", as the chat list has it. */
+@Composable
+private fun soundName(content: MessageContent.Media): String {
+    val name = mediaName(content.kind)
+    return content.attachment.seconds?.let { "$name (${lengthText(it)})" } ?: name
 }
 
 @Composable
@@ -394,5 +407,7 @@ internal fun mediaName(kind: MediaKind): String = stringResource(
         MediaKind.Video -> R.string.media_video
         MediaKind.Gif -> R.string.media_gif
         MediaKind.Document -> R.string.doc_default
+        MediaKind.Voice -> R.string.media_voice
+        MediaKind.Audio -> R.string.media_audio
     }
 )

@@ -6,6 +6,7 @@ use zapfast::model::{Chat, ChatActivity, ChatKind, Delivery, LastMessage};
 
 use crate::api::{
     FfiChat, FfiChatActivity, FfiChatKind, FfiContentKind, FfiLastMessage, FfiReceipt,
+    FfiVoiceSpeed,
 };
 
 /// The status updates' pseudo-chat, which no chat list shows.
@@ -54,9 +55,22 @@ pub(crate) fn chat(chat: Chat) -> FfiChat {
         left: chat.left,
         admin: chat.admin,
         info_locked: chat.info_locked == Some(true),
+        voice_speed: voice_speed(chat.voice_speed),
         id: chat.id,
         name: chat.name,
         members,
+    }
+}
+
+/// The core keeps any number; the app offers three.
+fn voice_speed(speed: Option<f32>) -> FfiVoiceSpeed {
+    let near = |other: f32| speed.is_some_and(|speed| (speed - other).abs() <= 0.01);
+    if near(1.5) {
+        FfiVoiceSpeed::OneAndHalf
+    } else if near(2.0) {
+        FfiVoiceSpeed::Double
+    } else {
+        FfiVoiceSpeed::Normal
     }
 }
 

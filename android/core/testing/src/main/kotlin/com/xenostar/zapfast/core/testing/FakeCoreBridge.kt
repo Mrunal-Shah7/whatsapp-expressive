@@ -1,6 +1,7 @@
 package com.xenostar.zapfast.core.testing
 
 import com.xenostar.zapfast.core.bridge.CoreBridge
+import com.xenostar.zapfast.core.bridge.VoiceSendResult
 import com.xenostar.zapfast.core.model.AlbumPage
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatSummary
@@ -21,6 +22,7 @@ import com.xenostar.zapfast.core.model.SyncState
 import com.xenostar.zapfast.core.model.TypingEvent
 import com.xenostar.zapfast.core.model.UploadEvent
 import com.xenostar.zapfast.core.model.UploadId
+import com.xenostar.zapfast.core.model.VoiceSpeed
 import kotlin.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -57,6 +59,16 @@ class FakeCoreBridge : CoreBridge {
     override val editFailures = MutableSharedFlow<EditFailure>(extraBufferCapacity = 16)
     val sent = mutableListOf<FfiCommand>()
     val cancelled = mutableListOf<UploadId>()
+
+    /** A recording handed over with `sendVoice` (change 029). */
+    data class SentVoice(val caller: UploadId, val chat: ChatId, val path: String, val quoteId: String?)
+
+    val voices = mutableListOf<SentVoice>()
+
+    /** What `sendVoice` returns; only `Sent` is recorded. */
+    var voiceResult = VoiceSendResult.Sent
+    val played = mutableListOf<Triple<ChatId, String, String>>()
+    val speeds = mutableListOf<Pair<ChatId, VoiceSpeed>>()
     var starts = 0
     var stops = 0
 
@@ -77,6 +89,19 @@ class FakeCoreBridge : CoreBridge {
 
     override fun cancelUpload(id: UploadId) {
         cancelled += id
+    }
+
+    override suspend fun sendVoice(caller: UploadId, chat: ChatId, path: String, quoteId: String?): VoiceSendResult {
+        if (voiceResult == VoiceSendResult.Sent) voices += SentVoice(caller, chat, path, quoteId)
+        return voiceResult
+    }
+
+    override fun markPlayed(chat: ChatId, message: String, sender: String) {
+        played += Triple(chat, message, sender)
+    }
+
+    override fun setVoiceSpeed(chat: ChatId, speed: VoiceSpeed) {
+        speeds += chat to speed
     }
 
     override suspend fun stop(deadline: Duration): Boolean {

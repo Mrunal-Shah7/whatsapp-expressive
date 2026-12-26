@@ -1,4 +1,4 @@
-package com.xenostar.zapfast.core.designsystem.component
+package com.xenostar.zapfast.core.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

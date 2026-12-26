@@ -521,7 +521,12 @@ It will hold, for the screens on step 3a's conversation and composer and step 3b
 ## Decided while building
 
 - 2026-12-26, the fork (its requirements 1, 4 and 5): a voice note with a caller takes a turn in the chat's line and is watched as item
-  13's uploads are, instead of a `caller` on `Command::Outbound`. So a sign-out before it is stored ends it as `Cancelled` (by the
+  13's uploads are, instead of a `caller` on `Command::Outbound`. So one that is ready after a sign-out ends as `Cancelled` (by the
   plan's way it could have gone out from the account linked next), a connection that stands still for two minutes ends it as
   `Network` (a voice upload would have waited without a limit, and the queue with it), and `cancelUpload` works for it. It reports
   progress as a file does, which the app may leave out. The window's own recordings are sent as before.
+  - From its review (5 small, all fixed): a cancel counts until the note's turn, and while it is encoded; the task that sends it has
+    tests of its own.
+  - So "Voice notes in the queue" and AC-17's proof change: a voice note given to the core can be cancelled, as a file can.
+- 2026-12-26, the bridge: `UploadKind.Voice` and the queue's fields wait for `feature/voice-engine`, with the queue that uses them. Until
+  the screens, a voice note's bubble says its length too ("Voice message (0:42)"), as the core's label did.

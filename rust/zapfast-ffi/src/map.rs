@@ -11,7 +11,7 @@ use zapfast::model::{PinFor, Recipient, ReplyTarget};
 
 use crate::api::{
     FfiCommand, FfiDraft, FfiEvent, FfiForwardCopy, FfiLinkStatus, FfiMessageRef, FfiPin,
-    FfiPinFor, FfiRecipient, FfiRefusal, FfiUploadFailure,
+    FfiPinFor, FfiRecipient, FfiRefusal, FfiUploadFailure, FfiVoiceSpeed,
 };
 use crate::{chats, media, messages};
 
@@ -99,6 +99,24 @@ pub(crate) fn command(command: FfiCommand) -> Command {
             mentions,
             quoting: quote_id.map(|id| ReplyTarget { id, chat: None }),
         })),
+        FfiCommand::MarkPlayed {
+            chat,
+            message,
+            sender,
+        } => Command::MarkPlayed {
+            chat,
+            message,
+            sender,
+            receipts: true,
+        },
+        FfiCommand::SetChatVoiceSpeed { chat, speed } => Command::SetChatVoiceSpeed {
+            chat,
+            speed: match speed {
+                FfiVoiceSpeed::Normal => None,
+                FfiVoiceSpeed::OneAndHalf => Some(1.5),
+                FfiVoiceSpeed::Double => Some(2.0),
+            },
+        },
         FfiCommand::EditText { chat, id, text } => Command::EditText {
             chat,
             id,
@@ -187,8 +205,8 @@ pub(crate) fn command(command: FfiCommand) -> Command {
 /// `SetOnline` (change 015), `LoadChat`, `FetchOlder` and `MarkRead` (change 016), `SendText`, `EditText`,
 /// `SaveDraft`, `Composing` and `FetchLinkPreview` (change 018), `Download`, `LoadChatMedia` and
 /// `AttachmentMissing` (change 019), `React`, `SetStar`, `Revoke`, `DeleteLocal`, `LoadUntil`,
-/// `DeleteHere`, `Forward`, `ForwardLimit`, `SetMessagePinned`, `LoadPins` and `WatchReceipts` (change 022), and
-/// `SendUpload` (change 028).
+/// `DeleteHere`, `Forward`, `ForwardLimit`, `SetMessagePinned`, `LoadPins` and `WatchReceipts` (change 022),
+/// `SendUpload` (change 028), and `SendVoice`, `MarkPlayed` and `SetChatVoiceSpeed` (change 029).
 pub(crate) fn exposed(command: &Command) -> bool {
     match command {
         Command::PairWithPhone(..)
@@ -217,7 +235,10 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::SetMessagePinned { .. }
         | Command::LoadPins(..)
         | Command::WatchReceipts(..)
-        | Command::SendUpload(..) => true,
+        | Command::SendUpload(..)
+        | Command::SendVoice { .. }
+        | Command::MarkPlayed { .. }
+        | Command::SetChatVoiceSpeed { .. } => true,
         Command::FetchBlocklist
         | Command::SetBlocked { .. }
         | Command::BlocklistFetched { .. }
@@ -266,7 +287,6 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::UpdateLabel { .. }
         | Command::DeleteLabel(..)
         | Command::SetChatLabels { .. }
-        | Command::SendVoice { .. }
         | Command::StartCall { .. }
         | Command::JoinCallLink { .. }
         | Command::AnswerCall
@@ -279,7 +299,6 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::SetCallCameraDevice(..)
         | Command::RefreshCallDevices
         | Command::LoadCallLog
-        | Command::MarkPlayed { .. }
         | Command::SendSticker { .. }
         | Command::SaveSticker { .. }
         | Command::FavoritePushed { .. }
@@ -292,7 +311,6 @@ pub(crate) fn exposed(command: &Command) -> bool {
         | Command::ForgetSticker { .. }
         | Command::ImportStickerUrl { .. }
         | Command::SetChatSound { .. }
-        | Command::SetChatVoiceSpeed { .. }
         | Command::SetDisappearingTimer { .. }
         | Command::TimerSet { .. }
         | Command::RemoveWallpaperImage

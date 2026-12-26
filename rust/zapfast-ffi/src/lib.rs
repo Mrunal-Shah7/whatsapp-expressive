@@ -13,12 +13,13 @@ mod messages;
 mod store;
 #[cfg(test)]
 mod tests;
+mod voice_file;
 
 pub use api::{
     CoreConfig, EventSink, FfiAlbumItem, FfiChat, FfiChatActivity, FfiChatKind, FfiCommand,
     FfiContact, FfiContent, FfiContentKind, FfiDownloadFailure, FfiError, FfiEvent, FfiLastMessage,
     FfiLinkStatus, FfiMediaKind, FfiMention, FfiMessage, FfiQuote, FfiReaction, FfiReceipt,
-    LogLevel, SecretStore,
+    FfiVoiceSpeed, LogLevel, SecretStore,
 };
 pub use core::ZapCore;
 

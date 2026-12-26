@@ -33,6 +33,8 @@
     <string name="conv_unknown">Unknown</string>
     <string name="media_photo">Photo</string>
     <string name="media_video">Video</string>
+    <string name="media_voice">Voice message</string>
+    <string name="media_audio">Audio</string>
     <string name="media_gif">GIF</string>
     <string name="doc_default">Document</string>
     <string name="media_retry">Retry</string>

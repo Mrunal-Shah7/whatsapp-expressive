@@ -132,8 +132,9 @@ Branch `feature/message-actions-2-screens`, from `main` after PR 137. Built 2026
 
 ## Not checked
 
-- Part 2 with other people: a forward to and from the contact chat with its "Forwarded" label (CNV-25), message info with one
-  person and in a group (CNV-27). They wait for the owner, who names the group.
+- Part 2 with other people was walked later, on 2026-12-26, in the chats the owner named: a forward to the contact chat and back (CNV-25),
+  message info with one person and in a group (CNV-27). Not seen: a "Forwarded" label, which WhatsApp does not put on a copy of one's
+  own message, and a "Read by" list, as nobody read it meanwhile.
 - Deleting a message that surely failed, on the phone (CNV-28): none could be made. By tests.
 - Forward from the viewer, a pin's end by time, and the 24 hours and 30 days choices as WhatsApp keeps them. By tests.
 - TalkBack and 200 % text on part 2's screens on the phone; the 200 % images were looked at.

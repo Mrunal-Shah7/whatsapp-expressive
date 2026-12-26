@@ -33,6 +33,7 @@ import com.xenostar.zapfast.core.model.SyncState
 import com.xenostar.zapfast.core.model.TypingEvent
 import com.xenostar.zapfast.core.model.UploadEvent
 import com.xenostar.zapfast.core.model.UploadId
+import com.xenostar.zapfast.core.model.VoiceSpeed
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration
@@ -58,6 +59,7 @@ import uniffi.zapfast_ffi.FfiContact
 import uniffi.zapfast_ffi.FfiContent
 import uniffi.zapfast_ffi.FfiContentKind
 import uniffi.zapfast_ffi.FfiEvent
+import uniffi.zapfast_ffi.FfiException
 import uniffi.zapfast_ffi.FfiLastMessage
 import uniffi.zapfast_ffi.FfiLinkStatus
 import uniffi.zapfast_ffi.FfiMessage
@@ -193,6 +195,25 @@ constructor(
     override fun cancelUpload(id: UploadId) {
         core?.cancelUpload(id.value)
     }
+
+    override suspend fun sendVoice(caller: UploadId, chat: ChatId, path: String, quoteId: String?): VoiceSendResult {
+        val running = core ?: return VoiceSendResult.NotRunning
+        // No exception's text is kept: it may say where the file is.
+        return try {
+            running.sendVoiceFile(caller.value, chat.value, path, quoteId)
+            VoiceSendResult.Sent
+        } catch (_: FfiException.Invalid) {
+            VoiceSendResult.Unreadable
+        } catch (_: FfiException) {
+            VoiceSendResult.NotRunning
+        }
+    }
+
+    override fun markPlayed(chat: ChatId, message: String, sender: String) =
+        send(FfiCommand.MarkPlayed(chat.value, message, sender))
+
+    override fun setVoiceSpeed(chat: ChatId, speed: VoiceSpeed) =
+        send(FfiCommand.SetChatVoiceSpeed(chat.value, speed.toFfi()))
 
     override suspend fun stop(deadline: Duration): Boolean = withContext(lifecycle) {
         val running = core
@@ -447,7 +468,8 @@ internal fun FfiChat.toModel(): ChatSummary = ChatSummary(
     readOnly = readOnly,
     left = left,
     admin = admin,
-    infoLocked = infoLocked
+    infoLocked = infoLocked,
+    voiceSpeed = voiceSpeed.toModel()
 )
 
 internal fun FfiLastMessage.toModel(): LastMessage =

@@ -7,12 +7,12 @@ use std::sync::{Arc, Barrier, Mutex};
 
 use keyring_core::api::CredentialStoreApi;
 use zapfast::backend::{Command, Event, LinkStatus, Refusal, UploadFailure, UploadResult};
-use zapfast::model::UploadGate;
+use zapfast::model::{Content, Delivery, UploadGate};
 
 use crate::api::{
     FfiChatActivity, FfiChatKind, FfiCommand, FfiContent, FfiContentKind, FfiDownloadFailure,
     FfiDraft, FfiError, FfiEvent, FfiForwardCopy, FfiLinkCard, FfiLinkStatus, FfiMediaKind,
-    FfiMessageRef, FfiPinFor, FfiReceipt, FfiRefusal, FfiUploadFailure, SecretStore,
+    FfiMessageRef, FfiPinFor, FfiReceipt, FfiRefusal, FfiUploadFailure, FfiVoiceSpeed, SecretStore,
 };
 use crate::store::BridgeStore;
 use crate::{chats, core, logging, map, messages};
@@ -886,16 +886,13 @@ fn every_content_variant_maps() {
         .0,
         Some(FfiContentKind::VideoMessage)
     );
-    assert_eq!(
-        labelled(Content::Audio {
-            media: media(),
-            seconds: Some(42),
-            voice_note: true,
-            waveform: Vec::new(),
-        })
-        .0,
-        Some(FfiContentKind::VoiceMessage)
-    );
+    assert!(matches!(
+        messages::content(&audio(true), None),
+        FfiContent::Media {
+            kind: FfiMediaKind::Voice,
+            ..
+        }
+    ));
     assert!(matches!(
         messages::content(
             &Content::Video {
@@ -1273,6 +1270,8 @@ fn media_maps_fields_and_preview() {
             caption: Some("Tiny goat at the farm".to_owned()),
             path: Some("/cache/media/a.mp4".to_owned()),
             preview: Some(vec![0xFF, 0xD8]),
+            waveform: Vec::new(),
+            played: false,
         }
     );
     let message = messages::message(sample_message(Content::Image {
@@ -2706,4 +2705,128 @@ fn a_cancel_before_the_gate_cancels_when_it_arrives() {
     }));
     uploads.cancel("u1".to_owned());
     assert!(later.is_cancelled(), "known until its end");
+}
+
+/// A voice note (change 029), or with `voice_note` false an audio file, which has no waveform to show.
+fn audio(voice_note: bool) -> Content {
+    Content::Audio {
+        media: media(),
+        seconds: Some(42),
+        voice_note,
+        waveform: vec![7; 64],
+    }
+}
+
+#[test]
+fn voice_commands_are_exposed_and_map() {
+    let played = map::command(FfiCommand::MarkPlayed {
+        chat: GROUP.to_owned(),
+        message: "3EB0VOICE".to_owned(),
+        sender: PERSON.to_owned(),
+    });
+    assert!(map::exposed(&played));
+    assert!(matches!(
+        played,
+        // The core follows the account's setting for receipts.
+        Command::MarkPlayed { chat, message, sender, receipts: true }
+            if chat == GROUP && message == "3EB0VOICE" && sender == PERSON
+    ));
+    for (speed, expected) in [
+        (FfiVoiceSpeed::Normal, None),
+        (FfiVoiceSpeed::OneAndHalf, Some(1.5)),
+        (FfiVoiceSpeed::Double, Some(2.0)),
+    ] {
+        let command = map::command(FfiCommand::SetChatVoiceSpeed {
+            chat: PERSON.to_owned(),
+            speed,
+        });
+        assert!(map::exposed(&command));
+        assert!(matches!(
+            command,
+            Command::SetChatVoiceSpeed { chat, speed } if chat == PERSON && speed == expected
+        ));
+    }
+    assert!(map::exposed(&Command::SendVoice {
+        chat: PERSON.to_owned(),
+        samples: Vec::new(),
+        quoting: None,
+        caller: Some("v1".to_owned()),
+    }));
+}
+
+#[test]
+fn voice_and_audio_content_maps() {
+    for (status, expected) in [(Delivery::Played, true), (Delivery::Read, false)] {
+        let mut message = sample_message(audio(true));
+        message.status = status;
+        let FfiContent::Media {
+            kind,
+            seconds,
+            waveform,
+            played,
+            file_name,
+            ..
+        } = messages::message(message).content
+        else {
+            panic!("not media");
+        };
+        assert_eq!((kind, seconds), (FfiMediaKind::Voice, Some(42)));
+        assert_eq!((waveform.len(), file_name), (64, None));
+        assert_eq!(played, expected);
+    }
+    let mut message = sample_message(audio(false));
+    message.status = Delivery::Played;
+    assert!(matches!(
+        messages::message(message).content,
+        FfiContent::Media { kind: FfiMediaKind::Audio, waveform, played: false, .. }
+            if waveform.is_empty()
+    ));
+}
+
+#[test]
+fn voice_speed_maps_both_ways() {
+    for (kept, expected) in [
+        (None, FfiVoiceSpeed::Normal),
+        (Some(1.0), FfiVoiceSpeed::Normal),
+        (Some(1.501), FfiVoiceSpeed::OneAndHalf),
+        (Some(2.0), FfiVoiceSpeed::Double),
+        (Some(1.75), FfiVoiceSpeed::Normal),
+        (Some(f32::NAN), FfiVoiceSpeed::Normal),
+    ] {
+        let mut chat = sample_chat(PERSON);
+        chat.voice_speed = kept;
+        assert_eq!(chats::chat(chat).voice_speed, expected, "{kept:?}");
+    }
+}
+
+#[test]
+fn debug_hides_voice_fields() {
+    let mut message = sample_message(audio(true));
+    message.id = "3EB0VOICE".to_owned();
+    let texts = [
+        format!("{:?}", messages::message(message)),
+        format!(
+            "{:?}",
+            FfiCommand::MarkPlayed {
+                chat: GROUP.to_owned(),
+                message: "3EB0VOICE".to_owned(),
+                sender: PERSON.to_owned(),
+            }
+        ),
+        format!(
+            "{:?}",
+            FfiCommand::SetChatVoiceSpeed {
+                chat: PERSON.to_owned(),
+                speed: FfiVoiceSpeed::Double,
+            }
+        ),
+    ];
+    for text in &texts {
+        assert!(
+            !text.contains("3EB0") && !text.contains("whatsapp.net"),
+            "{text}"
+        );
+        assert!(!text.contains("7, 7"), "{text}");
+    }
+    assert_eq!(texts[2], "SetChatVoiceSpeed(Double)");
 }
