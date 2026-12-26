@@ -102,7 +102,8 @@ private data class ComposerInputs(
  * requests, the jump count and marking read while the chat is visible.
  */
 // The screen's actions and the rules behind them (opening, paging, jump count, read marks) live together.
-@Suppress("TooManyFunctions")
+// Each part of a chat has a controller of its own; what is left here ties them together.
+@Suppress("LargeClass", "TooManyFunctions")
 @HiltViewModel(assistedFactory = ConversationViewModel.Factory::class)
 class ConversationViewModel
 @Suppress("LongParameterList")
@@ -169,7 +170,6 @@ constructor(
     private val mediaController =
         MediaController(chat, viewModelScope, mediaRepository, opener, voiceParts.sound) { connected.value }
 
-    internal val voice = ChatVoice(chat, viewModelScope, voiceParts) { connected.value }
     val media: StateFlow<MediaUi> =
         mediaController.ui.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), MediaUi())
     val mediaEffects: Flow<MediaEffect> = mediaController.effects
@@ -198,7 +198,21 @@ constructor(
     val hd: StateFlow<Boolean> = attach.hd
     val camera: CameraFiles = attach.camera
     val wantsSend: Flow<Boolean> = attach.wantsSend
-    val sentLast: Flow<UploadId> = attach.sentLast
+    private val voiceSent = Channel<UploadId>(Channel.CONFLATED)
+    val sentLast: Flow<UploadId> = merge(attach.sentLast, voiceSent.receiveAsFlow())
+
+    /** Voice notes and audio files (change 029). */
+    internal val voice = ChatVoice(
+        chat,
+        viewModelScope,
+        voiceParts,
+        { connected.value },
+        { (composer.ui.value.mode as? ComposerUi.Mode.Reply)?.id }
+    ) { id, replyId ->
+        composer.wentOut(null, replyId)
+        if (conversation.value.newestTrimmed) repository.reopenNewest(chat)
+        voiceSent.trySend(id)
+    }
 
     fun sentAway(id: UploadId): Flow<Unit> = sending.away(id)
 
@@ -293,6 +307,10 @@ constructor(
         viewModelScope.launch { sending.all.collect { keepSelected(conversation.value) } }
         viewModelScope.launch { attach.leftOut.collect { say(SelectionEffect.LeftOut(it)) } }
         viewModelScope.launch { attach.followPicks() }
+        viewModelScope.launch {
+            composer.ui.map { it.writable }.distinctUntilChanged()
+                .collect { if (it != Writable.Yes) voice.recorder.onNotWritable() }
+        }
         viewModelScope.launch {
             attach.followSent { if (conversation.value.newestTrimmed) repository.reopenNewest(chat) }
         }
@@ -527,6 +545,8 @@ constructor(
     /** This conversation is the shell's top entry. */
     fun onTop(on: Boolean) {
         onTop.value = on
+        // What lies over the chat hides the panel: the microphone does not go on behind it.
+        if (!on) voice.recorder.pause()
         updateSession()
     }
 
@@ -630,11 +650,13 @@ constructor(
     /** Selects a message or takes it out; false when it would be the 101st. */
     fun onToggle(id: String): Boolean = selected.toggle(id, present).also { if (!it) tell(R.string.conv_select_most) }
 
+    /** Not while there is a recording: the selection would hide its panel. */
     fun onSelect(message: ChatMessage) {
-        onToggle(message.id)
+        if (!voice.recorder.active) onToggle(message.id)
     }
 
     fun onDelete(message: ChatMessage) {
+        if (voice.recorder.active) return
         selected.clear()
         onToggle(message.id)
         whileDeletable(listOf(message)) { selected.open(Panel.Delete) }
@@ -870,7 +892,10 @@ constructor(
         mediaController.shown(conversation.value.messages.filter { it.id in shown })
     }
 
+    fun onMicRefused(forGood: Boolean) = voice.recorder.onRefused(forGood)
+
     override fun onCleared() {
+        voice.recorder.onCleared()
         composer.leave()
         forwards.drop(chat)
         visibleChat.hide(chat)

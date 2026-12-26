@@ -93,8 +93,14 @@ import com.xenostar.zapfast.core.model.SendRules
 import com.xenostar.zapfast.core.model.ViewerRequest
 import com.xenostar.zapfast.feature.conversation.attach.rememberAttach
 import com.xenostar.zapfast.feature.conversation.voice.LocalVoice
+import com.xenostar.zapfast.feature.conversation.voice.Question
+import com.xenostar.zapfast.feature.conversation.voice.RecorderEffects
+import com.xenostar.zapfast.feature.conversation.voice.RecordingCallbacks
+import com.xenostar.zapfast.feature.conversation.voice.RecordingQuestion
+import com.xenostar.zapfast.feature.conversation.voice.RecordingUi
 import com.xenostar.zapfast.feature.conversation.voice.VoiceUi
 import com.xenostar.zapfast.feature.conversation.voice.isUnplayed
+import com.xenostar.zapfast.feature.conversation.voice.rememberMicPermission
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -173,6 +179,10 @@ internal fun ConversationRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val composer by viewModel.composerUi.collectAsStateWithLifecycle()
     val media by viewModel.media.collectAsStateWithLifecycle()
+    val recorder = viewModel.voice.recorder
+    val recording by recorder.recording.collectAsStateWithLifecycle()
+    val question by recorder.question.collectAsStateWithLifecycle()
+    val latestBack by rememberUpdatedState(onBack)
     val hd by viewModel.hd.collectAsStateWithLifecycle()
     val attach = rememberAttach(SendRules.MAX_ITEMS, viewModel.camera, viewModel::onAttachProblem, viewModel::onPicked)
     val latestViewer by rememberUpdatedState(onOpenViewer)
@@ -186,6 +196,7 @@ internal fun ConversationRoute(
     val snackbars = remember { SnackbarHostState() }
     val haptics by rememberUpdatedState(rememberZapHaptics())
     val uri = LocalUriHandler.current
+    val microphone = rememberMicPermission { forGood -> viewModel.onMicRefused(forGood) }
     LaunchedEffect(viewModel) {
         launch { viewModel.snackbars.collect { snackbars.showSnackbar(resources.getString(it)) } }
         launch { viewModel.wantsSend.collect { if (it) latestSend() } }
@@ -235,6 +246,7 @@ internal fun ConversationRoute(
             }
         }
     }
+    RecorderEffects(recorder, microphone, snackbars) { latestBack() }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         viewModel.leaveComposer()
         viewModel.onPausePlayback()
@@ -252,7 +264,7 @@ internal fun ConversationRoute(
         state = state,
         chatId = chatId,
         is24Hour = is24Hour,
-        onBack = onBack,
+        onBack = { if (!recorder.onLeave()) onBack() },
         onTopReached = viewModel::onTopReached,
         onTryAgain = viewModel::onTryAgain,
         onJump = viewModel::onJump,
@@ -315,6 +327,14 @@ internal fun ConversationRoute(
         snackbars = snackbars,
         media = media,
         voice = viewModel.voice.ui,
+        recording = recording,
+        question = question,
+        recordingCallbacks = RecordingCallbacks(
+            onHold = { recorder.onHold(it, microphone.granted()) },
+            onPanel = recorder::onPanel,
+            onAnswer = recorder::onAnswer,
+            onLeave = { recorder.onLeave() }
+        ),
         onSettled = viewModel::onSettled,
         onPausePlayback = viewModel::onPausePlayback,
         rises = rises,
@@ -350,6 +370,9 @@ fun ConversationScreen(
     fieldModifier: Modifier = Modifier,
     media: MediaUi = MediaUi(),
     voice: VoiceUi = remember { VoiceUi() },
+    recording: RecordingUi = RecordingUi.None,
+    question: Question? = null,
+    recordingCallbacks: RecordingCallbacks = RecordingCallbacks(),
     onSettled: (List<String>) -> Unit = {},
     onPausePlayback: () -> Unit = {},
     rises: Rises = remember { Rises() },
@@ -376,6 +399,7 @@ fun ConversationScreen(
         state.panel?.let { panel ->
             ConversationPanel(panel, selectionCallbacks) { formats.moment(it, now.toEpochMilli(), zone) }
         }
+        RecordingQuestion(recording, question, recordingCallbacks)
         composer.attach?.let { page ->
             ZapSheet({ callbacks.onAttach(null) }) {
                 BackHandler(page == AttachPage.Camera) { callbacks.onAttach(AttachPage.Share) }
@@ -446,7 +470,15 @@ fun ConversationScreen(
                             .padding(bottom = with(LocalDensity.current) { toolbarRoom.toDp() })
                     )
                 }
-                if (selection == null) ConversationComposer(composer, callbacks, fieldModifier = fieldModifier)
+                if (selection == null) {
+                    ConversationComposer(
+                        composer,
+                        callbacks,
+                        fieldModifier = fieldModifier,
+                        recording = recording,
+                        recordingCallbacks = recordingCallbacks
+                    )
+                }
             }
         }
     }

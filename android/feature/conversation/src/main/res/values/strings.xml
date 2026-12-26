@@ -43,6 +43,13 @@
     <string name="voice_speed">Speed, %s</string>
     <string name="voice_forward">Forward 5 seconds</string>
     <string name="voice_back">Back 5 seconds</string>
+    <string name="voice_cant_record">Couldn\'t start recording</string>
+    <string name="voice_too_short">Hold to record, release to send</string>
+    <string name="voice_allow_mic">Allow the microphone to record voice messages</string>
+    <string name="voice_settings">Settings</string>
+    <string name="voice_discard_question">Discard voice message?</string>
+    <string name="voice_discard">Discard</string>
+    <string name="voice_keep">Keep recording</string>
     <string name="doc_default">Document</string>
     <string name="media_retry">Retry</string>
     <string name="upload_waiting">Waiting</string>

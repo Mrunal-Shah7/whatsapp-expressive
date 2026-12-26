@@ -44,6 +44,15 @@ import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.Writable
 import com.xenostar.zapfast.feature.conversation.ComposerUi.Mode
 import com.xenostar.zapfast.feature.conversation.ComposerUi.PreviewUi
+import com.xenostar.zapfast.feature.conversation.voice.HoldEvent
+import com.xenostar.zapfast.feature.conversation.voice.LockAbove
+import com.xenostar.zapfast.feature.conversation.voice.RecordingArea
+import com.xenostar.zapfast.feature.conversation.voice.RecordingCallbacks
+import com.xenostar.zapfast.feature.conversation.voice.RecordingUi
+import com.xenostar.zapfast.feature.conversation.voice.holdCover
+import com.xenostar.zapfast.feature.conversation.voice.holdToRecord
+import com.xenostar.zapfast.feature.conversation.voice.micScale
+import com.xenostar.zapfast.feature.conversation.voice.rememberHoldPosition
 import java.net.URI
 
 /** The composer's actions, from the screen to the view model. */
@@ -73,10 +82,16 @@ fun ConversationComposer(
     state: ComposerUi,
     callbacks: ComposerCallbacks,
     modifier: Modifier = Modifier,
-    fieldModifier: Modifier = Modifier
+    fieldModifier: Modifier = Modifier,
+    recording: RecordingUi = RecordingUi.None,
+    recordingCallbacks: RecordingCallbacks = RecordingCallbacks()
 ) {
     if (state.writable != Writable.Yes) {
         NotWritableLine(state.writable, modifier)
+        return
+    }
+    if (recording is RecordingUi.Panel) {
+        RecordingArea(recording, recordingCallbacks.onPanel, modeCard(state.mode, callbacks.onCancel), modifier)
         return
     }
     val focus = remember { FocusRequester() }
@@ -94,18 +109,22 @@ fun ConversationComposer(
     val field = if (editing) fieldModifier else fieldModifier.pastingPictures(callbacks.onPicture)
     // One pill for both: a second one would lose the keyboard, and the card's way in and out.
     KeyboardPictures(callbacks.onPicture, enabled = !editing) {
-        Pill(state, callbacks, editing, modifier, field.focusRequester(focus))
+        Pill(state, callbacks, editing, modifier, field.focusRequester(focus), recording, recordingCallbacks.onHold)
     }
 }
 
+@Suppress("LongParameterList")
 @Composable
 private fun Pill(
     state: ComposerUi,
     callbacks: ComposerCallbacks,
     editing: Boolean,
     modifier: Modifier,
-    fieldModifier: Modifier
+    fieldModifier: Modifier,
+    recording: RecordingUi,
+    onHold: ((HoldEvent) -> Unit)?
 ) {
+    val position = rememberHoldPosition()
     ComposerPill(
         value = state.value,
         onValueChange = callbacks.onValueChange,
@@ -118,16 +137,25 @@ private fun Pill(
         attachSelected = state.attach != null,
         fieldModifier = fieldModifier,
         // While editing the button stays Save, blank or not, so nothing turns and nothing ticks.
-        ticks = !editing
+        ticks = !editing,
+        cover = holdCover(recording, position)
     ) {
-        MorphingActionButton(
-            hasText = state.hasText,
-            onSend = if (editing) callbacks.onSave else callbacks.onSend,
-            // The rule for sending is the send button's; the mic, not built yet, reads as unavailable instead.
-            enabled = !state.hasText || state.canSend,
-            editing = editing,
-            micAvailable = false
-        )
+        Box(contentAlignment = Alignment.TopCenter) {
+            MorphingActionButton(
+                hasText = state.hasText,
+                onSend = if (editing) callbacks.onSave else callbacks.onSend,
+                // The rule for sending is the send button's, not the mic's.
+                enabled = !state.hasText || state.canSend,
+                editing = editing,
+                micAvailable = onHold != null,
+                micModifier = Modifier.holdToRecord {
+                    position.on(it)
+                    onHold?.invoke(it)
+                },
+                micScale = micScale(recording)
+            )
+            if (recording is RecordingUi.Held) LockAbove(position)
+        }
     }
 }
 

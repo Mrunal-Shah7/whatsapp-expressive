@@ -24,6 +24,9 @@ import com.xenostar.zapfast.core.testing.FakeCameraFiles
 import com.xenostar.zapfast.core.testing.FakeSendDrafts
 import com.xenostar.zapfast.core.testing.FakeSendQualityStore
 import com.xenostar.zapfast.feature.conversation.attach.Attaching
+import com.xenostar.zapfast.feature.conversation.voice.Question
+import com.xenostar.zapfast.feature.conversation.voice.RecordingCallbacks
+import com.xenostar.zapfast.feature.conversation.voice.RecordingUi
 import com.xenostar.zapfast.feature.conversation.voice.VoiceUi
 import java.time.Clock
 import kotlinx.coroutines.CoroutineScope
@@ -112,7 +115,10 @@ internal fun SampleConversationScreen(
     rises: Rises = remember { Rises() },
     selectionCallbacks: SelectionCallbacks = SelectionCallbacks(),
     onJumped: () -> Unit = {},
-    voice: VoiceUi = VoiceUi()
+    voice: VoiceUi = VoiceUi(),
+    recording: RecordingUi = RecordingUi.None,
+    question: Question? = null,
+    recordingCallbacks: RecordingCallbacks = RecordingCallbacks()
 ) = ConversationScreen(
     state = state,
     chatId = state.avatarId,
@@ -131,6 +137,9 @@ internal fun SampleConversationScreen(
     bubbleActions = bubbleActions,
     media = media,
     voice = voice,
+    recording = recording,
+    question = question,
+    recordingCallbacks = recordingCallbacks,
     rises = rises,
     selectionCallbacks = selectionCallbacks,
     onJumped = onJumped
