@@ -25,10 +25,9 @@ not touch. The screens are added once overhaul steps 3a (the conversation's top 
   rules, the search and starred repositories, opening a chat at a message in the conversation repository, and the
   three screens' state as plain classes with no Android or Compose in them. Nothing in part 1 draws anything or
   changes a screen.
-- **Part 2, added to this plan after steps 3a and 3b merge:** the search bar, expanded search, in-chat search, the
-  Starred screens, the overflow menus, the view models over part 1's state, the navigation, the screenshots and the
-  hands-on runs. The section "Part 2" lists what it will hold; it goes back to the owner for agreement before it is
-  built.
+- **Part 2, "Part 2: the screens" below** (written 2026-12-25, after the overhaul merged): the search bar,
+  expanded search, in-chat search, the Starred screens, the overflow menus, the view models over part 1's state, the
+  navigation, the screenshots and the hands-on runs. It goes back to the owner for agreement before it is built.
 - **When building starts:** after the UI overhaul is done and items 15 and 17 have merged, in the owner's own
   Claude Code session; nothing is built in this environment (owner, 2026-12-22).
 
@@ -428,7 +427,7 @@ For the owner's Claude Code session, after the overhaul is done and items 15 and
    `Snippet` with their tests; `SearchRepository` and `StarredRepository` with their tests; opening at a message in
    the conversation repository and store, with `FakeConversationRepository` and their tests; `SearchResults`, `InChatSearch` and `StarredList` with their tests;
    `FakeSearchRepository`, `FakeStarredRepository`; the system reviews and `CLAUDE.md`. Still nothing on screen.
-4. **Part 2:** written into this plan after steps 3a and 3b merge, agreed, then built on `feature/search-screens`.
+4. **Part 2:** "Part 2: the screens", once agreed, on `feature/search-screens` (its own "Order of work").
 
 ### Risks
 
@@ -453,7 +452,7 @@ For the owner's Claude Code session, after the overhaul is done and items 15 and
 
 ### Proof
 
-Part 1's share of the criteria. The rest, and the screens' part of these, come with part 2. Unit tests are under each
+Part 1's share of the criteria. The rest, and the screens' part of these, are in "Proof, part 2". Unit tests are under each
 module's `src/test/kotlin/` at the package of the class they test, one file per class named `{Class}Test.kt`
 (`RealCoreBridgeTest.kt` and `ConversationRepositoryTest.kt` already exist and gain cases).
 
@@ -487,27 +486,6 @@ verifyRoborazziDebug`. No phone test in part 1.
 Hands-on: part 1 changes nothing on screen. Search, the Starred screens and Unstar are walked in part 2, only in
 "You" and the contact chat named for items 13 to 15, whose name stays out of the repo (owner, intent question 8).
 
-### Part 2 (written after steps 3a and 3b merge)
-
-It will hold:
-- **the Chats top bar:** the search bar (whether it is M3E `AppBarWithSearch` is decided then, spec "Alternatives"),
-  its scroll-away with step 3b's collapsing title, and the overflow menu with Starred messages;
-- **expanded search** (DESIGN ChatsSearch): the header, the chips, the hint, the sections, the progress bar, the
-  Photos grid (DESIGN MediaDocs; shared with the later media screen), the footers, the empty and failed states, the
-  "Archived" label, the taps (a contact row sending item 15's `EnsureChat`), and back to the search as it was left;
-- **the Archived screen's search icon** (item 17's screen) opening it;
-- **the conversation's overflow menu** (Search, Starred messages), **in-chat search** (DESIGN ChatSearch): the field,
-  the date button and its picker, the day chip, the highlights and the ring, the floating toolbar (shared with items
-  11 and 17's toolbars), the snackbar, closing;
-- **opening at a message** on screen: centring, the 1.5 s highlight and its reduced-motion form, the "Loading…" row,
-  the two snackbars;
-- **the Starred screens** (DESIGN Starred): the cards drawn with the conversation's bubbles read-only, search, the
-  long-press menu, Unstar and its snackbar, offline, the empty and failed states;
-- **the view models** over part 1's repositories and state classes, the 300 ms pause, and what survives rotation;
-- **TalkBack labels and 200 % text** for every control the spec lists;
-- **the screenshots** against DESIGN ChatsSearch, ChatSearch and Starred (dark, light, right to left, 200 % text);
-- **the hands-on runs** in the two chats above, the log check (AC-23) and the speed measure (AC-24) in build.md.
-
 ### Rejected alternatives
 
 - **Filtering scopes and leaving out channels in the app:** the core's 50 would include rows the app drops, so an
@@ -522,6 +500,547 @@ It will hold:
   from the archive already corrects (spec "Alternatives", per-message unstar failure).
 - **Searching in Kotlin over loaded messages:** the window holds at most 2000 messages; the core searches the whole
   archive.
+
+### Part 2: the screens
+
+**Status of part 2:** Agreed (owner, 2026-12-25: go ahead on every recommendation). **EGM review of part 2:** plan 2026-12-25: 7 blocker, 36 major, 40 nit; 81 fixed, 0
+contested, 2 escalated (questions E-1, E-2), 0 declined. **Branch:** `feature/search-screens` from `main`, after part
+1's three branches and items 15 and 17 (both parts) have merged.
+
+Checked against `main` at `24a1b72`, with the overhaul merged (PR 130) and item 11 built (PR 133, PR 138). Items 15
+and 17 and this plan's part 1 are not built yet; part 2 uses their types as their agreed plans name them, item 17's
+part 2 as merged in PR 144 included. Folders:
+
+| Short | Folder |
+|---|---|
+| `chats/` | `android/feature/chats/src/main/kotlin/com/xenostar/zapfast/feature/chats/` |
+| `conv/` | `android/feature/conversation/src/main/kotlin/com/xenostar/zapfast/feature/conversation/` |
+| `ds/` | `android/core/designsystem/src/main/kotlin/com/xenostar/zapfast/core/designsystem/` |
+| `shell/` | `android/app/src/main/kotlin/com/xenostar/zapfast/shell/` |
+| `data/`, `model/`, `testing/` | as in part 1 |
+
+Tests are in the same module's `src/test/kotlin/`, same package path; screenshots in its `src/test/snapshots/`.
+
+**Words of this part:** *the search screen* is expanded search, drawn as its own shell entry (question P2-1). *The
+field* is a search text field; *the pause* is the 300 ms wait after the last key before a search is sent. *A
+target* is the message a chat opens at. *The global Starred screen* is the one from Chats; *a chat's Starred
+screen* is the one from a conversation.
+
+#### What is there today
+
+- **Part 1 and item 11:** item 11 was built after part 1 was agreed and already brings `MessageRef(chat, id)`
+  (`model/Composer.kt`), `StarEvent` (`model/StarEvent.kt`), `ConversationRepository.jumpTo(ref: MessageRef)` and
+  `clearJump(chat)`, and `Jump(ref, state)` with `JumpState` (`data/ConversationStore.kt`); "Decided while building"
+  records it. Part 1's rows that would create these reuse them instead, and part 2 calls them as they are:
+  `jumpTo(ref)`, one argument. Part 1's own additions (`openAt`, `StarredRepository`, `SearchRepository`) stay new.
+- `ChatsScreen` draws `ZapLargeTitleBar(title, state, modifier, subtitle)` (`ds/component/ZapLargeTitleBar.kt`),
+  whose height follows one `exitUntilCollapsedScrollBehavior`, pull to reconnect and a `LazyColumn` of `ChatRow`s
+  under `Modifier.nestedScroll(navBarScroll).nestedScroll(titleBarState.nestedScrollConnection)`. The title bar has no
+  slot for actions, and Chats has no overflow menu. Item 17's part 2 adds `ZapFilterRow`, fixed under the title bar
+  (it does not scroll away), the selection bar that cross-fades over the title bar and the filter row, `ArchivedKey`
+  with `ZapSubScreenBar` (`ds/component/ZapSubScreenBar.kt`, back, title, optional actions), and the shell's
+  holders `ChatsHooks(scroll, bottom, onOpenChat, onOpenArchived, onOpenLabels, onSelecting, onTop)` and
+  `ArchivedExits(onBack, onOpenChat, onOpenLabels, onTop)`. Its selection overflow is item 11's `MessageMenu`.
+- `ChatRow(row: ChatRowUi, formats: TimeFormats, modifier, onClick)` (`chats/ChatRow.kt`) always applies
+  `sharedAvatar("avatar-$id")`; rows are built by `toRow(summary, activity, nowMs, zone, draft, blocked)`
+  (`chats/ChatRows.kt`) and spoken by `rowDescription(row, timeText, res)` (`chats/RowDescription.kt`). The chat
+  list's time words are `timeLabel` and `TimeFormats` in `chats/TimeLabel.kt`; the chat list's preview words for
+  a message are the core's `summary` ("Photo", "Voice message", a file's name).
+- The conversation's `TopBar` (`conv/TopBar.kt`) is back, avatar, name and status line in a `surfaceContainer` with a
+  bottom radius of 28; the `PinnedBanner` sits inside its column under the title row. There is no overflow menu.
+  `ConversationScreen` cross-fades `SelectionBar` and `TopBar`, hides the composer while selecting, and places
+  `ZapSelectionToolbar` with `toolbarRoom`, padding the snackbar host by the same.
+- **Jumps** (item 11): `conv/Jumping.kt` has `JumpLoading` and `LazyListState.centre(index, smooth)`. In the private
+  `MessageList` of `ConversationScreen.kt`, `LaunchedEffect(state.jump)` centres a `Ready` jump with `smooth =
+  !reduce` and then sets `pointedOut` for `HIGHLIGHT_MS` + `POINTED_SPARE_MS` (1.5 s + 0.3 s), and the opening
+  effect on `state.openAt` scrolls once to the newest message or the unread divider, guarded by a saveable `opened`.
+  Jumps start from a quote tap, the pinned banner and a reply from the viewer.
+- `ConversationViewModel` is `@AssistedInject` with `Factory.create(chatId)`, has no `SavedStateHandle`, and its
+  `init` calls `repository.open(chat)`; it builds `Names(contacts, ownIds, you, unknown)` from
+  `ConversationRepository.contacts` and `ownIds` and its `conv_you` and `conv_unknown` strings. `Names` is in
+  `core:data`; its `number(id)` is private and `formatPhone` internal.
+- The shell's slots: `chats: (NestedScrollConnection, Dp, (ChatId) -> Unit)` and `conversation: (String, Boolean,
+  ConversationExits)`, where `ConversationExits(onBack, onOpenViewer, onForward, onInfo)`; `ConversationRoute(chatId,
+  onTop, onBack, onOpenViewer, onForward, onInfo)` makes its view model with `key = chatId`. Entries use
+  `fromTheSide` (`forward`/`back`) or `throughEachOther` (`fadeThrough`) from `ZapScreenTransitions`
+  (`ds/motion/ZapScreenTransitions.kt`), which has only those three. `openViewer` and `openInfo` compare whole
+  `ConversationKey`s; `openForward` already compares `chatId`.
+- `ZapSelectionToolbar(items)` (`ds/expressive/SelectionToolbar.kt`) is icons only; `ToolbarItem` has `icon`, `label`,
+  `filled`, `dimmed`, `iconFilled`, `onClick`, and a dimmed item still takes taps.
+- `ConvBubble(…, inert = true)` (`conv/BubbleContent.kt`) draws a bubble that takes no tap; message info's preview
+  uses it. `MessageInfoViewModel.bubble(message, names)` (private) builds the one `ConvItem.Bubble` with `items(…)`,
+  with no marks, so `starred` is false there. `MarkupBody` (private in `BubbleContent.kt`) is a `Text` of
+  `markupText(spans, accent, quoteBar)` (`ds/component/MarkupText.kt`) with no `onTextLayout`; `parseMarkup`'s
+  spans keep no offsets into the source text.
+- `MessageMenu` (`ds/component/MessageMenu.kt`) is a plain M3 `DropdownMenu` over `MenuItem(label, icon, dimmed,
+  onClick)`; `SelectionBars.kt` and the viewer use it. No expressive menu exists yet (DESIGN §15 row 29).
+- `EmptyState(icon, title, body, modifier, actionLabel, onAction)` (`ds/component/Cards.kt`), `BlurredPreview(bytes,
+  icon)`, `MediaChip(text)` (`ds/component/MediaBadge.kt`), `ShapeAvatar`, `ZapTonalIconButton`, `ZapIconButton`,
+  `ZapWavyProgress` and `ZapWavyCircularProgress` exist. `ZapSharedTransition.kt` has `sharedAvatar` and
+  `sharedMedia` only. The icons Search, MoreVert, CalendarMonth, KeyboardArrowUp, KeyboardArrowDown, Close, Image,
+  Link, Description, Check, Star, Error and ArrowBack are vendored; no icon is added.
+- `conv/Words.kt`'s `ConvFormats` has `shortDay(day)` ("Nov 12", pattern `dMMM`); `conv/` has `media_photo`,
+  `media_video`, `media_gif`, `conv_more` "More options", `conv_starred` "Starred", `conv_unstar` "Unstar",
+  `conv_unstar_failed` and `conv_away` "You're offline", and `fwd_search_close` "Close search".
+
+#### Files that change, part 2
+
+| File | Change |
+|---|---|
+| `ds/component/ZapLargeTitleBar.kt` | edited: `actions: @Composable RowScope.() -> Unit = {}`, a `Row` at the bar's top end in a 64 dp row under the status bar, 8 dp from the edge, so it stays put while the title collapses; the title's end padding grows by the row's measured width |
+| `ds/component/ZapScrollAway.kt` | new: "The Chats top bar" |
+| `ds/expressive/ZapSearchBar.kt` | new: `ZapSearchBar(placeholder, onOpen, modifier)`, the collapsed M3E `SearchBar` with `SearchBarDefaults.InputField`, read-only, a leading search icon and the placeholder; a tap calls `onOpen`. `ZapSearchField(value, onValueChange, placeholder, clearLabel, modifier, container: Boolean, focusRequester)`: a `BasicTextField` row (the query, `bodyLarge`, and a clear `ZapIconButton` while it has text), 48 dp high; `container = true` draws it in a `surfaceContainerHighest` pill with a full radius, `false` draws no container. Text past 200 characters is cut to 200 as it is typed or pasted. The IME action is Search and hides the keyboard. Back is not part of it; each screen places its own. `ForwardScreen`'s private field is left as it is |
+| `ds/expressive/ZapMenu.kt` | new (item 17 uses `MessageMenu`, so nothing else builds it): `ZapMenu(expanded, onDismiss, items: List<MenuItem>)`, M3E's `DropdownMenuPopup` holding one `DropdownMenuGroup` (`MenuDefaults.groupShape(0, 1)`), each item a `DropdownMenuItem` with `shapes = MenuDefaults.itemShape(index, count)`, under `@OptIn(ExperimentalMaterial3ExpressiveApi::class)`. If the BOM's Material 3 lacks these, the plain `DropdownMenu` with a 16 dp container radius, recorded in build.md |
+| `ds/component/MessageMenu.kt` | edited: `MenuItem` gains `enabled: Boolean = true` (drawn at 38 % and takes no tap, unlike `dimmed`) and `supporting: String? = null` (a second line, `bodySmall` `onSurfaceVariant`); `MessageMenu` draws both. Its callers are unchanged |
+| `ds/expressive/ZapDatePicker.kt` | new: "In-chat search", the date picker |
+| `ds/expressive/SelectionToolbar.kt` | edited: `label: String? = null`, drawn before the items (`labelLarge`, a polite live region, `labelSpoken: String?` as its content description), and `ToolbarItem.enabled: Boolean = true` (38 %, no tap) |
+| `ds/component/MarkupText.kt` | edited: `markupText(…, marks: List<IntRange> = emptyList(), current: IntRange? = null)`: `SpanStyle(background = tertiaryContainer, color = onTertiaryContainer)` over each mark, and `SpanStyle(color = onTertiary)` over `current` (its fill is `matchRing`'s); offsets are into the drawn text |
+| `ds/component/MatchRing.kt` | new: `Modifier.matchRing(layout: TextLayoutResult?, range: IntRange?)`: draws `layout.getPathForRange(range)` filled `tertiary` behind the text, then a 2 dp `tertiary` stroke 2 dp outside it; nothing when either is null |
+| `ds/component/MessageBubble.kt` | edited: `ring: Boolean = false`, a 2 dp `tertiary` border on the bubble's own shape |
+| `ds/component/MediaGrid.kt` | new: `MediaTileUi(key, thumbnail: ByteArray?, video: Boolean, durationText: String?, starred: Boolean, spoken: String)`, `MediaTile(tile, shape, onTap)` (`BlurredPreview(thumbnail, null)`, a `MediaChip(durationText)` at the bottom start for a video, a 16 dp `Star` at the top end when starred, one node spoken `spoken`) and `mediaTileShape(index, count, columns = 3)`: radius 6, except 20 at the grid's four outer corners (first row's first and last tile, last row's first and last) (DESIGN MediaDocs); the later media screen (item 21) reuses them |
+| `ds/component/Cards.kt` | edited: `EmptyState` draws no body line when `body` is blank |
+| `ds/component/ZapSharedTransition.kt` | edited: `Modifier.sharedSearch()`, `sharedBounds` with the key `"search"` and `zapSpatial` bounds, as `sharedAvatar` does; nothing under reduced motion or outside the shell |
+| `ds/motion/ZapScreenTransitions.kt` | edited: `fade: () -> ContentTransform`, a cross-fade at the default speed with no scale; a cut under reduced motion |
+| `ds/component/TimeLabel.kt` | moved from `chats/TimeLabel.kt`, unchanged but for its package, so the Starred cards can use the chat list's time words; `TimeLabelTest` moves with it; the chats files that import it are updated |
+| `chats/ChatsScreen.kt` | edited: "The Chats top bar"; `ChatsRoute` gains `onOpenSearch` and `onOpenStarred` |
+| `chats/archived/ArchivedScreen.kt` (item 17's) | edited: "The Archived screen's search" |
+| `chats/search/SearchViewModel.kt` | new: "The search screen's view model" |
+| `chats/search/SearchScreen.kt` | new: "The search screen", with `SearchRoute(onBack, onOpenChat: (ChatId, MessageRef?) -> Unit)` |
+| `chats/search/SearchRows.kt` | new: `ContactRowView`, `HitRowView`, `SnippetText`, `SectionHeader`, `kindWord(kind)` |
+| `chats/ChatRow.kt` | edited: `nameMatch: IntRange? = null` (bold `primary`), `archivedLabel: Boolean = false`, `avatarKey: String? = "avatar-${row.id}"` (no shared avatar when null) |
+| `chats/RowDescription.kt` | edited: `rowDescription(row, timeText, res, archived: Boolean = false)` adds "Archived" after the name |
+| `android/feature/chats/src/main/res/values/strings.xml` | edited: "Strings" |
+| `data/search/SearchRepository.kt` (part 1's) | edited: `val known: StateFlow<Map<String, KnownChat>?>` (item 15's `bridge.known`), `fun ensureChat(chat: String, name: String)` (sends item 15's `FfiCommand.EnsureChat`), `fun number(id: String): String` (`formatPhone` of the id's digits), so `feature:chats` never sees `CoreBridge`; `testing/FakeSearchRepository.kt` records `ensureChat` and takes `known`; `SearchRepositoryTest.ensureChatSendsEnsureChat` |
+| `shell/MainShell.kt` | edited: "The shell" |
+| `conv/ConversationViewModel.kt` | edited: `@Assisted at: MessageRef? = null` as the last constructor parameter and `Factory.create(chatId, at)`; the overflow, in-chat search and opening at a target. Tests that build it directly keep compiling through the default |
+| `conv/ConversationUiState.kt` | edited: `search: InChatSearchUi?`, `overflow: Boolean`, `jumpSource: JumpSource?`; `OpenAt.Message(id)` |
+| `conv/ConversationScreen.kt` | edited: `ConversationRoute` gains `at`, `onOpenStarred`, `pendingJump` and `onJumpTaken`; the search bar in place of `TopBar`, the toolbar in place of the composer, `BubbleFind` passed to each bubble, the jump effect's smoothness and highlight ("Opening at a target") |
+| `conv/TopBar.kt` | edited: a trailing 48 dp `ZapIconButton` (`MoreVert`, spoken `conv_more`) opening `ZapMenu` with Search and Starred messages |
+| `conv/ChatSearchBar.kt` | new: "In-chat search", the bar |
+| `conv/BubbleContent.kt` | edited: `ConvBubble(…, find: BubbleFind? = null)` with `BubbleFind(query: String, current: Boolean)`; `MarkupBody` computes the marks, keeps its `TextLayoutResult` with `onTextLayout`, and draws `matchRing`; the bubble's `ring` and the spoken words ("In-chat search", "Highlights") |
+| `conv/Items.kt` | edited: `singleBubble(message, names, zone, starred: Boolean = false)`, moved from `MessageInfoViewModel.bubble` |
+| `conv/info/MessageInfoViewModel.kt` | edited: calls `singleBubble`; `MessageInfoViewModelTest` is unchanged |
+| `conv/starred/StarredViewModel.kt` | new: "The Starred screens' view model" |
+| `conv/starred/StarredScreen.kt` | new: "The Starred screens", with `StarredRoute(chat: String?, onBack, onOpen: (MessageRef) -> Unit)` |
+| `android/feature/conversation/src/main/res/values/strings.xml` | edited: "Strings" |
+| `android/feature/chats/build.gradle.kts`, `android/feature/conversation/build.gradle.kts` | unchanged: both already depend on `core:data`, `core:model` and `core:designsystem` |
+| `app/src/debug/kotlin/…/sample/SamplePages.kt` | edited: the new slot shapes |
+| tests | "Proof, part 2", and "Existing tests and images that change" |
+| `docs/design/DESIGN.md` | edited when built: §8's Search row names `ZapSearchBar` and the search screen; the screen table's ChatsSearch row reads `SearchKey`; §15 rows 13, 23 and 29 record what this item chose |
+| `docs/system-review/02-chat-list-and-organization.md`, `03-conversation-and-messaging.md` | edited when built: the screens |
+| `docs/changes/033-search-and-starred/build.md` | edited when built: the hands-on runs, the log check and the speed measure |
+| `CLAUDE.md` | edited when built: the test and image counts |
+
+#### The shell (`MainShell.kt`)
+
+- **Keys:** `data object SearchKey : ShellKey`; `data class StarredKey(val chat: ChatId?) : ShellKey`;
+  `ConversationKey(chatId: String, at: MessageRef? = null)`.
+- **Moves:** `SearchKey`'s metadata is `NavDisplay.transitionSpec`, `popTransitionSpec` and
+  `predictivePopTransitionSpec` all `{ moves.fade() }`, with the bar growing into the header through
+  `sharedSearch()`. `StarredKey` uses `fromTheSide`.
+- **`openSearch()`** pushes `SearchKey` when the top is `ChatsKey` or `ArchivedKey`, and does nothing otherwise.
+- **`openStarred(chat: ChatId?)`** pushes `StarredKey(null)` when the top is `ChatsKey`, and `StarredKey(chat)`
+  when the top is that chat's `ConversationKey`; otherwise nothing, as `openViewer` guards its top.
+- **`open(chat: ChatId, at: MessageRef? = null)`** pops entries until the top is a `ConversationKey`, a
+  `TopLevelKey`, `ArchivedKey`, `SearchKey` or `StarredKey(null)`. If the top is then that chat's `ConversationKey`
+  and `at` is set, `pendingJump` becomes `at` and nothing is pushed: this is also how a tap on a chat's Starred
+  screen works, since `StarredKey(chat)` is popped and the chat is under it (question P2-3). If the top is another
+  chat's `ConversationKey`, `ConversationKey(chat, at)` replaces it; otherwise it is pushed. Back from a chat opened
+  from the search screen or the global Starred screen therefore returns to it (spec question 4).
+- **`pendingJump: StateFlow<MessageRef?>`** and **`takeJump()`**, which sets it back to null.
+- `openViewer` and `openInfo` compare `(top as? ConversationKey)?.chatId` with the request's chat, as `openForward`
+  does, so a conversation opened at a target still takes them.
+- The nav bar shows only when the top is a `TopLevelKey` (and, after item 17, not while Chats is selecting), so it
+  is hidden on the search and Starred screens.
+- **Slots:** item 17's `ChatsHooks` gains `onOpenSearch: () -> Unit` and `onOpenStarred: () -> Unit`, and
+  `ArchivedExits` gains `onOpenSearch: () -> Unit`; the default `chats` and `archived` slots pass them on to
+  `ChatsRoute` and `ArchivedRoute`. `conversation` becomes
+  `@Composable (ConversationKey, Boolean, ConversationExits) -> Unit`, and `ConversationExits` gains
+  `onOpenStarred: () -> Unit`, `pendingJump: StateFlow<MessageRef?>` and `onJumpTaken: () -> Unit`. New: `search:
+  @Composable (SearchExits) -> Unit` with `SearchExits(onBack, onOpenChat: (ChatId, MessageRef?) -> Unit)`, by
+  default `SearchRoute(…)`, and `starred: @Composable (StarredKey, StarredExits) -> Unit` with `StarredExits(onBack,
+  onOpen: (MessageRef) -> Unit)`, by default `StarredRoute(key.chat, …)`. Both exits call `viewModel.open(chat, at)`.
+- The class doc's stack rule is rewritten: Chats, then optionally Archived, then optionally the search screen or the
+  global Starred screen, then one conversation and what sits over it, including a chat's Starred screen.
+
+#### The Chats top bar (`ChatsScreen.kt`, `ZapScrollAway.kt`)
+
+- **Layout:** a `Column` of `ZapLargeTitleBar` ("Chats", the status subtitle, `actions` = the overflow) and a `Box`
+  that holds the list and, drawn over its top, the *scroll-away layer* (`ZapSearchBar` with 16 dp side margins and
+  8 dp under it) and, directly under the layer, item 17's `ZapFilterRow`. The layer and the row are outside the title
+  bar's 20 dp padded column. The row moves up with the layer's offset but never leaves, so once the search bar has
+  gone it sits right under the title bar, fixed, as item 17 has it (decided at merge, 2026-12-25). The list's top
+  content padding is the layer's height plus the row's, so neither covers anything at rest.
+- **While selecting:** the search bar fades out with item 17's title bar and filter row, and comes back with them.
+- **`ZapScrollAwayState`** (`rememberZapScrollAwayState()`, saveable): `height` (set by the layer's measure) and
+  `offset` in `-height..0`, with `connection: NestedScrollConnection` whose `onPostScroll(consumed, …)` adds
+  `consumed.y` to `offset` and consumes nothing. The layer is drawn at `offset` with `Modifier.layout`. The chain is
+  `Modifier.nestedScroll(navBarScroll).nestedScroll(titleBarState.nestedScrollConnection)
+  .nestedScroll(scrollAway.connection)`, so the layer sees only what the list itself scrolled: while the title
+  collapses, the list scrolls nothing and the layer only rides up under it; once the title is collapsed, the layer
+  leaves as the list scrolls up and comes back as it scrolls down by any amount, while the title returns only at
+  the top (question P2-2). There is no snapping, and under reduced motion it is the same, since it only follows the
+  finger.
+- **The overflow:** one 56 dp `ZapTonalIconButton` with `MoreVert`, spoken "More options", opening `ZapMenu` with
+  "Starred messages" (`Star` icon, `onOpenStarred`). Later items add rows (spec "Shared pieces").
+- **The search bar:** placeholder "Search chats and messages", no avatar chip (spec question 1), `sharedSearch()`
+  on it; a tap calls `onOpenSearch`.
+- **Why not M3E `AppBarWithSearch`:** "Rejected alternatives, part 2".
+
+#### The search screen's view model (`chats/search/SearchViewModel.kt`)
+
+`@HiltViewModel`, scoped to the `SearchKey` entry, over `SearchRepository`, `ChatRepository`,
+`ConversationRepository` (`contacts`, `ownIds`), `Clock`, `ZoneProvider` and `@ApplicationContext` (for the "You"
+and unknown names, `search_you` and `search_unknown`). Its `names` is `Names(contacts, ownIds, you, unknown)`, read
+when results are worked out. State lives in the view model, which outlives rotation and the keyboard; after the
+process is killed the shell starts on Chats, so nothing is restored (spec "Rotation").
+
+- **Input:** `query` (the field's text, at most 200 characters) and `scope`, held as `MutableStateFlow`s.
+  `SearchUi.query` shows the text at once; everything else follows the *settled input*: `(query.trim(), scope)`,
+  `distinctUntilChanged`, then `debounce(300)` except that a scope change passes at once.
+- **The request** for a settled input: none for a blank query under All, or for one character under All; `("",
+  scope)` for fewer than two characters under a scope (owner, plan EGM question 2); `(query, scope)` for two
+  characters or more. When the request differs from the last one sent, `search(…)` is called; when there is now
+  none, `clear()` is called, so `searching` cannot stay true for a request nobody waits for.
+- **The results** are part 1's `results(query = request?.query ?: settled query, scope, chats, known, contacts,
+  answer, names)`, worked out when the settled input or `SearchRepository.results` changes, and kept otherwise
+  (spec "Results do not move while open"): `chats`, `known` and `contacts` are read with `first()` at those moments,
+  not combined. With one character under All, nothing is sent and `answer` is null, and part 1's Messages rule
+  (two characters or more) means no answer is waited for, so `Empty.NoResults` shows when no chat or contact
+  matches (`SearchResultsTest.oneCharacterUnderAllNeedsNoAnswer`, added with part 2).
+- **State:** `SearchUi(query: String, scope: SearchScope, results: SearchResults?, rows: SearchRowsUi?, searching:
+  Boolean)`. `searching` is true while a request was sent and `SearchRepository.results` is null. `rows` is the
+  results made drawable: each `ChatRow` becomes `toRow(summary, activity = null, nowMs, zone, draft = null, blocked
+  = false)` with its range and `archived` (no typing or draft line, which would move the results); each hit gets
+  its time as `timeLabel(timeMs, nowMs, zone)`; each Photos hit a `MediaTileUi`.
+- **Effects:** `effects: Flow<SearchEffect>` with `OpenChat(chat: ChatId, at: MessageRef?)`, which the route turns
+  into `onOpenChat`.
+- `setQuery(text)`, `setScope(scope)`, `clearQuery()` (empties the field, keeps the scope), `retry()` (sends the last
+  request again).
+- `openHit(hit)` emits `OpenChat(chat, MessageRef(chat, id))`; `openChat(chat)` emits `OpenChat(chat, null)`.
+- `openContact(contact)` calls `SearchRepository.ensureChat(contact.id, contact.name)` (item 15's `EnsureChat` is
+  `INSERT OR IGNORE`, so it does nothing when the chat exists), then emits `OpenChat(contact.id, null)` at once;
+  nothing is sent to the contact, and the chat joins the chat list only once it has a message (AC-12).
+- `onCleared` calls `SearchRepository.clear()`, so a late answer is dropped.
+- `toString` of `SearchUi` and `SearchRowsUi` prints counts, the scope and flags only (AC-23).
+
+#### The search screen (`chats/search/SearchScreen.kt`, `SearchRows.kt`)
+
+- **The header** (DESIGN ChatsSearch): `surfaceContainerHigh` with a bottom radius of 28, `sharedSearch()` on it.
+  Its first row is a 48 dp back `ZapIconButton` (`ArrowBack`, spoken "Close search") and
+  `ZapSearchField(container = false)` (clear spoken "Clear search"), with no inner pill, as the mock draws it. Under
+  it a row of `FilterChip`s All, Photos (`Image`), Links (`Link`), Docs (`Description`), the selected one with a
+  `Check` in place of its icon, spoken "Photos, selected" / "Photos, not selected".
+- **Focus:** the field is focused and the keyboard shown the first time the screen is composed, through a
+  `FocusRequester` in a `LaunchedEffect` guarded by `rememberSaveable { focusedOnce }`, so a return from a chat (the
+  entry composed again) does not open the keyboard.
+- `ZapWavyProgress(null)` under the header while `searching`, 4 dp high.
+- **Before typing** (blank field, All): the hint "Search chats, contacts and messages" in `bodyLarge`
+  `onSurfaceVariant`, centred, 48 dp under the header (the mock's place).
+- **The list:** under All, Links and Docs, one `LazyColumn` with a `rememberSaveable` `LazyListState`, so Back from a
+  chat returns to the same scroll (the entry keeps its saveable state, spec question 4). Under All the sections,
+  each with a `SectionHeader` (`titleSmall` `primary`, a heading for TalkBack) are "Chats", "Contacts" and
+  "Messages"; under Links and Docs the hits are drawn with no header.
+  1. chat rows: `ChatRow(row, formats, nameMatch = range, archivedLabel = archived, avatarKey = null)`, so no avatar
+     flies between Chats and the search screen; a tap only (question E-2) calls `openChat`;
+  2. contact rows (`ContactRowView`): a 40 dp `ShapeAvatar`, the name with its match bold `primary`, and
+     `SearchRepository.number(id)` under it in `onSurfaceVariant`; one node spoken "{name}, contact, start a chat";
+  3. hit rows (`HitRowView`, 76 dp): a 40 dp `ShapeAvatar` of the chat (no shared key), the chat's name (with
+     "Archived" in `labelMedium` `onSurfaceVariant` after it when archived) and the time in the chat list's time
+     words, and `SnippetText` under them; a 48 dp `BlurredPreview` with radius 8 at the end where the hit is a
+     photo, video or document with a thumbnail. A tap calls `openHit`.
+- **`SnippetText`:** two lines, ellipsised. The text is the snippet's prefix ("You: ", "{member}: "), then for a
+  photo, video or GIF hit `kindWord(kind)` and " · " (`search_kind_photo` "Photo", `_video` "Video", `_gif` "GIF",
+  this module's own words; other kinds have no word, since their snippet is already their caption, file name or
+  label), then the message drawn with `parseMarkup` and `markupText`. The match ranges are taken again over the
+  drawn text, because the markup marks are gone from it: `MessageMatch.ranges(drawn, query)`, shifted by what
+  comes before, bold `primary` (`SpanStyle(fontWeight = Bold, color = primary)`). With `onTextLayout`, when the
+  first match starts after the end of line 1, the text is drawn again from `leadIn(snippet, match)` with "…" in
+  front (spec "Expanded search", item 3; AC-3).
+- **Under Photos:** in place of the `LazyColumn`, one `LazyVerticalGrid(GridCells.Fixed(3))` with 4 dp gaps and a
+  `rememberSaveable` `LazyGridState`, its tiles `MediaTile` with `mediaTileShape(index, count)`, each opening the
+  chat at that message, spoken "{Photo/Video/GIF} from {chat}, {time}"; the footer is its last item with
+  `GridItemSpan(maxLineSpan)`. A video's `durationText` is the conversation's duration form (`m:ss`).
+- **The footer**, as the last item: "More results: refine your search" when the answer was truncated and the query
+  is not blank; "Showing the newest 50 photos" ("… links", "… documents") when it was truncated and the field is
+  blank under that scope; `bodyMedium` `onSurfaceVariant`, centred.
+- **Empty and failed:** `EmptyState(icon = Search, title = the spec's words, body = "")`; failed uses `Error`,
+  "Couldn't search. Try again." and the action "Try again" calling `retry()`.
+- **Back:** the system back or the header's back pops `SearchKey`; Chats shows as it was (its own list state is
+  kept by its entry), with the bar's text empty because the search screen's state goes with its entry.
+- **The keyboard** hides on the list's first drag (a `NestedScrollConnection` whose `onPreScroll` calls
+  `keyboard.hide()` once per drag and consumes nothing).
+
+#### The Archived screen's search
+
+- `ArchivedScreen` (item 17's) gets a 48 dp `Search` action in `ZapSubScreenBar`, spoken "Search"
+  (`archived_search` in `feature/chats`), calling `onOpenSearch`: the same search screen, over Archived, so Back
+  returns to Archived. Item 17 merges first (the branch rule above), so this part adds the action to item 17's
+  screen.
+
+#### In-chat search (`ConversationViewModel.kt`, `ChatSearchBar.kt`, `ConversationScreen.kt`)
+
+- **The overflow** on `TopBar`: `MoreVert` at the end, spoken "More options", opening `ZapMenu` with "Search"
+  (`Search` icon) and "Starred messages" (`Star` icon, `onOpenStarred`). The selection bar already replaces the top
+  bar while selecting.
+- **State:** `InChatSearchUi(query: String, day: LocalDate?, search: InChatSearch?, currentId: String?, dayPicker:
+  Boolean)` in `ConversationUiState.search`, null when not searching, held in the view model (AC-21; it outlives
+  rotation, and after the process is killed the shell starts on Chats).
+- **Sending:** text after the pause, from the first character; a day change (picked or removed) sends at once,
+  with the text as it stands. The view model calls `searchChat(chat, query, day?.let { DayRange.of(it, zone) })`
+  and builds part 1's `InChatSearch` from `chatResults`; a blank query with no day calls `clearChat()` and sends
+  nothing.
+- **Moving:** `older()` and `newer()` take part 1's `InChatSearch.older()` / `newer()`, set `jumpSource =
+  JumpSource.Search` and call `repository.jumpTo(MessageRef(chat, hit.id))`. A new answer starts at the newest hit
+  and jumps to it in the same way.
+- **The capped notice:** when `capNoticeShown` turns true, the snackbar "Only the newest 80 matches", once.
+- **The bar** (`ChatSearchBar`), in place of `TopBar` with the cross-fade the selection bar uses, as the mock draws
+  it: a 48 dp back `ZapIconButton` (spoken "Close search") outside the field, `ZapSearchField(container = true)`
+  (placeholder "Search", clear spoken "Clear search"), then a 48 dp `ZapIconButton` with `CalendarMonth`, spoken
+  "Search by date". Under them, when a day is picked, an `InputChip` with `ConvFormats.shortDay(day)` ("Nov 12") and
+  a trailing `Close`, spoken "Nov 12, remove date". The pinned banner is part of `TopBar` and is hidden while
+  searching.
+- **The date picker** (`ZapDatePicker(initial: LocalDate, today: LocalDate, onPick: (LocalDate) -> Unit,
+  onDismiss)`): M3's `DatePickerDialog` with a `DatePicker` and the buttons "Cancel" and "OK" (`ds_cancel`,
+  `ds_ok` in `core:designsystem`). `today` is `LocalDate.now(zone)` from the view model's `ZoneProvider`. The
+  picker's millis are UTC midnights: `initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC)
+  .toInstant().toEpochMilli()`, the pick read back with `Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC)
+  .toLocalDate()`, and `selectableDates` allows a UTC date that is not after `today`. It opens on the picked day,
+  else today; OK sets `day`, Cancel changes nothing.
+- **The toolbar:** `ZapSelectionToolbar` in the composer's place, with `toolbarRoom` as selection uses, its label
+  first and then two items, as the mock orders them: up (`KeyboardArrowUp`, "Previous match", `enabled = canOlder`)
+  and down (`KeyboardArrowDown`, "Next match", `filled = true`, `enabled = canNewer`) (DESIGN ChatSearch). The
+  label is "4 of 5" (spoken "Hit 4 of 5"), "80 of 80+" (spoken "Hit 80 of more than 80"), "No results", "No
+  messages on Nov 12" or "Couldn't search". With a blank query and no day the toolbar is not shown. While
+  searching, the composer and the jump-to-newest button are hidden and a long press on a bubble does nothing, so
+  the search and selection toolbars never meet (question E-1).
+- **Closing:** back (system or the bar's) calls `clearChat()` and sets `search = null`; the top bar and the composer
+  come back, the highlights go, the list stays where it is (AC-16). Opening the overflow's Search again starts empty.
+
+#### Highlights (`BubbleContent.kt`, `MarkupText.kt`, `MatchRing.kt`)
+
+- `MessageList` gives each bubble `find = BubbleFind(query, current = id == currentId)` while `search != null`, and
+  null otherwise.
+- `MarkupBody` builds the drawn text from the spans (a caption for media), then `marks = remember(drawn.text, query)
+  { if (query.isBlank()) emptyList() else MessageMatch.ranges(drawn.text, query) }`. The ranges are worked out here,
+  not in the view model, because only the screen has the drawn text. It passes `marks` and, for the current hit,
+  `current = marks.firstOrNull()` to `markupText`, keeps the `TextLayoutResult` from `onTextLayout`, and draws
+  `Modifier.matchRing(layout, current)` on the `Text`.
+- The current hit's bubble gets `ring = true` on `MessageBubble` when it has no range in its drawn text (a contact
+  card's name, a place), and with a day and a blank query; then nothing is marked.
+- **TalkBack:** the current bubble's description starts with `conv_search_match_spoken` "Match, %1$s, match. " and
+  the words under `current`, or "Match. " for a ringed bubble; other bubbles are read as before.
+
+#### Opening at a target (`ConversationViewModel.kt`, `ConversationScreen.kt`)
+
+- With `at`, `init` calls part 1's `repository.openAt(chat, at)` instead of `open`, sets `openAt =
+  OpenAt.Message(at.id)` and `jumpSource = JumpSource.Target`. `onCleared` still calls `close`. `onWindow`'s paging
+  of older pages while unread is above 0 is skipped while `openAt is OpenAt.Message`, so it does not page away from
+  the target.
+- The opening effect, for `OpenAt.Message`, sets `opened = true` and does not scroll; the jump places the list.
+- `JumpSource` is `Quote` (a quote tap, the pinned banner, a reply from the viewer: today's jumps, which set it),
+  `Target` (`at`, a pending jump, a Starred tap) and `Search` (in-chat moves). It is on `ConversationUiState`.
+- The jump effect: `centre(index, smooth = !reduce && opened && jumpSource != Target)`, so a chat opened at a
+  target does not animate up from the newest message; `pointedOut` is set unless `jumpSource == Search` (the ring is
+  the mark there).
+- `Missing` shows "This message isn't available anymore" over the newest messages, for every source. `Failed`
+  shows "Couldn't open this message. Try again." for `Target` and `Search` (owner, part 1 question 2; spec
+  revision 2026-12-25), and item 11's "Couldn't load older messages. Try again." for `Quote`.
+- The route collects `pendingJump`; for a ref of its own chat, while it is on top, it sets `jumpSource = Target`,
+  calls `jumpTo(ref)`, then `onJumpTaken()`.
+
+#### The Starred screens' view model (`conv/starred/StarredViewModel.kt`)
+
+`@HiltViewModel` with `@AssistedInject` `Factory.create(chat: String?)`, over `StarredRepository`, `ChatRepository`
+(chat names), `ConversationRepository` (`contacts`, `ownIds`, for `Names` as `ConversationViewModel` builds it, with
+`conv_you` and `conv_unknown`), `ZoneProvider` and `Clock`. State lives in the view model (it outlives rotation).
+
+- `init` calls `load()` only when `StarredRepository.state` is not already `Loaded`, so a cached list shows with no
+  spinner, and `Idle` draws like `Loading`.
+- **State:** `StarredUi(chat: ChatId?, chatName: String?, query: String, searchOpen: Boolean, list: StarredList,
+  state: StarredState, offline: Boolean, cards: List<StarredCard>)`, with `StarredCard(ref, sender: String, chatName:
+  String?, timeLabel: TimeLabel?, bubble: ConvItem.Bubble, spoken: String)`, built for the shown items of part 1's
+  `StarredList` with `singleBubble(message, names, zone, starred = true)`. Filtering is part 1's `StarredList` and
+  runs on each key, with no pause (the cards are in memory).
+- **Unstar:** `unstar(ref)` adds it to `pending` and emits `StarredEffect.ShowUndo(ref)`. The screen first dismisses
+  any snackbar showing (its `Dismissed` result sends that one), then shows "Unstarred" with "Undo"
+  (`SnackbarDuration.Short`) and reports the result: `ActionPerformed` calls `undo(ref)`, which removes it from
+  `pending` and sends nothing; `Dismissed` calls `send(ref)`, which calls `StarredRepository.unstar(ref)`, and its
+  `Failed` result emits `ShowFailed` ("Couldn't unstar. Try again.", AC-19).
+- **Rotation:** the snackbar's coroutine is cancelled with the old screen, so no result comes. The new screen
+  collects `StarredUi.undo: MessageRef?` (the newest pending ref) and shows its snackbar again; the effects flow is
+  only for new unstars.
+- **Leaving:** `onCleared` calls `sendDue()`, which sends every `due()` ref, so an unstar is sent when the owner
+  leaves (spec). The view model is cleared when its entry leaves the back stack, not on rotation
+  (`rememberViewModelStoreNavEntryDecorator`). `unstar` is not a suspend call and its work runs in the application
+  scope, so it finishes after the screen is gone. A killed process sends nothing, as the spec says.
+- `offline` from `StarredRepository.offline`.
+- `open(card)` calls the route's `onOpen(card.ref)`; the shell's `open(chat, at)` handles both screens.
+- `toString` of `StarredUi` and `StarredCard` prints counts and flags only (AC-23).
+
+#### The Starred screens (`conv/starred/StarredScreen.kt`)
+
+- **The bar:** `ZapSubScreenBar` (item 17's) with back, "Starred", the chat's name as subtitle on a chat's screen,
+  and a 48 dp `Search` action, spoken "Search starred messages". The action swaps the bar for a 48 dp back button
+  and `ZapSearchField(container = true)` (placeholder "Search starred messages", clear spoken "Clear search"), as
+  in-chat search draws it; that back closes the search and clears the query.
+- **The cards** (DESIGN Starred), in a `LazyColumn`, 16 dp apart, 16 dp side margins: radius 24,
+  `surfaceContainerLowest`, a 1 dp `outlineVariant` border, 12 dp inside. The header row: a 24 dp `ShapeAvatar` of
+  the sender, the sender in `labelLarge` `onSurface`, then " › {chat}" in `labelLarge` `onSurfaceVariant` on a
+  group's card or a direct chat's sent message (part 1's words, "You" on either side), and the date at the end in
+  the chat list's time words, `labelMedium` `onSurfaceVariant`. Under it, `ConvBubble(card.bubble, …, inert =
+  true)` straight on the card, with no doodle background, as the mock draws it, the star in its meta row. A voice
+  note's play button does nothing (`inert`).
+- **A tap** on a card is `open(card)`. **A long press** opens `ZapMenu` with "Unstar" (`Star` icon; while offline
+  `enabled = false` with the supporting line "You're offline"). TalkBack: the card is one node, `card.spoken`
+  ("Starred message from {sender}, {date}, {text or preview words}"), with a custom action "Unstar" while online.
+- **States:** `Loading` and `Idle` show `ZapWavyCircularProgress(null)` centred. `Failed` shows `EmptyState(Error,
+  "Couldn't load starred messages. Try again.", "", "Try again")` calling `load()`. An empty list shows
+  `EmptyState(Star, "No starred messages" (a chat's: "No starred messages in this chat"), "Tap Star on a message and
+  it shows up here.")`; the second line is item 11's (spec 022), as the spec says item 11 changes it. No match
+  shows `EmptyState(Search, "No starred messages match “{query}”", "")`.
+- The snackbar host sits at the bottom with the navigation bar inset.
+
+#### Strings
+
+All new; each module has its own.
+
+- **`feature/chats`:** `search_placeholder` "Search chats and messages"; `search_hint` "Search chats, contacts and
+  messages"; `search_scope_all` "All", `search_scope_photos` "Photos", `search_scope_links` "Links",
+  `search_scope_docs` "Docs"; `scope_selected` "%1$s, selected", `scope_not_selected` "%1$s, not selected";
+  `search_section_chats` "Chats", `search_section_contacts` "Contacts", `search_section_messages` "Messages";
+  `search_archived` "Archived"; `search_kind_photo` "Photo", `search_kind_video` "Video", `search_kind_gif` "GIF";
+  `search_more` "More results: refine your search"; `search_newest_photos` "Showing the newest 50 photos",
+  `search_newest_links` "Showing the newest 50 links", `search_newest_documents` "Showing the newest 50 documents";
+  `search_no_results` "No results for “%1$s”"; `search_no_photos_query` "No photos for “%1$s”",
+  `search_no_links_query` "No links for “%1$s”", `search_no_documents_query` "No documents for “%1$s”";
+  `search_no_photos` "No photos", `search_no_links` "No links", `search_no_documents` "No documents";
+  `search_failed` "Couldn't search. Try again."; `search_retry` "Try again"; `search_close` "Close search";
+  `search_clear` "Clear search"; `search_contact_spoken` "%1$s, contact, start a chat"; `search_tile_spoken` "%1$s
+  from %2$s, %3$s"; `search_you` "You"; `search_unknown` "Unknown"; `chats_more` "More options"; `chats_starred`
+  "Starred messages"; `archived_search` "Search".
+- **`feature/conversation`:** `conv_search` "Search", `conv_starred_messages` "Starred messages",
+  `conv_search_date` "Search by date", `conv_search_day_remove` "%1$s, remove date", `conv_search_count` "%1$d of
+  %2$d", `conv_search_count_plus` "%1$d of %2$d+", `conv_search_count_spoken` "Hit %1$d of %2$d",
+  `conv_search_count_plus_spoken` "Hit %1$d of more than %2$d", `conv_search_none` "No results",
+  `conv_search_no_day` "No messages on %1$s", `conv_search_failed` "Couldn't search", `conv_search_previous`
+  "Previous match", `conv_search_next` "Next match", `conv_search_capped` "Only the newest 80 matches",
+  `conv_search_match_spoken` "Match, %1$s, match. ", `conv_search_match_whole` "Match. ", `conv_search_clear` "Clear
+  search", `conv_open_failed` "Couldn't open this message. Try again."; for Starred: `starred_search` "Search
+  starred messages", `starred_empty` "No starred messages", `starred_empty_chat` "No starred messages in this
+  chat", `starred_empty_line` "Tap Star on a message and it shows up here.", `starred_no_match` "No starred
+  messages match “%1$s”", `starred_failed` "Couldn't load starred messages. Try again.", `starred_retry` "Try
+  again", `starred_unstarred` "Unstarred", `starred_undo` "Undo", `starred_card_spoken` "Starred message from %1$s,
+  %2$s, %3$s", `starred_to` "› %1$s".
+- **Reused in `feature/conversation`, not added:** `conv_more` "More options", `conv_starred` "Starred" (the Starred
+  bar's title), `conv_unstar` "Unstar" (menu item and custom action), `conv_unstar_failed`, `conv_away` "You're
+  offline", `fwd_search_close` "Close search".
+- **`core:designsystem`:** `ds_cancel` "Cancel" and `ds_ok` "OK", unless they exist there.
+
+#### Order of work
+
+On `feature/search-screens`, each step leaving the build green:
+
+1. **Design system:** `ZapLargeTitleBar`'s `actions`, `ZapScrollAway`, `ZapSearchBar` and `ZapSearchField`,
+   `ZapMenu` and `MenuItem`'s two fields, `ZapDatePicker`, the toolbar's label and
+   `enabled`, `markupText`'s marks, `matchRing`, `MessageBubble.ring`, `MediaGrid`, `EmptyState`'s blank body,
+   `sharedSearch`, `fade`, `TimeLabel`'s move; their tests and screenshots.
+2. **Data:** `SearchRepository`'s `known`, `ensureChat` and `number`, with the fake and tests.
+3. **The shell and opening at a target:** the keys, `open(chat, at)`, `pendingJump`, `openSearch`, `openStarred`,
+   the slot holders with the routes' parameters (`SearchRoute` and `StarredRoute` as empty stubs, filled in steps 4
+   and 6); `ConversationViewModel`'s `at`, `OpenAt.Message`, `JumpSource`, the jump effect, the route's
+   `pendingJump`; `MainShellTest`, `ChatsReturnTest`, `ConversationViewModelTest`, `SamplePages.kt`.
+4. **The search screen:** `SearchViewModel`, `SearchScreen`, `SearchRows`, the Chats bar and overflow, Archived's
+   action; their tests and screenshots; the Chats images recorded again.
+5. **In-chat search:** the overflow, `ChatSearchBar`, the toolbar, the highlights; their tests and screenshots; the
+   conversation images recorded again.
+6. **The Starred screens:** `singleBubble`, `StarredViewModel`, `StarredScreen`; their tests and screenshots.
+7. **Hands-on** on the owner's phone in "You" and the contact chat named for items 13 to 15, the TalkBack and 200 %
+   pass, the log check and the speed measure, written in build.md; DESIGN, the system reviews, `CLAUDE.md`'s test
+   and image counts.
+
+#### Risks, part 2
+
+- **The search screen as its own entry** departs from DESIGN's "ChatsKey (search expanded)" (question P2-1; the
+  reason is under "Rejected alternatives, part 2").
+- **Highlights over markup:** ranges are worked out over the drawn text, so a match across a formatting mark
+  (`*par*king`) is found in the drawn "parking" but not by the core in the stored text, and the reverse. The core's
+  hits decide which bubbles are hits; the marks are only drawn where the drawn text matches. `BubbleFindTest
+  .acrossAMarkIsMarked` and `.coreHitWithoutDrawnMatchIsRinged` pin both.
+- **Many highlights in a long chat:** `MessageMatch.ranges` runs per bubble when it is composed; it is linear in the
+  text and remembered per text and query.
+- **Two toolbars and the snackbar:** selection is off while searching (question E-1), so only one toolbar shows; the
+  snackbar already rises by `toolbarRoom`.
+- **Unstar on leaving:** it depends on `onCleared` running when the entry leaves and not on rotation; a test rotates
+  with a pending unstar and checks nothing is sent and the snackbar shows again, and another pops the entry and
+  checks it is sent.
+- **The scroll-away layer and pull to reconnect:** the pull indicator is drawn under the layer; it is checked in
+  `ChatsScrollTest.pullStillShows`.
+- **Item 17's pieces:** `ArchivedKey`, `ZapSubScreenBar`, `ZapFilterRow`, `ChatsHooks` and `ArchivedExits` come from
+  item 17's part 2 (merged, PR 144). If item 17's build changes them, this part follows them.
+
+#### Existing tests and images that change
+
+- **Edited:** `MainShellTest` and `ChatsReturnTest` (the slot holders), `ChatsScreenTest` and `ChatsScreenshotTest`
+  (the overflow and the search bar), `ZapLargeTitleBarTest` and `ZapLargeTitleBarScrollTest` (the `actions` row),
+  `SelectionComponentsTest` (label and `enabled`), `RowDescriptionTest` and `ChatRowsTest` (the new defaults
+  change nothing; one case each for the new inputs), `ConversationScreenshotTest`, `PartTwoScreenshotTest`,
+  `MediaScreenshotTest` and `RaisedContrastScreenshots` (the overflow button on `TopBar`), `TimeLabelTest` (moved).
+- **Images recorded again:** every Chats image (the overflow, the search bar) and every conversation image with
+  `TopBar` (the overflow), compared by eye with docs/design/screens/ before they are committed; `CLAUDE.md`'s counts
+  change.
+- **Unchanged:** `ConversationViewModelTest`, `ConversationRouteTest`, `MessageActionsViewModelTest` and
+  `ColourChangeTest` build the view model directly and keep compiling through `at`'s default;
+  `MessageInfoViewModelTest`.
+
+#### Proof, part 2
+
+| Criterion | Shown by |
+|---|---|
+| AC-1 | `ChatsScreenshotTest.searchBar` (dark, light, 200 %, right to left) against DESIGN Chats; `ZapSearchBarScreenshotTest`; `ChatsScrollTest`: the bar leaves after the title collapses, returns on any scroll down, the title only at the top (question P2-2) |
+| AC-2 | `MainShellTest`: `openSearch` over Chats and over Archived, Back to each; `SearchScreenTest.opensFocusedWithAllSelected`, `noKeyboardAfterReturn` |
+| AC-3 | `SearchViewModelTest.sectionsInOrder`; `SearchRowsTest.snippetLeadIn`, `snippetPrefixes`, `kindWords`; `SearchScreenshotTest` against DESIGN ChatsSearch (dark, light, right to left, 200 %) |
+| AC-4 | `SearchViewModelTest.oneCharacterSendsNothingUnderAll`, `oneCharacterUnderAScopeSendsBlank`, `aShorterQueryClears`; `SearchResultsTest.oneCharacterUnderAllNeedsNoAnswer` |
+| AC-5 | part 1's (`MessageMatchTest`) |
+| AC-6 | `SearchViewModelTest.scopeSendsAtOnce`; `SearchScreenshotTest.photosGrid`; `MediaGridScreenshotTest` (corners, video, starred) |
+| AC-7, AC-8 | `SearchScreenTest`: the footers, the empty words for each scope, failed with Try again sending again |
+| AC-9 | `SearchScreenTest.archivedLabel`; `RowDescriptionTest.archived`; the data side is part 1's |
+| AC-10 | `MainShellTest.hitOpensOverSearchAndBackReturns`, `openAtTheOpenChatJumps`, `viewerTakesAChatOpenedAtATarget`; `SearchScreenTest.scrollKeptAfterBack`; `ConversationViewModelTest.openAtCallsOpenAt`, `openAtSkipsUnreadPaging` |
+| AC-11 | `ConversationViewModelTest.missingTarget`, `failedTargetSaysCouldNotOpen`, `quoteJumpKeepsItsWords`; `ConversationScreenTest.targetDoesNotAnimate` |
+| AC-12 | `SearchViewModelTest.contactRowEnsuresAChatAndSendsNothing` |
+| AC-13 | `ConversationViewModelTest.inChatSearchSendsFromOneCharacter`, `olderAndNewerJump`; `ConversationScreenTest.toolbarEnds`, `searchMovesHaveNoHighlight`, `longPressOffWhileSearching`; `MarkupTextTest.marks`; `BubbleFindTest` (both markup cases, the spoken words); `ChatSearchScreenshotTest` against DESIGN ChatSearch (dark, light, right to left, 200 %) |
+| AC-14 | `ConversationViewModelTest.cappedNoticeOnce` |
+| AC-15 | `ConversationViewModelTest.dayWithAndWithoutText`, `daySendsAtOnce`; `ConversationScreenTest.datePickerSetsTheChip`, `chipRemovesTheDay`; `ZapDatePickerTest.noFutureDays`, `dayRoundTripsInAnyZone` |
+| AC-16 | `ConversationScreenTest.closingRestoresBarAndComposer`; part 1's `InChatSearchTest.newMessagesAreNotCounted` |
+| AC-17 | `MainShellTest`: Starred from Chats and from a chat, a tap from each (question P2-3); `StarredViewModelTest.filters`; `StarredScreenshotTest` against DESIGN Starred (dark, light, right to left, 200 %) |
+| AC-18 | `StarredViewModelTest.changesFromThePhone` on `FakeStarredRepository` |
+| AC-19 | `StarredViewModelTest`: undo sends nothing, dismissed sends, a second unstar sends the first, leaving sends, rotation sends nothing and shows the snackbar again, offline disables, failed says so |
+| AC-20 | `StarredScreenshotTest.empty`, `emptyChat`, `failed` (the second line is item 11's, as the spec allows); `StarredViewModelTest.retry`, `cachedListShowsNoSpinner` |
+| AC-21 | `SearchRotationTest`, `ChatSearchRotationTest` and `StarredRotationTest` (Robolectric, a test activity hosting the route over fake-backed view models, `ActivityScenario.recreate()`): query, scope, day, current hit and the list scroll kept |
+| AC-22 | Hands-on checklist row: TalkBack and 200 % on the three screens; the 200 % variants of `ChatsScreenshotTest`, `SearchScreenshotTest`, `ChatSearchScreenshotTest` and `StarredScreenshotTest` show nothing clipped |
+| AC-23 | `SearchUiLoggingTest` in `feature:chats` (`SearchUi`, `SearchRowsUi`) and `StarredUiLoggingTest` in `feature:conversation` (`InChatSearchUi`, `StarredUi`, `StarredCard`); hands-on log check |
+| AC-24 | Hands-on: the time from the pause to results on the owner's archive, in build.md |
+
+Commands: module first (`:core:designsystem`, `:core:data`, `:feature:chats`, `:feature:conversation`, `:app`:
+compile, detekt, unit tests, `verifyRoborazziDebug`), then `spotlessCheck detekt lint test verifyRoborazziDebug`,
+then the hands-on runs. Screenshots are recorded with `recordRoborazziDebug` and compared by eye with
+docs/design/screens/ before they are committed.
+
+#### Rejected alternatives, part 2
+
+- **M3E's expanded `SearchBar` (`ExpandedFullScreenSearchBar`) for the search screen:** it draws in its own window
+  over everything, so a chat opened from a hit would open under it, and Back from the chat could not return to the
+  search as it was. Its own entry keeps the results and the scroll in the back stack (question P2-1).
+- **M3E `AppBarWithSearch` on Chats:** it replaces the title bar, so the large "Chats" title and its status
+  subtitle from step 3b would go (DESIGN §15 row 23 leaves the choice to this item). It stays a candidate for
+  item 21.
+- **A `below` slot inside `ZapLargeTitleBar` for the search bar:** the bar's one exit-until-collapsed behaviour
+  only grows back at the top, so the search bar could not come back on any scroll down (question P2-2).
+- **A second copy of a chat over its own Starred screen:** two conversations of one chat would hold two windows of
+  it, and the shell keeps one conversation (question P2-3).
+- **Working out highlight ranges in the view model:** only the screen has the drawn text, after markup.
+- **`SavedStateHandle` for the screens' state:** the view models outlive rotation, and after the process is killed
+  the shell starts on Chats, so it would restore nothing.
 
 ## Questions for the owner
 
@@ -550,7 +1069,48 @@ From the EGM review of this plan:
    empty field shows, that kind across all chats, until the second character.
    **Answer (owner, 2026-12-22):** yes; the spec is revised.
 
+From part 2 (2026-12-25):
+
+- **P2-1. Expanded search as its own screen.** DESIGN draws expanded search as Chats' search bar grown to full screen
+  (`ChatsKey (search expanded)`, M3E's expanded `SearchBar`). That expanded bar opens in its own window above
+  everything, so a chat opened from a hit would sit under it, and Back from the chat could not return to the search
+  as it was (spec question 4). Recommendation: draw it as its own screen (`SearchKey`) that grows out of the bar with
+  a shared-element animation, is drawn to match the mock (checked by `SearchScreenshotTest`), and keeps its results and scroll under an opened chat;
+  DESIGN's screen table and §8 are corrected when it is built.
+  **Answer (owner, 2026-12-25):** yes.
+- **P2-2. The search bar when scrolling.** The spec says it scrolls away with the title and "comes back when the list
+  is pulled down". Recommendation: it comes back as soon as the list scrolls down by any amount, like the nav bar,
+  while the large title only returns at the top, so search is one short scroll away from anywhere in the list.
+  **Answer (owner, 2026-12-25):** yes; the spec's wording is made plain, with a Revisions entry.
+- **P2-3. A tap on a chat's own Starred screen.** The chat is already open under that screen. Recommendation: the
+  Starred screen closes and that same chat moves to the message, as part 1 planned, so the chat keeps what it has
+  loaded and there is never a second copy of it. Back from the chat then goes to wherever the chat was opened from,
+  not back to Starred; the spec's "Back returns to where the owner came from" gets a revision for this one case. The
+  global Starred screen is unchanged: Back from a chat opened there returns to it.
+  **Answer (owner, 2026-12-25):** yes; the spec is revised, with a Revisions entry.
+- **P2-4. EGM review of part 2:** run it in this cloud session before you agree part 2, as for part 1 (the add-on is
+  installed for this session only)? Recommendation: yes.
+  **Answer (owner, 2026-12-25):** yes; run before part 2 is agreed.
+
+From part 2's EGM review (2026-12-25):
+
+- **E-1. In-chat search and the rest of the conversation.** The spec does not say what a long press or the
+  jump-to-newest button does while in-chat search is open. Recommendation: while searching, a long press on a bubble
+  does nothing and the jump-to-newest button is hidden, with the composer, so the search toolbar and the selection
+  toolbar never show together; closing search brings both back.
+  **Answer (owner, 2026-12-25):** yes (the owner told us to go ahead on every recommendation).
+- **E-2. Chat rows in search results.** After item 17, a chat row in the list can be long pressed to select, swiped
+  and given TalkBack actions such as Pin and Archive. Recommendation: in search results a chat row only opens the
+  chat on a tap, and shows the last message as it was when the search ran, with no typing or draft line, so the
+  results never move while they are open.
+  **Answer (owner, 2026-12-25):** yes (the owner told us to go ahead on every recommendation).
+
 ## Decided while building
+
+- 2026-12-25, at merge (autonomous rule, owner 2026-12-25): item 17's part 2 merged first with `ChatsHooks`,
+  `ArchivedExits` and a fixed filter row. Part 2 adds its fields to those holders instead of a new `ChatsSlot`, keeps
+  the filter row fixed under the search bar (it moves up only as far as the title bar), and hides the search bar
+  while selecting.
 
 - 2026-12-24, before building (change 022's plan, "Going to a message"): item 11 is built first and brings `jumpTo`,
   `clearJump`, `Jump`, `LoadUntil`, `HistoryUnavailable`, `SetStar`, `StarChanged` and `StarEvent`. It corrects "Opening a chat at a
