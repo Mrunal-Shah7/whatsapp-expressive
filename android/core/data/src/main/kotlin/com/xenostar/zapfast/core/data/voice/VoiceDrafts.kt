@@ -26,6 +26,10 @@ import kotlinx.coroutines.withContext
 
 private const val VERSION = 1
 private const val UNFINISHED = -1
+private const val NOTE = "note.bin"
+
+/** The note's name while the core has it. A new name needs no room, unlike a new note. */
+private const val STORED = "note.stored"
 
 /** A voice note that was not sent before ZapFast stopped (spec 029, "Sending a voice note"). */
 class RestoredDraft(
@@ -52,8 +56,11 @@ interface VoiceDrafts {
     /** Its recording is over: how long it is, and its bars. */
     suspend fun finish(id: VoiceDraftId, seconds: Int, waveform: ByteArray)
 
-    /** The core made it the message [messageId]: from here on it is never offered again. */
-    suspend fun stored(id: VoiceDraftId, messageId: String)
+    /** The core made it a message: should ZapFast stop now, it does not come back. Needs no room on the phone. */
+    suspend fun stored(id: VoiceDraftId)
+
+    /** Its message did not go out after all, and is gone from the core: it may come back. */
+    suspend fun unsent(id: VoiceDraftId)
 
     suspend fun delete(id: VoiceDraftId)
 
@@ -88,15 +95,8 @@ class DefaultVoiceDrafts internal constructor(
         val quoteId: String?,
         val seconds: Int,
         val waveform: ByteArray,
-        val createdAtMs: Long,
-        val messageId: String?
-    ) {
-        fun with(
-            seconds: Int = this.seconds,
-            waveform: ByteArray = this.waveform,
-            messageId: String? = this.messageId
-        ) = Note(chat, quoteId, seconds, waveform, createdAtMs, messageId)
-    }
+        val createdAtMs: Long
+    )
 
     private val mutex = Mutex()
 
@@ -107,7 +107,8 @@ class DefaultVoiceDrafts internal constructor(
 
     override fun recording(id: VoiceDraftId): File = File(folder(id), "recording.wav")
 
-    private suspend fun <T> files(block: () -> T): T = withContext(dispatcher) { mutex.withLock { block() } }
+    /** In the order they were asked for: the lock comes before the other thread. */
+    private suspend fun <T> files(block: () -> T): T = mutex.withLock { withContext(dispatcher) { block() } }
 
     override suspend fun create(chat: ChatId, quoteId: String?): VoiceDraftId = files {
         val id = VoiceDraftId(UUID.randomUUID().toString())
@@ -115,7 +116,7 @@ class DefaultVoiceDrafts internal constructor(
         val folder = folder(id)
         if (!folder.mkdirs()) throw IOException("no folder for a recording")
         try {
-            write(folder, Note(chat.value, quoteId, UNFINISHED, ByteArray(0), clock.millis(), null))
+            write(folder, Note(chat.value, quoteId, UNFINISHED, ByteArray(0), clock.millis()))
         } catch (error: IOException) {
             folder.deleteRecursively()
             throw error
@@ -123,14 +124,19 @@ class DefaultVoiceDrafts internal constructor(
         id
     }
 
-    override suspend fun finish(id: VoiceDraftId, seconds: Int, waveform: ByteArray) =
-        change(id) { it.with(seconds = seconds, waveform = waveform) }
-
-    override suspend fun stored(id: VoiceDraftId, messageId: String) = change(id) { it.with(messageId = messageId) }
-
-    private suspend fun change(id: VoiceDraftId, how: (Note) -> Note) = files {
+    override suspend fun finish(id: VoiceDraftId, seconds: Int, waveform: ByteArray) = files {
         val folder = folder(id)
-        read(folder)?.let { write(folder, how(it)) }
+        read(folder)?.let { write(folder, Note(it.chat, it.quoteId, seconds, waveform, it.createdAtMs)) }
+        Unit
+    }
+
+    override suspend fun stored(id: VoiceDraftId) = rename(id, NOTE, STORED)
+
+    override suspend fun unsent(id: VoiceDraftId) = rename(id, STORED, NOTE)
+
+    private suspend fun rename(id: VoiceDraftId, from: String, to: String) = files {
+        val note = File(folder(id), from)
+        if (note.exists()) Files.move(note.toPath(), File(folder(id), to).toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
         Unit
     }
 
@@ -152,15 +158,18 @@ class DefaultVoiceDrafts internal constructor(
 
     /** Null for what the core already took, what is shorter than a second, and what is no recording. */
     private fun restored(folder: File): RestoredDraft? {
-        val note = read(folder)?.takeIf { it.messageId == null } ?: return null
+        val note = read(folder) ?: return null
         val id = VoiceDraftId(folder.name)
         val recording = recording(id)
-        // Stopped while it recorded: what is there of it counts.
-        val seconds = if (note.seconds >= 0) note.seconds else (WavReader.samples(recording) / Wav.RATE).toInt()
-        return WavReader.readLevels(recording)?.takeIf { seconds > 0 }?.let { levels ->
-            val waveform = if (note.seconds >= 0) note.waveform else Waveform.fromLevels(levels)
-            RestoredDraft(id, ChatId(note.chat), note.quoteId, seconds, waveform, note.createdAtMs)
+        val whole = note.seconds > 0 && recording.exists()
+        // Stopped while it recorded: what is there of it counts. Only then all of it is read.
+        val seconds = if (whole) note.seconds else (WavReader.samples(recording) / Wav.RATE).toInt()
+        val waveform = when {
+            whole -> note.waveform
+            seconds > 0 -> WavReader.readLevels(recording)?.let(Waveform::fromLevels)
+            else -> null
         }
+        return waveform?.let { RestoredDraft(id, ChatId(note.chat), note.quoteId, seconds, it, note.createdAtMs) }
     }
 
     /** Whole, or not at all: written beside the old one, and put in its place. */
@@ -175,23 +184,21 @@ class DefaultVoiceDrafts internal constructor(
             out.writeShort(note.waveform.size)
             out.write(note.waveform)
             out.writeLong(note.createdAtMs)
-            out.writeOptional(note.messageId)
             out.flush()
             file.fd.sync()
         }
-        Files.move(next.toPath(), File(folder, "note.bin").toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
+        Files.move(next.toPath(), File(folder, NOTE).toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
     }
 
     private fun read(folder: File): Note? = try {
-        DataInputStream(File(folder, "note.bin").inputStream().buffered()).use { from ->
+        DataInputStream(File(folder, NOTE).inputStream().buffered()).use { from ->
             if (from.readByte().toInt() != VERSION) return null
             Note(
                 chat = from.readUTF(),
                 quoteId = from.readOptional(),
                 seconds = from.readInt(),
                 waveform = ByteArray(from.readUnsignedShort()).also(from::readFully),
-                createdAtMs = from.readLong(),
-                messageId = from.readOptional()
+                createdAtMs = from.readLong()
             )
         }
     } catch (_: IOException) {

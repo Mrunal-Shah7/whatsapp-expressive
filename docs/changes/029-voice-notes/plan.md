@@ -546,3 +546,10 @@ It will hold, for the screens on step 3a's conversation and composer and step 3b
   - The service's buttons and its tap are in `VoiceSession`, tested without the service. `TYPE_USB_DEVICE` counts as headphones too.
   - `UploadFailure.Interrupted` is new. `note.bin` is put in place by an atomic move (`renameTo` does not replace on Windows, where
     the tests run).
+  - From its review (9 important, 5 small, all fixed): while the core has a voice note, `note.bin` is called `note.stored` instead of holding
+    the message id: that needs no room on a full phone, and is taken back when the message fails after all. `SoundFocus` knows its
+    holder, so that the player and the recorder cannot give away each other's. The recorder's steps run to their end without
+    whoever asked. The session tells other apps neither the chat nor the message (they are in the item's tag), and offers no
+    previous or next. A player stopped from outside counts as closed.
+  - `VoicePlaybackService` is not exported (the plan said it is): only ZapFast connects to it, and headset buttons reach the session
+    through Android. `MODIFY_AUDIO_SETTINGS` is declared for the earpiece.

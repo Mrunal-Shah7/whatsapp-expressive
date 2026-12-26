@@ -1,16 +1,23 @@
 package com.xenostar.zapfast.core.data.voice
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.xenostar.zapfast.core.data.VisibleChat
 import com.xenostar.zapfast.core.media.voice.WavReader
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MediaKey
+import com.xenostar.zapfast.core.model.MediaKind
+import com.xenostar.zapfast.core.testing.FakeChatRepository
+import com.xenostar.zapfast.core.testing.FakeConversationRepository
 import com.xenostar.zapfast.core.testing.FakeCoreBridge
+import com.xenostar.zapfast.core.testing.FakeMediaRepository
 import java.io.File
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -162,5 +169,54 @@ class VoiceRecorderTest {
         bridge.state.value = CoreState.Running(LinkStatus.LoggedOut)
         runCurrent()
         assertEquals(RecorderState.Idle to emptyList<String>(), recorder.state.value to left)
+    }
+
+    /** The screen that asked is gone: the microphone is closed all the same. */
+    @Test
+    fun aStepIsFinishedWithoutWhoAskedForIt() = runTest {
+        val recorder = recorder()
+        val asking = backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { recorder.start(chat, null) }
+        asking.cancel()
+        runCurrent()
+        assertTrue(recorder.state.value is RecorderState.Recording)
+        speak(2.0)
+        val stopping = backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { recorder.discard() }
+        stopping.cancel()
+        runCurrent()
+        assertEquals(RecorderState.Idle to 1, recorder.state.value to mic.closed)
+        assertFalse(focus.held)
+    }
+
+    /** One focus for both: who stops last must not give away the other's (AC-14, AC-19). */
+    @Test
+    fun thePlayerAndTheRecorderKeepTheirOwnFocus() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val recorder = recorder()
+        val player = DefaultVoicePlayer(
+            FakeAudioOut(),
+            focus,
+            FakeEar(),
+            sound,
+            VoiceRun(FakeConversationRepository()),
+            FakeChatRepository(),
+            FakeMediaRepository(),
+            VisibleChat(),
+            foreground,
+            bridge,
+            backgroundScope,
+            dispatcher
+        )
+        val note = Playable(chat, "m", "ann", MediaKind.Voice, "/m", 1_000, played = true, fromMe = false)
+        player.play(note)
+        runCurrent()
+        recorder.start(chat, null)
+        speak(1.0)
+        assertNull(player.state.value)
+        assertTrue("the recorder's", focus.holder === recorder)
+        player.play(note)
+        runCurrent()
+        assertTrue(recorder.state.value is RecorderState.Paused)
+        assertTrue("the player's", focus.holder === player)
+        assertTrue(player.state.value!!.playing)
     }
 }

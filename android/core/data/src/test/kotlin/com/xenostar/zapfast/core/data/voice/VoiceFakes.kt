@@ -51,16 +51,17 @@ internal class FakePcmSource : PcmSource {
 
 internal class FakeSoundFocus : SoundFocus {
     var given = true
-    var held = false
+    var holder: Any? = null
+    val held: Boolean get() = holder != null
     override val losses = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
-    override fun request(): Boolean {
-        if (given) held = true
+    override fun request(holder: Any): Boolean {
+        if (given) this.holder = holder
         return given
     }
 
-    override fun abandon() {
-        held = false
+    override fun abandon(holder: Any) {
+        if (this.holder === holder) this.holder = null
     }
 }
 
@@ -68,8 +69,12 @@ internal class FakeForeground : AppForeground {
     override val started = MutableStateFlow(true)
 }
 
-/** A player that plays only as far as the test says. */
+/**
+ * A player that plays only as far as the test says. Like the real one it says what a call did only [later], but for a
+ * load and a stop.
+ */
 internal class FakeAudioOut : AudioOut {
+    var later: (() -> Unit) -> Unit = { it() }
     override val state = MutableStateFlow<OutState?>(null)
     val loaded = mutableListOf<NowPlaying>()
     var next: NowPlaying? = null
@@ -92,9 +97,7 @@ internal class FakeAudioOut : AudioOut {
 
     override fun seekTo(ms: Long) = change { it.copy(positionMs = ms) }
 
-    private fun change(how: (OutState) -> OutState) {
-        state.value = state.value?.let(how)
-    }
+    private fun change(how: (OutState) -> OutState) = later { state.value = state.value?.let(how) }
 
     override fun stop() {
         state.value = null
@@ -121,7 +124,7 @@ internal class FakeAudioOut : AudioOut {
     fun finish() {
         val following = next.also { next = null }
         if (following != null && !holds) {
-            put(following, playing = true)
+            later { put(following, playing = true) }
         } else {
             change { it.copy(playing = false, positionMs = LENGTH, ended = true) }
         }

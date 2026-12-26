@@ -115,6 +115,9 @@ constructor(
     /** Every step of the owner's, and each pause by itself, one after the other. */
     private val turn = Mutex()
 
+    /** To its end, also when the screen that asked is gone meanwhile: else nobody would close the microphone. */
+    private suspend fun <T> step(block: suspend () -> T): T = scope.async { turn.withLock { block() } }.await()
+
     private class Session(val draft: VoiceDraftId, val chat: ChatId, val writer: WavWriter) {
         val levels = Levels()
         var listening: Listening? = null
@@ -137,7 +140,10 @@ constructor(
         }
     }
 
-    override suspend fun start(chat: ChatId, quoteId: String?): VoiceDraftId? = turn.withLock {
+    override suspend fun start(chat: ChatId, quoteId: String?): VoiceDraftId? = step { begin(chat, quoteId) }
+
+    @Suppress("ReturnCount") // Each is a reason not to record.
+    private suspend fun begin(chat: ChatId, quoteId: String?): VoiceDraftId? {
         if (session != null) return null
         val stream = open() ?: return null
         val made = try {
@@ -157,20 +163,20 @@ constructor(
         }
         session = made
         listen(made, stream)
-        made.draft
+        return made.draft
     }
 
     /** The sound and the microphone, or neither. */
     private suspend fun open(): PcmStream? {
         // First: whatever plays stops, and is not recorded.
         sound.claim(SoundOwner.Recording)
-        val stream = if (focus.request()) withContext(dispatcher) { source.open() } else null
+        val stream = if (focus.request(this)) withContext(dispatcher) { source.open() } else null
         if (stream == null) letGo()
         return stream
     }
 
     private fun letGo() {
-        focus.abandon()
+        focus.abandon(this)
         sound.release(SoundOwner.Recording)
     }
 
@@ -230,7 +236,7 @@ constructor(
         }
     }
 
-    override suspend fun pause() = turn.withLock {
+    override suspend fun pause() = step {
         session?.takeIf { it.listening != null }?.let {
             halt(it)
             paused(it, null)
@@ -258,14 +264,17 @@ constructor(
             RecorderState.Paused(session.draft, session.chat, session.elapsedMs, waveform, reason)
     }
 
-    override suspend fun resume(): Boolean = turn.withLock {
-        val paused = session?.takeIf { it.listening == null && it.writer.samples < MOST_SAMPLES } ?: return false
-        val stream = open() ?: return false
-        listen(paused, stream)
-        true
+    override suspend fun resume(): Boolean = step {
+        val paused = session?.takeIf { it.listening == null && it.writer.samples < MOST_SAMPLES }
+        val stream = paused?.let { open() }
+        if (stream != null) listen(paused, stream)
+        stream != null
     }
 
-    override suspend fun stop(): StopResult = turn.withLock {
+    override suspend fun stop(): StopResult = step { end() }
+
+    @Suppress("ReturnCount") // One for each result.
+    private suspend fun end(): StopResult {
         val ended = session ?: return StopResult.Nothing
         halt(ended)
         val samples = ended.writer.samples
@@ -280,10 +289,10 @@ constructor(
         runCatching { drafts.finish(ended.draft, seconds, waveform) }
         session = null
         mutableState.value = RecorderState.Idle
-        StopResult.Kept(ended.draft, seconds, waveform)
+        return StopResult.Kept(ended.draft, seconds, waveform)
     }
 
-    override suspend fun discard() = turn.withLock {
+    override suspend fun discard() = step {
         session?.let {
             halt(it)
             forget(it)

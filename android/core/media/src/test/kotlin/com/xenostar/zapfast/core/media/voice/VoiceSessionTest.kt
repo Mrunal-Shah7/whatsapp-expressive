@@ -6,7 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionResult
@@ -32,16 +32,9 @@ class VoiceSessionTest {
     private var closed = 0
 
     private fun item(message: String) = MediaItem.Builder()
-        .setMediaId(message)
+        .setMediaId("voice-$message")
         .setUri("file:///$message")
-        .setMediaMetadata(
-            MediaMetadata.Builder().setExtras(
-                Bundle().apply {
-                    putString(OpenChat.EXTRA_CHAT, "chat")
-                    putString(OpenChat.EXTRA_MESSAGE, message)
-                }
-            ).build()
-        )
+        .setTag(NowPlaying("Lena", "Voice message", "L", 0, "chat", message))
         .build()
 
     @Before
@@ -91,6 +84,22 @@ class VoiceSessionTest {
         assertEquals(VoiceSession.CLOSE, voice.session.mediaButtonPreferences.single().sessionCommand)
         val result = wait(controller.sendCustomCommand(VoiceSession.CLOSE, Bundle.EMPTY))
         assertEquals(SessionResult.RESULT_SUCCESS to 1, result.resultCode to closed)
+        controller.release()
+    }
+
+    /** One note, not a playlist. */
+    @Test
+    fun thereIsNoPreviousAndNoNext() {
+        val controller = wait(MediaController.Builder(context, voice.session.token).buildAsync())
+        val commands = controller.availableCommands
+        assertTrue(commands.contains(Player.COMMAND_PLAY_PAUSE))
+        val others = listOf(
+            Player.COMMAND_SEEK_TO_PREVIOUS,
+            Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
+            Player.COMMAND_SEEK_TO_NEXT,
+            Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM
+        )
+        assertEquals(emptyList<Int>(), others.filter(commands::contains))
         controller.release()
     }
 

@@ -4,9 +4,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.util.LruCache
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
-import androidx.core.os.bundleOf
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -18,7 +18,6 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
-import com.xenostar.zapfast.core.model.OpenChat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.util.concurrent.ExecutionException
@@ -113,9 +112,36 @@ constructor(@param:ApplicationContext private val context: Context) : AudioOut {
 
     /** Keeps the service, and with it the notification, for as long as something is loaded. */
     private var controller: ListenableFuture<MediaController>? = null
+
+    /** Connects to the service; replaced in tests. */
+    internal var connect: () -> ListenableFuture<MediaController> = {
+        val service = ComponentName(context, VoicePlaybackService::class.java)
+        MediaController.Builder(context, SessionToken(context, service)).buildAsync()
+    }
+
+    /** It is to play once the service is there; a pause before that counts. */
+    private var wanted = false
+
+    /** It waits at its end, as [holdAtEnd] asked. */
+    private var held = false
     private var ticks: Job? = null
+    private var loads = 0
+
+    /** A run stays in one chat: its picture is drawn once. */
+    private val pictures = LruCache<Pair<String?, Int>, ByteArray>(PICTURES)
 
     private val listener = object : Player.Listener {
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            held = !playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM
+        }
+
+        /** What was heard goes: a headset's "previous" would bring it back behind the player card's back. */
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            held = false
+            val at = player.currentMediaItemIndex
+            if (at > 0) player.removeMediaItems(0, at)
+        }
+
         override fun onEvents(player: Player, events: Player.Events) {
             publish()
             if (player.isPlaying) tick() else ticks?.cancel()
@@ -127,21 +153,17 @@ constructor(@param:ApplicationContext private val context: Context) : AudioOut {
 
     override fun load(path: String, nowPlaying: NowPlaying, next: Boolean) {
         val item = MediaItem.Builder()
-            .setMediaId(nowPlaying.messageId)
+            // Other apps can read a session's id and extras: which chat and message it is stays in the tag, in ZapFast.
+            .setMediaId("voice-${++loads}")
             .setUri(File(path).toUri())
+            .setTag(nowPlaying)
             .setMediaMetadata(
                 MediaMetadata.Builder()
                     .setTitle(nowPlaying.title)
                     .setArtist(nowPlaying.subtitle)
                     .setArtworkData(
-                        InitialsBitmap.png(context, nowPlaying.initials, nowPlaying.tone),
+                        picture(nowPlaying),
                         MediaMetadata.PICTURE_TYPE_FRONT_COVER
-                    )
-                    .setExtras(
-                        bundleOf(
-                            OpenChat.EXTRA_CHAT to nowPlaying.chat,
-                            OpenChat.EXTRA_MESSAGE to nowPlaying.messageId
-                        )
                     )
                     .build()
             )
@@ -151,18 +173,25 @@ constructor(@param:ApplicationContext private val context: Context) : AudioOut {
             val after = player.currentMediaItemIndex + 1
             player.replaceMediaItems(after, player.mediaItemCount, listOf(item))
         } else {
+            held = false
             player.setMediaItem(item)
             player.prepare()
         }
+        // At once: what was loaded before must not be taken for this one.
+        publish()
     }
 
+    private fun picture(of: NowPlaying): ByteArray = pictures[of.initials to of.tone]
+        ?: InitialsBitmap.png(context, of.initials, of.tone).also { pictures.put(of.initials to of.tone, it) }
+
     override fun play() {
-        val held = controller ?: connect().also { controller = it }
-        held.addListener({
-            // Stopped, or closed, before the service was there.
-            if (controller !== held) return@addListener
+        wanted = true
+        val service = controller ?: connect().also { controller = it }
+        service.addListener({
+            // Paused, stopped or closed before the service was there.
+            if (controller !== service || !wanted) return@addListener
             try {
-                held.get()
+                service.get()
                 if (player.playbackState == Player.STATE_ENDED) player.seekTo(0)
                 player.play()
             } catch (_: ExecutionException) {
@@ -172,16 +201,19 @@ constructor(@param:ApplicationContext private val context: Context) : AudioOut {
         }, context.mainExecutor)
     }
 
-    private fun connect(): ListenableFuture<MediaController> {
-        val service = ComponentName(context, VoicePlaybackService::class.java)
-        return MediaController.Builder(context, SessionToken(context, service)).buildAsync()
+    override fun pause() {
+        wanted = false
+        player.pause()
     }
 
-    override fun pause() = player.pause()
-
-    override fun seekTo(ms: Long) = player.seekTo(ms)
+    override fun seekTo(ms: Long) {
+        held = false
+        player.seekTo(ms)
+    }
 
     override fun stop() {
+        wanted = false
+        held = false
         ticks?.cancel()
         player.stop()
         player.clearMediaItems()
@@ -228,16 +260,17 @@ constructor(@param:ApplicationContext private val context: Context) : AudioOut {
 
     private fun publish() {
         val item = player.currentMediaItem
-        mutableState.value = item?.let {
+        val now = item?.localConfiguration?.tag as? NowPlaying
+        // Stopped with something in it: its notification was swiped away, or a headset's stop key.
+        val closed = player.playbackState == Player.STATE_IDLE
+        mutableState.value = now?.takeUnless { closed }?.let {
             val length = player.duration.takeIf { it != C.TIME_UNSET } ?: 0
-            // Held at its end it counts as ended too: the next one is not there yet.
-            val held = player.pauseAtEndOfMediaItems && !player.playWhenReady && length > 0 &&
-                player.currentPosition >= length
             OutState(
-                messageId = it.mediaId,
+                messageId = it.messageId,
                 playing = player.playWhenReady && player.playbackState in sounding,
                 positionMs = player.currentPosition,
                 durationMs = length,
+                // Held at its end it counts too: the next one is not there yet.
                 ended = held || player.playbackState == Player.STATE_ENDED
             )
         }
@@ -245,6 +278,7 @@ constructor(@param:ApplicationContext private val context: Context) : AudioOut {
 
     private companion object {
         val Tick = 50.milliseconds
+        const val PICTURES = 4
         val sounding = setOf(Player.STATE_BUFFERING, Player.STATE_READY)
     }
 }

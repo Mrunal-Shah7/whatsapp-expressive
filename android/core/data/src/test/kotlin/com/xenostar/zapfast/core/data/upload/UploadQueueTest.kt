@@ -21,12 +21,14 @@ import com.xenostar.zapfast.core.model.UploadId
 import com.xenostar.zapfast.core.model.UploadKind
 import com.xenostar.zapfast.core.model.UploadNotice
 import com.xenostar.zapfast.core.model.UploadState
+import com.xenostar.zapfast.core.model.VoiceDraftId
 import com.xenostar.zapfast.core.testing.FakeCoreBridge
 import com.xenostar.zapfast.core.testing.FakeMediaPreparer
 import com.xenostar.zapfast.core.testing.FakePreviewMaker
 import com.xenostar.zapfast.core.testing.FakeSendQualityStore
 import com.xenostar.zapfast.core.testing.FakeUploadSources
 import java.io.File
+import java.io.IOException
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -65,6 +67,7 @@ class UploadQueueTest {
     private val notices = mutableListOf<UploadNotice>()
     private lateinit var root: File
     private val voices by lazy { File(folder.root, "voice") }
+    private var disk: VoiceDrafts? = null
 
     @Before
     fun makeRoot() {
@@ -79,7 +82,7 @@ class UploadQueueTest {
             sources,
             UploadFolder(root),
             quality,
-            drafts(this),
+            disk ?: drafts(this),
             Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),
             { ZoneId.of("UTC") },
             backgroundScope,
@@ -578,5 +581,34 @@ class UploadQueueTest {
         drafts(this).recorded()
         core(CoreState.Running(LinkStatus.LoggedOut))
         assertEquals(0, recordings())
+    }
+
+    @Test
+    fun aVoiceNoteThatFailedLateIsStillThereAfterARestart() = runTest {
+        drafts(this).recorded()
+        val queue = queue()
+        queue.retry(queue.uploads.value.single().id)
+        runCurrent()
+        val id = bridge.voices.single().caller
+        tell(UploadEvent.Stored(id, chat, "m"))
+        assertEquals("not twice, should it stop now", 0, voices.walk().count { it.name == "note.bin" })
+        tell(UploadEvent.Failed(id, CoreUploadFailure.Network))
+        assertEquals(1, drafts(this).restore().size)
+    }
+
+    @Test
+    fun aFullPhoneStopsNothing() = runTest {
+        drafts(this).recorded()
+        val real = drafts(this)
+        disk = object : VoiceDrafts by real {
+            override suspend fun stored(id: VoiceDraftId) = throw IOException("no space left")
+        }
+        val queue = queue()
+        queue.retry(queue.uploads.value.single().id)
+        runCurrent()
+        val id = bridge.voices.single().caller
+        tell(UploadEvent.Stored(id, chat, "m"))
+        tell(UploadEvent.Sent(id, "m"))
+        assertEquals(0 to 0, queue.uploads.value.size to recordings())
     }
 }

@@ -2,6 +2,7 @@ package com.xenostar.zapfast.core.media.voice
 
 import android.content.Intent
 import androidx.annotation.OptIn
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -20,12 +21,20 @@ class VoicePlaybackService : MediaSessionService() {
 
     private var voice: VoiceSession? = null
 
+    /** Whatever ended it, the service is not needed any more: a new note starts it again. */
+    private val over = object : Player.Listener {
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_IDLE) stopSelf()
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         setListener(object : Listener {
             /** Android refuses the notification: it does not play on without one. */
             override fun onForegroundServiceStartNotAllowedException() = close()
         })
+        out.player.addListener(over)
         voice = VoiceSession(this, out.player, ::close).also { addSession(it.session) }
     }
 
@@ -40,7 +49,7 @@ class VoicePlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
-        // Also when the paused notification was swiped away.
+        out.player.removeListener(over)
         out.stop()
         voice?.release()
         voice = null

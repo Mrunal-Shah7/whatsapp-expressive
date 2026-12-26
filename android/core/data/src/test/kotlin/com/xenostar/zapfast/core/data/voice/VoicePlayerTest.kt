@@ -21,6 +21,7 @@ import com.xenostar.zapfast.core.testing.FakeConversationRepository
 import com.xenostar.zapfast.core.testing.FakeCoreBridge
 import com.xenostar.zapfast.core.testing.FakeMediaRepository
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -47,6 +48,7 @@ class VoicePlayerTest {
 
     private fun TestScope.player(): DefaultVoicePlayer {
         val dispatcher = StandardTestDispatcher(testScheduler)
+        out.later = { backgroundScope.launch(dispatcher) { it() } }
         return DefaultVoicePlayer(
             out, focus, ear, sound, VoiceRun(conversations), chats, media, visible, foreground, bridge,
             backgroundScope, dispatcher
@@ -289,5 +291,51 @@ class VoicePlayerTest {
         bridge.state.value = CoreState.Running(LinkStatus.LoggedOut)
         runCurrent()
         assertNull(player.state.value)
+    }
+
+    /** The one before has ended, and the player says so until the new one is heard of. */
+    @Test
+    fun aRunNeverSkipsANote() = runTest {
+        window(note("a"), note("b", path = null), note("c"))
+        val file = CompletableDeferred<String?>()
+        media.fetched = { _, _ -> file.await() }
+        val player = player()
+        play(player, note("a"))
+        finish()
+        file.complete("/b")
+        runCurrent()
+        assertEquals("b" to true, player.state.value!!.let { it.messageId to it.playing })
+        assertEquals(listOf("a", "b"), heard)
+        assertEquals("nor marks one that was not heard", listOf("a", "b"), bridge.played.map { it.second })
+        assertEquals("c", out.next?.messageId)
+    }
+
+    @Test
+    fun deletedWhileTheNextIsFetchedTheRunGoesOn() = runTest {
+        window(note("a"), note("b", path = null))
+        val file = CompletableDeferred<String?>()
+        media.fetched = { _, _ -> file.await() }
+        val player = player()
+        play(player, note("a"))
+        media.gone.tryEmit(MediaGone.Message(MediaKey(chat, "a")))
+        runCurrent()
+        assertFalse("silent at once", player.state.value!!.playing)
+        player.resume()
+        runCurrent()
+        assertFalse("and for good", player.state.value!!.playing)
+        file.complete("/b")
+        runCurrent()
+        assertEquals("b" to true, player.state.value!!.let { it.messageId to it.playing })
+    }
+
+    /** It was told to wait at its end, and the next one came in that very moment. */
+    @Test
+    fun theNextOneIsPlayedAlsoWhenItCameLate() = runTest {
+        window(note("a"), note("b"))
+        val player = player()
+        play(player, note("a"))
+        out.holds = true
+        finish()
+        assertEquals("b" to true, player.state.value!!.let { it.messageId to it.playing })
     }
 }

@@ -48,14 +48,13 @@ internal class VoiceSession(private val context: Context, private val player: Pl
     }
 
     private fun opens(item: MediaItem?): PendingIntent? {
-        val extras = item?.mediaMetadata?.extras
+        val now = item?.localConfiguration?.tag as? NowPlaying
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
-        if (extras == null || launch == null) return null
-        launch.putExtra(OpenChat.EXTRA_CHAT, extras.getString(OpenChat.EXTRA_CHAT))
-            .putExtra(OpenChat.EXTRA_MESSAGE, extras.getString(OpenChat.EXTRA_MESSAGE))
+        if (now == null || launch == null) return null
+        launch.putExtra(OpenChat.EXTRA_CHAT, now.chat).putExtra(OpenChat.EXTRA_MESSAGE, now.messageId)
         return PendingIntent.getActivity(
             context,
-            item.mediaId.hashCode(),
+            now.messageId.hashCode(),
             launch,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
@@ -71,6 +70,17 @@ internal class VoiceSession(private val context: Context, private val player: Pl
             session: MediaSession,
             controller: MediaSession.ControllerInfo
         ): MediaSession.ConnectionResult = MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+            // One note, not a playlist: play, pause and close (spec 029).
+            .setAvailablePlayerCommands(
+                MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
+                    .removeAll(
+                        Player.COMMAND_SEEK_TO_PREVIOUS,
+                        Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
+                        Player.COMMAND_SEEK_TO_NEXT,
+                        Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM
+                    )
+                    .build()
+            )
             .setAvailableSessionCommands(
                 MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(CLOSE).build()
             )

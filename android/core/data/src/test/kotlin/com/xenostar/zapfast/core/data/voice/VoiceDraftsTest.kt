@@ -65,9 +65,20 @@ class VoiceDraftsTest {
     /** The core has it: a Retry would send it twice. */
     @Test
     fun whatTheCoreTookDoesNotComeBack() = runTest {
-        run().run { recorded(96_000).also { finish(it, 2, ByteArray(64)) }.also { stored(it, "m") } }
+        run().run { recorded(96_000).also { finish(it, 2, ByteArray(64)) }.also { stored(it) } }
         assertEquals(0, run().restore().size)
         assertEquals(emptyList<String>(), left)
+    }
+
+    /** WhatsApp did not take it in the end: "Not sent" must hold after a restart too. */
+    @Test
+    fun whatFailedAfterItWasStoredComesBack() = runTest {
+        val drafts = run()
+        val id = drafts.recorded(96_000, "q")
+        drafts.finish(id, 2, ByteArray(64))
+        drafts.stored(id)
+        drafts.unsent(id)
+        assertEquals(id to "q", run().restore().single().let { it.id to it.quoteId })
     }
 
     @Test

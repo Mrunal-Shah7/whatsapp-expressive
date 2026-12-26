@@ -45,7 +45,7 @@ constructor(@param:ApplicationContext private val context: Context) : PcmSource 
         val least = AudioRecord.getMinBufferSize(Wav.RATE, CHANNEL, ENCODING)
         if (!allowed || least <= 0) return null
         val record = try {
-            AudioRecord(MediaRecorder.AudioSource.MIC, Wav.RATE, CHANNEL, ENCODING, least * 2)
+            AudioRecord(MediaRecorder.AudioSource.MIC, Wav.RATE, CHANNEL, ENCODING, maxOf(least * 2, SECOND))
         } catch (_: SecurityException) {
             return null
         } catch (_: IllegalArgumentException) {
@@ -65,6 +65,9 @@ constructor(@param:ApplicationContext private val context: Context) : PcmSource 
     private companion object {
         const val CHANNEL = AudioFormat.CHANNEL_IN_MONO
         const val ENCODING = AudioFormat.ENCODING_PCM_FLOAT
+
+        /** What it keeps while the phone's storage is slow. */
+        const val SECOND = Wav.RATE * Wav.SAMPLE_BYTES
     }
 }
 

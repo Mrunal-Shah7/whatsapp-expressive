@@ -17,17 +17,17 @@ import kotlinx.coroutines.flow.asSharedFlow
 
 /** The phone's one place for sound (change 029): other apps pause while a voice note plays or is recorded. */
 interface SoundFocus {
-    /** False when the phone does not give it, as during a call. */
-    fun request(): Boolean
+    /** Takes it for [holder], from another of ZapFast's too. False when the phone does not give it: during a call. */
+    fun request(holder: Any): Boolean
 
-    /** Other apps may go on. */
-    fun abandon()
+    /** Other apps may go on, unless another than [holder] has it by now. */
+    fun abandon(holder: Any)
 
     /** Another app or a call takes the sound, or the headphones are unplugged: whoever plays pauses, for good. */
     val losses: SharedFlow<Unit>
 }
 
-/** On the main thread. */
+/** From any thread. */
 @Singleton
 class AndroidSoundFocus
 @Inject
@@ -35,7 +35,7 @@ constructor(@param:ApplicationContext private val context: Context) : SoundFocus
     private val manager = context.getSystemService(AudioManager::class.java)
     private val mutableLosses = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     override val losses: SharedFlow<Unit> = mutableLosses.asSharedFlow()
-    private var held = false
+    private var holder: Any? = null
 
     private val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
         .setAudioAttributes(
@@ -55,23 +55,26 @@ constructor(@param:ApplicationContext private val context: Context) : SoundFocus
         }
     }
 
+    @Synchronized
     private fun lost() {
-        if (held) mutableLosses.tryEmit(Unit)
+        if (holder != null) mutableLosses.tryEmit(Unit)
     }
 
-    override fun request(): Boolean {
+    @Synchronized
+    override fun request(holder: Any): Boolean {
         val given = manager.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-        if (given && !held) {
-            held = true
+        if (given && this.holder == null) {
             val filter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
             ContextCompat.registerReceiver(context, unplugged, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         }
+        if (given) this.holder = holder
         return given
     }
 
-    override fun abandon() {
-        if (!held) return
-        held = false
+    @Synchronized
+    override fun abandon(holder: Any) {
+        if (this.holder !== holder) return
+        this.holder = null
         context.unregisterReceiver(unplugged)
         manager.abandonAudioFocusRequest(request)
     }

@@ -120,6 +120,9 @@ constructor(
 
     /** The next one is being fetched: [current] waits at its end for it. */
     private var fetching = false
+
+    /** [current] was deleted: only what follows it is still wanted. */
+    private var deleted = false
     private var ahead: Job? = null
     private var speed = VoiceSpeed.Normal
 
@@ -142,6 +145,10 @@ constructor(
         }
     }
 
+    /** [current] is over: never what the player says of the one before it. */
+    private val over: Boolean
+        get() = deleted || out.state.value?.let { it.ended && it.messageId == current?.messageId } == true
+
     private fun owner(item: Playable): SoundOwner =
         if (item.kind == MediaKind.Voice) SoundOwner.Voice(item.key) else SoundOwner.Audio(item.key)
 
@@ -159,7 +166,7 @@ constructor(
 
     /** The sound for [item]; false when the phone does not give it. */
     private fun take(item: Playable): Boolean {
-        if (!focus.request()) return false
+        if (!focus.request(this)) return false
         sounding = true
         val before = current
         current = item
@@ -170,6 +177,7 @@ constructor(
     }
 
     private fun begin(item: Playable, fromMs: Long? = null) {
+        deleted = false
         wasPlaying = false
         out.holdAtEnd(false)
         out.load(item.path, nowPlaying(item))
@@ -223,7 +231,7 @@ constructor(
             played = false,
             fromMe = false
         )
-        if (out.state.value?.ended == true) {
+        if (over) {
             moveOn(item)
         } else {
             queued = item
@@ -235,12 +243,16 @@ constructor(
     private fun nothingFollows() {
         fetching = false
         out.holdAtEnd(false)
-        if (out.state.value?.ended == true) stop()
+        if (over) stop()
     }
 
     /** From a job of its own: beginning the next one ends the search that found it. */
     private fun moveOn(item: Playable) {
-        scope.launch(dispatcher) { if (current != null && take(item)) begin(item) else stop() }
+        scope.launch(dispatcher) { goTo(item) }
+    }
+
+    private fun goTo(item: Playable) {
+        if (current != null && take(item)) begin(item) else stop()
     }
 
     private fun forgetNext() {
@@ -268,7 +280,10 @@ constructor(
 
             now.messageId != item.messageId -> Unit
 
-            now.ended -> if (!fetching && next == null) stop() else publish()
+            // The next one came in the very moment this one ended, which waited for it.
+            now.ended && next != null -> goTo(next.also { forgetNext() })
+
+            now.ended -> if (fetching) publish() else stop()
 
             else -> {
                 if (now.playing != wasPlaying) heard(now.playing, item)
@@ -289,18 +304,18 @@ constructor(
     private fun quiet() {
         sounding = false
         ear.stop()
-        focus.abandon()
+        focus.abandon(this)
     }
 
     override fun resume() {
-        val item = current ?: return
+        val item = current?.takeUnless { deleted } ?: return
         if (take(item)) out.play()
     }
 
     override fun pause() {
-        val item = current ?: return
+        if (current == null) return
         // It waits for the next one at its own end: there is nothing to go on with.
-        if (out.state.value?.let { it.ended && it.messageId == item.messageId } == true) return stop()
+        if (over) return stop()
         out.pause()
         if (sounding) quiet()
         publish()
@@ -314,6 +329,7 @@ constructor(
         val item = current ?: return
         forgetNext()
         current = null
+        deleted = false
         wasPlaying = false
         out.stop()
         out.holdAtEnd(false)
@@ -336,8 +352,20 @@ constructor(
         val item = current?.takeIf { it.chat == gone.chat } ?: return
         when (gone) {
             is MediaGone.Message -> if (gone.key == item.key) {
-                val next = queued?.takeIf { sounding }
-                if (next == null) stop() else moveOn(next.also { forgetNext() })
+                val next = queued
+                when {
+                    !sounding -> stop()
+
+                    next != null -> goTo(next.also { forgetNext() })
+
+                    // Silent until it is there, or known not to come.
+                    fetching -> {
+                        deleted = true
+                        out.pause()
+                    }
+
+                    else -> stop()
+                }
             }
 
             is MediaGone.Cleared -> stop()

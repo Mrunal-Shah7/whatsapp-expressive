@@ -33,6 +33,7 @@ import com.xenostar.zapfast.core.model.UploadState
 import com.xenostar.zapfast.core.model.VoiceDraftId
 import com.xenostar.zapfast.core.model.VoiceFacts
 import java.io.File
+import java.io.IOException
 import java.time.Clock
 import java.util.UUID
 import javax.inject.Inject
@@ -165,7 +166,7 @@ constructor(
             launch { bridge.uploads.collect(::onEvent) }
             launch { bridge.state.collect(::onCore) }
             // But a voice note cannot be picked again: it comes back, and is never sent by itself.
-            drafts.restore().forEach(::restore)
+            onDisk { drafts.restore().forEach(::restore) }
             launch { for (arrival in arrivals) arrival() }
             work()
         }
@@ -412,9 +413,25 @@ constructor(
         SendRules.fallbackName(entry.sentAtMs, zones.zone(), prefix) + extension
     }
 
+    /** Keeps the recording's place on disk in step with [entry]. */
+    private fun note(entry: Entry, how: suspend (VoiceDraftId) -> Unit) {
+        val draft = entry.voice?.draft ?: return
+        scope.launch(dispatcher) { onDisk { how(draft) } }
+    }
+
+    private suspend fun onDisk(how: suspend () -> Unit) {
+        try {
+            how()
+        } catch (error: IOException) {
+            Log.w(TAG, "a recording's folder was not changed: ${error.javaClass.simpleName}")
+        }
+    }
+
     private suspend fun settle(entry: Entry, end: End) {
         val failure = end.failure
         val sending = entry.state is UploadState.Sending
+        // Its message left the core again: it is kept, also when ZapFast stops.
+        if (failure != null) note(entry) { drafts.unsent(it) }
         when {
             // With the message in the archive another try would send it twice.
             end is End.CoreStopped && !sending -> fail(entry, UploadFailure.Network)
@@ -440,7 +457,7 @@ constructor(
             is UploadEvent.Stored -> if (entry.end != null) {
                 set(entry, UploadState.Sending(event.messageId))
                 // Should ZapFast stop now, it must not come back: it would be sent twice.
-                entry.voice?.let { scope.launch(dispatcher) { drafts.stored(it.draft, event.messageId) } }
+                note(entry) { drafts.stored(it) }
             }
 
             is UploadEvent.Sent, is UploadEvent.Cancelled, is UploadEvent.Failed ->
@@ -456,7 +473,7 @@ constructor(
                 remove(entry)
             }
             folders.wipe()
-            scope.launch(dispatcher) { drafts.wipe() }
+            scope.launch(dispatcher) { onDisk { drafts.wipe() } }
             return
         }
         if (link == null) entries.forEach { it.end?.complete(End.CoreStopped) }
@@ -483,7 +500,7 @@ constructor(
         entry.gone.complete(Unit)
         release(entry)
         entry.folder.deleteRecursively()
-        entry.voice?.let { scope.launch(dispatcher) { drafts.delete(it.draft) } }
+        note(entry) { drafts.delete(it) }
         publish()
     }
 
