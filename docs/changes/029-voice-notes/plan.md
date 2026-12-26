@@ -1,9 +1,10 @@
 # Plan: voice notes
 
-**Status:** Building (part 1 agreed: owner, 2026-12-22; part 2, the screens, drafted 2026-12-26, not agreed yet)
+**Status:** Building (part 1 agreed: owner, 2026-12-22; part 2, the screens, written and reviewed 2026-12-26, not agreed yet)
 **Triage:** [TR-056](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/voice-bridge`, then
 `feature/voice-engine`, from `main`; part 2 on `feature/voice-screens` (see "Two parts")
-**EGM review:** plan 2026-12-22: 3 blocker, 22 major, 33 nit; 55 fixed, 0 contested, 0 escalated, 3 declined
+**EGM review:** plan 2026-12-22: 3 blocker, 22 major, 33 nit; 55 fixed, 0 contested, 0 escalated, 3 declined; part 2, plan 2026-12-26: 10 blocker, 49 major, 34 nit;
+90 fixed, 0 contested, 2 escalated (answered: P2-4, P2-5), 1 declined; repeat round: 0 blocker, 10 major, 16 nit, all fixed
 
 <!-- Status becomes: Agreed (engineer, YYYY-MM-DD) | Building | Built | Merged (PR n) | Dropped: reason.
      EGM review becomes the result line written by the egm-gate skill, or: skipped (role, YYYY-MM-DD): reason.
@@ -493,9 +494,9 @@ Paths are under `android/`. "Conversation" is `feature/conversation`'s main pack
 | design system `component/RecordingPanel.kt` | new: `RecordingPanel`, `HoldStrip`, `HoldLock`, `LiveWaveform` |
 | design system `component/WaveformSeekBar.kt` | `progress: () -> Float`, read while drawing; `enabled`; `onSeek` at the finger's lift, `onScrub` before it |
 | design system `component/ActionButton.kt` | `micScale`; the mic's gesture area stays 56 dp, outside the scale |
-| design system `component/Composer.kt` | `ComposerPill` gains `cover`: a slot drawn over its left column, which stays, so the field keeps the keyboard |
-| design system `component/MessageBubble.kt` | `metaInContent = false`: when true the bubble draws no meta line itself |
-| design system `expressive/PlayerControls.kt` | `ZapPlayPauseButton` gains size, playing radius, icon size and colours; the defaults are today's |
+| design system `component/Composer.kt` | `ComposerPill` gains `cover`: a slot drawn over the pill's surface, under the cards. It takes the touches; the field stays beneath it, keeps the keyboard and is hidden from TalkBack |
+| design system `component/MessageBubble.kt` | `metaInContent = false`: when true the bubble lays out no meta line, and hands its meta colour down to the content |
+| design system `expressive/PlayerControls.kt` | `ZapPlayPauseButton` gains size, playing radius, icon size, colours and `enabled`; the defaults are today's |
 | design system `expressive/ButtonGroup.kt` | new `ZapActionPair`: two actions with connected corners |
 | conversation `voice/VoiceController.kt`, `VoiceUi.kt`, `VoiceBubble.kt`, `HoldGesture.kt`, `RecordingArea.kt`, `MicPermission.kt` | new, "Types" |
 | conversation `BubbleContent.kt`, `BubbleWords.kt`, `MediaSpoken.kt` | sounds draw `VoiceBubble`; the words for TalkBack |
@@ -503,17 +504,17 @@ Paths are under `android/`. "Conversation" is `feature/conversation`'s main pack
 | conversation `Composer.kt`, `ConversationScreen.kt`, `ConversationViewModel.kt` | the mic, the recording area, the dialog, the requests |
 | conversation `MediaController.kt` | sounds never reach `onTap`; `AppSound` for the inline video |
 | `feature/mediaviewer`: `ViewerViewModel.kt`, `ViewerScreen.kt`, `PlayerPage.kt` | `AppSound` for the full-screen video |
-| `core/media/…/voice/PreviewOut.kt`, `MediaModule.kt` | new: the preview's own player; its binding |
-| `core/data/…/voice/VoicePreview.kt`, `OpenRequests.kt`, `DataModule.kt` | new: "Types"; bindings |
-| `core/data/…/voice/VoicePlayer.kt` | `setSpeed(chat, speed)`; stops when another chat is opened; checks the file; `VoicePlayback.title` |
+| `core/media/…/voice/PreviewOut.kt` (new), `AudioOut.kt`, `MediaModule.kt` | the preview's own player; `AudioOut.errors`, the message id, sent before it stops; the binding |
+| `core/data/…/voice/VoicePreview.kt`, `VoiceNotes.kt`, `OpenRequests.kt` (new), `DataModule.kt` | "Types"; bindings |
+| `core/data/…/voice/VoicePlayer.kt` | `setSpeed(chat, speed)`, kept for a chat until the chat list says the same; stops when another chat is opened, and when an unsent note leaves the queue; checks the file; `failures`; `VoicePlayback.title` |
 | `core/data/…/voice/VoiceRecorder.kt` | `start` says why nothing records |
 | `core/data/…/upload/UploadRepository.kt`, `UploadQueue.kt` | `keepVoice` |
 | `app/src/main/AndroidManifest.xml`, `MainActivity.kt` | `launchMode="singleTop"`; reads `OpenChat`'s extras |
 | `app/…/shell/MainShell.kt`, `PlayerCard.kt` (new) | the card and the requests, as parameters of `MainShell`, like `pictureInPictureClosed`; `MainShellViewModel()` keeps no parameters |
-| `core/testing/…/FakeVoice.kt` | new: `FakeVoicePlayer`, `FakeVoiceRecorder`, `FakeVoicePreview`, `FakeVoiceDrafts` |
+| `core/testing/…/FakeVoice.kt` (new), `FakeUploads.kt` | `FakeVoicePlayer`, `FakeVoiceRecorder`, `FakeVoicePreview`, `FakeVoiceNotes`; `keepVoice` |
 | `core/samples/…/SampleConversations.kt`; `app/src/debug/…/SampleVoice.kt` (new), `SamplePages.kt` | the samples; a debug-only page with made-up voice notes for pictures and motion recordings |
 | `strings.xml` of the design system, the conversation and the app | "Words" |
-| tests | "Proof"; also those that build `ConversationViewModel`, `ConversationComposerTest.writableChatShowsFieldAndInertMic`, `MediaBubbleTest.aSoundIsItsNameAndLength` and the images with a voice note |
+| tests | "Proof"; also `VoiceRecorderTest` (`StartResult`), `VoicePlayerTest` (`setSpeed`, the queue), `ViewerViewModelTest`, `ExoAudioOutTest` and `VoiceFakes.kt` (`errors`), those that build `ConversationViewModel`, `ConversationComposerTest.writableChatShowsFieldAndInertMic`, `MediaBubbleTest.aSoundIsItsNameAndLength` and the images with a voice note |
 | `docs/design/DESIGN.md` §11; `docs/system-review/02`, `03`, `04`, `10`; `docs/system-review/checklists/04-…md`; `docs/testing.md`; `CLAUDE.md` | as built |
 
 #### Types
@@ -534,23 +535,32 @@ fun RecordingPanel(time: String, bars: List<Float>, recording: Boolean, canResum
 // core:data
 interface VoicePreview { val state: StateFlow<PreviewState?>; fun play(draft: VoiceDraftId); fun pause(); fun stop() }
 data class PreviewState(val draft: VoiceDraftId, val playing: Boolean, val positionMs: Long, val durationMs: Long)
-class OpenRequests { val asked: StateFlow<MessageRef?>; fun ask(ref: MessageRef); fun take(chat: ChatId): MessageRef? }
+class OpenRequests { val asked: StateFlow<MessageRef?>; fun ask(ref: MessageRef); fun drop()
+    fun take(chat: ChatId): MessageRef? }   // only a request for this chat; another's stays
+interface VoiceNotes { fun send(chat: ChatId, quoteId: String?): Deferred<SendResult>; fun leave(chat: ChatId) }   // to their end, whoever asked
+sealed interface SendResult { Sent(id: UploadId); TooShort; Nothing }
 sealed interface StartResult { Started(draft: VoiceDraftId); NoMicrophone; StorageFull; Busy }   // VoiceRecorder.start
-fun UploadRepository.keepVoice(chat: ChatId, note: StopResult.Kept, quoteId: String?)            // "Not sent", never by itself
+// member of UploadRepository: `Failed(Interrupted)`, in the same order as sendVoice, never sent by itself
+fun keepVoice(chat: ChatId, note: StopResult.Kept, quoteId: String?)
+// core:media, over a player of its own, released by stop()
+interface PreviewOut { val state: StateFlow<OutState?>; fun play(path: String); fun pause(); fun stop() }
 
 // conversation
 sealed interface HoldEvent { Down; Moved(cancel: Float, lock: Float); Released; Cancelled; Locked }
-sealed interface RecordingUi { None; Held(elapsedMs, recent); Panel(elapsedMs, bars, recording, canResume, preview, quoteId) }
+sealed interface RecordingUi { None; Held(elapsedMs, recent); Panel(elapsedMs, bars, recording, canResume, preview) }
+enum class PanelAction { Discard, Preview, Pause, Resume, Send }
+data class Question(val goesOn: Boolean, val leaves: Boolean)
 sealed interface VoiceEffect { Haptic(ZapHaptic); Say(@StringRes text, settings: Boolean); AskPermission; ToBottom(UploadId) }
-class VoiceController(chat, scope, player, recorder, preview, uploads, media, chats, clock, reply: () -> String?, replySent: () -> Unit) {
+class VoiceController(chat, scope, player, recorder, preview, notes, requests, media, chats, clock, reply: () -> String?, replySent: () -> Unit) {
     val ui: VoiceUi; val recording: StateFlow<RecordingUi>; val effects: Flow<VoiceEffect>
     fun onButton(message: ChatMessage); fun onSeek(message: ChatMessage, to: Float); fun onSpeed()
-    fun onUpload(upload: PendingUpload); fun onHold(event: HoldEvent, permission: Boolean); fun onPanel(action: PanelAction)
+    fun onUpload(upload: PendingUpload, to: Float); fun onHold(event: HoldEvent, permission: Boolean); fun onPanel(action: PanelAction)
+    val question: StateFlow<Question?>; fun onLeave(); fun onAnswer(discard: Boolean)
 }
 @Stable class VoiceUi(val playback: StateFlow<VoicePlayback?>, val fetching: StateFlow<String?>, val speed: StateFlow<VoiceSpeed>)
 ```
 
-`toString` of each type with a chat, a message or bars says only its kind (F-SEC-8).
+`RecordingArea` keeps the last `Moved` as state that the strip and the lock read while drawing. `toString` of each type with a chat, a message or bars says only its kind (F-SEC-8).
 
 #### The bubble
 
@@ -575,7 +585,8 @@ class VoiceController(chat, scope, player, recorder, preview, uploads, media, ch
   core, and changes the sound at once if a voice note of that chat plays. The controller shows the asked speed at once and forgets it when the
   chat says the same, or after 10 s. A play right after the tap uses the asked speed.
 - **Seeking:** a tap on the bars, or the lift of a finger that dragged along them, moves the playing point; while it drags only the
-  bars follow. On a note that plays or is paused this is `seekTo(ms)`; on one that is not started, `play(item, fromMs)`.
+  bars follow. On a note that plays or is paused this is `seekTo(ms)`; on one that is not started, `play(item, fromMs)`; one without a
+  file is fetched, and then plays from that point.
 - **The audio row:** laid out as `DocumentRow`, with the button where the type icon is; "Audio", a straight 4 dp line to seek on, the
   time and the size. No bars, dot or chip.
 - **Only the bubble that plays redraws:** `LocalVoice` holds one `VoiceUi` for the screen's life. A bubble asks "is it me" of the flow; only
@@ -584,7 +595,7 @@ class VoiceController(chat, scope, player, recorder, preview, uploads, media, ch
   meanwhile. Without a connection: the existing notice.
 - **A file gone from disk:** `play` looks for it first, off the main thread. When it is gone it calls `MediaRepository.fileMissing` and fetches
   it, as for a note without a file; no played receipt goes before there is sound. The same for the next note of a run. A damaged
-  file stops, and says "Couldn't play the voice message".
+  file stops, and its chat says so (`VoicePlayer.failures`); outside the chat nothing is said.
 - **Message info** draws the same bubble with everything off (`enabled = false`).
 - **Right to left:** the bubble mirrors; the bars and the audio line go on from left to right, as sound is drawn.
 - **TalkBack** reads one item: "Voice message, 42 seconds, not played, 12:46" ("not played" only for an unplayed incoming one). Its click
@@ -610,13 +621,15 @@ class VoiceController(chat, scope, player, recorder, preview, uploads, media, ch
   | Event | Case | Then |
   |---|---|---|
   | `Down` | no permission | asks for it; this hold does nothing more |
-  | `Down` | permission | `recorder.start`, which stops whatever plays; `CONFIRM` |
-  | `Down` | `NoMicrophone`, `StorageFull` | the snackbar; this hold does nothing more |
-  | `Released` | `Kept` | `sendVoice`; the reply is sent with it and its mode ends; the list goes to the bottom; `CONFIRM` |
+  | `Down` | permission | `recorder.start`, which stops whatever plays; `CONFIRM` once it is `Started` |
+  | `Down` | `NoMicrophone` (also any other write error), `StorageFull` | the snackbar; this hold does nothing more |
+  | `Down` | `Busy`: another recording is still being put away | "Couldn't start recording"; this hold does nothing more |
+  | `Released` | `Sent` | `VoiceNotes.send` stops and queues it with the reply; the reply mode ends; the list goes to the bottom (`reopenNewest` first when the newest are not loaded); `CONFIRM` |
   | `Released` | `TooShort` | the snackbar "Hold to record, release to send" |
   | `Cancelled` | | `discard`, `REJECT`; the reply stays |
   | `Locked` | | the panel, `SEGMENT_TICK` |
 
+- **A note that was sent is sent,** also when the owner leaves the chat in the same moment: `VoiceNotes` runs in the app's own scope.
 - **Nothing is sent by itself.** `Released` counts only while this hold's own recording is running. When the recorder pauses by itself during a hold
   (a call, another app, 15 minutes, a full phone), the hold is over: the panel shows, and lifting the finger does nothing.
 - **While it is held,** `HoldStrip` covers the pill: the `error` dot, 10 dp, pulsing; the timer; "‹ Slide to cancel", moving with the finger
@@ -628,24 +641,25 @@ class VoiceController(chat, scope, player, recorder, preview, uploads, media, ch
 
 #### The recording panel
 
-- It replaces the pill and the mic once the finger is up; the keyboard closes. The reply card stays above it. From the top: the dot, the
+- It replaces the pill and the mic as soon as the hold is over; the keyboard closes. The reply card stays above it. From the top: the dot, the
   timer and the "Hands-free" chip; the bars, 4 dp; discard, the pair preview and pause, send; the hint (DESIGN VoiceRec).
 - **Recording:** the newest bar at the end, preview off. **Paused:** the dot is still, the 64 bars of all of it, preview on, and the pause button
   is a mic that resumes. At 15 minutes resume is off. On a full phone the snackbar "Phone storage is full" shows once.
 - **The preview** is `VoicePreview`, with a player of its own: no notification, receipt, earpiece or speed. It takes the phone's sound as the
   others do, and pauses when that is lost, when another sound starts and when ZapFast leaves the screen. At its end it goes back to
   the start. Resume, send and discard stop it first.
+- **Send** does what `Released` does, the tip for a short one included.
 - **The reply** is the one of the moment it is sent; the recording's note on disk keeps the one it began with, for a restart.
 - **What happens to a recording:**
 
   | What | Result |
   |---|---|
   | Back, the top bar's arrow | the recorder pauses; "Discard voice message?" with "Discard" and "Keep recording" |
-  | A request to open another chat (notification) | the same question first; the request waits in `OpenRequests` |
-  | "Discard" | gone, `REJECT`; then what was asked for |
-  | "Keep recording", a tap outside, Back | the question goes; it records on if it was recording when the question came, else it stays paused (owner) |
+  | A request to open another chat (notification) | the same question first: `MainShell` sees the recording of the chat on top and does not open; that chat's `VoiceController` follows `OpenRequests.asked` and asks |
+  | "Discard" | gone, `REJECT`; then what was asked for: the shell goes on, as the recorder is `Idle` |
+  | "Keep recording", a tap outside, Back | the question goes; it records on if it was recording when the question came, else it stays paused (owner). A waiting request is dropped |
   | A call, another app, ZapFast out of sight | the recorder pauses; the panel shows |
-  | The chat's screen is gone without a question (swiped from the recent apps) | `stop`, then `keepVoice`: "Not sent" in its chat; under a second it is deleted |
+  | The chat's screen is gone without a question (swiped from the recent apps) | `VoiceNotes.leave(chat)`, from `onCleared`: `stop`, then `keepVoice`: "Not sent" in its chat; under a second it is deleted |
   | The chat is not writable any more; unlinked | discarded |
   | The app's screen is made again (theme, language) | nothing: the panel reads the recorder's state |
 
@@ -664,8 +678,9 @@ class VoiceController(chat, scope, player, recorder, preview, uploads, media, ch
 | Failed | the retry icon | "Retry"; "Not sent" in the meta line | sends it again |
 
 A tap or a drop on its bars plays the recording from that point, a second tap while it plays pauses it. It plays through `VoicePlayer` as an own,
-played note with the id `u:` and the upload's. When the upload is sent, cancelled or tried again its playback stops, and
-nothing jumps to a `u:` id. Delete, for a failed one, is in the selection bar (spec, "Revisions").
+played note with the id `u:` and the upload's. `DefaultVoicePlayer` follows `UploadRepository.uploads` and stops it when its upload is
+`Sending` or gone, also outside the chat; nothing jumps to a `u:` id, and its file is never reported or fetched. TalkBack has "Play voice
+message" as an action, as its click is Cancel or Retry. Delete, for a failed one, is in the selection bar (spec, "Revisions").
 
 #### The player card
 
@@ -680,9 +695,12 @@ nothing jumps to a `u:` id. Delete, for a failed one, is in the selection bar (s
 
 - The card and `MainActivity` only call `OpenRequests.ask`. `MainActivity` reads `OpenChat`'s extras in `onCreate`, only when nothing was saved
   and it was not started from the recent apps, and in `onNewIntent`; it takes them off the intent.
-- `MainShell` waits until ZapFast is linked and the chat list is there, drops a request for a chat that is not in it, and calls `open(chat)`.
-  `ConversationViewModel` takes the request once its window is loaded, as it does for `ReplyRequests`, and calls `jumpTo`. A message
+- `MainShell` waits until ZapFast is linked and the chat list is there, drops a request for a chat that is not in it, and calls `open(chat)`. While there is a recording in another chat it does not: it closes what lies over that
+  chat, so that the question can be seen, and goes on once the recorder is `Idle`.
+  `ConversationViewModel` takes a request for its own chat once its window is loaded, sets `openAt = OpenAt.Newest` if that is still
+  null (or the list would go on to the unread divider), and calls `jumpTo`. A message
   that is gone gives the existing "message missing" words.
+- With the camera or a picker on top, a tap on the notification only brings ZapFast to the front. Accepted.
 - `MainActivity` is exported: another app could send these extras. They only open one of the owner's own chats.
 
 #### One sound at a time
@@ -691,13 +709,30 @@ nothing jumps to a `u:` id. Delete, for a failed one, is in the selection bar (s
 `ViewerViewModel` does the same for the full-screen video, told by `PlayerPage` whether it sounds: a muted one claims nothing until its
 sound is turned on. GIFs are silent and claim nothing.
 
+#### Words
+
+| Where | Words |
+|---|---|
+| `NoMicrophone`, also during a call | "Couldn't start recording" |
+| `StorageFull` | "Phone storage is full" (existing) |
+| The permission refused; its button | "Allow the microphone to record voice messages"; "Settings" |
+| Too short | "Hold to record, release to send" |
+| A damaged file | "Couldn't play the voice message", "Couldn't play the audio" |
+| The strip | "Slide to cancel" |
+| The panel | "Hands-free"; "Hold the mic to record · slide left to cancel · slide up to lock" |
+| The question | "Discard voice message?", "Discard", "Keep recording" |
+| TalkBack, the panel | "Discard recording", "Play recording", "Pause playback", "Pause recording", "Continue recording", "Send voice message" |
+| TalkBack, the mic | "Record voice message" (existing) |
+| TalkBack, the card | "Open chat", "Play", "Pause", "Close" |
+| TalkBack, a sound's download | the words of a photo's (`MediaSpoken.kt`) |
+
 #### Reduced motion
 
 The dot does not pulse; the play button, the mic, the strip, the panel and the card change at once; the live bars still follow the voice.
 
 #### Order of work
 
-1. `core:data` and `core:media`: `VoicePreview`, `OpenRequests`, `StartResult`, `setSpeed(chat, speed)`, the file check, `keepVoice`; the fakes in
+1. `core:data` and `core:media`: `VoicePreview`, `VoiceNotes`, `OpenRequests`, `errors` and `failures`, `StartResult`, `setSpeed(chat, speed)`, the file check, `keepVoice`; the fakes in
    `core:testing`.
 2. The design system's parts with their screenshots.
 3. The bubble and the audio row; uploads; one sound at a time.
@@ -710,7 +745,7 @@ Each step leaves the checks passing. Riskiest: step 4, one touch kept from the m
 
 #### Risks
 
-- **The touch is lost** when the composer changes under it: the mic stays the same composable in the same place until the finger is up. A UI
+- **The touch is lost** when the composer changes under it: the mic stays the same composable in the same place until the hold is over. A UI
   test drags through the real screen to the lock and to cancel.
 - **Redrawing:** a test counts recompositions of the other bubbles while one plays: none. Judged by eye on a release build.
 - **`singleTop`** changes how links open ZapFast later: plans 030 and 031 count on the same change.
@@ -723,20 +758,20 @@ Each step leaves the checks passing. Riskiest: step 4, one touch kept from the m
 | AC-1 | `VoiceNoteScreenshotTest`: incoming, own, unplayed, playing, paused, no waveform, each state of the button, audio; dark, light, RTL, large text |
 | AC-2 | `VoiceBubbleTest`: `playsAndPauses`, `aTapAndADropSeek`, `aDropOnANewNotePlaysFromThere`, `onlyThePlayingOneRedraws`; hands-on |
 | AC-3 | `VoiceControllerTest.theSpeedShowsAtOnce`, `VoicePlayerTest.theSpeedIsKeptWithNothingPlaying`; hands-on across a restart |
-| AC-4, AC-5 | part 1; `VoicePlayerTest.aMissingFileIsFetchedBeforeItIsMarked`; hands-on |
+| AC-4, AC-5 | part 1; `VoicePlayerTest`: `aMissingFileIsFetchedBeforeItIsMarked`, `aDamagedFileIsSaid`; hands-on |
 | AC-6 | part 1; `VoiceControllerTest`: `aTapFetchesThenPlays`, `anotherTapMeanwhileWins`, `offlineSaysSo`; hands-on |
 | AC-7 | hands-on on the OnePlus and on the Moto |
 | AC-8 | `PlayerCardTest`: `hiddenOverAChat`, `pauseCloseOpen`, `audioSaysAudio`; `VoicePlayerTest.anotherChatStopsIt`; screenshots |
-| AC-9 | `OpenRequestsTest`; `MainShellTest`: `aRequestWaitsForTheChats`, `anUnknownChatIsIgnored`; `MainActivityTest`: `aNewIntentAsks`, `notAgainAfterARestore`; hands-on on both phones |
-| AC-10, AC-11 | `HoldToRecordTest` on the real screen: `releaseSends`, `underASecondShowsTheTip`, `slidingDiscards`, `upLocks`, `rightToLeftCancelsToTheRight`, `aLostTouchLocks`; hands-on in "You" |
+| AC-9 | `OpenRequestsTest.anotherChatsRequestStays`; `MainShellTest`: `aRequestWaitsForTheChats`, `anUnknownChatIsIgnored`; `OpenIntentTest` of `openRequestOf(intent, restored)`; hands-on on both phones |
+| AC-10, AC-11 | `HoldToRecordTest` on the real screen: `releaseSends`, `underASecondShowsTheTip`, `slidingDiscards`, `upLocks`, `rightToLeftCancelsToTheRight`, `aLostTouchLocks`; `VoiceNotesTest.aNoteSentWhileLeavingStillGoes`; hands-on in "You" |
 | AC-12 | `RecordingAreaTest`: `pausePreviewResumeSend`, `discardKeepsTheReply`; `VoicePreviewTest`; hands-on |
 | AC-13, AC-14 | part 1; `VoiceControllerTest.aReleaseAfterAnInterruptionSendsNothing`, also at 15 minutes; `RecordingAreaTest`: `theCapTurnsResumeOff`, `aFullPhoneSaysSo`; hands-on |
-| AC-15 | `RecordingAreaTest`: `backAsks`, `keepingGoesOnRecording`, `keepingAPausedOneStaysPaused`, `aRequestWaitsForTheAnswer`; `VoiceControllerTest.anotherChatsRecordingIsNeverSentHere` |
+| AC-15 | `RecordingAreaTest`: `backAsks`, `keepingGoesOnRecording`, `keepingAPausedOneStaysPaused`, `aRequestWaitsForTheAnswer`, `keepingDropsTheRequest`; `VoiceControllerTest.anotherChatsRecordingIsNeverSentHere` |
 | AC-16 | `MicPermissionTest`: `asksOnce`, `refused`, `refusedForGood`; hands-on on the debug app |
-| AC-17 | `UploadBubbleTest` and screenshots of each state; `VoiceControllerTest.anUploadStopsWhenItIsSent`; hands-on |
+| AC-17 | `UploadBubbleTest` and screenshots of each state; `VoicePlayerTest.anUploadStopsWhenItIsSent`; hands-on |
 | AC-18 | `VoiceControllerTest.theReplyGoesWithIt`; hands-on in "You" |
 | AC-19 | `MediaControllerTest`, `ViewerViewModelTest`: another claims, muted claims nothing; hands-on with music, and a call the owner makes |
-| AC-20, AC-21 | part 1; `UploadQueueTest.aRecordingLeftBehindIsKept`; hands-on: stopped with one waiting, and with one being recorded |
+| AC-20, AC-21 | part 1; `VoiceNotesTest.leavingKeepsIt`; hands-on: stopped with one waiting, and with one being recorded |
 | AC-22 | RTL and large-text screenshots; `VoiceBubbleTest.theWordsAndActions`, `RecordingAreaTest.aClickLocksWithTalkBack`, `reducedMotionKeepsTheDotStill`; TalkBack by hand |
 | AC-23 | `toString` tests of the new types; logcat of the hands-on run |
 | AC-24 | 15 minutes in "You", on the OnePlus and on the Moto |
