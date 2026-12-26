@@ -4,6 +4,8 @@ import com.xenostar.zapfast.core.media.voice.WavWriter
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.VoiceDraftId
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -60,6 +62,21 @@ class VoiceDraftsTest {
         val restored = run().restore().single()
         assertEquals(3, restored.seconds)
         assertArrayEquals(ByteArray(64) { 100 }, restored.waveform)
+    }
+
+    /** A player goes by the sizes in the header, which are old in one that was cut short: it would play nothing. */
+    @Test
+    fun oneCutShortCanBePlayed() = runTest {
+        val drafts = run()
+        val id = drafts.create(chat, null)
+        val writer = WavWriter(drafts.recording(id))
+        writer.append(FloatArray(96_000) { 0.5f })
+        writer.flush()
+        run().restore()
+        val header = ByteBuffer.wrap(drafts.recording(id).readBytes()).order(ByteOrder.LITTLE_ENDIAN)
+        assertEquals(96_000 * 4, header.getInt(40))
+        assertEquals(96_000 * 4 + 36, header.getInt(4))
+        writer.close()
     }
 
     /** The core has it: a Retry would send it twice. */

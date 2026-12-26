@@ -66,22 +66,25 @@ class WavWriter(file: File) : Closeable {
     /** What is written so far is on the phone's storage, also when it is switched off. */
     fun flush() = out.fd.sync()
 
-    fun fixSizes() {
-        val data = (samples * Wav.SAMPLE_BYTES).toInt()
-        size(RIFF_SIZE_AT, HEADER - RIFF_HEAD + data)
-        size(DATA_SIZE_AT, data)
-        out.seek(out.length())
-    }
-
-    private fun size(at: Int, bytes: Int) {
-        out.seek(at.toLong())
-        out.write(little(Int.SIZE_BYTES).putInt(bytes).array())
-    }
+    fun fixSizes() = out.writeSizes(samples)
 
     override fun close() = out.use { fixSizes() }
 }
 
+/** Says in the header how much sound there is, then stands at the end of the file. */
+private fun RandomAccessFile.writeSizes(samples: Long) {
+    val data = (samples * Wav.SAMPLE_BYTES).toInt()
+    for ((at, bytes) in listOf(RIFF_SIZE_AT to HEADER - RIFF_HEAD + data, DATA_SIZE_AT to data)) {
+        seek(at.toLong())
+        write(little(Int.SIZE_BYTES).putInt(bytes).array())
+    }
+    seek(length())
+}
+
 object WavReader {
+    /** Makes a recording that was cut short one that players play: they go by the sizes in its header. */
+    fun repair(file: File) = RandomAccessFile(file, "rw").use { it.writeSizes(samples(file)) }
+
     /**
      * The loudness (RMS) of each [blockSamples] of a recording, to the end of the file: one cut short has an old size
      * in its header. Null for a file that is no recording of ZapFast's.

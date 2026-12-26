@@ -166,10 +166,15 @@ class DefaultVoiceDrafts internal constructor(
         val seconds = if (whole) note.seconds else (WavReader.samples(recording) / Wav.RATE).toInt()
         val waveform = when {
             whole -> note.waveform
-            seconds > 0 -> WavReader.readLevels(recording)?.let(Waveform::fromLevels)
+            seconds > 0 -> WavReader.readLevels(recording)?.let(Waveform::fromLevels)?.also { repair(recording) }
             else -> null
         }
         return waveform?.let { RestoredDraft(id, ChatId(note.chat), note.quoteId, seconds, it, note.createdAtMs) }
+    }
+
+    /** Without it the note is still sent whole: the core's bridge reads to the end of the file. */
+    private fun repair(recording: File) {
+        runCatching { WavReader.repair(recording) }
     }
 
     /** Whole, or not at all: written beside the old one, and put in its place. */

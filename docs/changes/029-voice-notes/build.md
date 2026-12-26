@@ -73,7 +73,7 @@ ZapFast had nothing that records, and only the players inside the conversation a
 
 ### How it was checked
 
-- **Commands:** `spotlessCheck detekt lint test verifyRoborazziDebug :app:assembleDebug` clean, 1427 tests in 185 classes, 283 images
+- **Commands:** `spotlessCheck detekt lint test verifyRoborazziDebug :app:assembleDebug` clean, 1428 tests in 185 classes, 283 images
   unchanged. Device tests (`phone-tests.ps1`) on the Moto Edge 40 Neo, Android 15: 39 passed. On the OnePlus the new `PlaybackTest`
   crashed on a fault of its own, since fixed; it has not run there again.
 - **Hands-on:** none: no screen uses it.
@@ -83,6 +83,8 @@ ZapFast had nothing that records, and only the players inside the conversation a
 
 - The branch's review: 9 important and 5 small findings, all fixed, with tests (plan, "Decided while building"). Most were hidden by a fake
   player that answered at once; it answers late now, as Android's does.
+- A recording cut short by a stop came back but would have played as empty: its header still said there was nothing in it. Put right when it
+  is restored (`VoiceDraftsTest.oneCutShortCanBePlayed`).
 - On the Moto the script began while Android still had its mobile network, some 40 s after it was switched off, and two tests refused to start
   the core. It waits until there is no network at all now, and those tests say why they fail.
 - `RealCoreBridgeTest` failed now and then: it read lists while another thread added to them. Fixed.
