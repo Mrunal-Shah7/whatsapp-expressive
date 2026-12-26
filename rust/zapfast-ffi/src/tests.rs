@@ -2755,6 +2755,44 @@ fn voice_commands_are_exposed_and_map() {
 }
 
 #[test]
+fn a_recording_becomes_the_command_that_sends_it() {
+    let recording = crate::voice_file::tests::Recording::of("command", &[0.5, -0.5]);
+    let path = recording.0.to_str().unwrap();
+    let command = crate::core::voice_command(
+        "v1".to_owned(),
+        PERSON.to_owned(),
+        path,
+        Some("q1".to_owned()),
+    );
+    assert!(matches!(
+        command,
+        Ok(Command::SendVoice { chat, samples, quoting: Some(quoted), caller: Some(caller) })
+            if chat == PERSON && samples == [0.5, -0.5] && quoted.id == "q1" && caller == "v1"
+    ));
+    let gone = format!("{path}-gone");
+    let error = crate::core::voice_command("v2".to_owned(), PERSON.to_owned(), &gone, None)
+        .err()
+        .unwrap();
+    assert!(matches!(error, FfiError::Invalid { .. }));
+    assert!(!error.to_string().contains("gone"), "no path in it");
+}
+
+/// What another app put in its message is not to be trusted.
+#[test]
+fn a_waveform_that_is_none_is_left_out() {
+    for bars in [vec![7; 63], vec![7; 4096], vec![101; 64]] {
+        let mut content = audio(true);
+        if let Content::Audio { waveform, .. } = &mut content {
+            *waveform = bars;
+        }
+        assert!(matches!(
+            messages::message(sample_message(content)).content,
+            FfiContent::Media { kind: FfiMediaKind::Voice, waveform, .. } if waveform.is_empty()
+        ));
+    }
+}
+
+#[test]
 fn voice_and_audio_content_maps() {
     for (status, expected) in [(Delivery::Played, true), (Delivery::Read, false)] {
         let mut message = sample_message(audio(true));

@@ -142,6 +142,12 @@ What every feature stands on: the forked Rust core and its `android-core` patch 
   a core that stops tells nothing. `cancelUpload` shuts the upload's gate at once (`Uploads` in `core.rs`), not behind the
   commands before it. [tested: the core's `upload_tests`; Rust `send_upload_is_exposed_and_maps` and what follows it;
   `RealCoreBridgeTest.uploadEventsArePassedOn`, `.aCancelGoesStraightToTheCore`]
+- **Voice notes across the bridge (change 029):** `CoreBridge.sendVoice` hands the core a recording as a file under an id of the
+  app's own: the bridge reads it (`voice_file.rs`: WAV, mono 32-bit float at 48 kHz, in blocks, to the end of the file, since one
+  cut short has old sizes in its header), the core encodes it and works out its waveform. It answers `Sent`, `Unreadable` or
+  `NotRunning`; how the sending went comes over `uploads`, as for a file. `markPlayed` and `setVoiceSpeed` are commands; the speed
+  comes back with the chat (`ChatSummary.voiceSpeed`), the waveform and whether it was played with the message (`VoiceFacts`).
+  Nothing calls the three yet. [tested: the core's `upload_tests`; Rust `tests.rs`; `RealCoreBridgeTest`, `VoiceTest`]
 - **Part 2's data (change 022):** the bridge adds `Forward`, `ForwardLimit`, `PinMessage`, `UnpinMessage`, `LoadPins`,
   `WatchReceipts` and `DeleteHere`, and their events. Reviews 03 and 04 have the screens.
   - `ForwardRepository`: the core names the copies of a forward once for each chat, in the `conversation` flow, so that this

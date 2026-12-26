@@ -1,6 +1,6 @@
 package com.xenostar.zapfast.core.model
 
-/** The kinds of attachment drawn as media (change 019). [Voice] was recorded in WhatsApp; [Audio] is any other sound. */
+/** The kinds of attachment drawn as media (change 019). [Voice] was recorded in WhatsApp; [Audio] is other sound. */
 enum class MediaKind { Photo, Video, Gif, Document, Voice, Audio }
 
 /** Heard, not seen: no viewer opens it (change 029). */

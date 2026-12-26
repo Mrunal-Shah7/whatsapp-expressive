@@ -708,7 +708,7 @@ class ComposerControllerTest {
 
     /** A photo without a caption says what it is on the reply card, which was blank. */
     @Test
-    fun replyToAPhoto() = runTest {
+    fun replyToMedia() = runTest {
         val composer = controller()
         val attachment = Attachment("image/jpeg", 1L, null, null, null, null, null, null, null)
         val photo = message("1", "", fromMe = false)
@@ -716,5 +716,9 @@ class ComposerControllerTest {
         assertEquals(Mode.Reply("1", "Maya", "", MediaKind.Photo), composer.ui.value.mode)
         composer.reply(photo.copy(content = MessageContent.Media(MediaKind.Photo, attachment, "The view")))
         assertEquals(Mode.Reply("1", "Maya", "The view", MediaKind.Photo), composer.ui.value.mode)
+        // A sound's length is part of its name.
+        val voice = MessageContent.Media(MediaKind.Voice, attachment.copy(seconds = 42), null)
+        composer.reply(photo.copy(content = voice))
+        assertEquals(Mode.Reply("1", "Maya", "", MediaKind.Voice, 42), composer.ui.value.mode)
     }
 }

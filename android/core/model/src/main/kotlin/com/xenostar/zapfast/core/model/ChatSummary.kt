@@ -37,6 +37,7 @@ enum class Receipt { None, Pending, Sent, Delivered, Read, Failed }
 enum class ChatActivity { Typing, Recording }
 
 /** How fast a chat's voice notes play; the button goes through them in this order (change 029). */
+@Suppress("MagicNumber") // The factors are what the names say.
 enum class VoiceSpeed(val factor: Float) {
     Normal(1f),
     OneAndHalf(1.5f),

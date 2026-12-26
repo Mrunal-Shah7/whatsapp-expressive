@@ -257,7 +257,7 @@ pub(crate) fn media(c: &Content, thumbnail: Option<&[u8]>) -> Option<FfiContent>
             voice_note: true,
             waveform,
             ..
-        } => waveform.clone(),
+        } if waveform.len() == 64 && waveform.iter().all(|bar| *bar <= 100) => waveform.clone(),
         _ => Vec::new(),
     };
     let (_, caption) = without_caption(c);

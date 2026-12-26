@@ -1,7 +1,13 @@
 package com.xenostar.zapfast.core.model
 
 /** The message a draft replies to, as the composer had it: [name] null for the owner's own. */
-data class DraftReply(val id: String, val name: String?, val summary: String, val media: MediaKind?) {
+data class DraftReply(
+    val id: String,
+    val name: String?,
+    val summary: String,
+    val media: MediaKind?,
+    val seconds: Int? = null
+) {
     override fun toString(): String = "DraftReply(media=$media)"
 }
 

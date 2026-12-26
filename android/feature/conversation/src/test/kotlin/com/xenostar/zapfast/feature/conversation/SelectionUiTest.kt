@@ -31,7 +31,11 @@ import org.junit.Test
 /** AC-3 and AC-5 (spec 022): the button table, the quick bar and where it goes, and who reacted. */
 class SelectionUiTest {
     private val text = MessageContent.Text("hello")
-    private val voice = MessageContent.Labelled(ContentKind.VoiceMessage, "Voice message (0:12)", null, false)
+    private val voice = MessageContent.Media(
+        MediaKind.Voice,
+        Attachment("audio/ogg", 1L, null, null, 12, null, null, null, null),
+        null
+    )
     private val photo = MessageContent.Labelled(ContentKind.Photo, "Photo", "The view", false)
 
     // One parameter for each column of the table.

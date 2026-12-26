@@ -4,13 +4,16 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.data.Conversation
+import com.xenostar.zapfast.core.model.Attachment
 import com.xenostar.zapfast.core.model.ChatSummary
 import com.xenostar.zapfast.core.model.ContentKind
+import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.MessageReceipts
 import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.ReceiptKind
 import com.xenostar.zapfast.core.model.Recipient
+import com.xenostar.zapfast.core.model.VoiceFacts
 import com.xenostar.zapfast.core.samples.SampleChats
 import com.xenostar.zapfast.core.samples.SampleConversations
 import com.xenostar.zapfast.core.testing.FakeChatRepository
@@ -162,22 +165,25 @@ class MessageInfoViewModelTest {
     }
 
     @Test
-    fun onlyAVoiceNoteIsPlayed() {
-        val voice = MessageContent.Labelled(ContentKind.VoiceMessage, "Voice message (0:42)", null, phoneOnly = false)
+    fun onlyAVoiceOrVideoNoteIsPlayed() {
+        val file = Attachment("audio/ogg", 1L, null, null, 42, null, null, null, null)
+        val voice = MessageContent.Media(MediaKind.Voice, file, null, VoiceFacts(ByteArray(0), played = true))
+        val song = MessageContent.Media(MediaKind.Audio, file, null)
+        val round = MessageContent.Labelled(ContentKind.VideoMessage, "Video message", null, phoneOnly = false)
         val played = MessageReceipts(
             MessageRef(crew.id, "g4"),
             listOf(Recipient(SampleConversations.JONAS, true, 1L, 2L, 3L))
         )
         val window = SampleConversations.groupConversation
         val kinds = mutableListOf<ReceiptKind>()
-        for (content in listOf(voice, MessageContent.Text("Hey"))) {
+        for (content in listOf(voice, round, song, MessageContent.Text("Hey"))) {
             val shown = window.copy(messages = window.messages.map { it.copy(content = content) })
             receipts.receipts.value = played
             test(crew, "g4", shown) { vm ->
                 kinds += (vm.state.value.receipts as InfoReceipts.Group).sections!!.single().kind
             }
         }
-        assertEquals(listOf(ReceiptKind.Played, ReceiptKind.Read), kinds)
+        assertEquals(listOf(ReceiptKind.Played, ReceiptKind.Played, ReceiptKind.Read, ReceiptKind.Read), kinds)
     }
 
     @Test

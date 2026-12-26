@@ -39,7 +39,6 @@ import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.icons.painter
 import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.ChatMessage
-import com.xenostar.zapfast.core.model.ContentKind
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.Reaction
@@ -329,7 +328,12 @@ internal fun ConvBubble(
                 // The picture is the bubble's media slot; here are a document's row and the caption (change 019).
                 is MessageContent.Media -> {
                     if (content.kind == MediaKind.Document) DocumentContent(message.id, content)
-                    if (content.kind.isSound) IconLine(contentIcon(content.kind.toContentKind()), soundName(content))
+                    if (content.kind.isSound) {
+                        IconLine(
+                            contentIcon(content.kind.toContentKind()),
+                            mediaName(content.kind, content.attachment.seconds)
+                        )
+                    }
                     if (item.captionSpans.isNotEmpty()) MarkupBody(item.captionSpans)
                 }
 
@@ -383,31 +387,3 @@ private fun OnPhoneLine() {
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
-
-internal fun MediaKind.toContentKind(): ContentKind = when (this) {
-    MediaKind.Photo -> ContentKind.Photo
-    MediaKind.Video -> ContentKind.Video
-    MediaKind.Gif -> ContentKind.Gif
-    MediaKind.Document -> ContentKind.Document
-    MediaKind.Voice -> ContentKind.VoiceMessage
-    MediaKind.Audio -> ContentKind.Audio
-}
-
-/** "Voice message (0:42)", as the chat list has it. */
-@Composable
-private fun soundName(content: MessageContent.Media): String {
-    val name = mediaName(content.kind)
-    return content.attachment.seconds?.let { "$name (${lengthText(it)})" } ?: name
-}
-
-@Composable
-internal fun mediaName(kind: MediaKind): String = stringResource(
-    when (kind) {
-        MediaKind.Photo -> R.string.media_photo
-        MediaKind.Video -> R.string.media_video
-        MediaKind.Gif -> R.string.media_gif
-        MediaKind.Document -> R.string.doc_default
-        MediaKind.Voice -> R.string.media_voice
-        MediaKind.Audio -> R.string.media_audio
-    }
-)

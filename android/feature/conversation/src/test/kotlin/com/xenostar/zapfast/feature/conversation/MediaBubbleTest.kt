@@ -101,7 +101,7 @@ class MediaBubbleTest {
         reads("Document, report.pdf, PDF, 12 pages, 2.4 MB, Not downloaded, ", "download")
     }
 
-    /** Until item 14's screens: the labelled bubble of before, which opens nothing (plan 029, "Keeping today's bubbles"). */
+    /** Until item 14's screens: the bubble of before, which opens nothing (plan 029, "Keeping today's bubbles"). */
     @Test
     fun aSoundIsItsNameAndLength() {
         message = media(MediaKind.Voice, path = "/missing", seconds = 42)

@@ -529,4 +529,8 @@ It will hold, for the screens on step 3a's conversation and composer and step 3b
     tests of its own.
   - So "Voice notes in the queue" and AC-17's proof change: a voice note given to the core can be cancelled, as a file can.
 - 2026-12-26, the bridge: `UploadKind.Voice` and the queue's fields wait for `feature/voice-engine`, with the queue that uses them. Until
-  the screens, a voice note's bubble says its length too ("Voice message (0:42)"), as the core's label did.
+  the screens, a voice note's bubble says its length too ("Voice message (0:42)"), as the core's label did. `AutoDownload` came with the
+  bridge, not with the engine; the bubble's tests went into `MediaBubbleTest`.
+  - From its review (1 important, 5 small, all fixed): message info counts a voice note as played in its new form; the reply card keeps
+    the length; `sendVoice` says so when the core stopped while the recording was read; a waveform that is not 64 bars from 0 to
+    100 is left out; the samples have the new form.

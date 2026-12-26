@@ -17,10 +17,16 @@ import com.xenostar.zapfast.core.model.Presence
 import com.xenostar.zapfast.core.model.Quote
 import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
+import com.xenostar.zapfast.core.model.VoiceFacts
 import java.time.LocalDateTime
 
 private const val OLDER_COUNT = 30
 private const val OLDER_HOUR = 9
+
+/** A voice note's bars: any that are not all the same. */
+private const val BARS = 64
+private const val BAR_STEP = 37
+private const val BAR_MOST = 100
 private val OLDER_OWN = setOf(1, 4, 5, 8)
 private val OLDER_LINES =
     listOf(
@@ -103,7 +109,12 @@ object SampleConversations {
                 MAYA,
                 12,
                 46,
-                MessageContent.Labelled(ContentKind.VoiceMessage, "Voice message (0:42)", null, phoneOnly = false)
+                MessageContent.Media(
+                    MediaKind.Voice,
+                    Attachment("audio/ogg; codecs=opus", 96_000L, null, null, 42, null, null, null, null),
+                    null,
+                    VoiceFacts(ByteArray(BARS) { (it * BAR_STEP % BAR_MOST).toByte() }, played = false)
+                )
             ),
             message("m6", maya.id, MAYA, 12, 48, MessageContent.Text("Sounds great, see you at 7 at the trailhead"))
         )

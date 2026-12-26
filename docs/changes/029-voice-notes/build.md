@@ -1,0 +1,51 @@
+# Build note: voice notes (TR-056)
+
+Built in parts: the bridge (this section), the engine, then the screens (plan part 2).
+
+## The bridge: branch `feature/voice-bridge`, from `main`. Built 2026-12-26.
+
+### Problem
+
+[Spec 029](spec.md): voice notes can be neither played nor recorded. This part lets the app and the core talk about them.
+
+### Cause
+
+The core could send a voice note but did not say which one failed, and the bridge passed on neither a recording, a received
+note's waveform, whether it was played, nor the chat's playback speed.
+
+### Change
+
+- **Core** (fork PR 11, merged as `963d0b8`): a voice note sent with the app's id reports its end once, waits its turn in the chat,
+  ends by itself when the connection stands still, and can be cancelled. The desktop app's own voice notes go as before.
+- **`rust/zapfast-ffi`:** `send_voice_file` reads a recording (`voice_file.rs`) and hands it over; `MarkPlayed` and
+  `SetChatVoiceSpeed`; voice notes and audio files are media of their own kinds, with waveform and played.
+- **`core:model`, `core:bridge`:** the same as `sendVoice`, `markPlayed`, `setVoiceSpeed`, `VoiceFacts`, `VoiceSpeed`; `Waveform`
+  works out bars as the core does; `initialsOf` moved here from the design system.
+- **`core:data`:** voice notes download by themselves on metered networks too.
+- **`feature:conversation`, `feature:mediaviewer`:** the bubbles look as before; the viewer leaves sounds out.
+- **Docs:** reviews 04 and 10; two rules in `CLAUDE.md` from change 022 (owner, 2026-12-26).
+
+### How it was checked
+
+- **Commands:** the core: 1469 tests passed, clippy clean; the desktop's tests and builds on the fork's CI. The bridge: clippy clean,
+  82 tests. Android: `spotlessCheck detekt lint test verifyRoborazziDebug :app:assembleDebug` clean, 1360 tests in 175 classes, 283
+  images unchanged.
+- **Hands-on:** @@HANDS@@
+- **Run log:** none.
+
+### Found while building
+
+- The branch's review (1 important, 5 small, all fixed): message info in a group listed who played an own voice note under "Read by",
+  as it knew only the old form of voice notes (`MessageInfoViewModelTest.onlyAVoiceOrVideoNoteIsPlayed`, now in the new form). The
+  small ones are in the plan, "Decided while building".
+- An older bridge test left out the new fields; completed.
+
+### Not checked
+
+- Sending a voice note to WhatsApp, a played receipt and the speed on another device: nothing in the app calls them yet. They are
+  walked in "You" with the screens (AC-10, AC-4, AC-3).
+- The bridge's memory on a 15-minute note (AC-24): with the screens, on the phone.
+
+### Way back
+
+Revert the merge. The core's archive has no new data; the submodule goes back with the revert.

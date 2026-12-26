@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import com.xenostar.zapfast.core.data.Jump
 import com.xenostar.zapfast.core.data.JumpState
 import com.xenostar.zapfast.core.model.ChatMessage
+import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.Pin
@@ -120,7 +121,8 @@ internal class SampleSelection(
     private fun words(message: ChatMessage): String = when (val content = message.content) {
         is MessageContent.Text -> content.text
         is MessageContent.Labelled -> content.label
-        else -> "Photo"
+        is MessageContent.Media -> if (content.kind == MediaKind.Voice) "Voice message" else "Photo"
+        else -> ""
     }
 
     /** [state] with what is selected and open. */

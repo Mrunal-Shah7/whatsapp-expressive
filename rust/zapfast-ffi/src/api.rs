@@ -726,7 +726,7 @@ pub enum FfiContent {
         caption: Option<String>,
         path: Option<String>,
         preview: Option<Vec<u8>>,
-        /// A voice note's bars as sent: 64 values from 0 to 100, or none.
+        /// A voice note's bars as sent: 64 values from 0 to 100, or none, also when what was sent is not that.
         waveform: Vec<u8>,
         /// A voice note that was played: by the owner, or an own one by who got it.
         played: bool,
