@@ -10,8 +10,8 @@ _One line per open branch: `` `branch` `` (TR-nnn, change NNN): what is left. Ad
 removed after it merges._
 
 - `feature/voice-bridge` (TR-056, change 029): item 14, plan part 1 (agreed: owner, 2026-12-22): PR 156, waits for CI.
-- `feature/voice-engine` (TR-056, change 029), on top of it: recording, playback and the queue, without screens. Part 2, the screens, still
-  needs its plan.
+- `feature/voice-engine` (TR-056, change 029), on top of it: recording, playback and the queue, without screens. Part 2, the
+  screens, is agreed (owner, 2026-12-26) and built on `feature/voice-screens`.
 - `docs/042-video-calls-plan` (TR-076, change 042): intent and spec accepted and merged (owner, 2026-12-24, PRs 108 and 120; the call window and the camera-off start for item 31 included); plan part 1 agreed (owner, 2026-12-24, PR 129; yes to all six, EGM review done and its fixes applied); part 2 is written after part 1 is built and its frame copy benchmark passes on both phones. Documents only: built after item 25 and the UI overhaul (steps 3a and 3b), in the owner's own Claude Code session (owner, 2026-12-22). The merged branches `docs/042-video-calls-spec` and `docs/042-video-calls-plan` are left for the owner to delete.
 - `docs/047-group-calls-tile-plan` (TR-075, change 047): intent accepted and merged (owner, 2026-12-24, PR 113; yes to all eleven, one fork change); spec accepted (owner, 2026-12-24, PR 119; EGM done, the fork change is the switch only); plan part 1 agreed (owner, 2026-12-24, PR 128; EGM done); part 2 (screens) after the UI overhaul. Documents only: built after items 25, 26 and 30, in the owner's own Claude Code session (owner, 2026-12-22).
 - `docs/044-settings-plan` (TR-072, change 044): intent accepted (owner, 2026-12-24, PR 110; yes to all fourteen, one fork change: a logout keeps the archive); spec accepted (owner, 2026-12-24, PR 117; yes to all five, EGM fixes accepted); plan part 1 agreed (owner, 2026-12-24, PR 126; yes to all five, EGM fixes accepted); part 2 after the UI overhaul. Documents only: built after the UI overhaul (steps 3b and 3c) and items 16 and 23, in the owner's own Claude Code session (owner, 2026-12-22).

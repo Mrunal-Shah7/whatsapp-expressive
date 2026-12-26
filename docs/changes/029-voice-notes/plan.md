@@ -1,6 +1,6 @@
 # Plan: voice notes
 
-**Status:** Building (part 1 agreed: owner, 2026-12-22; part 2, the screens, written and reviewed 2026-12-26, not agreed yet)
+**Status:** Building (part 1 agreed: owner, 2026-12-22; part 2, the screens, agreed: owner, 2026-12-26)
 **Triage:** [TR-056](../../triage.md) · **Spec:** [spec.md](spec.md) · **Branch:** `feature/voice-bridge`, then
 `feature/voice-engine`, from `main`; part 2 on `feature/voice-screens` (see "Two parts")
 **EGM review:** plan 2026-12-22: 3 blocker, 22 major, 33 nit; 55 fixed, 0 contested, 0 escalated, 3 declined; part 2, plan 2026-12-26: 10 blocker, 49 major, 34 nit;
@@ -473,7 +473,7 @@ tests through `scripts/phone-tests.ps1`. Hands-on runs happen only in "You" and 
 
 ### Part 2: the screens
 
-**Status:** Draft, not agreed. Built on `feature/voice-screens` once `feature/voice-engine` has merged. Steps 3a and 3b of change 020
+**Status:** Agreed (owner, 2026-12-26). Built on `feature/voice-screens`, on top of `feature/voice-engine`. Steps 3a and 3b of change 020
 have merged, so part 2 includes the player card and playback in the background.
 
 #### What it adds
