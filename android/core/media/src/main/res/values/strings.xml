@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The button that ends a voice note, in its notification (change 029). -->
+    <string name="voice_close">Close</string>
+</resources>

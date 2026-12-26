@@ -36,7 +36,7 @@ constructor(@param:ApplicationContext private val context: Context) :
                 when (kind) {
                     UploadKind.Photo -> photo(source, edit, side)
                     UploadKind.Video -> firstFrame(source, side)
-                    UploadKind.Document -> null
+                    UploadKind.Document, UploadKind.Voice -> null
                 }
             } catch (_: IOException) {
                 null

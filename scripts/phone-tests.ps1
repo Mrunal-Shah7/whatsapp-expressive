@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Runs the instrumented tests (core:bridge, core:data, core:media, service) on the OnePlus, offline, then puts its network back (TR-032).
+  Runs the instrumented tests (core:bridge, core:data, core:media, service) on one of the owner's phones, offline, then puts its network back (TR-032).
 
 .DESCRIPTION
   Some of these tests start the real core, which must never reach WhatsApp (TRD §10). The script switches the phone
@@ -38,7 +38,7 @@ if ($Serial) {
 } elseif ($usb.Count -eq 1) {
     $Serial = $usb[0]
 } elseif ($usb.Count -eq 0) {
-    throw 'No phone attached by USB. Connect the OnePlus with a cable and allow USB debugging; wireless adb would drop when Wi-Fi goes off.'
+    throw 'No phone attached by USB. Connect one with a cable and allow USB debugging; wireless adb would drop when Wi-Fi goes off.'
 } else {
     throw "More than one USB device ($($usb -join ', ')): name one with -Serial."
 }
@@ -82,13 +82,17 @@ try {
     # ping's "Network is unreachable" on stderr is the answer we wait for; under 'Stop', Windows PowerShell turns a
     # native command's stderr into a terminating error, so the check runs under 'Continue' (first phone run, TR-030).
     $ErrorActionPreference = 'Continue'
-    foreach ($i in 1..30) {
+    # Both: the Moto reaches nothing at once, but Android keeps its mobile network for another 40 s or so, and the
+    # tests then refuse to start the core (2026-12-26).
+    foreach ($i in 1..90) {
         & $adb shell ping -c 1 -W 2 8.8.8.8 *> $null
-        if ($LASTEXITCODE -ne 0) { $offline = $true; break }
+        $unreachable = $LASTEXITCODE -ne 0
+        $active = Invoke-Phone 'dumpsys connectivity | grep -m1 Active.default.network'
+        if ($unreachable -and $active -match 'none') { $offline = $true; break }
         Start-Sleep -Seconds 1
     }
     $ErrorActionPreference = 'Stop'
-    if (-not $offline) { throw 'The phone is still online after 30 s; not running the tests.' }
+    if (-not $offline) { throw 'The phone still has a network after 90 s; not running the tests.' }
     Write-Output "Phone $Serial is offline; running the instrumented tests."
 
     $modules = @('core/bridge', 'core/data', 'core/media', 'service')

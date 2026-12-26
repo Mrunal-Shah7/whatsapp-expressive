@@ -1,8 +1,13 @@
 package com.xenostar.zapfast.core.data.upload
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.xenostar.zapfast.core.bridge.VoiceSendResult
+import com.xenostar.zapfast.core.data.voice.DefaultVoiceDrafts
+import com.xenostar.zapfast.core.data.voice.StopResult
+import com.xenostar.zapfast.core.data.voice.VoiceDrafts
 import com.xenostar.zapfast.core.media.PrepareFailure
 import com.xenostar.zapfast.core.media.PrepareResult
+import com.xenostar.zapfast.core.media.voice.WavWriter
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.CoreState
 import com.xenostar.zapfast.core.model.CoreUploadFailure
@@ -13,14 +18,17 @@ import com.xenostar.zapfast.core.model.SendOrigin
 import com.xenostar.zapfast.core.model.UploadEvent
 import com.xenostar.zapfast.core.model.UploadFailure
 import com.xenostar.zapfast.core.model.UploadId
+import com.xenostar.zapfast.core.model.UploadKind
 import com.xenostar.zapfast.core.model.UploadNotice
 import com.xenostar.zapfast.core.model.UploadState
+import com.xenostar.zapfast.core.model.VoiceDraftId
 import com.xenostar.zapfast.core.testing.FakeCoreBridge
 import com.xenostar.zapfast.core.testing.FakeMediaPreparer
 import com.xenostar.zapfast.core.testing.FakePreviewMaker
 import com.xenostar.zapfast.core.testing.FakeSendQualityStore
 import com.xenostar.zapfast.core.testing.FakeUploadSources
 import java.io.File
+import java.io.IOException
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -58,6 +66,8 @@ class UploadQueueTest {
     private val chat = ChatId("chat")
     private val notices = mutableListOf<UploadNotice>()
     private lateinit var root: File
+    private val voices by lazy { File(folder.root, "voice") }
+    private var disk: VoiceDrafts? = null
 
     @Before
     fun makeRoot() {
@@ -72,6 +82,7 @@ class UploadQueueTest {
             sources,
             UploadFolder(root),
             quality,
+            disk ?: drafts(this),
             Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),
             { ZoneId.of("UTC") },
             backgroundScope,
@@ -483,5 +494,121 @@ class UploadQueueTest {
         previews.works = false
         send(queue, item("b"))
         assertNull(queue.uploads.value.last().media.previewPath)
+    }
+
+    private fun drafts(scope: TestScope) = DefaultVoiceDrafts(
+        voices,
+        Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),
+        StandardTestDispatcher(scope.testScheduler)
+    )
+
+    private suspend fun VoiceDrafts.recorded(quoteId: String? = null): StopResult.Kept {
+        val id = create(chat, quoteId)
+        WavWriter(recording(id)).use { it.append(FloatArray(96_000) { 0.5f }) }
+        finish(id, 2, ByteArray(64) { 7 })
+        return StopResult.Kept(id, 2, ByteArray(64) { 7 })
+    }
+
+    private fun recordings(): Int = voices.list().orEmpty().size
+
+    /** AC-17 (spec 029). */
+    @Test
+    fun aVoiceNoteWaitsItsTurnAndIsGoneOnceSent() = runTest {
+        val note = drafts(this).recorded()
+        val queue = queue()
+        // The queue found it as one of an earlier run's: this test is about a new one.
+        queue.uploads.value.forEach { assertEquals(UploadState.Failed(UploadFailure.Interrupted), it.state) }
+        val photo = send(queue, item("a")).single()
+        val voice = queue.sendVoice(chat, note, "q").also { runCurrent() }
+        assertEquals("one at a time", 0, bridge.voices.size)
+        val shown = queue.uploads.value.last()
+        assertEquals(UploadKind.Voice to 2, shown.kind to shown.media.seconds)
+        assertEquals(note.draft, shown.draft)
+        tell(UploadEvent.Sent(photo, "m1"))
+        assertEquals(listOf(voice to "q"), bridge.voices.map { it.caller to it.quoteId })
+        tell(UploadEvent.Stored(voice, chat, "m2"))
+        assertEquals(UploadState.Sending("m2"), queue.states.last())
+        tell(UploadEvent.Sent(voice, "m2"))
+        assertTrue(queue.uploads.value.none { it.id == voice })
+        assertEquals(0, recordings())
+    }
+
+    /** AC-20: "Not sent", with Retry and Delete, and never by itself. */
+    @Test
+    fun aVoiceNoteOfAnEarlierRunComesBackUnsent() = runTest {
+        drafts(this).recorded("q")
+        val queue = queue()
+        assertEquals(listOf(UploadState.Failed(UploadFailure.Interrupted)), queue.states)
+        assertEquals("not by itself", 0, bridge.voices.size)
+        queue.retry(queue.uploads.value.single().id)
+        runCurrent()
+        assertEquals("q", bridge.voices.single().quoteId)
+        tell(UploadEvent.Failed(bridge.voices.single().caller, CoreUploadFailure.Network))
+        assertEquals("kept for another try", 1, recordings())
+        queue.delete(queue.uploads.value.single().id)
+        runCurrent()
+        assertEquals(0 to 0, queue.uploads.value.size to recordings())
+    }
+
+    @Test
+    fun aVoiceNoteTheCoreCannotTakeFails() = runTest {
+        val ways = mapOf(
+            VoiceSendResult.Unreadable to UploadFailure.Unreadable,
+            VoiceSendResult.NotRunning to UploadFailure.Network
+        )
+        drafts(this).recorded()
+        val queue = queue()
+        for ((result, failure) in ways) {
+            bridge.voiceResult = result
+            queue.retry(queue.uploads.value.single().id)
+            runCurrent()
+            assertEquals(listOf(UploadState.Failed(failure)), queue.states)
+        }
+    }
+
+    @Test
+    fun aWaitingVoiceNoteIsCancelledAndUnlinkingLosesAll() = runTest {
+        core(CoreState.Running(LinkStatus.Connecting))
+        drafts(this).recorded()
+        val queue = queue()
+        queue.retry(queue.uploads.value.single().id)
+        runCurrent()
+        assertEquals(listOf(UploadState.WaitingForConnection), queue.states)
+        queue.cancel(queue.uploads.value.single().id)
+        runCurrent()
+        assertEquals(0 to 0, queue.uploads.value.size to recordings())
+
+        drafts(this).recorded()
+        core(CoreState.Running(LinkStatus.LoggedOut))
+        assertEquals(0, recordings())
+    }
+
+    @Test
+    fun aVoiceNoteThatFailedLateIsStillThereAfterARestart() = runTest {
+        drafts(this).recorded()
+        val queue = queue()
+        queue.retry(queue.uploads.value.single().id)
+        runCurrent()
+        val id = bridge.voices.single().caller
+        tell(UploadEvent.Stored(id, chat, "m"))
+        assertEquals("not twice, should it stop now", 0, voices.walk().count { it.name == "note.bin" })
+        tell(UploadEvent.Failed(id, CoreUploadFailure.Network))
+        assertEquals(1, drafts(this).restore().size)
+    }
+
+    @Test
+    fun aFullPhoneStopsNothing() = runTest {
+        drafts(this).recorded()
+        val real = drafts(this)
+        disk = object : VoiceDrafts by real {
+            override suspend fun stored(id: VoiceDraftId) = throw IOException("no space left")
+        }
+        val queue = queue()
+        queue.retry(queue.uploads.value.single().id)
+        runCurrent()
+        val id = bridge.voices.single().caller
+        tell(UploadEvent.Stored(id, chat, "m"))
+        tell(UploadEvent.Sent(id, "m"))
+        assertEquals(0 to 0, queue.uploads.value.size to recordings())
     }
 }

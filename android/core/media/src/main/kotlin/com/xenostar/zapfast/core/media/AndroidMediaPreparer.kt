@@ -24,8 +24,13 @@ constructor(@ApplicationContext context: Context) : MediaPreparer {
         withContext(Dispatchers.IO) {
             when (SendRules.kindOf(item)) {
                 UploadKind.Photo -> photos.prepare(input, item.edit, hd, File(outputDir, "ready.jpg"))
+
                 UploadKind.Video -> videos.prepare(input, hd, File(outputDir, "ready.mp4"))
+
                 UploadKind.Document -> document(input, item, outputDir)
+
+                // The queue sends a recording as it is.
+                UploadKind.Voice -> PrepareResult.Failed(PrepareFailure.Unreadable)
             }
         }
 

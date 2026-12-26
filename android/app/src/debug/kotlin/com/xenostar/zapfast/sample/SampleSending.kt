@@ -160,6 +160,7 @@ internal class SampleSending(
                 UploadKind.Photo -> "image/jpeg"
                 UploadKind.Video -> "video/mp4"
                 UploadKind.Document -> "application/pdf"
+                UploadKind.Voice -> "audio/ogg"
             },
             sizeBytes = page.sizeBytes,
             fileName = page.name,
@@ -182,6 +183,7 @@ internal class SampleSending(
             UploadKind.Photo -> MediaKind.Photo
             UploadKind.Video -> MediaKind.Video
             UploadKind.Document -> MediaKind.Document
+            UploadKind.Voice -> MediaKind.Voice
         }
         val attachment = Attachment(
             mime = media.mime,

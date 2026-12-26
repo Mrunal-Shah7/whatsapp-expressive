@@ -9,8 +9,9 @@ _How a change is checked in the running product, by Claude or a person. Checklis
 The app runs on the **OnePlus Nord CE 4**, the main test and acceptance device, over wireless adb for hands-on checks
 and by USB cable for the instrumented tests (`scripts/phone-tests.ps1`). There is no local emulator: it was removed to
 save memory and disk (TR-032, owner, 2026-12-07); CI still runs the instrumented tests on its own x86_64 emulator (TRD
-§11.1). The **Moto Edge 40 Neo** gets periodic full passes, and one before each release (PRD §12, §14.1; owner,
-2026-11-29). Automated tests use `FakeCoreBridge`, which never talks to WhatsApp. Hands-on checks of real messaging run
+§11.1). Since 2026-12-26 the **Moto Edge 40 Neo** takes turns with it (owner): use the phone that is connected, or the one
+not used last, and say in the build note which phone a result is from. The Moto also gets a full pass before each release
+(PRD §12, §14.1; owner, 2026-11-29). Automated tests use `FakeCoreBridge`, which never talks to WhatsApp. Hands-on checks of real messaging run
 on the owner's main account (owner's choice, 2026-11-29) within the safety rules in `../CLAUDE.md`.
 
 What Claude can do once there is a build: drive the OnePlus through two MCPier servers, `adb-mcp` (the UI tree, taps

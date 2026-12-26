@@ -28,7 +28,8 @@ class SmokeTest {
 
     @After
     fun cleanUp() {
-        root.deleteRecursively()
+        // Not there when the device was online: that failure must be the one that is told.
+        if (::root.isInitialized) root.deleteRecursively()
     }
 
     @Test

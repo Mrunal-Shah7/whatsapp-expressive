@@ -6,6 +6,7 @@ import com.xenostar.zapfast.core.data.upload.SendDrafts
 import com.xenostar.zapfast.core.data.upload.SendQualityStore
 import com.xenostar.zapfast.core.data.upload.UploadRepository
 import com.xenostar.zapfast.core.data.upload.UploadSources
+import com.xenostar.zapfast.core.data.voice.StopResult
 import com.xenostar.zapfast.core.media.MediaPreparer
 import com.xenostar.zapfast.core.media.PrepareResult
 import com.xenostar.zapfast.core.media.PreviewMaker
@@ -44,6 +45,13 @@ class FakeUploadRepository : UploadRepository {
     override fun send(batch: SendBatch): List<UploadId> {
         batches += batch
         return batch.items.map { UploadId("upload-${++made}") }
+    }
+
+    val voices = mutableListOf<Triple<ChatId, StopResult.Kept, String?>>()
+
+    override fun sendVoice(chat: ChatId, note: StopResult.Kept, quoteId: String?): UploadId {
+        voices += Triple(chat, note, quoteId)
+        return UploadId("upload-${++made}")
     }
 
     override fun cancel(id: UploadId) {

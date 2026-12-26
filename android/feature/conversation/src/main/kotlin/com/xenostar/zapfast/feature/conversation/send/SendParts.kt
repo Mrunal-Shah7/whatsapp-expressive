@@ -178,8 +178,11 @@ private fun Page(page: SendPage, index: Int, count: Int, player: PreviewPlayer) 
     val words = stringResource(
         when (page.kind) {
             UploadKind.Photo -> R.string.send_photo_of
+
             UploadKind.Video -> R.string.send_video_of
-            UploadKind.Document -> R.string.send_document_of
+
+            // No recording comes here: it is sent as it is (change 029).
+            UploadKind.Document, UploadKind.Voice -> R.string.send_document_of
         },
         index + 1,
         count
@@ -201,7 +204,7 @@ private fun Page(page: SendPage, index: Int, count: Int, player: PreviewPlayer) 
 
             UploadKind.Video -> VideoPage(page, player)
 
-            UploadKind.Document -> DocumentPage(page)
+            UploadKind.Document, UploadKind.Voice -> DocumentPage(page)
         }
         if (page.tooLarge) {
             Surface(

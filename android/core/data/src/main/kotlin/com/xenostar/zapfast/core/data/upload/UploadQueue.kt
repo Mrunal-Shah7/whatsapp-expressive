@@ -4,7 +4,11 @@ import android.util.Log
 import android.webkit.MimeTypeMap
 import com.xenostar.zapfast.core.bridge.ApplicationScope
 import com.xenostar.zapfast.core.bridge.CoreBridge
+import com.xenostar.zapfast.core.bridge.VoiceSendResult
 import com.xenostar.zapfast.core.data.ZoneProvider
+import com.xenostar.zapfast.core.data.voice.RestoredDraft
+import com.xenostar.zapfast.core.data.voice.StopResult
+import com.xenostar.zapfast.core.data.voice.VoiceDrafts
 import com.xenostar.zapfast.core.media.MediaPreparer
 import com.xenostar.zapfast.core.media.PrepareFailure
 import com.xenostar.zapfast.core.media.PrepareResult
@@ -17,6 +21,7 @@ import com.xenostar.zapfast.core.model.PendingUpload
 import com.xenostar.zapfast.core.model.PixelSize
 import com.xenostar.zapfast.core.model.SendBatch
 import com.xenostar.zapfast.core.model.SendItem
+import com.xenostar.zapfast.core.model.SendOrigin
 import com.xenostar.zapfast.core.model.SendRules
 import com.xenostar.zapfast.core.model.UploadEvent
 import com.xenostar.zapfast.core.model.UploadFailure
@@ -25,7 +30,10 @@ import com.xenostar.zapfast.core.model.UploadKind
 import com.xenostar.zapfast.core.model.UploadMedia
 import com.xenostar.zapfast.core.model.UploadNotice
 import com.xenostar.zapfast.core.model.UploadState
+import com.xenostar.zapfast.core.model.VoiceDraftId
+import com.xenostar.zapfast.core.model.VoiceFacts
 import java.io.File
+import java.io.IOException
 import java.time.Clock
 import java.util.UUID
 import javax.inject.Inject
@@ -64,6 +72,9 @@ private sealed interface End {
     data object CoreStopped : End
 }
 
+/** A voice note's recording, kept in [VoiceDrafts] until it is sent. */
+private class Recording(val draft: VoiceDraftId, val file: File, val seconds: Int, val waveform: ByteArray)
+
 /** One item, from Send to its end. Changed only on the queue's dispatcher. */
 @Suppress("LongParameterList")
 private class Entry(
@@ -75,9 +86,10 @@ private class Entry(
     val viewOnce: Boolean,
     val folder: File,
     val sentAtMs: Long,
-    val retried: Boolean = false
+    val retried: Boolean = false,
+    val voice: Recording? = null
 ) {
-    val kind: UploadKind = SendRules.kindOf(item)
+    val kind: UploadKind = if (voice != null) UploadKind.Voice else SendRules.kindOf(item)
     var state: UploadState = UploadState.Waiting
 
     /** The app's own copy of what was picked. */
@@ -118,6 +130,7 @@ constructor(
     private val sources: UploadSources,
     private val folders: UploadFolder,
     private val quality: SendQualityStore,
+    private val drafts: VoiceDrafts,
     private val clock: Clock,
     private val zones: ZoneProvider,
     @param:ApplicationScope private val scope: CoroutineScope,
@@ -132,7 +145,9 @@ constructor(
     internal var extensionFor: (String) -> String? = { MimeTypeMap.getSingleton().getExtensionFromMimeType(it) }
 
     private val entries = mutableListOf<Entry>()
-    private val batches = Channel<Pair<SendBatch, List<UploadId>>>(Channel.UNLIMITED)
+
+    /** What was sent, to join the queue in that order. */
+    private val arrivals = Channel<suspend () -> Unit>(Channel.UNLIMITED)
 
     /** Something changed that the worker may have waited for. */
     private val wake = Channel<Unit>(Channel.CONFLATED)
@@ -150,15 +165,51 @@ constructor(
             sources.releaseAll()
             launch { bridge.uploads.collect(::onEvent) }
             launch { bridge.state.collect(::onCore) }
-            launch { for ((batch, ids) in batches) arrive(batch, ids) }
+            // But a voice note cannot be picked again: it comes back, and is never sent by itself.
+            onDisk { drafts.restore().forEach(::restore) }
+            launch { for (arrival in arrivals) arrival() }
             work()
         }
     }
 
     override fun send(batch: SendBatch): List<UploadId> {
         val ids = batch.items.map { UploadId(UUID.randomUUID().toString()) }
-        batches.trySend(batch to ids)
+        arrivals.trySend { arrive(batch, ids) }
         return ids
+    }
+
+    override fun sendVoice(chat: ChatId, note: StopResult.Kept, quoteId: String?): UploadId {
+        val id = UploadId(UUID.randomUUID().toString())
+        arrivals.trySend {
+            entries += voice(id, chat, quoteId, note.draft, note.seconds, note.waveform, clock.millis())
+                .apply { state = waiting() }
+            publish()
+            wake.trySend(Unit)
+        }
+        return id
+    }
+
+    private fun restore(left: RestoredDraft) {
+        val id = UploadId(UUID.randomUUID().toString())
+        entries += voice(id, left.chat, left.quoteId, left.id, left.seconds, left.waveform, left.createdAtMs)
+            .apply { state = UploadState.Failed(UploadFailure.Interrupted) }
+        publish()
+    }
+
+    @Suppress("LongParameterList")
+    private fun voice(
+        id: UploadId,
+        chat: ChatId,
+        quoteId: String?,
+        draft: VoiceDraftId,
+        seconds: Int,
+        waveform: ByteArray,
+        sentAtMs: Long
+    ): Entry {
+        val file = drafts.recording(draft)
+        val item = SendItem(file.path, VOICE_MIME, file.length(), fileName = null, SendOrigin.Pasted)
+        val recording = Recording(draft, file, seconds, waveform)
+        return Entry(id, chat, item, hd = false, quoteId, viewOnce = false, folders.of(id), sentAtMs, voice = recording)
     }
 
     override fun cancel(id: UploadId) = on(id) { entry ->
@@ -186,7 +237,8 @@ constructor(
             // With what is in it: a file made ready goes as it is.
             entry.folder,
             clock.millis(),
-            retried = true
+            retried = true,
+            voice = entry.voice
         ).apply {
             copied = entry.copied
             holds = entry.holds
@@ -269,7 +321,8 @@ constructor(
 
     private suspend fun process(entry: Entry) {
         try {
-            val ready = entry.prepared ?: prepare(entry) ?: return
+            // A recording goes as it is.
+            val ready = if (entry.voice != null) null else entry.prepared ?: prepare(entry) ?: return
             // It took a while: without a core nobody would answer, and the queue would stand still.
             if (!connected) return set(entry, UploadState.WaitingForConnection)
             var end = give(entry, ready)
@@ -317,10 +370,27 @@ constructor(
     }
 
     /** Gives it to the core and waits for what becomes of it. */
-    private suspend fun give(entry: Entry, ready: PrepareResult.Ready): End {
+    private suspend fun give(entry: Entry, ready: PrepareResult.Ready?): End {
         val end = CompletableDeferred<End>()
         entry.end = end
         set(entry, UploadState.Uploading(percent = null))
+        if (ready != null) giveFile(entry, ready)
+        entry.voice?.let { giveVoice(entry, it, end) }
+        return end.await().also { entry.end = null }
+    }
+
+    private suspend fun giveVoice(entry: Entry, voice: Recording, end: CompletableDeferred<End>) {
+        when (bridge.sendVoice(entry.id, entry.chat, voice.file.path, entry.quoteId)) {
+            VoiceSendResult.Sent -> Unit
+
+            VoiceSendResult.Unreadable ->
+                end.complete(End.Told(UploadEvent.Failed(entry.id, CoreUploadFailure.Unreadable)))
+
+            VoiceSendResult.NotRunning -> end.complete(End.CoreStopped)
+        }
+    }
+
+    private fun giveFile(entry: Entry, ready: PrepareResult.Ready) {
         bridge.send(
             FfiCommand.SendUpload(
                 caller = entry.id.value,
@@ -335,7 +405,6 @@ constructor(
                 quoteId = entry.quoteId
             )
         )
-        return end.await().also { entry.end = null }
     }
 
     private fun nameOf(entry: Entry): String = entry.item.fileName ?: run {
@@ -344,9 +413,25 @@ constructor(
         SendRules.fallbackName(entry.sentAtMs, zones.zone(), prefix) + extension
     }
 
+    /** Keeps the recording's place on disk in step with [entry]. */
+    private fun note(entry: Entry, how: suspend (VoiceDraftId) -> Unit) {
+        val draft = entry.voice?.draft ?: return
+        scope.launch(dispatcher) { onDisk { how(draft) } }
+    }
+
+    private suspend fun onDisk(how: suspend () -> Unit) {
+        try {
+            how()
+        } catch (error: IOException) {
+            Log.w(TAG, "a recording's folder was not changed: ${error.javaClass.simpleName}")
+        }
+    }
+
     private suspend fun settle(entry: Entry, end: End) {
         val failure = end.failure
         val sending = entry.state is UploadState.Sending
+        // Its message left the core again: it is kept, also when ZapFast stops.
+        if (failure != null) note(entry) { drafts.unsent(it) }
         when {
             // With the message in the archive another try would send it twice.
             end is End.CoreStopped && !sending -> fail(entry, UploadFailure.Network)
@@ -369,7 +454,11 @@ constructor(
             is UploadEvent.Progress ->
                 if (entry.state is UploadState.Uploading) set(entry, UploadState.Uploading(event.percent))
 
-            is UploadEvent.Stored -> if (entry.end != null) set(entry, UploadState.Sending(event.messageId))
+            is UploadEvent.Stored -> if (entry.end != null) {
+                set(entry, UploadState.Sending(event.messageId))
+                // Should ZapFast stop now, it must not come back: it would be sent twice.
+                note(entry) { drafts.stored(it) }
+            }
 
             is UploadEvent.Sent, is UploadEvent.Cancelled, is UploadEvent.Failed ->
                 entry.end?.complete(End.Told(event))
@@ -384,6 +473,7 @@ constructor(
                 remove(entry)
             }
             folders.wipe()
+            scope.launch(dispatcher) { onDisk { drafts.wipe() } }
             return
         }
         if (link == null) entries.forEach { it.end?.complete(End.CoreStopped) }
@@ -410,6 +500,7 @@ constructor(
         entry.gone.complete(Unit)
         release(entry)
         entry.folder.deleteRecursively()
+        note(entry) { drafts.delete(it) }
         publish()
     }
 
@@ -427,7 +518,7 @@ constructor(
                     // Its proportions, before it is made ready.
                     width = ready?.width ?: entry.previewSize?.width,
                     height = ready?.height ?: entry.previewSize?.height,
-                    seconds = ready?.seconds,
+                    seconds = ready?.seconds ?: entry.voice?.seconds,
                     previewPath = entry.preview?.path
                 ),
                 caption = entry.item.caption,
@@ -435,7 +526,9 @@ constructor(
                 viewOnce = entry.viewOnce,
                 hd = entry.hd,
                 state = entry.state,
-                sentAtMs = entry.sentAtMs
+                sentAtMs = entry.sentAtMs,
+                voice = entry.voice?.let { VoiceFacts(it.waveform, played = false) },
+                draft = entry.voice?.draft
             )
         }
     }
@@ -443,6 +536,7 @@ constructor(
     private companion object {
         const val TAG = "zapfast"
         const val NOTICES = 16
+        const val VOICE_MIME = "audio/ogg; codecs=opus"
         val CoreStart = 3.seconds
     }
 }

@@ -22,6 +22,7 @@ import java.io.File
 import javax.inject.Inject
 import javax.inject.Qualifier
 import javax.inject.Singleton
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.BufferOverflow
@@ -40,6 +41,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import uniffi.zapfast_ffi.FfiCommand
 
 /** A message, or every message up to a time, that left the chat (change 019): the viewer drops their items. */
@@ -74,6 +76,12 @@ interface MediaRepository {
 
     /** Starts a download; [manual] when the owner asked for it. */
     fun download(key: MediaKey, manual: Boolean)
+
+    /**
+     * Downloads it as if the owner had tapped it, and waits for its file; null when there is none. With [background],
+     * nobody sees the chat: not while roaming, with Data Saver on or without a network (spec 029, "Following on").
+     */
+    suspend fun fetch(key: MediaKey, background: Boolean): String?
 
     /** Stops a running download; its state stays running until the core says it stopped. */
     fun cancel(key: MediaKey)
@@ -122,6 +130,9 @@ constructor(
 
     private val manualKeys = mutableSetOf<MediaKey>()
 
+    /** Those who wait for a file in [fetch]. */
+    private val waiting = mutableMapOf<MediaKey, CompletableDeferred<String?>>()
+
     /** What each automatic download is, for the rules once its bubble has left the screen. */
     private val automatic = mutableMapOf<MediaKey, MessageContent.Media>()
     private val triedOnce = mutableMapOf<ChatId, MutableSet<String>>()
@@ -167,6 +178,14 @@ constructor(
 
     override fun download(key: MediaKey, manual: Boolean) {
         scope.launch(dispatcher) { start(key, manual) }
+    }
+
+    override suspend fun fetch(key: MediaKey, background: Boolean): String? {
+        val file = withContext(dispatcher) {
+            if (background && (networkKind in quietly || !connected)) return@withContext null
+            waiting.getOrPut(key) { CompletableDeferred() }.also { start(key, manual = true) }
+        }
+        return file?.await()
     }
 
     override fun cancel(key: MediaKey) {
@@ -255,6 +274,7 @@ constructor(
                 }
 
             is MediaEvent.Done -> {
+                waiting.remove(event.key)?.complete(event.path)
                 remove(event.key)
                 mutableSaved.tryEmit(event.key to event.path)
             }
@@ -345,14 +365,19 @@ constructor(
 
     private fun put(key: MediaKey, state: DownloadState) {
         mutableStates.value = mutableStates.value + (key to state)
+        if (state is DownloadState.Failed) waiting.remove(key)?.complete(null)
     }
 
     private fun remove(key: MediaKey) {
         mutableStates.value = mutableStates.value - key
         automatic -= key
+        waiting.remove(key)?.complete(null)
     }
 
     private companion object {
         const val BUFFER = 64
+
+        /** Networks on which nothing is fetched that the owner does not see. */
+        val quietly = setOf(NetworkKind.None, NetworkKind.Roaming, NetworkKind.Restricted)
     }
 }

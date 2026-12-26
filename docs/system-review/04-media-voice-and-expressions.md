@@ -1,8 +1,8 @@
 # 04. Media, voice and expressions
 
 _2026-11-29; receiving media built 2026-12-22 (change 019): photos, videos, GIFs and documents in a conversation,
-the viewer and the player. Photos, videos and documents are sent, cropped, pasted and saved (change 028). Of voice notes only
-the data is there (change 029, step 2): nothing plays or records yet. Stickers and emoji are not built.
+the viewer and the player. Photos, videos and documents are sent, cropped, pasted and saved (change 028). Voice
+notes have their engine (change 029, step 3), and no screen uses it yet. Stickers and emoji are not built.
 Marks: see [README.md](README.md)._
 
 ## Planned changes
@@ -90,7 +90,28 @@ Photos, videos, documents and GIFs in and out: inline rendering, auto-download p
 - **The upload queue (change 028, `UploadQueue.kt`):** one item at a time for the whole app, in the order sent. It waits for the
   connection, makes the file ready, gives it to the core and waits for its end. A failed one keeps its file for another try;
   any other end deletes it. A cancelled item never holds up the next, even while another app is still reading for it. The connection
-  service makes the queue at every start; it deletes what an earlier run left. Nothing survives a restart, nor an unlink. [tested: `UploadQueueTest`]
+  service makes the queue at every start; it deletes what an earlier run left. But for voice notes, nothing survives a restart; nothing survives an unlink. [tested: `UploadQueueTest`]
+
+- **Recording a voice note (change 029, `VoiceRecorder`):** the microphone's sound goes to a WAV file in 50 ms blocks, on storage each
+  second. It pauses by itself at 15 minutes, on a full phone, and when a call, another app or another sound of ZapFast's comes, or
+  ZapFast leaves the screen. Under a second is not kept. Each step runs to its end without whoever asked for it. [tested:
+  `VoiceRecorderTest`, `WavFileTest`]
+- **Unsent recordings (`VoiceDrafts`):** a folder each in `filesDir/voice/outgoing`, with the sound and a note of its chat, reply, length
+  and bars. They outlive ZapFast being stopped and come back as "Not sent"; one cut short comes back with what was recorded. While
+  the core has one its note is renamed, so that it is never sent twice; renamed back when it fails. [tested: `VoiceDraftsTest`]
+- **Playing (`VoicePlayer`, `ExoAudioOut`):** one player for voice notes and audio files. It tells the sender once, plays at the chat's
+  speed, and goes on with the next unplayed voice note (`VoiceRun`), fetched first if need be; own and played ones are passed
+  over, any other message ends the run. The run holds the chat's window open without marking it read. At the ear the sound moves
+  to the earpiece, not with headphones (`EarpieceRouter`). [tested: `VoicePlayerTest`, `VoiceRunTest`, `ExoAudioOutTest`,
+  `EarpieceRouterTest`]
+- **The notification (`VoicePlaybackService`, `VoiceSession`):** Media3's, with play, pause and close; a tap opens the message. It never
+  plays on without it. Other apps read the chat's name and picture there, and neither its id nor the message's. [tested:
+  `VoiceSessionTest`, `ExoAudioOutTest.otherAppsDoNotLearnWhichChatItIs`]
+- **One sound at a time (`AppSound`, `SoundFocus`):** whoever starts claims, and the others stop. The phone's sound belongs to its
+  holder: another cannot give it away. A call or unplugged headphones pause for good. [tested: `AppSoundTest`,
+  `VoiceRecorderTest.thePlayerAndTheRecorderKeepTheirOwnFocus`]
+- **Voice notes in the upload queue:** in the same order as files, never prepared; "Retry" sends the same recording again. [tested:
+  `UploadQueueTest`]
 
 ## Rules it enforces
 

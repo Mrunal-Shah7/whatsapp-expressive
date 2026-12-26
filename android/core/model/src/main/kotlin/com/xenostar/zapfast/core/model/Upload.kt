@@ -4,7 +4,7 @@ package com.xenostar.zapfast.core.model
 @JvmInline
 value class UploadId(val value: String)
 
-enum class UploadKind { Photo, Video, Document }
+enum class UploadKind { Photo, Video, Document, Voice }
 
 /** Where an item was picked. One picked with [Document] goes as a document, whatever it is. */
 enum class SendOrigin { Gallery, Camera, Document, Pasted }
@@ -74,8 +74,8 @@ sealed interface UploadEvent {
     data class Failed(override val id: UploadId, val failure: CoreUploadFailure) : UploadEvent
 }
 
-/** Why an item did not go, for its bubble and the notices. */
-enum class UploadFailure { Unreadable, StorageFull, TooLarge, Network, NotWritable, Other }
+/** Why an item did not go, for its bubble and the notices. [Interrupted]: ZapFast stopped first (change 029). */
+enum class UploadFailure { Unreadable, StorageFull, TooLarge, Network, NotWritable, Interrupted, Other }
 
 /** What stopped an item of [chat] before it could go out: its file, or the phone's storage. */
 data class UploadNotice(val chat: ChatId, val failure: UploadFailure, val kind: UploadKind = UploadKind.Photo) {
@@ -124,7 +124,10 @@ data class PendingUpload(
     val viewOnce: Boolean,
     val hd: Boolean,
     val state: UploadState,
-    val sentAtMs: Long
+    val sentAtMs: Long,
+    /** A voice note's bars, and its recording (change 029). */
+    val voice: VoiceFacts? = null,
+    val draft: VoiceDraftId? = null
 ) {
     override fun toString(): String = "PendingUpload(id=$id, kind=$kind, media=$media, state=$state)"
 }
