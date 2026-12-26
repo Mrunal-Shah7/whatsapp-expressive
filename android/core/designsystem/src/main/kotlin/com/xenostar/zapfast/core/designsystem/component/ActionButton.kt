@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -56,6 +57,8 @@ private val ActionSize = 56.dp
  * unavailable. With text and [enabled] false, send takes nothing and is drawn faded. Send and save shrink to 92 %
  * while a finger is on them (change 025).
  */
+// Its three faces and what each may do.
+@Suppress("LongParameterList", "CyclomaticComplexMethod")
 @Composable
 fun MorphingActionButton(
     hasText: Boolean,
@@ -64,7 +67,8 @@ fun MorphingActionButton(
     micModifier: Modifier = Modifier,
     enabled: Boolean = true,
     editing: Boolean = false,
-    micAvailable: Boolean = true
+    micAvailable: Boolean = true,
+    micScale: Float = 1f
 ) {
     val colors = MaterialTheme.colorScheme
     val haptics = rememberZapHaptics()
@@ -89,6 +93,8 @@ fun MorphingActionButton(
         } else {
             Modifier
         }
+    // Like the click outside the scale: a mic that grows must not move under the finger that holds it.
+    val hold = if (!sendShape && enabled && micAvailable) micModifier else Modifier
     val gestures =
         when {
             takesClick -> Modifier.indication(source, LocalIndication.current)
@@ -103,7 +109,7 @@ fun MorphingActionButton(
                     disabled()
                 }
 
-            else -> micModifier
+            else -> Modifier
         }
     Box(
         modifier
@@ -112,6 +118,11 @@ fun MorphingActionButton(
                 contentDescription = label
                 this[ZapMorphProgressKey] = progress
             }.then(click)
+            .then(hold)
+            .graphicsLayer {
+                scaleX = micScale
+                scaleY = micScale
+            }
             .zapPressScale(source, PRESSED_SCALE)
             .clip(MorphShape(morph, progress))
             .background(colors.primary)

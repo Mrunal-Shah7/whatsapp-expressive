@@ -164,9 +164,9 @@ class ComponentScreenshotsB {
     fun waveforms() = rule.captureZap("Waveform", all) {
         val levels = List(60) { ((it * 37) % 17) / 16f }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            WaveformSeekBar(emptyList(), 0f, {}, "0:00")
-            WaveformSeekBar(levels, 0.5f, {}, "0:21")
-            WaveformSeekBar(levels, 1f, {}, "0:42")
+            WaveformSeekBar(emptyList(), { 0f }, {}, "0:00")
+            WaveformSeekBar(levels, { 0.5f }, {}, "0:21")
+            WaveformSeekBar(levels, { 1f }, {}, "0:42")
         }
     }
 }

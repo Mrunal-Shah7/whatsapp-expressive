@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -36,6 +37,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
@@ -50,30 +52,45 @@ private val PlaySize = 88.dp
 private val PlayingRadius = 28.dp
 private val ThumbSize = 16.dp
 
+private val PlayIconSize = 40.dp
+
 /** Dragging ticks at each twentieth of the video (spec 023, question 2). */
 private const val SEEK_STEPS = 20
 
 /**
  * The player's play and pause button (DESIGN §11 "Video player"): 88 dp in `primaryContainer`, a rounded square while
- * playing that springs to a circle when paused (at once under reduced motion). [label] is "Play" or "Pause".
+ * playing that springs to a circle when paused (at once under reduced motion). [label] is "Play" or "Pause". Voice
+ * notes have it smaller and in `primary` (change 029).
  */
+@Suppress("LongParameterList")
 @Composable
-fun ZapPlayPauseButton(playing: Boolean, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val radius by animateDpAsState(if (playing) PlayingRadius else PlaySize / 2, zapSpatial(), label = "play")
+fun ZapPlayPauseButton(
+    playing: Boolean,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = PlaySize,
+    playingRadius: Dp = PlayingRadius,
+    iconSize: Dp = PlayIconSize,
+    container: Color = MaterialTheme.colorScheme.primaryContainer,
+    content: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    enabled: Boolean = true
+) {
+    val radius by animateDpAsState(if (playing) playingRadius else size / 2, zapSpatial(), label = "play")
     Box(
         modifier
-            .size(PlaySize)
+            .size(size)
             .clip(RoundedCornerShape(radius))
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
+            .background(container)
+            .clickable(enabled, onClickLabel = label, role = Role.Button, onClick = onClick)
             .semantics { stateDescription = label },
         contentAlignment = Alignment.Center
     ) {
         Icon(
             (if (playing) ZapIcons.Pause else ZapIcons.PlayArrow).painter(filled = true),
             contentDescription = label,
-            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.size(40.dp)
+            tint = content,
+            modifier = Modifier.size(iconSize)
         )
     }
 }

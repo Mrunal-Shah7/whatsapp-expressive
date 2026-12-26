@@ -11,12 +11,15 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -224,6 +227,32 @@ class ComposerTest {
         val mic = rule.onNodeWithContentDescription("Record voice message").fetchSemanticsNode().config
         assertEquals("unavailable", mic[SemanticsProperties.StateDescription])
         assertTrue(SemanticsProperties.Disabled in mic)
+    }
+
+    /** Change 029: the field and its keyboard outlive the strip that lies over them while the mic is held. */
+    @Test
+    fun theFieldStaysUnderACover() {
+        var covered by mutableStateOf(false)
+        rule.setContent {
+            ZapTheme(source = SchemeSource.Preview) {
+                ComposerPill(
+                    TextFieldValue(""),
+                    {},
+                    null,
+                    {},
+                    null,
+                    cover = if (covered) ({ HoldStrip("0:04", { 0f }) }) else null
+                ) { MorphingActionButton(hasText = false, onSend = { true }) }
+            }
+        }
+        rule.onNodeWithTag(COMPOSER_FIELD_TAG).performClick().assertIsFocused()
+        covered = true
+        rule.waitForIdle()
+        rule.onNodeWithText("0:04").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Attach").assertDoesNotExist()
+        covered = false
+        rule.waitForIdle()
+        rule.onNodeWithTag(COMPOSER_FIELD_TAG).assertIsFocused()
     }
 
     /** Change 018: with text but not enabled, send takes no click. */

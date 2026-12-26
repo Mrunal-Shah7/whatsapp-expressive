@@ -56,59 +56,38 @@ internal fun resampleTo28(samples: List<Float>): List<Float> {
 
 /**
  * The waveform seek bar (DESIGN §8; item 14): 28 bars, played part in `primary`, the rest in `onSurfaceVariant` at
- * 38 %.
- * Tapping or dragging seeks; each bar crossed while dragging plays Segment tick. A slider to accessibility services,
+ * 38 %, from left to right also in a right-to-left layout, as sound is drawn. A tap, or the lift of a finger that
+ * dragged along it, seeks; meanwhile only the bars follow. Each bar crossed while dragging plays Segment tick.
+ * [progress] is read while drawing: the bar is not composed again as it moves. A slider to accessibility services,
  * with the position text the caller gives.
  */
 @Composable
 fun WaveformSeekBar(
     samples: List<Float>,
-    progress: Float,
+    progress: () -> Float,
     onSeek: (Float) -> Unit,
     positionText: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     val bars = remember(samples) { resampleTo28(samples) }
-    // The gestures outlive a composition: they read the latest callbacks.
-    val haptics by rememberUpdatedState(rememberZapHaptics())
-    val latestSeek by rememberUpdatedState(onSeek)
     val played = MaterialTheme.colorScheme.primary
     val rest = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = REST_ALPHA)
-    var lastBar by remember { mutableIntStateOf(-1) }
-    fun barAt(fraction: Float) = (fraction * WAVEFORM_BARS).toInt().coerceIn(0, WAVEFORM_BARS - 1)
-
+    val scrub = rememberScrub()
     Canvas(
         modifier
             .fillMaxWidth()
             .height(RowHeight)
-            .pointerInput(Unit) {
-                detectTapGestures { latestSeek((it.x / size.width).coerceIn(0f, 1f)) }
-            }.pointerInput(Unit) {
-                detectHorizontalDragGestures(
-                    onDragStart = { lastBar = barAt(it.x / size.width) }
-                ) { change, _ ->
-                    val fraction = (change.position.x / size.width).coerceIn(0f, 1f)
-                    val bar = barAt(fraction)
-                    repeat(abs(bar - lastBar)) { haptics(ZapHaptic.SegmentTick) }
-                    lastBar = bar
-                    latestSeek(fraction)
-                }
-            }.semantics {
-                progressBarRangeInfo = ProgressBarRangeInfo(progress.coerceIn(0f, 1f), 0f..1f)
-                stateDescription = positionText
-                setProgress { target ->
-                    onSeek(target.coerceIn(0f, 1f))
-                    true
-                }
-            }
+            .seekable(scrub, progress, onSeek, WAVEFORM_BARS, positionText, enabled)
     ) {
+        val at = scrub.floatValue.takeUnless { it.isNaN() } ?: progress()
         val barWidth = BarWidth.toPx()
         val gap = (size.width - WAVEFORM_BARS * barWidth) / (WAVEFORM_BARS - 1)
         bars.forEachIndexed { i, level ->
             val x = i * (barWidth + gap)
             val height = BarMinHeight.toPx() + level * BarRange.toPx()
             drawRoundRect(
-                color = if (x + barWidth / 2 < progress * size.width) played else rest,
+                color = if (x + barWidth / 2 < at * size.width) played else rest,
                 topLeft = Offset(x, (size.height - height) / 2),
                 size = Size(barWidth, height),
                 cornerRadius = CornerRadius(barWidth / 2)

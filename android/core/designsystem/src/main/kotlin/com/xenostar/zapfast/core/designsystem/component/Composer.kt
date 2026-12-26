@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
@@ -102,6 +103,7 @@ fun ComposerPill(
     enabled: Boolean = true,
     fieldModifier: Modifier = Modifier,
     ticks: Boolean = true,
+    cover: (@Composable () -> Unit)? = null,
     action: @Composable () -> Unit
 ) {
     val typed = tickOnTyping(value, ticks, onValueChange)
@@ -122,12 +124,7 @@ fun ComposerPill(
         Column(Modifier.weight(1f).contrastOutline(outline)) {
             ComposerCards(replyCard, previewCard)
             val top by animateDpAsState(if (cards) SquaredRadius else PillRadius, zapEffects(), label = "pill corners")
-            Surface(
-                Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(top, top, PillRadius, PillRadius),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shadowElevation = PillElevation
-            ) {
+            Pill(RoundedCornerShape(top, top, PillRadius, PillRadius), cover) {
                 PillRow(
                     value,
                     typed,
@@ -143,6 +140,25 @@ fun ComposerPill(
             }
         }
         action()
+    }
+}
+
+/**
+ * The pill, and what lies over it while the mic is held (change 029): the field stays under the [cover], so that the
+ * keyboard stays, and takes neither touches nor TalkBack.
+ */
+@Composable
+private fun Pill(shape: Shape, cover: (@Composable () -> Unit)?, content: @Composable () -> Unit) {
+    val color = MaterialTheme.colorScheme.surfaceContainerHigh
+    Box {
+        Surface(
+            Modifier.fillMaxWidth().then(if (cover != null) Modifier.clearAndSetSemantics {} else Modifier),
+            shape = shape,
+            color = color,
+            shadowElevation = PillElevation,
+            content = content
+        )
+        if (cover != null) Surface(Modifier.matchParentSize(), shape = shape, color = color, content = cover)
     }
 }
 

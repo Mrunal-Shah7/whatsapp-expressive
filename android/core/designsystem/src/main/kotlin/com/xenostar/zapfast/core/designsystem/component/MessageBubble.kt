@@ -208,6 +208,7 @@ fun MessageBubble(
     selected: Boolean = false,
     dimmed: Boolean = false,
     highlighted: Boolean = false,
+    metaInContent: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -356,7 +357,12 @@ fun MessageBubble(
                             if (mediaContent == null) {
                                 sender?.invoke()
                                 quote?.invoke()
-                                ContentAndMeta(content, meta, onContainer.copy(alpha = metaAlpha))
+                                val metaColor = onContainer.copy(alpha = metaAlpha)
+                                if (metaInContent) {
+                                    CompositionLocalProvider(LocalMetaColor provides metaColor, content = content)
+                                } else {
+                                    ContentAndMeta(content, meta, metaColor)
+                                }
                             } else {
                                 val metaColor = onContainer.copy(alpha = metaAlpha)
                                 MediaParts(sender, quote, mediaContent, metaOnMedia, content, meta, metaColor)
@@ -414,6 +420,9 @@ private fun BubbleColors(outgoing: Boolean, bubble: @Composable (container: Colo
 private val MetaGap = 8.dp
 private val MediaInset = 4.dp
 private val MediaCorner = RoundedCornerShape(14.dp)
+
+/** The meta line's colour, for a content that has the line in itself: a voice note's (change 029). */
+internal val LocalMetaColor = compositionLocalOf { Color.Unspecified }
 
 /** A media bubble's parts (change 019): sender and quote, the media, then the caption with the meta line. */
 @Composable

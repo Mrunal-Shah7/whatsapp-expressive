@@ -47,7 +47,7 @@ class WaveformTest {
         rule.setContent {
             ZapTheme(source = SchemeSource.Preview) {
                 CompositionLocalProvider(LocalHapticFeedback provides haptics) {
-                    WaveformSeekBar(List(40) { 0.5f }, 0f, { seeks += it }, "0:00", Modifier.testTag("wave"))
+                    WaveformSeekBar(List(40) { 0.5f }, { 0f }, { seeks += it }, "0:00", Modifier.testTag("wave"))
                 }
             }
         }
@@ -55,17 +55,16 @@ class WaveformTest {
             down(Offset(1f, centerY))
             moveTo(Offset(viewConfiguration.touchSlop + 2f, centerY))
             repeat(STEPS) { moveTo(Offset(width * (it + 1) / STEPS - 1f, centerY)) }
-            up()
         }
         rule.waitForIdle()
-        assertTrue(seeks.size > 2)
-        assertEquals(seeks.sorted(), seeks)
+        assertEquals("only the bars follow the finger", emptyList<Float>(), seeks)
+        rule.onNodeWithTag("wave").performTouchInput { up() }
+        rule.waitForIdle()
+        assertEquals("one seek, where it lifts", 1, seeks.size)
         assertTrue("last ${seeks.last()}", seeks.last() > 0.99f)
-        // One tick per bar between where the drag began (past the touch slop) and where it ended.
-        fun bar(fraction: Float) = (fraction * WAVEFORM_BARS).toInt().coerceIn(0, WAVEFORM_BARS - 1)
-        val crossed = bar(seeks.last()) - bar(seeks.first())
-        assertTrue("crossed $crossed", crossed >= WAVEFORM_BARS - 2)
-        assertEquals(List(crossed) { HapticFeedbackType.SegmentTick }, haptics.played)
+        // One tick for each bar between the touch slop and the end.
+        assertTrue("ticks ${haptics.played.size}", haptics.played.size >= WAVEFORM_BARS - 2)
+        assertTrue(haptics.played.all { it == HapticFeedbackType.SegmentTick })
     }
 
     private companion object {

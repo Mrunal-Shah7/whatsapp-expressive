@@ -19,4 +19,17 @@
     <string name="zap_loading_preview">Loading preview…</string>
     <string name="zap_remove_preview">Remove preview</string>
     <string name="zap_not_sent">Not sent</string>
+    <!-- Voice notes (change 029). -->
+    <string name="zap_play">Play</string>
+    <string name="zap_pause">Pause</string>
+    <string name="zap_speed">%1$s×</string>
+    <string name="zap_slide_to_cancel">‹ Slide to cancel</string>
+    <string name="zap_hands_free">Hands-free</string>
+    <string name="zap_recording_hint">Hold the mic to record · slide left to cancel · slide up to lock</string>
+    <string name="zap_discard_recording">Discard recording</string>
+    <string name="zap_play_recording">Play recording</string>
+    <string name="zap_pause_playback">Pause playback</string>
+    <string name="zap_pause_recording">Pause recording</string>
+    <string name="zap_continue_recording">Continue recording</string>
+    <string name="zap_send_voice">Send voice message</string>
 </resources>
