@@ -26,6 +26,9 @@ interface UploadRepository {
     /** Queues a recording, after what is queued already (change 029). */
     fun sendVoice(chat: ChatId, note: StopResult.Kept, quoteId: String?): UploadId
 
+    /** A recording nobody sent: "Not sent", with Retry and Delete, and never sent by itself. */
+    fun keepVoice(chat: ChatId, note: StopResult.Kept, quoteId: String?)
+
     /** Too late for an item WhatsApp already has: it is sent. */
     fun cancel(id: UploadId)
 

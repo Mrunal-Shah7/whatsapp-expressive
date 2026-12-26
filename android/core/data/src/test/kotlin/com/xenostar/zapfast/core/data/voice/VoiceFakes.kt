@@ -7,6 +7,8 @@ import com.xenostar.zapfast.core.media.voice.NowPlaying
 import com.xenostar.zapfast.core.media.voice.OutState
 import com.xenostar.zapfast.core.media.voice.PcmSource
 import com.xenostar.zapfast.core.media.voice.PcmStream
+import com.xenostar.zapfast.core.media.voice.PreviewOut
+import com.xenostar.zapfast.core.media.voice.PreviewSound
 import com.xenostar.zapfast.core.media.voice.SoundFocus
 import com.xenostar.zapfast.core.media.voice.Wav
 import kotlinx.coroutines.channels.Channel
@@ -79,6 +81,7 @@ internal class FakeAudioOut : AudioOut {
     /** Whether it says only later what it has loaded: the player must not take the one before for it. */
     var slowLoads = false
     override val state = MutableStateFlow<OutState?>(null)
+    override val errors = MutableSharedFlow<NowPlaying>(extraBufferCapacity = 1)
     val loaded = mutableListOf<NowPlaying>()
     var next: NowPlaying? = null
     var factor = 0f
@@ -140,6 +143,29 @@ internal class FakeAudioOut : AudioOut {
 
     companion object {
         const val LENGTH = 5_000L
+    }
+}
+
+/** A preview's player; the test says when it has come to its end. */
+internal class FakePreviewOut : PreviewOut {
+    override val state = MutableStateFlow<PreviewSound?>(null)
+    val played = mutableListOf<String>()
+
+    override fun play(path: String) {
+        played += path
+        state.value = PreviewSound(true, state.value?.positionMs ?: 0, 2_000)
+    }
+
+    override fun pause() {
+        state.value = state.value?.copy(playing = false)
+    }
+
+    override fun stop() {
+        state.value = null
+    }
+
+    fun finish() {
+        state.value = PreviewSound(false, 0, 2_000)
     }
 }
 

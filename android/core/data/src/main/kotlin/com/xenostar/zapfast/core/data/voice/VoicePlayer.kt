@@ -7,6 +7,7 @@ import com.xenostar.zapfast.core.data.ChatRepository
 import com.xenostar.zapfast.core.data.VisibleChat
 import com.xenostar.zapfast.core.data.media.MediaGone
 import com.xenostar.zapfast.core.data.media.MediaRepository
+import com.xenostar.zapfast.core.data.upload.UploadRepository
 import com.xenostar.zapfast.core.media.voice.AudioOut
 import com.xenostar.zapfast.core.media.voice.EarRouter
 import com.xenostar.zapfast.core.media.voice.NowPlaying
@@ -19,21 +20,28 @@ import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MediaKey
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
+import com.xenostar.zapfast.core.model.UploadId
+import com.xenostar.zapfast.core.model.UploadState
 import com.xenostar.zapfast.core.model.VoiceSpeed
 import com.xenostar.zapfast.core.model.initialsOf
+import java.io.File
 import javax.inject.Inject
 import javax.inject.Qualifier
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** A downloaded voice note or audio file, to be played. [played] and [sender] decide about its played receipt. */
 data class Playable(
@@ -48,6 +56,18 @@ data class Playable(
 ) {
     val key: MediaKey get() = MediaKey(chat, messageId)
 
+    /** An own voice note that is still being sent. */
+    val unsent: UploadId? get() = messageId.takeIf { it.startsWith(UNSENT) }?.let { UploadId(it.removePrefix(UNSENT)) }
+
+    companion object {
+        private const val UNSENT = "u:"
+
+        /** Its id while it is no message yet. Nothing can go to it. */
+        fun idOf(upload: UploadId): String = UNSENT + upload.value
+
+        fun isUnsent(messageId: String): Boolean = messageId.startsWith(UNSENT)
+    }
+
     override fun toString(): String = "Playable(kind=$kind, played=$played, fromMe=$fromMe)"
 }
 
@@ -60,7 +80,9 @@ data class VoicePlayback(
     val positionMs: Long,
     val durationMs: Long,
     val speed: VoiceSpeed,
-    val earpiece: Boolean
+    val earpiece: Boolean,
+    /** The chat's name, as its notification has it. */
+    val title: String = ""
 ) {
     override fun toString(): String = "VoicePlayback(kind=$kind, playing=$playing, earpiece=$earpiece)"
 }
@@ -70,7 +92,13 @@ interface VoicePlayer {
     /** Null when nothing plays or is paused. */
     val state: StateFlow<VoicePlayback?>
 
-    /** Plays [item], from [fromMs] if given; goes on when it is the one that is paused. */
+    /** What could not be played, as its file is damaged. */
+    val failures: SharedFlow<MediaKey>
+
+    /**
+     * Plays [item], from [fromMs] if given; goes on when it is the one that is paused. A file gone from the phone is
+     * downloaded first.
+     */
     fun play(item: Playable, fromMs: Long? = null)
 
     /** Goes on with what is paused. */
@@ -82,8 +110,8 @@ interface VoicePlayer {
 
     fun stop()
 
-    /** For the chat of the voice note that plays; audio files have no speed. */
-    fun setSpeed(speed: VoiceSpeed)
+    /** For all voice notes of [chat], also the one that plays; audio files have no speed. */
+    fun setSpeed(chat: ChatId, speed: VoiceSpeed)
 }
 
 /** The main thread, a test dispatcher in tests. */
@@ -107,11 +135,18 @@ constructor(
     private val visibleChat: VisibleChat,
     private val foreground: AppForeground,
     private val bridge: CoreBridge,
+    uploads: UploadRepository,
+    @param:VoiceDispatcher private val files: CoroutineDispatcher,
     @param:ApplicationScope private val scope: CoroutineScope,
     @param:PlayerDispatcher private val dispatcher: CoroutineDispatcher
 ) : VoicePlayer {
     private val mutableState = MutableStateFlow<VoicePlayback?>(null)
     override val state: StateFlow<VoicePlayback?> = mutableState.asStateFlow()
+    private val mutableFailures = MutableSharedFlow<MediaKey>(extraBufferCapacity = 1)
+    override val failures: SharedFlow<MediaKey> = mutableFailures.asSharedFlow()
+
+    /** Whether a file is still there; replaced in tests. */
+    internal var fileExists: (String) -> Boolean = { File(it).exists() }
 
     private var current: Playable? = null
 
@@ -124,6 +159,12 @@ constructor(
     /** [current] was deleted: only what follows it is still wanted. */
     private var deleted = false
     private var ahead: Job? = null
+
+    /** What was tapped, until its file is looked at and there. */
+    private var starting: Job? = null
+
+    /** Speeds asked for that the chat list does not have yet. */
+    private val asked = mutableMapOf<ChatId, VoiceSpeed>()
     private var speed = VoiceSpeed.Normal
 
     /** The sound is ours: false while paused. */
@@ -135,7 +176,31 @@ constructor(
         scope.launch(dispatcher) { focus.losses.collect { pause() } }
         scope.launch(dispatcher) { ear.atEar.collect { publish() } }
         scope.launch(dispatcher) {
-            sound.owner.filter { it != null && it != current?.let(::owner) }.collect { stop() }
+            sound.owner.filter { it != null && it != current?.let(::owner) }.collect {
+                starting?.cancel()
+                stop()
+            }
+        }
+        scope.launch(dispatcher) {
+            // Another chat was opened; none on screen stops nothing.
+            visibleChat.chat.filter { it != null && it != current?.chat }.collect {
+                starting?.cancel()
+                stop()
+            }
+        }
+        scope.launch(dispatcher) {
+            uploads.uploads.collect { all ->
+                val id = current?.unsent ?: return@collect
+                val state = all.firstOrNull { it.id == id }?.state
+                // It is sent, and its recording goes.
+                if (state == null || state is UploadState.Sending) stop()
+            }
+        }
+        scope.launch(dispatcher) {
+            out.errors.collect { mutableFailures.tryEmit(MediaKey(ChatId(it.chat), it.messageId)) }
+        }
+        scope.launch(dispatcher) {
+            chats.chats.collect { list -> list?.forEach { if (asked[it.id] == it.voiceSpeed) asked -= it.id } }
         }
         scope.launch(dispatcher) { media.gone.collect(::onGone) }
         scope.launch(dispatcher) {
@@ -158,11 +223,29 @@ constructor(
             resume()
             return
         }
-        forgetNext()
-        // A call has the sound: nothing starts, and what was paused is left alone.
-        if (!take(item)) return
-        begin(item, fromMs)
+        starting?.cancel()
+        starting = scope.launch(dispatcher) {
+            val here = withFile(item) ?: return@launch
+            forgetNext()
+            // A call has the sound: nothing starts, and what was paused is left alone.
+            if (take(here)) begin(here, fromMs)
+        }
     }
+
+    /** [item] with a file that is there, downloaded again if need be; null when it cannot be had. */
+    private suspend fun withFile(item: Playable): Playable? = when {
+        withContext(files) { fileExists(item.path) } -> item
+
+        item.unsent != null -> null
+
+        else -> {
+            media.fileMissing(item.key, item.path)
+            media.fetch(item.key, background = isAway(item.chat))?.let { item.copy(path = it) }
+        }
+    }
+
+    /** Nobody sees the chat. */
+    private fun isAway(chat: ChatId): Boolean = visibleChat.chat.value != chat || !foreground.started.value
 
     /** The sound for [item]; false when the phone does not give it. */
     private fun take(item: Playable): Boolean {
@@ -217,8 +300,12 @@ constructor(
         val content = next.content as MessageContent.Media
         fetching = true
         out.holdAtEnd(true)
-        val away = visibleChat.chat.value != next.chat || !foreground.started.value
-        val path = content.attachment.path ?: media.fetch(MediaKey(next.chat, next.id), background = away)
+        val key = MediaKey(next.chat, next.id)
+        val had = content.attachment.path
+        val path = had?.takeIf { withContext(files) { fileExists(it) } } ?: run {
+            if (had != null) media.fileMissing(key, had)
+            media.fetch(key, background = isAway(next.chat))
+        }
         if (path == null) return nothingFollows()
         fetching = false
         val item = Playable(
@@ -330,6 +417,7 @@ constructor(
     }
 
     override fun stop() {
+        starting?.cancel()
         val item = current ?: return
         forgetNext()
         current = null
@@ -343,11 +431,12 @@ constructor(
         publish()
     }
 
-    override fun setSpeed(speed: VoiceSpeed) {
-        val item = current?.takeIf { it.kind == MediaKind.Voice } ?: return
+    override fun setSpeed(chat: ChatId, speed: VoiceSpeed) {
+        asked[chat] = speed
+        bridge.setVoiceSpeed(chat, speed)
+        if (current?.let { it.chat == chat && it.kind == MediaKind.Voice } != true) return
         this.speed = speed
         out.setSpeed(speed.factor)
-        bridge.setVoiceSpeed(item.chat, speed)
         publish()
     }
 
@@ -390,23 +479,34 @@ constructor(
                 positionMs = now?.positionMs ?: 0,
                 durationMs = now?.durationMs?.takeIf { length -> length > 0 } ?: it.durationMs,
                 speed = speed,
-                earpiece = ear.atEar.value
+                earpiece = ear.atEar.value,
+                title = titleOf(it)
             )
         }
     }
 
     private fun speedOf(item: Playable): VoiceSpeed = when (item.kind) {
-        MediaKind.Voice -> chats.chats.value?.firstOrNull { it.id == item.chat }?.voiceSpeed ?: VoiceSpeed.Normal
+        MediaKind.Voice ->
+            asked[item.chat] ?: chats.chats.value?.firstOrNull { it.id == item.chat }?.voiceSpeed ?: VoiceSpeed.Normal
+
         else -> VoiceSpeed.Normal
     }
 
-    private fun nowPlaying(item: Playable): NowPlaying {
-        val name = chats.chats.value?.firstOrNull { it.id == item.chat }?.name
-            ?: bridge.contacts.value[item.chat.value]?.let { it.fullName ?: it.pushName }
-        val what = if (item.kind == MediaKind.Voice) VOICE else AUDIO
-        val tone = item.chat.value.hashCode()
-        return NowPlaying(name ?: what, what, name?.let(::initialsOf), tone, item.chat.value, item.messageId)
-    }
+    private fun nameOf(chat: ChatId): String? = chats.chats.value?.firstOrNull { it.id == chat }?.name
+        ?: bridge.contacts.value[chat.value]?.let { it.fullName ?: it.pushName }
+
+    private fun whatIs(item: Playable): String = if (item.kind == MediaKind.Voice) VOICE else AUDIO
+
+    private fun titleOf(item: Playable): String = nameOf(item.chat) ?: whatIs(item)
+
+    private fun nowPlaying(item: Playable): NowPlaying = NowPlaying(
+        titleOf(item),
+        whatIs(item),
+        nameOf(item.chat)?.let(::initialsOf),
+        item.chat.value.hashCode(),
+        item.chat.value,
+        item.messageId
+    )
 
     private companion object {
         /** The notification's words; the app is in English only (PRD). */

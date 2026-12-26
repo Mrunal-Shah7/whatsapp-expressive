@@ -13,13 +13,19 @@ import com.xenostar.zapfast.core.model.LinkStatus
 import com.xenostar.zapfast.core.model.MediaKey
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
+import com.xenostar.zapfast.core.model.PendingUpload
 import com.xenostar.zapfast.core.model.Receipt
+import com.xenostar.zapfast.core.model.UploadId
+import com.xenostar.zapfast.core.model.UploadKind
+import com.xenostar.zapfast.core.model.UploadMedia
+import com.xenostar.zapfast.core.model.UploadState
 import com.xenostar.zapfast.core.model.VoiceFacts
 import com.xenostar.zapfast.core.model.VoiceSpeed
 import com.xenostar.zapfast.core.testing.FakeChatRepository
 import com.xenostar.zapfast.core.testing.FakeConversationRepository
 import com.xenostar.zapfast.core.testing.FakeCoreBridge
 import com.xenostar.zapfast.core.testing.FakeMediaRepository
+import com.xenostar.zapfast.core.testing.FakeUploadRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -45,14 +51,21 @@ class VoicePlayerTest {
     private val media = FakeMediaRepository()
     private val visible = VisibleChat().also { it.show(chat) }
     private val foreground = FakeForeground()
+    private val uploads = FakeUploadRepository()
+    private val missing = mutableSetOf<String>()
 
     private fun TestScope.player(): DefaultVoicePlayer {
         val dispatcher = StandardTestDispatcher(testScheduler)
         out.later = { backgroundScope.launch(dispatcher) { it() } }
         return DefaultVoicePlayer(
             out, focus, ear, sound, VoiceRun(conversations), chats, media, visible, foreground, bridge,
+            uploads,
+            dispatcher,
             backgroundScope, dispatcher
-        ).also { runCurrent() }
+        ).also {
+            it.fileExists = { path -> path !in missing }
+            runCurrent()
+        }
     }
 
     @Suppress("LongParameterList") // What a run looks at.
@@ -276,12 +289,12 @@ class VoicePlayerTest {
         play(player, note("a"))
         assertEquals(2f, out.factor)
         assertEquals("Ann" to "A", out.loaded.last().let { it.title to it.initials })
-        player.setSpeed(VoiceSpeed.OneAndHalf)
+        player.setSpeed(chat, VoiceSpeed.OneAndHalf)
         assertEquals(1.5f, out.factor)
         assertEquals(listOf(chat to VoiceSpeed.OneAndHalf), bridge.speeds)
         play(player, note("song", kind = MediaKind.Audio))
-        player.setSpeed(VoiceSpeed.Twice)
-        assertEquals("audio files have none", 1f to 1, out.factor to bridge.speeds.size)
+        player.setSpeed(chat, VoiceSpeed.Twice)
+        assertEquals("audio files have none", 1f, out.factor)
     }
 
     @Test
@@ -341,5 +354,100 @@ class VoicePlayerTest {
         out.holds = true
         finish()
         assertEquals("b" to true, player.state.value!!.let { it.messageId to it.playing })
+    }
+
+    /** AC-4: the sender hears of it once there is sound, not when the file turns out to be gone. */
+    @Test
+    fun aMissingFileIsFetchedBeforeItIsMarked() = runTest {
+        missing += "/a"
+        val file = CompletableDeferred<String?>()
+        media.fetched = { _, _ -> file.await() }
+        val player = player()
+        play(player, note("a"))
+        assertEquals(listOf(MediaKey(chat, "a") to "/a"), media.missing)
+        assertEquals(0 to null, bridge.played.size to player.state.value)
+        file.complete("/new")
+        runCurrent()
+        assertEquals(1 to "a", bridge.played.size to player.state.value?.messageId)
+    }
+
+    @Test
+    fun anotherTapMeanwhileWins() = runTest {
+        missing += "/a"
+        val file = CompletableDeferred<String?>()
+        media.fetched = { _, _ -> file.await() }
+        val player = player()
+        play(player, note("a"))
+        play(player, note("b"))
+        file.complete("/new")
+        runCurrent()
+        assertEquals(listOf("b"), heard)
+    }
+
+    @Test
+    fun aDamagedFileIsSaid() = runTest {
+        val player = player()
+        val said = mutableListOf<MediaKey>()
+        backgroundScope.launch { player.failures.collect { said += it } }
+        play(player, note("a"))
+        out.errors.tryEmit(out.loaded.last())
+        out.stop()
+        runCurrent()
+        assertEquals(listOf(MediaKey(chat, "a")) to null, said to player.state.value)
+    }
+
+    @Test
+    fun anotherChatStopsIt() = runTest {
+        val player = player()
+        play(player, note("a"))
+        visible.hide(chat)
+        runCurrent()
+        assertTrue("on the tabs it plays on", player.state.value!!.playing)
+        visible.show(ChatId("other"))
+        runCurrent()
+        assertNull(player.state.value)
+    }
+
+    /** AC-3: the chip works on a note that does not play, and the next play goes by it. */
+    @Test
+    fun theSpeedIsKeptWithNothingPlaying() = runTest {
+        val summary = ChatSummary(chat, "Ann", ChatKind.Direct, 0, 0, false, null, null, false, null)
+        chats.chats.value = listOf(summary)
+        val player = player()
+        player.setSpeed(chat, VoiceSpeed.Twice)
+        assertEquals(listOf(chat to VoiceSpeed.Twice), bridge.speeds)
+        play(player, note("a"))
+        assertEquals(2f, out.factor)
+        chats.chats.value = listOf(summary.copy(voiceSpeed = VoiceSpeed.Twice))
+        runCurrent()
+        chats.chats.value = listOf(summary)
+        play(player, note("b"))
+        assertEquals("the chat's own again", 1f, out.factor)
+    }
+
+    /** P2-5: an own note is heard before it is sent, until it is. */
+    @Test
+    fun anUploadStopsWhenItIsSent() = runTest {
+        val id = UploadId("one")
+        fun upload(state: UploadState) = PendingUpload(
+            id,
+            chat,
+            UploadKind.Voice,
+            UploadMedia("audio/ogg", 1, null, null, null, 5, null),
+            null,
+            replies = false,
+            viewOnce = false,
+            hd = false,
+            state,
+            0
+        )
+        uploads.uploads.value = listOf(upload(UploadState.Uploading(null)))
+        val player = player()
+        play(player, note(Playable.idOf(id), fromMe = true, played = true))
+        assertTrue(player.state.value!!.playing)
+        uploads.uploads.value = listOf(upload(UploadState.Sending("m")))
+        runCurrent()
+        assertNull(player.state.value)
+        assertEquals("the core knows no such message", emptyList<Any>(), media.missing + bridge.played)
     }
 }

@@ -54,6 +54,12 @@ class FakeUploadRepository : UploadRepository {
         return UploadId("upload-${++made}")
     }
 
+    val kept = mutableListOf<Triple<ChatId, StopResult.Kept, String?>>()
+
+    override fun keepVoice(chat: ChatId, note: StopResult.Kept, quoteId: String?) {
+        kept += Triple(chat, note, quoteId)
+    }
+
     override fun cancel(id: UploadId) {
         cancelled += id
     }

@@ -65,6 +65,26 @@ sealed interface RecorderState {
     }
 }
 
+/** The chat of the recording there is. */
+val RecorderState.chat: ChatId? get() = when (this) {
+    RecorderState.Idle -> null
+    is RecorderState.Recording -> chat
+    is RecorderState.Paused -> chat
+}
+
+/** Whether a recording began, and why not. */
+sealed interface StartResult {
+    data class Started(val draft: VoiceDraftId) : StartResult
+
+    /** No permission, no microphone, a call, or the recording cannot be written. */
+    data object NoMicrophone : StartResult
+
+    data object StorageFull : StartResult
+
+    /** There is a recording already. */
+    data object Busy : StartResult
+}
+
 /** What a stopped recording came to. */
 sealed interface StopResult {
     /** Kept as [draft], to be sent. */
@@ -82,8 +102,7 @@ sealed interface StopResult {
 interface VoiceRecorder {
     val state: StateFlow<RecorderState>
 
-    /** Null when nothing records: no permission, no microphone, a call, a full phone, or there is a recording. */
-    suspend fun start(chat: ChatId, quoteId: String?): VoiceDraftId?
+    suspend fun start(chat: ChatId, quoteId: String?): StartResult
 
     suspend fun pause()
 
@@ -148,13 +167,13 @@ constructor(
         }
     }
 
-    override suspend fun start(chat: ChatId, quoteId: String?): VoiceDraftId? {
+    override suspend fun start(chat: ChatId, quoteId: String?): StartResult {
         val made = begun { begin(chat, quoteId) }
         return try {
             made.await()
         } catch (left: CancellationException) {
             // Nobody holds the mic any more: nothing listens on.
-            scope.launch { made.await()?.let { drop(it) } }
+            scope.launch { (made.await() as? StartResult.Started)?.let { drop(it.draft) } }
             throw left
         }
     }
@@ -167,9 +186,9 @@ constructor(
     }
 
     @Suppress("ReturnCount") // Each is a reason not to record.
-    private suspend fun begin(chat: ChatId, quoteId: String?): VoiceDraftId? {
-        if (session != null) return null
-        val stream = open() ?: return null
+    private suspend fun begin(chat: ChatId, quoteId: String?): StartResult {
+        if (session != null) return StartResult.Busy
+        val stream = open() ?: return StartResult.NoMicrophone
         val made = try {
             withContext(dispatcher) {
                 val draft = drafts.create(chat, quoteId)
@@ -180,14 +199,14 @@ constructor(
                     throw error
                 }
             }
-        } catch (_: IOException) {
+        } catch (error: IOException) {
             withContext(dispatcher) { stream.close() }
             letGo()
-            return null
+            return if (error.isStorageFull()) StartResult.StorageFull else StartResult.NoMicrophone
         }
         session = made
         listen(made, stream)
-        return made.draft
+        return StartResult.Started(made.draft)
     }
 
     /** The sound and the microphone, or neither. */

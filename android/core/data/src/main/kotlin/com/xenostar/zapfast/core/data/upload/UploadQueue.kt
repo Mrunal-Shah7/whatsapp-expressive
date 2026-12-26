@@ -189,6 +189,12 @@ constructor(
         return id
     }
 
+    override fun keepVoice(chat: ChatId, note: StopResult.Kept, quoteId: String?) {
+        arrivals.trySend {
+            restore(RestoredDraft(note.draft, chat, quoteId, note.seconds, note.waveform, clock.millis()))
+        }
+    }
+
     private fun restore(left: RestoredDraft) {
         val id = UploadId(UUID.randomUUID().toString())
         entries += voice(id, left.chat, left.quoteId, left.id, left.seconds, left.waveform, left.createdAtMs)

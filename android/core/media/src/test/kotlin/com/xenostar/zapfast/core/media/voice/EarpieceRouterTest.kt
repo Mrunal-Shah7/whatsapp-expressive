@@ -7,6 +7,7 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -32,6 +33,7 @@ class EarpieceRouterTest {
     private class Out : AudioOut {
         val moves = mutableListOf<Boolean>()
         override val state = MutableStateFlow<OutState?>(null)
+        override val errors = MutableSharedFlow<NowPlaying>()
 
         override fun load(path: String, nowPlaying: NowPlaying, next: Boolean) = Unit
 

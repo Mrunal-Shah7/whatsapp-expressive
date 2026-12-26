@@ -26,12 +26,16 @@ import com.xenostar.zapfast.core.data.upload.UploadQueue
 import com.xenostar.zapfast.core.data.upload.UploadRepository
 import com.xenostar.zapfast.core.data.upload.UploadSources
 import com.xenostar.zapfast.core.data.voice.DefaultVoiceDrafts
+import com.xenostar.zapfast.core.data.voice.DefaultVoiceNotes
 import com.xenostar.zapfast.core.data.voice.DefaultVoicePlayer
+import com.xenostar.zapfast.core.data.voice.DefaultVoicePreview
 import com.xenostar.zapfast.core.data.voice.DefaultVoiceRecorder
 import com.xenostar.zapfast.core.data.voice.PlayerDispatcher
 import com.xenostar.zapfast.core.data.voice.VoiceDispatcher
 import com.xenostar.zapfast.core.data.voice.VoiceDrafts
+import com.xenostar.zapfast.core.data.voice.VoiceNotes
 import com.xenostar.zapfast.core.data.voice.VoicePlayer
+import com.xenostar.zapfast.core.data.voice.VoicePreview
 import com.xenostar.zapfast.core.data.voice.VoiceRecorder
 import dagger.Binds
 import dagger.Module
@@ -126,6 +130,12 @@ abstract class DataModule {
 
     @Binds
     abstract fun voiceRecorder(recorder: DefaultVoiceRecorder): VoiceRecorder
+
+    @Binds
+    abstract fun voicePreview(preview: DefaultVoicePreview): VoicePreview
+
+    @Binds
+    abstract fun voiceNotes(notes: DefaultVoiceNotes): VoiceNotes
 
     @Binds
     abstract fun voicePlayer(player: DefaultVoicePlayer): VoicePlayer

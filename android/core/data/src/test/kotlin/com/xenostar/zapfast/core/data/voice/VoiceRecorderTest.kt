@@ -12,6 +12,7 @@ import com.xenostar.zapfast.core.testing.FakeChatRepository
 import com.xenostar.zapfast.core.testing.FakeConversationRepository
 import com.xenostar.zapfast.core.testing.FakeCoreBridge
 import com.xenostar.zapfast.core.testing.FakeMediaRepository
+import com.xenostar.zapfast.core.testing.FakeUploadRepository
 import java.io.File
 import java.time.Clock
 import java.time.Instant
@@ -25,7 +26,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -66,7 +66,7 @@ class VoiceRecorderTest {
     @Test
     fun aRecordingIsKeptToBeSent() = runTest {
         val recorder = recorder()
-        val draft = recorder.start(chat, "q")
+        val draft = (recorder.start(chat, "q") as StartResult.Started).draft
         speak(3.0)
         val now = recorder.state.value as RecorderState.Recording
         assertEquals(draft to 3_000L, now.draft to now.elapsedMs)
@@ -77,7 +77,7 @@ class VoiceRecorderTest {
         assertEquals(draft to 3, kept.draft to kept.seconds)
         assertEquals(64, kept.waveform.size)
         assertEquals(RecorderState.Idle, recorder.state.value)
-        assertEquals(listOf(draft!!.value), left)
+        assertEquals(listOf(draft.value), left)
         assertEquals("the microphone and the sound are given back", 1 to false, mic.closed to focus.held)
         assertNull(sound.owner.value)
     }
@@ -95,7 +95,7 @@ class VoiceRecorderTest {
     @Test
     fun resumingAddsToIt() = runTest {
         val recorder = recorder()
-        val draft = recorder.start(chat, null)!!
+        val draft = (recorder.start(chat, null) as StartResult.Started).draft
         speak(1.0)
         recorder.pause()
         assertEquals(1_000L to null, paused(recorder).elapsedMs to paused(recorder).reason)
@@ -152,14 +152,14 @@ class VoiceRecorderTest {
     fun withoutAMicrophoneNothingStarts() = runTest {
         val recorder = recorder()
         mic.available = false
-        assertNull(recorder.start(chat, null))
+        assertEquals(StartResult.NoMicrophone, recorder.start(chat, null))
         mic.available = true
         focus.given = false
-        assertNull("during a call", recorder.start(chat, null))
+        assertEquals("during a call", StartResult.NoMicrophone, recorder.start(chat, null))
         assertEquals(Triple(false, null, 0), Triple(focus.held, sound.owner.value, left.size))
         focus.given = true
-        assertNotNull(recorder.start(chat, null))
-        assertNull("one at a time", recorder.start(chat, null))
+        assertTrue(recorder.start(chat, null) is StartResult.Started)
+        assertEquals("one at a time", StartResult.Busy, recorder.start(chat, null))
     }
 
     @Test
@@ -224,9 +224,11 @@ class VoiceRecorderTest {
             VisibleChat(),
             foreground,
             bridge,
+            FakeUploadRepository(),
+            dispatcher,
             backgroundScope,
             dispatcher
-        )
+        ).also { it.fileExists = { true } }
         val note = Playable(chat, "m", "ann", MediaKind.Voice, "/m", 1_000, played = true, fromMe = false)
         player.play(note)
         runCurrent()

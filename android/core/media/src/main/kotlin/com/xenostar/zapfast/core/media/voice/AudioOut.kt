@@ -29,8 +29,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
@@ -72,6 +75,9 @@ interface AudioOut {
     /** Null when nothing is loaded: nothing was yet, it was stopped, closed from its notification, or it broke. */
     val state: StateFlow<OutState?>
 
+    /** What could not be played: its file is damaged. Told before [state] says that nothing is loaded. */
+    val errors: SharedFlow<NowPlaying>
+
     /** Puts [path] in place of what is loaded, or with [next] after it. */
     fun load(path: String, nowPlaying: NowPlaying, next: Boolean = false)
 
@@ -107,6 +113,8 @@ constructor(@param:ApplicationContext private val context: Context) : AudioOut {
     private val manager = context.getSystemService(AudioManager::class.java)
     private val mutableState = MutableStateFlow<OutState?>(null)
     override val state: StateFlow<OutState?> = mutableState.asStateFlow()
+    private val mutableErrors = MutableSharedFlow<NowPlaying>(extraBufferCapacity = 1)
+    override val errors: SharedFlow<NowPlaying> = mutableErrors.asSharedFlow()
 
     /** The service's session is over this one. Kept for the app's life: it holds no decoder while it is stopped. */
     internal val player: ExoPlayer by lazy {
@@ -161,7 +169,10 @@ constructor(@param:ApplicationContext private val context: Context) : AudioOut {
         }
 
         /** A file that cannot be played: gone or damaged. */
-        override fun onPlayerError(error: PlaybackException) = stop()
+        override fun onPlayerError(error: PlaybackException) {
+            (player.currentMediaItem?.localConfiguration?.tag as? NowPlaying)?.let(mutableErrors::tryEmit)
+            stop()
+        }
     }
 
     override fun load(path: String, nowPlaying: NowPlaying, next: Boolean) {
