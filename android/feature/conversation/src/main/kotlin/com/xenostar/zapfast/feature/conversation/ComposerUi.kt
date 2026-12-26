@@ -1,6 +1,7 @@
 package com.xenostar.zapfast.feature.conversation
 
 import androidx.compose.ui.text.input.TextFieldValue
+import com.xenostar.zapfast.core.designsystem.component.AttachPage
 import com.xenostar.zapfast.core.model.LinkCard
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.Writable
@@ -17,7 +18,9 @@ data class ComposerUi(
     val writable: Writable = Writable.Yes,
     val canSend: Boolean = false,
     /** The field should take the focus, with the keyboard, once it is on screen (change 022). */
-    val wantsFocus: Boolean = false
+    val wantsFocus: Boolean = false,
+    /** What the attach sheet shows; null while it is closed (change 028). */
+    val attach: AttachPage? = null
 ) {
     /** The field has sendable text: the button shows send (or the active save). */
     val hasText: Boolean get() = value.text.isNotBlank()

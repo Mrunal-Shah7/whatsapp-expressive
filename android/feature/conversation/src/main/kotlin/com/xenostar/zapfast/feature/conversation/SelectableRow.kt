@@ -51,9 +51,9 @@ internal fun Selectable(
         }
     ) {
         content()
-        if (selecting && item is ConvItem.Bubble) {
+        if (selecting && (item is ConvItem.Bubble || item is ConvItem.Upload)) {
             val haptics = rememberZapHaptics()
-            val toggle = { if (item.selectable && onToggle(item.message.id)) haptics(ZapHaptic.SegmentTick) }
+            val toggle = { if (item.pickId?.let(onToggle) == true) haptics(ZapHaptic.SegmentTick) }
             Box(
                 Modifier
                     .matchParentSize()

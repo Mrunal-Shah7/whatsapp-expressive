@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Change 019: only the core's media folder (cacheDir/zapfast/accounts/1/media) is shared with other apps. -->
+<!-- Shared with other apps: the core's media folder, cacheDir/zapfast/accounts/1/media (change 019), and where the
+     phone's camera writes for ZapFast (change 028). -->
 <paths>
     <cache-path name="media" path="zapfast/accounts/1/media/" />
+    <files-path name="picked" path="uploads/picked/" />
 </paths>

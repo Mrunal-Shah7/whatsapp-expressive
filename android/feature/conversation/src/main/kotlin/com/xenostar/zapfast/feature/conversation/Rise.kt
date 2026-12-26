@@ -100,6 +100,8 @@ class Rises internal constructor() {
                 .asSequence()
                 .filterNot { it is ConvItem.Typing && it.key in before }
                 .takeWhile { it.key !in before && it !is ConvItem.History }
+                // An upload's message was there before, as the upload (change 028).
+                .filterNot { it is ConvItem.Bubble && it.wasUpload }
                 .toList()
         // In an empty chat, the first messages may also be history that has just loaded.
         val history =

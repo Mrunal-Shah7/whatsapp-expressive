@@ -10,7 +10,14 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.xenostar.zapfast.core.data.Conversation
 import com.xenostar.zapfast.core.data.PhoneHistory
+import com.xenostar.zapfast.core.designsystem.component.AttachPage
+import com.xenostar.zapfast.core.model.PendingUpload
 import com.xenostar.zapfast.core.model.Pin
+import com.xenostar.zapfast.core.model.UploadFailure
+import com.xenostar.zapfast.core.model.UploadId
+import com.xenostar.zapfast.core.model.UploadKind
+import com.xenostar.zapfast.core.model.UploadMedia
+import com.xenostar.zapfast.core.model.UploadState
 import com.xenostar.zapfast.core.model.Writable
 import com.xenostar.zapfast.core.samples.SampleConversations
 import com.xenostar.zapfast.core.testing.Variant
@@ -152,6 +159,53 @@ class ConversationScreenshotTest {
         )
     }
 
+    private fun upload(
+        id: String,
+        state: UploadState,
+        kind: UploadKind = UploadKind.Photo,
+        caption: String? = null
+    ): PendingUpload {
+        val name = "Trail map.pdf".takeIf { kind == UploadKind.Document }
+        val media = UploadMedia("image/jpeg", 2_400_000L, name, 2, 1, null, null)
+        val at = SampleConversations.mayaMessages.last().timeMs
+        return PendingUpload(
+            UploadId(
+                id
+            ),
+            SampleConversations.maya.id, kind, media, caption, false, false, false, state, at
+        )
+    }
+
+    private fun uploadsState(vararg uploads: PendingUpload) = mayaState.copy(
+        items = sampleItems(SampleConversations.mayaConversation, false, marks = Marks(uploads = uploads.toList()))
+    )
+
+    /** AC-12 (spec 028): on their way, one after the other. */
+    @Test
+    fun uploads() = rule.captureScreen(
+        "ConvUploads",
+        setOf(Variant.Dark, Variant.Light, Variant.DarkLargeFont, Variant.DarkRtl)
+    ) {
+        SampleConversationScreen(
+            uploadsState(
+                upload("a", UploadState.Uploading(40), caption = "The view from *last time*"),
+                upload("b", UploadState.Waiting),
+                upload("c", UploadState.Waiting, UploadKind.Document)
+            )
+        )
+    }
+
+    @Test
+    fun uploadsElsewhere() = rule.captureScreen("ConvUploadsOther", setOf(Variant.Dark)) {
+        SampleConversationScreen(
+            uploadsState(
+                upload("a", UploadState.Failed(UploadFailure.Network)),
+                upload("b", UploadState.Preparing, UploadKind.Video),
+                upload("c", UploadState.WaitingForConnection)
+            )
+        )
+    }
+
     /** AC-1 (spec 022), without the "+" of item 19. */
     @Test
     fun selection() = rule.captureScreen("ConvSelect", setOf(Variant.Dark, Variant.Light, Variant.DarkLargeFont)) {
@@ -207,5 +261,16 @@ class ConversationScreenshotTest {
         SampleConversationScreen(
             mayaState.copy(items = sampleItems(conversation, group = false), status = StatusLine.None, online = false)
         )
+    }
+
+    /** AC-1 (spec 028), with what is built: Gallery, Camera and Document. */
+    @Test
+    fun attachSheet() = rule.captureScreen("AttachSheet", setOf(Variant.Dark, Variant.Light)) {
+        SampleConversationScreen(mayaState, composer = ComposerUi(attach = AttachPage.Share))
+    }
+
+    @Test
+    fun attachCamera() = rule.captureScreen("AttachSheetCamera", setOf(Variant.Dark)) {
+        SampleConversationScreen(mayaState, composer = ComposerUi(attach = AttachPage.Camera))
     }
 }

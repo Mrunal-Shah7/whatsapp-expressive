@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.painter.Painter
@@ -77,9 +79,10 @@ internal const val COMPOSER_FIELD_TAG = "zap-composer-field"
 
 /**
  * The floating composer (DESIGN §6, §8; item 10): a pill with the emoji button, the text field (up to six lines, then
- * it scrolls; spec 005, question 6), and attach and camera while there is no text; the caller's [action] (the mic↔send
- * button) beside it. Cards grow out of its top: the reply (or edit) card, then the link preview. [extras] false hides
- * emoji, attach and camera (change 018: not built yet). It sits above the keyboard or the navigation bar.
+ * it scrolls; spec 005, question 6), attach, and the camera while there is no text; the caller's [action] (the
+ * mic↔send button) beside it. Without its callback a button is left out. Attach stays beside a text, which can become
+ * a caption (change 028); [attachSelected] while its sheet is open. [trailing] stands last in the pill. Cards grow out
+ * of its top: the reply (or edit) card, then the link preview. It sits above the keyboard or the navigation bar.
  * [fieldModifier] goes on the text field, for focus. Typing the first letter or deleting the last plays Segment tick,
  * as the mic↔send button turns; [ticks] false when it does not turn (editing).
  */
@@ -87,13 +90,15 @@ internal const val COMPOSER_FIELD_TAG = "zap-composer-field"
 fun ComposerPill(
     value: TextFieldValue,
     onValueChange: (TextFieldValue) -> Unit,
-    onEmoji: () -> Unit,
-    onAttach: () -> Unit,
-    onCamera: () -> Unit,
+    onEmoji: (() -> Unit)?,
+    onAttach: (() -> Unit)?,
+    onCamera: (() -> Unit)?,
     modifier: Modifier = Modifier,
     replyCard: (@Composable () -> Unit)? = null,
     previewCard: (@Composable () -> Unit)? = null,
-    extras: Boolean = true,
+    attachSelected: Boolean = false,
+    hint: String = stringResource(R.string.zap_composer_hint),
+    trailing: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
     fieldModifier: Modifier = Modifier,
     ticks: Boolean = true,
@@ -123,7 +128,18 @@ fun ComposerPill(
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 shadowElevation = PillElevation
             ) {
-                PillRow(value, typed, onEmoji, onAttach, onCamera, extras, enabled, fieldModifier)
+                PillRow(
+                    value,
+                    typed,
+                    onEmoji,
+                    onAttach,
+                    onCamera.takeIf { value.text.isEmpty() },
+                    attachSelected,
+                    hint,
+                    trailing,
+                    enabled,
+                    fieldModifier
+                )
             }
         }
         action()
@@ -170,17 +186,20 @@ private fun cardShape(top: Dp) = RoundedCornerShape(top, top, SquaredRadius, Squ
 private fun PillRow(
     value: TextFieldValue,
     onValueChange: (TextFieldValue) -> Unit,
-    onEmoji: () -> Unit,
-    onAttach: () -> Unit,
-    onCamera: () -> Unit,
-    extras: Boolean,
+    onEmoji: (() -> Unit)?,
+    onAttach: (() -> Unit)?,
+    onCamera: (() -> Unit)?,
+    attachSelected: Boolean,
+    hint: String,
+    trailing: (@Composable () -> Unit)?,
     enabled: Boolean,
     fieldModifier: Modifier
 ) {
     val colors = MaterialTheme.colorScheme
     val inPill = Modifier.padding(vertical = 4.dp)
+    val buttons = onAttach != null || onCamera != null || trailing != null
     Row(Modifier.heightIn(min = PillMinHeight).padding(horizontal = 4.dp), verticalAlignment = Alignment.Bottom) {
-        if (extras) {
+        if (onEmoji != null) {
             ZapIconButton(ZapIcons.Mood, stringResource(R.string.zap_emoji), onEmoji, inPill, enabled)
         }
         BasicTextField(
@@ -190,7 +209,7 @@ private fun PillRow(
             modifier =
                 Modifier
                     .weight(1f)
-                    .padding(start = if (extras) 0.dp else 16.dp, end = if (extras) 0.dp else 12.dp)
+                    .padding(start = if (onEmoji != null) 0.dp else 16.dp, end = if (buttons) 0.dp else 12.dp)
                     .padding(vertical = 16.dp)
                     .then(fieldModifier)
                     .testTag(COMPOSER_FIELD_TAG),
@@ -202,7 +221,7 @@ private fun PillRow(
                 Box {
                     if (value.text.isEmpty()) {
                         Text(
-                            stringResource(R.string.zap_composer_hint),
+                            hint,
                             style = MaterialTheme.typography.bodyLarge,
                             color = colors.onSurfaceVariant
                         )
@@ -211,26 +230,31 @@ private fun PillRow(
                 }
             }
         )
-        if (extras && value.text.isEmpty()) {
+        if (onAttach != null) {
             ZapIconButton(
                 ZapIcons.AttachFile,
                 stringResource(R.string.zap_attach),
                 onAttach,
                 inPill,
                 enabled,
+                tint = if (attachSelected) colors.onSecondaryContainer else LocalContentColor.current,
+                container = if (attachSelected) colors.secondaryContainer else Color.Transparent,
                 iconModifier = Modifier.rotate(ATTACH_TILT)
             )
+        }
+        if (onCamera != null) {
             ZapIconButton(ZapIcons.PhotoCamera, stringResource(R.string.zap_camera), onCamera, inPill, enabled)
         }
+        trailing?.invoke()
     }
 }
 
 /**
  * The content of the reply and edit cards (change 018): an icon, a title in the primary colour, one line of body and a
- * close button.
+ * close button, unless there is no [onClose].
  */
 @Composable
-fun ComposerCard(icon: ZapIcon, title: String, body: String, closeLabel: String, onClose: () -> Unit) {
+fun ComposerCard(icon: ZapIcon, title: String, body: String, closeLabel: String?, onClose: (() -> Unit)?) {
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
@@ -248,7 +272,7 @@ fun ComposerCard(icon: ZapIcon, title: String, body: String, closeLabel: String,
                 overflow = TextOverflow.Ellipsis
             )
         }
-        ZapIconButton(ZapIcons.Close, closeLabel, onClose)
+        if (onClose != null) ZapIconButton(ZapIcons.Close, closeLabel, onClose)
     }
 }
 

@@ -1,5 +1,6 @@
 package com.xenostar.zapfast.feature.conversation
 
+import android.content.res.Resources
 import com.xenostar.zapfast.core.data.words
 import com.xenostar.zapfast.core.model.ForwardRequest
 import com.xenostar.zapfast.core.model.MessageRef
@@ -63,14 +64,38 @@ sealed interface SelectionEffect {
     /** Copied: felt, and nothing said when Android says it. */
     data object Copied : SelectionEffect
 
+    /** Something is said. */
+    sealed interface Notice : SelectionEffect {
+        fun text(resources: Resources): String
+    }
+
     /** "Copied", or how many. */
-    data class CopiedNotice(val count: Int) : SelectionEffect
+    data class CopiedNotice(val count: Int) : Notice {
+        override fun text(resources: Resources): String = if (count == 1) {
+            resources.getString(R.string.conv_copied)
+        } else {
+            resources.getQuantityString(R.plurals.conv_copied_many, count, count)
+        }
+    }
 
     /** Something did not work: [words] is the string to show. */
-    data class Failed(val words: Int) : SelectionEffect
+    data class Failed(val words: Int) : Notice {
+        override fun text(resources: Resources): String = resources.getString(words)
+    }
+
+    /** What a pick left out, one sentence for each reason (change 028). */
+    data class LeftOut(val words: List<Int>) : Notice {
+        override fun text(resources: Resources): String = words.joinToString(". ") { resources.getString(it) }
+    }
 
     /** A forward is over; [failed] messages did not reach every chat. */
-    data class Forwarded(val failed: Int) : SelectionEffect
+    data class Forwarded(val failed: Int) : Notice {
+        override fun text(resources: Resources): String = if (failed == 0) {
+            resources.getString(R.string.conv_forwarded_all)
+        } else {
+            resources.getQuantityString(R.plurals.conv_forward_failed, failed, failed)
+        }
+    }
 
     data class OpenForward(val request: ForwardRequest) : SelectionEffect
 
@@ -158,9 +183,11 @@ fun selectionUi(
     selected: List<ConvItem.Bubble>,
     chat: ChatRules,
     connected: Boolean,
+    /** Failed uploads among them (change 028): then all that is left to do is Delete. */
+    uploads: List<ConvItem.Upload> = emptyList(),
     canEdit: (ConvItem.Bubble) -> Boolean
 ): SelectionUi? {
-    if (selected.isEmpty()) return null
+    if (uploads.isNotEmpty() || selected.isEmpty()) return withUploads(selected, uploads, connected)
     val one = selected.singleOrNull()
     val settled = selected.all { it.message.settled }
     val words = one?.message?.words() != null
@@ -188,3 +215,15 @@ fun selectionUi(
         deletes = connected || selected.all { it.message.receipt == Receipt.Failed }
     )
 }
+
+private fun withUploads(
+    selected: List<ConvItem.Bubble>,
+    uploads: List<ConvItem.Upload>,
+    connected: Boolean
+): SelectionUi? = SelectionUi(
+    (selected.map { it.message.id } + uploads.map { it.key }).toSet(),
+    if (selected.all { it.message.settled || it.shownFailed }) setOf(SelectionAction.Delete) else emptySet(),
+    quickBar = null,
+    connected,
+    deletes = connected || selected.all { it.message.receipt == Receipt.Failed }
+).takeIf { it.ids.isNotEmpty() }

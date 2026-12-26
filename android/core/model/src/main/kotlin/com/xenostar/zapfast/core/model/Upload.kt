@@ -35,7 +35,9 @@ data class SendBatch(
     val items: List<SendItem>,
     val quoteId: String? = null,
     val viewOnce: Boolean = false,
-    val hd: Boolean? = null
+    val hd: Boolean? = null,
+    /** The sources are held already, and the queue takes these holds over. */
+    val held: Boolean = false
 ) {
     override fun toString(): String = "SendBatch(items=${items.size}, viewOnce=$viewOnce, hd=$hd)"
 }
@@ -76,8 +78,8 @@ sealed interface UploadEvent {
 enum class UploadFailure { Unreadable, StorageFull, TooLarge, Network, NotWritable, Other }
 
 /** What stopped an item of [chat] before it could go out: its file, or the phone's storage. */
-data class UploadNotice(val chat: ChatId, val failure: UploadFailure) {
-    override fun toString(): String = "UploadNotice($failure)"
+data class UploadNotice(val chat: ChatId, val failure: UploadFailure, val kind: UploadKind = UploadKind.Photo) {
+    override fun toString(): String = "UploadNotice($failure, $kind)"
 }
 
 sealed interface UploadState {

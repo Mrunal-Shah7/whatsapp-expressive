@@ -66,14 +66,14 @@ class ComposerTest {
     private fun fieldHeight() = rule.onNodeWithTag(COMPOSER_FIELD_TAG).fetchSemanticsNode().boundsInRoot.height
 
     @Test
-    fun textHidesAttachAndCameraAndTheFieldStopsAtSixLines() {
+    fun textHidesTheCameraAndTheFieldStopsAtSixLines() {
         show()
         rule.onNodeWithContentDescription("Attach").fetchSemanticsNode()
         rule.onNodeWithContentDescription("Camera").fetchSemanticsNode()
         val oneLine = fieldHeight()
         text = "Hi"
         rule.waitForIdle()
-        rule.onAllNodesWithContentDescription("Attach").assertCountEquals(0)
+        rule.onAllNodesWithContentDescription("Attach").assertCountEquals(1)
         rule.onAllNodesWithContentDescription("Camera").assertCountEquals(0)
         text = (1..6).joinToString("\n") { "Line $it" }
         rule.waitForIdle()

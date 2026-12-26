@@ -218,7 +218,7 @@ constructor(
                 .apply { state = waiting() }
         }
         entries += arrived
-        arrived.forEach { it.holds = sources.hold(it.item.source) }
+        arrived.forEach { it.holds = batch.held || sources.hold(it.item.source) }
         for (entry in arrived.filterNot { it.holds }) entry.copying = scope.launch(dispatcher) { copy(entry) }
         for (entry in arrived) entry.looking = scope.launch(dispatcher) { look(entry) }
         publish()
@@ -313,7 +313,7 @@ constructor(
 
     private fun notReady(entry: Entry, failure: UploadFailure) {
         fail(entry, failure)
-        mutableNotices.tryEmit(UploadNotice(entry.chat, failure))
+        mutableNotices.tryEmit(UploadNotice(entry.chat, failure, SendRules.kindOf(entry.item)))
     }
 
     /** Gives it to the core and waits for what becomes of it. */

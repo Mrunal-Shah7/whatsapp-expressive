@@ -33,19 +33,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.xenostar.zapfast.core.designsystem.component.AttachPage
 import com.xenostar.zapfast.core.designsystem.component.ComposerCard
 import com.xenostar.zapfast.core.designsystem.component.ComposerPill
 import com.xenostar.zapfast.core.designsystem.component.LinkPreviewCard
 import com.xenostar.zapfast.core.designsystem.component.MorphingActionButton
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.model.LinkCard
+import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.Writable
 import com.xenostar.zapfast.feature.conversation.ComposerUi.Mode
 import com.xenostar.zapfast.feature.conversation.ComposerUi.PreviewUi
 import java.net.URI
 
 /** The composer's actions, from the screen to the view model. */
-class ComposerCallbacks(
+class ComposerCallbacks
+@Suppress("LongParameterList")
+constructor(
     val onValueChange: (TextFieldValue) -> Unit = {},
     /** What became of the tap: true sent or saved, false refused at once, null nothing to do (change 025). */
     val onSend: () -> Boolean? = { true },
@@ -53,12 +57,14 @@ class ComposerCallbacks(
     val onCancel: () -> Unit = {},
     val onClosePreview: () -> Unit = {},
     /** The field took the focus it was to have (change 022). */
-    val onFocusTaken: () -> Unit = {}
+    val onFocusTaken: () -> Unit = {},
+    /** Opens the attach sheet, turns its page, or closes it with null (change 028). */
+    val onAttach: (AttachPage?) -> Unit = {}
 )
 
 /**
- * The conversation's composer (change 018): the pill without emoji, attach and camera (not built yet), the reply or
- * edit card, the link preview and the mic↔send button; or, where the owner cannot write, one line saying why.
+ * The conversation's composer (change 018): the pill without emoji (item 19), the reply or edit card, the link preview
+ * and the mic↔send button; or, where the owner cannot write, one line saying why.
  */
 @Composable
 fun ConversationComposer(
@@ -85,13 +91,13 @@ fun ConversationComposer(
     ComposerPill(
         value = state.value,
         onValueChange = callbacks.onValueChange,
-        onEmoji = {},
-        onAttach = {},
-        onCamera = {},
+        onEmoji = null,
+        onAttach = { callbacks.onAttach(AttachPage.Share) }.takeIf { !editing },
+        onCamera = { callbacks.onAttach(AttachPage.Camera) }.takeIf { !editing },
         modifier = modifier.testTag(COMPOSER_TAG),
         replyCard = modeCard(state.mode, callbacks.onCancel),
         previewCard = state.preview?.let { preview -> { PreviewCard(preview, callbacks.onClosePreview) } },
-        extras = false,
+        attachSelected = state.attach != null,
         fieldModifier = fieldModifier.focusRequester(focus),
         // While editing the button stays Save, blank or not, so nothing turns and nothing ticks.
         ticks = !editing
@@ -111,17 +117,7 @@ private fun modeCard(mode: Mode, onCancel: () -> Unit): (@Composable () -> Unit)
     Mode.Normal -> null
 
     is Mode.Reply -> {
-        {
-            ComposerCard(
-                icon = ZapIcons.Reply,
-                title =
-                    mode.name?.let { stringResource(R.string.conv_replying_to, it) }
-                        ?: stringResource(R.string.conv_replying_to_yourself),
-                body = mode.summary.ifEmpty { mode.media?.let { mediaName(it) }.orEmpty() },
-                closeLabel = stringResource(R.string.conv_cancel_reply),
-                onClose = onCancel
-            )
-        }
+        { ReplyCard(mode.name, mode.summary, mode.media, onCancel) }
     }
 
     is Mode.Edit -> {
@@ -136,6 +132,18 @@ private fun modeCard(mode: Mode, onCancel: () -> Unit): (@Composable () -> Unit)
         }
     }
 }
+
+/** Who and what is replied to; [name] null for the owner's own message. */
+@Composable
+internal fun ReplyCard(name: String?, summary: String, media: MediaKind?, onCancel: (() -> Unit)?) = ComposerCard(
+    icon = ZapIcons.Reply,
+    title =
+        name?.let { stringResource(R.string.conv_replying_to, it) }
+            ?: stringResource(R.string.conv_replying_to_yourself),
+    body = summary.ifEmpty { media?.let { mediaName(it) }.orEmpty() },
+    closeLabel = stringResource(R.string.conv_cancel_reply),
+    onClose = onCancel
+)
 
 @Composable
 private fun PreviewCard(preview: PreviewUi, onClose: () -> Unit) {

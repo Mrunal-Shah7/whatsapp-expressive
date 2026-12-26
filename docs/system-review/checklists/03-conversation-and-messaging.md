@@ -42,6 +42,11 @@ the run made. A "You deleted this message" row can only be removed in WhatsApp i
 | CNV-26 | P | Pin a message for 24 hours, tap the banner, open the list with the chevron, then unpin | The notice and the banner appear; a tap goes to the message; unpinned, both are gone, in official WhatsApp too | How it works: pins |
 | CNV-27 | P | Select one of your messages, Info: with one person, and in a group | Read and delivered with their times; the group's people under Read by, Delivered to and Waiting | How it works: message info |
 | CNV-28 | P | With the network off, delete a message that failed ("Not sent" with a known refusal, not one without an answer) | It goes at once, and stays gone after a restart | Rules: reactions, stars and deletes |
+| CNV-29 | P | Type a line, Attach, Gallery, pick a photo and a video; caption each; Send | The line is the first caption; both go up under the messages, each becomes its message in place, and the field is empty | How it works: attaching, the send preview |
+| CNV-30 | P | Send a large video and tap its ring in the middle; send another | The first is gone and does not arrive; the second arrives | How it works: uploads |
+| CNV-31 | P | Pick files, open another chat, come back; then close the preview and discard | The preview is there again with its captions; discarding asks, and the typed text is still in the field | How it works: the send preview |
+| CNV-32 | P | Wi-Fi and data off, send a photo; then on again | "Waiting for connection", then it goes by itself | How it works: uploads |
+| CNV-33 | P | TalkBack and 200 % on the attach sheet, the preview and an upload | Every button is named and reachable; nothing is cut off | How it works: attaching |
 
 ## YOU
 

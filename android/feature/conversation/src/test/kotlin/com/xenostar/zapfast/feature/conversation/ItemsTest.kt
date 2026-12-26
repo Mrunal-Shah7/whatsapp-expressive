@@ -9,10 +9,16 @@ import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.ContentKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.MessageRef
+import com.xenostar.zapfast.core.model.PendingUpload
 import com.xenostar.zapfast.core.model.Pin
 import com.xenostar.zapfast.core.model.Quote
 import com.xenostar.zapfast.core.model.Reaction
 import com.xenostar.zapfast.core.model.Receipt
+import com.xenostar.zapfast.core.model.UploadFailure
+import com.xenostar.zapfast.core.model.UploadId
+import com.xenostar.zapfast.core.model.UploadKind
+import com.xenostar.zapfast.core.model.UploadMedia
+import com.xenostar.zapfast.core.model.UploadState
 import com.xenostar.zapfast.core.model.Writable
 import com.xenostar.zapfast.core.model.markup.parseMarkup
 import com.xenostar.zapfast.core.samples.SampleChats
@@ -210,6 +216,82 @@ class ItemsTest {
     }
 
     /** AC-7, AC-14: reply only on settled, undeleted messages in a writable chat; retry only where writable. */
+    private fun upload(id: String, atMs: Long, state: UploadState = UploadState.Waiting) = PendingUpload(
+        UploadId(id),
+        SampleConversations.maya.id,
+        UploadKind.Photo,
+        UploadMedia("image/jpeg", 5L, null, null, null, null, null),
+        "caption $id",
+        replies = false,
+        viewOnce = false,
+        hd = false,
+        state = state,
+        sentAtMs = atMs
+    )
+
+    private fun withUploads(
+        vararg uploads: PendingUpload,
+        conversation: Conversation = SampleConversations.mayaConversation
+    ) = items(
+        conversation,
+        null,
+        0,
+        false,
+        null,
+        names,
+        SampleChats.ZONE,
+        spans = { emptyList() },
+        captionSpans = { _, _ -> emptyList() },
+        marks = Marks(uploads = uploads.toList())
+    )
+
+    private val lastAt = SampleConversations.mayaMessages.last().timeMs
+
+    /** AC-12 (spec 028): below every message, also one that came later, the first sent on top. */
+    @Test
+    fun uploadsStandBelowTheMessages() {
+        val rows = withUploads(upload("a", lastAt - 60_000), upload("b", lastAt + 60_000))
+        assertEquals(listOf("u:b", "u:a", "m:m6"), rows.take(3).map { it.key })
+        assertEquals("caption a", (rows[1] as ConvItem.Upload).upload.caption)
+        assertEquals("only a failed one can be selected", listOf(null, null), rows.take(2).map { it.pickId })
+        val failed = withUploads(upload("a", lastAt, UploadState.Failed(UploadFailure.Network)))
+        assertEquals("u:a", failed.first().pickId)
+        val trimmed = SampleConversations.mayaConversation.copy(newestTrimmed = true)
+        assertTrue(withUploads(upload("a", lastAt), conversation = trimmed).none { it is ConvItem.Upload })
+    }
+
+    /** A pill twice would stop the list: over midnight, or for a failed one of days ago. */
+    @Test
+    fun uploadsNeverRepeatADay() {
+        val day = 24 * 60 * 60 * 1_000L
+        val rows = withUploads(upload("old", lastAt - 3 * day), upload("a", lastAt), upload("b", lastAt + day))
+        assertEquals(rows.size, rows.distinctBy { it.key }.size)
+        assertEquals(
+            "a new day begins with b",
+            listOf("u:b", "d:", "u:a", "u:old"),
+            rows.take(4).map {
+                it.key.take(if (it is ConvItem.Day) 2 else 9)
+            }
+        )
+        val empty =
+            withUploads(upload("a", lastAt), conversation = Conversation(loaded = true, archiveComplete = false))
+        assertEquals(2, empty.size)
+    }
+
+    @Test
+    fun aMessageTakesItsUploadsPlace() {
+        val sending = upload("a", lastAt, UploadState.Sending("m6"))
+        val rows = withUploads(sending)
+        assertTrue(rows.none { it is ConvItem.Upload })
+        assertEquals(
+            listOf("m6"),
+            rows.filterIsInstance<ConvItem.Bubble>().filter {
+                it.wasUpload
+            }.map { it.message.id }
+        )
+        assertEquals("not there yet", "u:a", withUploads(sending.copy(state = UploadState.Sending("new"))).first().key)
+    }
+
     @Test
     fun replyableAndRetryableRules() {
         assertTrue(bubble("m6", SendState()).replyable)

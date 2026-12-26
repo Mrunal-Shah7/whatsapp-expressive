@@ -58,6 +58,7 @@ import com.xenostar.zapfast.feature.chats.ChatsRoute
 import com.xenostar.zapfast.feature.conversation.ConversationRoute
 import com.xenostar.zapfast.feature.conversation.forward.ForwardRoute
 import com.xenostar.zapfast.feature.conversation.info.MessageInfoRoute
+import com.xenostar.zapfast.feature.conversation.send.SendRoute
 import com.xenostar.zapfast.feature.mediaviewer.MediaViewerRoute
 import com.xenostar.zapfast.feature.mediaviewer.ViewerHooks
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -85,6 +86,9 @@ data class ForwardKey(val request: ForwardRequest, val opening: Int) : ShellKey
 /** Who got a message, over its conversation (change 022); [opening] as in [ForwardKey]. */
 data class MessageInfoKey(val ref: MessageRef, val opening: Int) : ShellKey
 
+/** What a chat is about to be sent, over its conversation (change 028); [opening] as in [ForwardKey]. */
+data class SendKey(val chat: ChatId, val opening: Int) : ShellKey
+
 data object ChatsKey : TopLevelKey
 
 data object UpdatesKey : TopLevelKey
@@ -98,7 +102,7 @@ internal val topLevelKeys = listOf(ChatsKey, UpdatesKey, CallsKey, SettingsKey)
 
 /**
  * The shell's back stack: Chats, then at most one other destination, a conversation, and over it its viewer, the
- * forward screen (over the viewer too) or message info, so
+ * forward screen (over the viewer too), message info or the send preview, so
  * Back returns to Chats and Back from Chats leaves the shell. Scoped to the outer `MainKey` entry, so it survives
  * rotation.
  */
@@ -151,6 +155,10 @@ constructor() : ViewModel() {
         if (stack.lastOrNull() == ConversationKey(ref.chat.value)) stack.add(MessageInfoKey(ref, ++openings))
     }
 
+    fun openSend(chat: ChatId) {
+        if (stack.lastOrNull() == ConversationKey(chat.value)) stack.add(SendKey(chat, ++openings))
+    }
+
     fun select(key: TopLevelKey) {
         if (stack.lastOrNull() == key) return
         stack.clear()
@@ -171,12 +179,13 @@ constructor() : ViewModel() {
     }
 }
 
-/** The ways out of a conversation (changes 016 to 022). */
+/** The ways out of a conversation (changes 016 to 028). */
 class ConversationExits(
     val onBack: () -> Unit,
     val onOpenViewer: (ViewerRequest) -> Unit,
     val onForward: (ForwardRequest) -> Unit,
-    val onInfo: (MessageRef) -> Unit
+    val onInfo: (MessageRef) -> Unit,
+    val onSend: () -> Unit = {}
 )
 
 private val NavBarRoom = 80.dp + 16.dp
@@ -192,12 +201,21 @@ fun MainShell(
         ChatsRoute(scroll, bottom, onOpenChat = open)
     },
     conversation: @Composable (String, Boolean, ConversationExits) -> Unit = { chatId, onTop, exits ->
-        ConversationRoute(chatId, onTop, exits.onBack, exits.onOpenViewer, exits.onForward, exits.onInfo)
+        ConversationRoute(
+            chatId,
+            onTop,
+            exits.onBack,
+            exits.onOpenViewer,
+            exits.onForward,
+            exits.onInfo,
+            exits.onSend
+        )
     },
     viewer: @Composable (ViewerRequest, () -> Unit, (ForwardRequest) -> Unit) -> Unit =
         { request, onBack, onForward -> ShellViewer(request, onBack, onForward) },
     forward: @Composable (ForwardRequest, () -> Unit) -> Unit = { request, onDone -> ForwardRoute(request, onDone) },
     info: @Composable (MessageRef, () -> Unit) -> Unit = { ref, onBack -> MessageInfoRoute(ref, onBack) },
+    send: @Composable (ChatId, () -> Unit) -> Unit = { chat, onDone -> SendRoute(chat.value, onDone) },
     pictureInPictureClosed: @Composable () -> Flow<Unit> = { hiltViewModel<PictureInPictureViewModel>().closed }
 ) {
     val closed = pictureInPictureClosed()
@@ -243,7 +261,8 @@ fun MainShell(
                                         { viewModel.leave(key) },
                                         viewModel::openViewer,
                                         viewModel::openForward,
-                                        viewModel::openInfo
+                                        viewModel::openInfo,
+                                        { viewModel.openSend(ChatId(key.chatId)) }
                                     )
                                 }
                                 conversation(key.chatId, viewModel.top == key, exits)
@@ -257,6 +276,9 @@ fun MainShell(
                         }
                         entry<MessageInfoKey>({ "info-${it.opening}" }, fromTheSide) { key ->
                             Shared(shared) { info(key.ref) { viewModel.leave(key) } }
+                        }
+                        entry<SendKey>({ "send-${it.opening}" }, fromTheSide) { key ->
+                            Shared(shared) { send(key.chat) { viewModel.leave(key) } }
                         }
                         entry<UpdatesKey>(metadata = throughEachOther) {
                             PlaceholderDestination(

@@ -1,16 +1,24 @@
 package com.xenostar.zapfast.core.testing
 
+import com.xenostar.zapfast.core.data.upload.CameraFile
+import com.xenostar.zapfast.core.data.upload.CameraFiles
+import com.xenostar.zapfast.core.data.upload.SendDrafts
 import com.xenostar.zapfast.core.data.upload.SendQualityStore
 import com.xenostar.zapfast.core.data.upload.UploadRepository
 import com.xenostar.zapfast.core.data.upload.UploadSources
 import com.xenostar.zapfast.core.media.MediaPreparer
 import com.xenostar.zapfast.core.media.PrepareResult
 import com.xenostar.zapfast.core.media.PreviewMaker
+import com.xenostar.zapfast.core.model.ChatId
+import com.xenostar.zapfast.core.model.DraftReply
 import com.xenostar.zapfast.core.model.PendingUpload
 import com.xenostar.zapfast.core.model.PhotoEdit
+import com.xenostar.zapfast.core.model.PickResult
 import com.xenostar.zapfast.core.model.PixelSize
 import com.xenostar.zapfast.core.model.SendBatch
+import com.xenostar.zapfast.core.model.SendDraft
 import com.xenostar.zapfast.core.model.SendItem
+import com.xenostar.zapfast.core.model.SendOrigin
 import com.xenostar.zapfast.core.model.UploadFailure
 import com.xenostar.zapfast.core.model.UploadId
 import com.xenostar.zapfast.core.model.UploadKind
@@ -20,6 +28,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
 /** Uploads as a test puts them, and what a screen asked for. */
@@ -93,8 +102,12 @@ class FakePreviewMaker : PreviewMaker {
     val sources = mutableListOf<String>()
     var works = true
 
+    /** While set, making one waits for it. */
+    var gate: CompletableDeferred<Unit>? = null
+
     override suspend fun make(source: String, kind: UploadKind, edit: PhotoEdit?, output: File, side: Int): PixelSize? {
         sources += source
+        gate?.await()
         if (!works) return null
         output.writeText("preview")
         return Shown
@@ -131,5 +144,79 @@ class FakeUploadSources : UploadSources {
         failures[source]?.let { return it }
         to.writeText(source)
         return null
+    }
+}
+
+/** Drafts as a test puts them, and what was picked. */
+@Suppress("TooManyFunctions")
+class FakeSendDrafts : SendDrafts {
+    data class Added(
+        val chat: ChatId,
+        val sources: List<String>,
+        val origin: SendOrigin,
+        val typed: String?,
+        val reply: DraftReply?
+    )
+
+    override val drafts = MutableStateFlow<Map<ChatId, SendDraft>>(emptyMap())
+    override val results = MutableStateFlow<Map<ChatId, PickResult>>(emptyMap())
+
+    override fun takeResult(chat: ChatId): PickResult? = results.value[chat].also { results.update { it - chat } }
+
+    val added = mutableListOf<Added>()
+    val discarded = mutableListOf<ChatId>()
+
+    override fun add(
+        chat: ChatId,
+        sources: List<String>,
+        origin: SendOrigin,
+        typed: String?,
+        reply: DraftReply?,
+        done: () -> Unit
+    ) {
+        added += Added(chat, sources, origin, typed, reply)
+        done()
+    }
+
+    private fun change(chat: ChatId, how: (SendDraft) -> SendDraft) =
+        drafts.update { all -> all[chat]?.let { all + (chat to how(it)) } ?: all }
+
+    override fun show(chat: ChatId, id: String) = change(chat) { it.copy(current = id) }
+
+    override fun caption(chat: ChatId, id: String, text: String) = change(chat) { draft ->
+        draft.copy(items = draft.items.map { if (it.id == id) it.copy(item = it.item.copy(caption = text)) else it })
+    }
+
+    override fun viewOnce(chat: ChatId, on: Boolean) = change(chat) { it.copy(viewOnce = on) }
+
+    override fun remove(chat: ChatId, id: String) = drafts.update { all ->
+        val draft = all[chat] ?: return@update all
+        val left = draft.items.filterNot { it.id == id }
+        if (left.isEmpty()) all - chat else all + (chat to draft.copy(items = left, current = left.first().id))
+    }
+
+    override fun discard(chat: ChatId) {
+        discarded += chat
+        drafts.update { it - chat }
+    }
+
+    override fun take(chat: ChatId): SendDraft? = drafts.value[chat].also { drafts.update { it - chat } }
+}
+
+/** Camera files by number; [empty] ones were not taken. */
+class FakeCameraFiles : CameraFiles {
+    val empty = mutableSetOf<String>()
+    val deleted = mutableListOf<String>()
+    private var made = 0
+
+    override fun next(video: Boolean): CameraFile {
+        val name = "${if (video) "video" else "photo"}${++made}"
+        return CameraFile(name, "content://camera/$name")
+    }
+
+    override fun taken(path: String): Boolean = (path !in empty).also { if (!it) delete(path) }
+
+    override fun delete(path: String) {
+        deleted += path
     }
 }

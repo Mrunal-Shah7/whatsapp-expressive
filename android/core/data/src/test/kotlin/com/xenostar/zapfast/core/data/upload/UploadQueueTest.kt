@@ -450,6 +450,17 @@ class UploadQueueTest {
         assertTrue(queue.uploads.value.isEmpty())
     }
 
+    /** The send preview held them already: they are let go of once, not twice. */
+    @Test
+    fun holdsAreTakenOver() = runTest {
+        val queue = queue()
+        sources.hold("a")
+        val (id) = queue.send(SendBatch(chat, listOf(item("a")), held = true)).also { runCurrent() }
+        assertTrue(sources.held.isEmpty())
+        tell(UploadEvent.Sent(id, "m"))
+        assertTrue(queue.uploads.value.isEmpty())
+    }
+
     /** A pasted picture's app may take it back at once; one that may be kept is copied at its turn. */
     @Test
     fun whatIsLentIsCopiedAtOnce() = runTest {

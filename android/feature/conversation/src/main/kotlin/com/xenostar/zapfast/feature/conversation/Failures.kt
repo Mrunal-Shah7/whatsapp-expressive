@@ -84,6 +84,7 @@ internal fun ComposerCallbacks.telling(rejects: RejectOnce): ComposerCallbacks {
         { told(onSave()) },
         onCancel,
         onClosePreview,
-        onFocusTaken
+        onFocusTaken,
+        onAttach
     )
 }

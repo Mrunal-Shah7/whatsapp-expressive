@@ -65,6 +65,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import com.xenostar.zapfast.core.data.JumpState
+import com.xenostar.zapfast.core.designsystem.component.AttachActions
+import com.xenostar.zapfast.core.designsystem.component.AttachPage
+import com.xenostar.zapfast.core.designsystem.component.AttachSheetContent
 import com.xenostar.zapfast.core.designsystem.component.DatePill
 import com.xenostar.zapfast.core.designsystem.component.DoodleBackground
 import com.xenostar.zapfast.core.designsystem.component.HIGHLIGHT_MS
@@ -75,6 +78,7 @@ import com.xenostar.zapfast.core.designsystem.component.TypingBubble
 import com.xenostar.zapfast.core.designsystem.component.UnreadDivider
 import com.xenostar.zapfast.core.designsystem.component.WindowOnScreenEffect
 import com.xenostar.zapfast.core.designsystem.component.WindowVisibleEffect
+import com.xenostar.zapfast.core.designsystem.component.ZapSheet
 import com.xenostar.zapfast.core.designsystem.expressive.ZapSmallFab
 import com.xenostar.zapfast.core.designsystem.generated.ZapIcons
 import com.xenostar.zapfast.core.designsystem.haptics.ZapHaptic
@@ -85,7 +89,9 @@ import com.xenostar.zapfast.core.designsystem.theme.ZapTheme
 import com.xenostar.zapfast.core.model.ForwardRequest
 import com.xenostar.zapfast.core.model.MessageRef
 import com.xenostar.zapfast.core.model.Receipt
+import com.xenostar.zapfast.core.model.SendRules
 import com.xenostar.zapfast.core.model.ViewerRequest
+import com.xenostar.zapfast.feature.conversation.attach.rememberAttach
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -97,7 +103,11 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Items from the top of the list within which the next older page is asked for (plan 016). */
 private const val PAGE_AHEAD = 20
@@ -107,6 +117,9 @@ private const val DIVIDER_FROM_BOTTOM = 0.75f
 
 /** How long an own message sent from further up may take to reach the list, and still not rise there. */
 private const val SENT_FROM_ABOVE_MS = 2_000L
+
+/** How long what was sent from the preview may take to reach the list. */
+private const val SENT_SHOWS_MS = 5_000L
 
 private val SenderAvatarSize = 32.dp
 
@@ -133,11 +146,12 @@ fun ConversationRoute(
     onBack: () -> Unit,
     onOpenViewer: (ViewerRequest) -> Unit = {},
     onForward: (ForwardRequest) -> Unit = {},
-    onInfo: (MessageRef) -> Unit = {}
+    onInfo: (MessageRef) -> Unit = {},
+    onSend: () -> Unit = {}
 ) {
     val viewModel =
         hiltViewModel<ConversationViewModel, ConversationViewModel.Factory>(key = chatId) { it.create(chatId) }
-    ConversationRoute(viewModel, chatId, onTop, onBack, onOpenViewer, onForward, onInfo)
+    ConversationRoute(viewModel, chatId, onTop, onBack, onOpenViewer, onForward, onInfo, onSend)
 }
 
 /** The conversation on a [viewModel] made elsewhere, for tests without Hilt (change 025). */
@@ -150,14 +164,18 @@ internal fun ConversationRoute(
     onOpenViewer: (ViewerRequest) -> Unit = {},
     onForward: (ForwardRequest) -> Unit = {},
     onInfo: (MessageRef) -> Unit = {},
+    onSend: () -> Unit = {},
     rises: Rises = remember { Rises() }
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val composer by viewModel.composerUi.collectAsStateWithLifecycle()
     val media by viewModel.media.collectAsStateWithLifecycle()
+    val hd by viewModel.hd.collectAsStateWithLifecycle()
+    val attach = rememberAttach(SendRules.MAX_ITEMS, viewModel.camera, viewModel::onAttachProblem, viewModel::onPicked)
     val latestViewer by rememberUpdatedState(onOpenViewer)
     val latestForward by rememberUpdatedState(onForward)
     val latestInfo by rememberUpdatedState(onInfo)
+    val latestSend by rememberUpdatedState(onSend)
     val context = LocalContext.current
     val resources = LocalResources.current
     val reduceMotion by rememberUpdatedState(ZapTheme.state.reduceMotion)
@@ -167,6 +185,17 @@ internal fun ConversationRoute(
     val uri = LocalUriHandler.current
     LaunchedEffect(viewModel) {
         launch { viewModel.snackbars.collect { snackbars.showSnackbar(resources.getString(it)) } }
+        launch { viewModel.wantsSend.collect { if (it) latestSend() } }
+        launch {
+            viewModel.sentLast.collectLatest { last ->
+                // Once it is in the list, which would else stay at the message it showed, or a message by now.
+                withTimeoutOrNull(SENT_SHOWS_MS) {
+                    val listed = snapshotFlow { state.items.any { it.key == UPLOAD_KEY + last.value } }
+                    merge(listed.filter { it }.map { }, viewModel.sentAway(last)).first()
+                } ?: return@collectLatest
+                listState.requestScrollToItem(0)
+            }
+        }
         launch {
             var forget: Job? = null
             viewModel.scrollToBottom.collect {
@@ -187,28 +216,9 @@ internal fun ConversationRoute(
             viewModel.effects.collectLatest { effect ->
                 when (effect) {
                     SelectionEffect.Copied -> haptics(ZapHaptic.Confirm)
-
-                    is SelectionEffect.CopiedNotice -> snackbars.showSnackbar(
-                        if (effect.count == 1) {
-                            resources.getString(R.string.conv_copied)
-                        } else {
-                            resources.getQuantityString(R.plurals.conv_copied_many, effect.count, effect.count)
-                        }
-                    )
-
-                    is SelectionEffect.Failed -> snackbars.showSnackbar(resources.getString(effect.words))
-
-                    is SelectionEffect.Forwarded -> snackbars.showSnackbar(
-                        if (effect.failed == 0) {
-                            resources.getString(R.string.conv_forwarded_all)
-                        } else {
-                            resources.getQuantityString(R.plurals.conv_forward_failed, effect.failed, effect.failed)
-                        }
-                    )
-
                     is SelectionEffect.OpenForward -> latestForward(effect.request)
-
                     is SelectionEffect.OpenInfo -> latestInfo(effect.ref)
+                    is SelectionEffect.Notice -> snackbars.showSnackbar(effect.text(resources))
                 }
             }
         }
@@ -253,8 +263,17 @@ internal fun ConversationRoute(
                 onSave = viewModel::onSave,
                 onCancel = viewModel::onCancel,
                 onClosePreview = viewModel::onClosePreview,
-                onFocusTaken = viewModel::onFocusTaken
+                onFocusTaken = viewModel::onFocusTaken,
+                onAttach = viewModel::onAttach
             ),
+        attach = AttachActions(
+            hd = hd,
+            onHd = viewModel::onHd,
+            onGallery = attach.gallery,
+            onDocument = attach.document,
+            onPhoto = attach.photo,
+            onVideo = attach.video
+        ),
         bubbleActions =
             BubbleActions(
                 onReply = viewModel::onReply,
@@ -267,7 +286,10 @@ internal fun ConversationRoute(
                 onOpenLink = { runCatching { uri.openUri(it) } },
                 onMediaTap = viewModel::onMediaTap,
                 onFullScreen = viewModel::onFullScreen,
-                onUndecodable = viewModel::onUndecodable
+                onUndecodable = viewModel::onUndecodable,
+                onCancelUpload = viewModel::onCancelUpload,
+                onRetryUpload = viewModel::onRetryUpload,
+                onSelectUpload = viewModel::onSelectUpload
             ),
         selectionCallbacks =
             SelectionCallbacks(
@@ -314,6 +336,7 @@ fun ConversationScreen(
     clock: Clock = Clock.systemDefaultZone(),
     composer: ComposerUi = ComposerUi(),
     composerCallbacks: ComposerCallbacks = ComposerCallbacks(),
+    attach: AttachActions = AttachActions(),
     bubbleActions: BubbleActions = BubbleActions(),
     selectionCallbacks: SelectionCallbacks = SelectionCallbacks(),
     onJumped: () -> Unit = {},
@@ -345,6 +368,12 @@ fun ConversationScreen(
         val now = remember(state.items) { Instant.now(clock) }
         state.panel?.let { panel ->
             ConversationPanel(panel, selectionCallbacks) { formats.moment(it, now.toEpochMilli(), zone) }
+        }
+        composer.attach?.let { page ->
+            ZapSheet({ callbacks.onAttach(null) }) {
+                BackHandler(page == AttachPage.Camera) { callbacks.onAttach(AttachPage.Share) }
+                AttachSheetContent(page, attach, callbacks.onAttach)
+            }
         }
         DoodleBackground(enabled = true, offsetY = { 0f }, modifier = modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
@@ -545,7 +574,8 @@ private fun MessageList(
     // message (change 018). The list keeps its first visible item by key, so after an arrival that item sits at the
     // old newest's index: one more for the message, two when a day's first message brings its date pill.
     val newestKey = items.firstOrNull()?.key
-    val newestIsOwn = (items.firstOrNull() as? ConvItem.Bubble)?.message?.fromMe == true
+    val newest = items.firstOrNull()
+    val newestIsOwn = (newest as? ConvItem.Bubble)?.message?.fromMe == true
     var previousNewest by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(newestKey) {
         val before = previousNewest
@@ -553,6 +583,8 @@ private fun MessageList(
         // A window that ends before the newest message has no arrivals at its end.
         if (state.newestTrimmed || state.jump != null) return@LaunchedEffect
         if (before == null || before == newestKey || listState.atNewest()) return@LaunchedEffect
+        // An upload that comes, goes or becomes its message moves nobody: sending goes to the bottom by itself.
+        if (before.startsWith(UPLOAD_KEY) || newest is ConvItem.Upload) return@LaunchedEffect
         val beforeIndex = items.indexOfFirst { it.key == before }.takeIf { it >= 0 } ?: 1
         if (newestIsOwn || listState.firstVisibleItemIndex <= beforeIndex) {
             if (reduce) listState.scrollToItem(0) else listState.animateScrollToItem(0)
@@ -582,7 +614,7 @@ private fun MessageList(
                         fadeOutSpec = zapEffects()
                     ).rise(item.key, moving)
                 }
-            val id = (item as? ConvItem.Bubble)?.message?.id
+            val id = (item as? ConvItem.Bubble)?.message?.id ?: item.pickId
             val picked = id != null && state.selection?.ids?.contains(id) == true
             val selecting = state.selection != null
             Selectable(item, selecting, picked, onToggle, animated) {
@@ -739,6 +771,15 @@ private fun ListItem(
                 )
             }
         }
+
+        is ConvItem.Upload ->
+            UploadBubble(
+                item,
+                formats.time(item.upload.sentAtMs, zone),
+                actions,
+                picking,
+                modifier.fillMaxWidth().padding(top = 8.dp)
+            )
 
         is ConvItem.Day ->
             Box(modifier.fillMaxWidth().padding(vertical = PillInset), contentAlignment = Alignment.Center) {

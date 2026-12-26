@@ -115,6 +115,12 @@ class ComponentScreenshotsB {
         }
     }
 
+    /** A sheet is a window of its own, which takes no text size or direction from a test: its content does. */
+    @Test
+    fun attachSheet() = rule.captureZap("AttachSheetContent", setOf(Variant.DarkLargeFont, Variant.DarkRtl)) {
+        Column { AttachSheetContent(AttachPage.Share, AttachActions(hd = true)) {} }
+    }
+
     @Test
     fun composerEmpty() = rule.captureZap("Composer", all) {
         ComposerPill(TextFieldValue(""), {}, {}, {}, {}) { MorphingActionButton(hasText = false, onSend = { true }) }

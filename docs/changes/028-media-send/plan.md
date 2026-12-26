@@ -955,3 +955,33 @@ word and confirmed in the morning.
 - 2026-12-25, `phone-tests.ps1`: a run was cut off by an unplugged cable, and the script said "Network put back" though the phone was
   gone. It now asks the phone, waits five minutes for it, and says so if its network is still off.
 - 2026-12-25: tests of the pull requests run on the owner's OnePlus overnight, on the owner's word that it is connected for them.
+- 2026-12-26, the screens (part 2, P1):
+  - What a chat needs to attach files comes to its view model as one, `Attaching`, and is used through `AttachController`; the uploads,
+    the texts and the people of a chat have classes of their own too. The view model had grown past what the lint allows.
+  - What a pick left out waits until it is taken (`SendDrafts.takeResult`), one for each chat: the first pick ends before the send
+    preview is there to hear it.
+  - `SentMedia` names the last upload, so that the chat goes down once that one is in its list.
+  - The light icons of the phone's bars on the send preview are set in `SendScreen.kt`; `DarkSystemBars.kt` was not needed.
+  - The shown thumbnail has the bin on it, and a tap on it takes the item out; a button inside a 56 dp picture would be too small to hit.
+  - From 130 % text the attach sheet has two columns: a word did not fit a quarter of it.
+  - The images of the attach sheet at 200 % and right to left are of its content: the sheet is a window of its own, which the
+    test's settings do not reach.
+  - Initials in a small avatar keep their line's height at large text; the first small one, on the send preview, showed them cut off.
+  - The page loads the picked photo itself, at the screen's size: `DraftItem.large` and its 1,440 px copy were not needed.
+  - A file's name, size and type are read before it is held, not after: what cannot be held is then still named in its notice.
+  - The three `MainShellTest` cases of "Leaving the chat" are one test there and `ConversationRouteTest.aDraftOpensThePreview`. An unlink
+    ends the drafts (`SendDraftsTest`), and without a draft the preview leaves (`SendViewModelTest.withoutADraftItLeaves`).
+- 2026-12-26, the screens, from their review (3 important, 5 small; all fixed):
+  - A page let go settles before the pager follows the current item. A tap on a thumbnail while a page came back left the caption with
+    another photo than the one on screen.
+  - Thumbnails are made after a pick's turn: a second pick, and Send, waited for every one of the first.
+  - The attach sheet closes when a picker or the camera cannot open: it hid the words.
+  - Two taps in a row on a thumbnail show it and do not take it out. A text sent while its files are still read is no caption any more.
+    The chat goes to the bottom also when the last upload is a message already, and not after five seconds without one. A document
+    that turns out too large says "Files over 100 MB can't be sent yet", not "Video too large to send".
+- 2026-12-26, the screens, from the run on the phone:
+  - A video in the preview played behind the window and showed nothing: it is drawn with the page now (a texture, not a surface).
+  - The camera app stopped with "Camera keeps stopping", its photo was lost, and a document opened in another app could not be read:
+    Android refused both, though the right had been given. The same PDF opened from official WhatsApp is refused in the same way: it
+    is this phone's Android 17 (a custom build), not ZapFast. Naming those apps in the manifest (`queries`) changed nothing and was
+    taken out again. Nothing of ZapFast's changed for it; a cancelled camera leaves the chat as it was.

@@ -4,9 +4,11 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.xenostar.zapfast.core.data.ComposerRepository
 import com.xenostar.zapfast.core.data.writable
+import com.xenostar.zapfast.core.designsystem.component.AttachPage
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.ChatSummary
+import com.xenostar.zapfast.core.model.DraftReply
 import com.xenostar.zapfast.core.model.EditFailure
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.PreviewAnswer
@@ -169,6 +171,36 @@ class ComposerController(
         reply(message)
     }
 
+    /** Opens the attach sheet, turns its page, or closes it with null. */
+    fun attach(page: AttachPage?) = state.update {
+        it.copy(attach = page.takeIf { _ -> it.writable == Writable.Yes && it.mode !is Mode.Edit })
+    }
+
+    /** What the first of the picked files goes out with: the text as its caption, and the reply. */
+    fun forMedia(): Pair<String, DraftReply?> {
+        val now = state.value
+        if (now.mode is Mode.Edit) return "" to null
+        val reply = (now.mode as? Mode.Reply)?.let { DraftReply(it.id, it.name, it.summary, it.media) }
+        return now.value.text to reply
+    }
+
+    /**
+     * Photos went out with [typed] as a caption, and as the reply [replyId]: neither stays here. A text that is another
+     * by now stays, and so does one whose photo was taken out ([typed] null).
+     */
+    fun wentOut(typed: String?, replyId: String?) {
+        val now = state.value
+        if (replyId != null && (now.mode as? Mode.Reply)?.id == replyId) state.update { it.copy(mode = Mode.Normal) }
+        if (typed == null || now.mode is Mode.Edit || now.value.text != typed) return
+        removePreview()
+        dismissed.clear()
+        askedUrl = null
+        fill("")
+        draftJob?.cancel()
+        repository.saveDraft(chat, "")
+        stopTyping()
+    }
+
     /** The field has the focus. */
     fun focusTaken() = state.update { it.copy(wantsFocus = false) }
 
@@ -194,7 +226,7 @@ class ComposerController(
         removePreview()
         putAside = aside
         editTimeMs = message.timeMs
-        state.update { it.copy(mode = Mode.Edit(message.id, content.text), wantsFocus = true) }
+        state.update { it.copy(mode = Mode.Edit(message.id, content.text), wantsFocus = true, attach = null) }
         fill(content.text)
     }
 
@@ -312,7 +344,7 @@ class ComposerController(
         val can = writable(summary, blocked)
         if (can != Writable.Yes && state.value.writable == Writable.Yes) {
             if (state.value.mode is Mode.Edit) leaveEdit()
-            state.update { it.copy(mode = Mode.Normal) }
+            state.update { it.copy(mode = Mode.Normal, attach = null) }
             removePreview()
         }
         state.update { it.copy(writable = can, canSend = can == Writable.Yes && it.value.text.isNotBlank()) }

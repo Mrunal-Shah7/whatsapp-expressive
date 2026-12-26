@@ -366,3 +366,6 @@ picture or insert one from the keyboard, and save or share any downloaded photo,
   design, figures for quality, memory and cache bounds, new libraries, pull request order) move to the plan.
 - 2026-12-22: accepted by the owner, question 15 included.
 - 2026-12-22: item 11's spec ([change 022](../022-message-actions/spec.md)) replaces the long-press message menu with a selection. Save to phone and Share move to the selection bar's overflow, on the same messages; a failed upload keeps Retry on its own button, and its Delete comes from the selection bar (Delete for me only). Accepted by the owner in that spec's question 6.
+- 2026-12-25, with the plan of part 2 (its "What differs from the spec"), agreed by the owner: a failed upload is selected like a
+  message and offers only Delete, for the owner alone; the viewer's toolbar has Reply, Forward and Delete beside Share and Save;
+  @mentions in captions come with item 22; the camera button goes while there is text in the field, and Attach stays.

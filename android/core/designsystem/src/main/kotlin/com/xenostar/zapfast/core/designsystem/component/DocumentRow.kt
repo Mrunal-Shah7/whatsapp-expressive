@@ -33,7 +33,15 @@ private const val ELLIPSIS = "…"
  * middle cut so the extension stays, the [detail] line (type, pages, size) and the trailing [badge].
  */
 @Composable
-fun DocumentRow(name: String, detail: String, icon: ZapIcon, badge: MediaBadge, modifier: Modifier = Modifier) {
+fun DocumentRow(
+    name: String,
+    detail: String,
+    icon: ZapIcon,
+    badge: MediaBadge,
+    modifier: Modifier = Modifier,
+    /** For a badge that takes a tap of its own (change 028). */
+    badgeModifier: Modifier = Modifier
+) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier
@@ -48,7 +56,7 @@ fun DocumentRow(name: String, detail: String, icon: ZapIcon, badge: MediaBadge, 
             FittedName(name)
             Text(detail, style = MaterialTheme.typography.labelMedium)
         }
-        MediaStateBadge(badge)
+        MediaStateBadge(badge, badgeModifier)
     }
 }
 

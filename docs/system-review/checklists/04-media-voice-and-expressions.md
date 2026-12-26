@@ -24,6 +24,8 @@ forward or delete.
 | MED-09 | P | Open a chat with a GIF | It loops silently in the bubble; a tap opens it alone in the viewer | How it works: GIFs |
 | MED-10 | P | In the viewer, on a photo sent for the run: star, unstar, Reply, Forward (to a chat named for the run), then Delete; on a video the same from the menu | The star shows; Reply opens the chat with the keyboard; after Delete the next item shows, or the viewer closes | How it works: Reply, star and Delete |
 | MED-11 | P | In the viewer, on a photo and a video sent for the run: Save to phone, twice; Share, then leave the sheet | The words name the folder; both copies are in the Files app, the second with a number; the sheet shows the picture. Delete the copies after | How it works: Share and Save |
+| MED-12 | P | Send a photo and a video, each with HD on and off, and a document; look at them on the primary phone | HD keeps the size; without it the photo is at most 1,600 px and the video 720p; the document has its name; none names a place | How it works: making a file ready to send |
+| MED-13 | P | Attach, Camera: take a photo, and back out of a second one; record a video | Both reach the preview; backing out leaves the chat as it was | How it works: what was picked |
 
 ## YOU
 

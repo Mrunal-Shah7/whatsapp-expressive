@@ -13,6 +13,9 @@ class UploadFolder internal constructor(private val root: File) {
 
     fun of(id: UploadId): File = File(root, id.value).apply { mkdirs() }
 
+    /** What the camera took and what was pasted, and the send preview's pictures. */
+    fun picked(name: String): File = File(File(root, "picked").apply { mkdirs() }, name)
+
     /** Nothing waits any more. */
     fun wipe() {
         root.deleteRecursively()

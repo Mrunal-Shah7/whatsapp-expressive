@@ -3,6 +3,7 @@ package com.xenostar.zapfast.core.designsystem.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,6 +30,12 @@ sealed interface MediaBadge {
 
     /** Downloading: [fraction] 0..1, or unknown; [cancel] draws the close icon a tap cancels with. */
     data class Progress(val fraction: Float?, val cancel: Boolean) : MediaBadge
+
+    /**
+     * On its way out (change 028): the close icon in a ring, filled to [fraction], [turning] without a value, or empty;
+     * [label] says under it how it stands, unless it is blank.
+     */
+    data class Queued(val label: String, val turning: Boolean = false, val fraction: Float = 0f) : MediaBadge
 
     /** Failed: a tap tries again. */
     data class Retry(val label: String) : MediaBadge
@@ -67,6 +74,16 @@ fun MediaStateBadge(badge: MediaBadge, modifier: Modifier = Modifier) {
                 if (badge.cancel) {
                     Icon(ZapIcons.Close.painter(), contentDescription = null, tint = Color.White)
                 }
+            }
+
+        is MediaBadge.Queued ->
+            Column(
+                modifier,
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                MediaStateBadge(MediaBadge.Progress(badge.fraction.takeIf { !badge.turning }, cancel = true))
+                if (badge.label.isNotBlank()) Pill(null, badge.label, Modifier)
             }
 
         is MediaBadge.Retry -> Pill(ZapIcons.Autorenew, badge.label, modifier)
