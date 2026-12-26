@@ -51,6 +51,8 @@ import com.xenostar.zapfast.core.model.UploadId
 import com.xenostar.zapfast.core.model.Writable
 import com.xenostar.zapfast.feature.conversation.attach.AttachController
 import com.xenostar.zapfast.feature.conversation.attach.Attaching
+import com.xenostar.zapfast.feature.conversation.voice.ChatVoice
+import com.xenostar.zapfast.feature.conversation.voice.VoiceParts
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -125,6 +127,7 @@ constructor(
     uploads: UploadRepository,
     attaching: Attaching,
     private val keeper: FileKeeper,
+    voiceParts: VoiceParts,
     opener: FileOpener
 ) : ViewModel() {
     @AssistedFactory
@@ -163,7 +166,10 @@ constructor(
             .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /** Received media (change 019): taps, the inline video, notices and the viewer. */
-    private val mediaController = MediaController(chat, viewModelScope, mediaRepository, opener) { connected.value }
+    private val mediaController =
+        MediaController(chat, viewModelScope, mediaRepository, opener, voiceParts.sound) { connected.value }
+
+    internal val voice = ChatVoice(chat, viewModelScope, voiceParts) { connected.value }
     val media: StateFlow<MediaUi> =
         mediaController.ui.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), MediaUi())
     val mediaEffects: Flow<MediaEffect> = mediaController.effects

@@ -266,6 +266,7 @@ class ConversationScreenTest {
     fun tryAgainAsksAgain() {
         var tries = 0
         val conversation = SampleConversations.mayaConversation.copy(
+            messages = SampleConversations.mayaMessages.take(2),
             archiveComplete = true,
             phone = PhoneHistory.NoAnswer
         )

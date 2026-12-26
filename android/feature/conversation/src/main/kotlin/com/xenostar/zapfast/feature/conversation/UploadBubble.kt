@@ -17,8 +17,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.selected
@@ -38,6 +40,8 @@ import com.xenostar.zapfast.core.model.PendingUpload
 import com.xenostar.zapfast.core.model.UploadKind
 import com.xenostar.zapfast.core.model.UploadState
 import com.xenostar.zapfast.core.model.markup.plainMarkup
+import com.xenostar.zapfast.feature.conversation.voice.LocalVoice
+import com.xenostar.zapfast.feature.conversation.voice.UploadSound
 import java.io.File
 
 private const val PERCENT = 100f
@@ -81,21 +85,35 @@ internal fun UploadBubble(
     }
     val taps = if (tap == UploadTap.None) Modifier else Modifier.clip(TapShape).clickable(onClick = act)
     val document = upload.kind == UploadKind.Document
+    val voice = upload.kind == UploadKind.Voice
+    val picture = !document && !voice
+    val ticks = if (item.failed) MessageTicks.Failed else MessageTicks.Pending
+    val sounds by rememberUpdatedState(LocalVoice.current)
     MessageBubble(
         outgoing = true,
         position = BubblePosition.Single,
-        modifier = modifier.uploadSemantics(item, spokenUpload(item, time), tap, picking, latest, act),
+        modifier = modifier.uploadSemantics(
+            item,
+            spokenUpload(item, time),
+            tap,
+            picking,
+            latest,
+            act,
+            if (voice) ({ sounds.onUpload(upload, 0f) }) else null
+        ),
         onLongPress = { latest.onSelectUpload(item) },
         selectable = item.failed,
         selected = picking.picked,
         replyable = false,
-        media = !document,
-        mediaContent = if (document) null else ({ UploadPicture(upload, taps) }),
-        metaOnMedia = !document && item.spans.isEmpty(),
-        meta = { BubbleMeta(time, ticks = if (item.failed) MessageTicks.Failed else MessageTicks.Pending) }
+        media = picture,
+        mediaContent = if (picture) ({ UploadPicture(upload, taps) }) else null,
+        metaOnMedia = picture && item.spans.isEmpty(),
+        metaInContent = voice,
+        meta = { if (!voice) BubbleMeta(time, ticks = ticks) }
     ) {
         Column {
             if (document) UploadDocument(upload, taps)
+            if (voice) UploadSound(upload, act, enabled = !picking.selecting) { BubbleMeta(time, ticks = ticks) }
             if (item.spans.isNotEmpty()) MarkupBody(item.spans)
         }
     }
@@ -110,11 +128,14 @@ private fun Modifier.uploadSemantics(
     tap: UploadTap,
     picking: Picking,
     actions: BubbleActions,
-    act: () -> Unit
+    act: () -> Unit,
+    play: (() -> Unit)?
 ): Modifier {
     val latestToggle by rememberUpdatedState(picking.onToggle)
     val latestAct by rememberUpdatedState(act)
     val selectLabel = stringResource(R.string.conv_select)
+    val latestPlay by rememberUpdatedState(play)
+    val playLabel = stringResource(R.string.voice_play)
     val tapLabel = when (tap) {
         UploadTap.Cancel -> stringResource(R.string.media_action_cancel)
         UploadTap.Retry -> stringResource(R.string.media_action_retry)
@@ -137,6 +158,15 @@ private fun Modifier.uploadSemantics(
                 latestAct()
                 true
             }
+        }
+        // Its click is Cancel or Retry.
+        if (play != null) {
+            customActions = listOf(
+                CustomAccessibilityAction(playLabel) {
+                    latestPlay?.invoke()
+                    true
+                }
+            )
         }
         if (item.failed) {
             onLongClick(selectLabel) {

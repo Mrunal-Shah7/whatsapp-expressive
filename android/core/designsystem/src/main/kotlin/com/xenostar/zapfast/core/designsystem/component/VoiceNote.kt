@@ -29,6 +29,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.xenostar.zapfast.core.designsystem.R
@@ -223,7 +224,8 @@ private fun SpeedChip(speed: String, enabled: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Text(
         speed,
-        style = MaterialTheme.typography.labelMedium.tabular(),
+        // "1.5×" in every direction.
+        style = MaterialTheme.typography.labelMedium.tabular().copy(textDirection = TextDirection.Ltr),
         color = LocalContentColor.current,
         maxLines = 1,
         modifier = Modifier

@@ -40,6 +40,7 @@ import com.xenostar.zapfast.core.testing.FakeSendDrafts
 import com.xenostar.zapfast.core.testing.FakeTextClipboard
 import com.xenostar.zapfast.core.testing.FakeUploadRepository
 import com.xenostar.zapfast.core.testing.MainDispatcherRule
+import com.xenostar.zapfast.feature.conversation.voice.voiceParts
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -90,7 +91,8 @@ class ConversationUploadsTest {
         FakeForwardRepository(),
         FakePinRepository(),
         uploads,
-        attaching(drafts), keeping()
+        attaching(drafts), keeping(),
+        voiceParts()
     ) { _, _, _ -> Handover.Opened }
 
     /** The chat on screen. */

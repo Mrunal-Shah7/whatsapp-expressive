@@ -101,21 +101,6 @@ class MediaBubbleTest {
         reads("Document, report.pdf, PDF, 12 pages, 2.4 MB, Not downloaded, ", "download")
     }
 
-    /** Until item 14's screens: the bubble of before, which opens nothing (plan 029, "Keeping today's bubbles"). */
-    @Test
-    fun aSoundIsItsNameAndLength() {
-        message = media(MediaKind.Voice, path = "/missing", seconds = 42)
-        show()
-        rule.onNodeWithContentDescription("Voice message, 42 seconds, ", substring = true).performClick()
-        rule.onNodeWithText("Voice message (0:42)", useUnmergedTree = true).assertExists()
-        message = media(MediaKind.Audio)
-        rule.waitForIdle()
-        rule.onNodeWithContentDescription("Audio, ", substring = true).performClick()
-        rule.onNodeWithText("Audio", useUnmergedTree = true).assertExists()
-        rule.waitForIdle()
-        assertTrue("$taps", taps.isEmpty())
-    }
-
     /** Missing details are left out, not read as zero. */
     @Test
     fun unknownDetailsAreLeftOut() {

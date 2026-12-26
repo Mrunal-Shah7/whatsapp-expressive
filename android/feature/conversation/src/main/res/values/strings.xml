@@ -36,6 +36,13 @@
     <string name="media_voice">Voice message</string>
     <string name="media_audio">Audio</string>
     <string name="media_gif">GIF</string>
+    <!-- Voice notes (change 029). -->
+    <string name="voice_cant_play">Couldn\'t play this message</string>
+    <string name="voice_not_played">not played</string>
+    <string name="voice_play">Play voice message</string>
+    <string name="voice_speed">Speed, %s</string>
+    <string name="voice_forward">Forward 5 seconds</string>
+    <string name="voice_back">Back 5 seconds</string>
     <string name="doc_default">Document</string>
     <string name="media_retry">Retry</string>
     <string name="upload_waiting">Waiting</string>

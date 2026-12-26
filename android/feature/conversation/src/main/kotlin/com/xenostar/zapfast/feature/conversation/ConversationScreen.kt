@@ -92,6 +92,9 @@ import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.SendRules
 import com.xenostar.zapfast.core.model.ViewerRequest
 import com.xenostar.zapfast.feature.conversation.attach.rememberAttach
+import com.xenostar.zapfast.feature.conversation.voice.LocalVoice
+import com.xenostar.zapfast.feature.conversation.voice.VoiceUi
+import com.xenostar.zapfast.feature.conversation.voice.isUnplayed
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -222,6 +225,7 @@ internal fun ConversationRoute(
                 }
             }
         }
+        launch { viewModel.voice.notices.collect { snackbars.showSnackbar(resources.getString(it)) } }
         launch {
             viewModel.mediaEffects.collect { effect ->
                 when (effect) {
@@ -310,6 +314,7 @@ internal fun ConversationRoute(
         onJumped = viewModel::onJumped,
         snackbars = snackbars,
         media = media,
+        voice = viewModel.voice.ui,
         onSettled = viewModel::onSettled,
         onPausePlayback = viewModel::onPausePlayback,
         rises = rises,
@@ -344,6 +349,7 @@ fun ConversationScreen(
     snackbars: SnackbarHostState = remember { SnackbarHostState() },
     fieldModifier: Modifier = Modifier,
     media: MediaUi = MediaUi(),
+    voice: VoiceUi = remember { VoiceUi() },
     onSettled: (List<String>) -> Unit = {},
     onPausePlayback: () -> Unit = {},
     rises: Rises = remember { Rises() },
@@ -361,7 +367,7 @@ fun ConversationScreen(
     BackHandler(enabled = selection != null) { latestClose() }
     var toolbarHeight by remember { mutableIntStateOf(0) }
     val toolbarRoom = if (selection == null) 0 else toolbarHeight
-    CompositionLocalProvider(LocalConvMedia provides ConvMedia(media, players)) {
+    CompositionLocalProvider(LocalConvMedia provides ConvMedia(media, players), LocalVoice provides voice) {
         val locale = LocalConfiguration.current.locales[0]
         val today = stringResource(R.string.conv_today)
         val yesterday = stringResource(R.string.conv_yesterday)
@@ -737,7 +743,7 @@ private fun ListItem(
     when (item) {
         is ConvItem.Bubble -> {
             val time = formats.time(item.message.timeMs, zone)
-            val spoken = mediaSpoken(item.message.id, item.message.content)
+            val spoken = mediaSpoken(item.message.id, item.message.content, item.message.isUnplayed())
             val description =
                 remember(item, time, words, spoken) { bubbleDescription(item, time, words, spoken) }
             val gap = if (item.position == com.xenostar.zapfast.core.designsystem.shape.BubblePosition.Single ||

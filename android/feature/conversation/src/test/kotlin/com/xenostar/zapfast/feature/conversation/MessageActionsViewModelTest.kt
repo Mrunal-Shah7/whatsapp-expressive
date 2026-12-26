@@ -46,6 +46,7 @@ import com.xenostar.zapfast.core.testing.FakeTextClipboard
 import com.xenostar.zapfast.core.testing.FakeUploadRepository
 import com.xenostar.zapfast.core.testing.MainDispatcherRule
 import com.xenostar.zapfast.feature.conversation.ComposerUi.Mode
+import com.xenostar.zapfast.feature.conversation.voice.voiceParts
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -101,7 +102,8 @@ class MessageActionsViewModelTest {
         pins,
         FakeUploadRepository(),
         attaching(),
-        keeper
+        keeper,
+        voiceParts()
     ) { _, _, _ -> Handover.Opened }
 
     private fun test(block: suspend TestScope.(ConversationViewModel) -> Unit) = runTest(main.dispatcher) {

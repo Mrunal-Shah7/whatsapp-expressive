@@ -46,6 +46,8 @@ import com.xenostar.zapfast.core.model.Receipt
 import com.xenostar.zapfast.core.model.UploadId
 import com.xenostar.zapfast.core.model.isSound
 import com.xenostar.zapfast.core.model.markup.Span
+import com.xenostar.zapfast.feature.conversation.voice.LocalVoice
+import com.xenostar.zapfast.feature.conversation.voice.SoundContent
 
 /** The three most-used emoji, most used first, and the total when above one (spec 016, "Reactions"). */
 fun reactionSummary(reactions: List<Reaction>): Pair<List<String>, String> {
@@ -173,8 +175,9 @@ internal fun ConvBubble(
     val mediaContent = content as? MessageContent.Media
     val sound = mediaContent?.kind?.isSound == true
     val picture = mediaContent?.takeIf { it.kind != MediaKind.Document && !sound }
-    // Voice notes play once item 14's screens are there; until then they are the labelled bubble of before.
     val tapsMedia = mediaContent != null && !sound && !deleted && !inert
+    val voice = LocalVoice.current
+    val soundWords = if (sound) soundActions(message.id, mediaContent) else emptyList()
     val hasReactions = message.reactions.isNotEmpty() && !deleted
     val hasQuote = message.quote != null && !deleted
     val deletable = item.selectable && (message.settled || item.shownFailed)
@@ -211,6 +214,7 @@ internal fun ConvBubble(
                     if (hasQuote) add(action(quoteLabel) { latest.onQuoteTap(message) })
                     if (hasReactions) add(action(reactionsLabel) { latest.onReactionsTap(message) })
                     item.card?.let { card -> add(action(openLinkLabel) { latest.onOpenLink(card.url) }) }
+                    soundWords.forEach { (label, act) -> add(action(label) { act(voice, message) }) }
                 }
                 if (bubbleActions.isNotEmpty()) customActions = bubbleActions
                 if (item.selectable) {
@@ -227,6 +231,11 @@ internal fun ConvBubble(
                 } else if (tapsMedia) {
                     onClick(mediaAction) {
                         latest.onMediaTap(message)
+                        true
+                    }
+                } else if (sound && !deleted) {
+                    onClick(mediaAction) {
+                        voice.onButton(message)
                         true
                     }
                 }
@@ -276,18 +285,8 @@ internal fun ConvBubble(
                 )
             }
         },
-        meta = {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (message.edited && !deleted) {
-                    Text(stringResource(R.string.conv_edited), style = MaterialTheme.typography.labelSmall)
-                }
-                BubbleMeta(
-                    time,
-                    ticks = if (item.shownFailed) MessageTicks.Failed else ticksFor(message.receipt, message.fromMe),
-                    starred = item.starred
-                )
-            }
-        },
+        metaInContent = sound,
+        meta = { if (!sound) MetaLine(item, time) },
         reactions = message.reactions.takeIf { it.isNotEmpty() && !deleted }?.let { reactions ->
             {
                 val (emoji, count) = remember(reactions) { reactionSummary(reactions) }
@@ -329,10 +328,7 @@ internal fun ConvBubble(
                 is MessageContent.Media -> {
                     if (content.kind == MediaKind.Document) DocumentContent(message.id, content)
                     if (content.kind.isSound) {
-                        IconLine(
-                            contentIcon(content.kind.toContentKind()),
-                            mediaName(content.kind, content.attachment.seconds)
-                        )
+                        SoundContent(message, content, enabled = !inert && !selecting) { MetaLine(item, time) }
                     }
                     if (item.captionSpans.isNotEmpty()) MarkupBody(item.captionSpans)
                 }
@@ -375,6 +371,22 @@ private fun IconLine(icon: ZapIcon?, text: String, italic: Boolean = false) {
             style = MaterialTheme.typography.bodyMedium,
             color = color,
             fontStyle = if (italic) FontStyle.Italic else null
+        )
+    }
+}
+
+/** "edited", the star, the time and an own message's ticks. */
+@Composable
+private fun MetaLine(item: ConvItem.Bubble, time: String) {
+    val message = item.message
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (message.edited && message.content !is MessageContent.Deleted) {
+            Text(stringResource(R.string.conv_edited), style = MaterialTheme.typography.labelSmall)
+        }
+        BubbleMeta(
+            time,
+            ticks = if (item.shownFailed) MessageTicks.Failed else ticksFor(message.receipt, message.fromMe),
+            starred = item.starred
         )
     }
 }

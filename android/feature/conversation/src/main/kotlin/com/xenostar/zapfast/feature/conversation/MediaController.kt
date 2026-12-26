@@ -4,6 +4,8 @@ import androidx.compose.runtime.compositionLocalOf
 import com.xenostar.zapfast.core.data.media.FileOpener
 import com.xenostar.zapfast.core.data.media.Handover
 import com.xenostar.zapfast.core.data.media.MediaRepository
+import com.xenostar.zapfast.core.data.voice.AppSound
+import com.xenostar.zapfast.core.data.voice.SoundOwner
 import com.xenostar.zapfast.core.model.ChatId
 import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.DownloadFailure
@@ -12,6 +14,7 @@ import com.xenostar.zapfast.core.model.MediaKey
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.ViewerRequest
+import com.xenostar.zapfast.core.model.isSound
 import com.xenostar.zapfast.core.model.viewerListed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
@@ -54,6 +57,7 @@ internal class MediaController(
     scope: CoroutineScope,
     private val media: MediaRepository,
     private val opener: FileOpener,
+    private val sound: AppSound,
     private val connected: () -> Boolean
 ) {
     private val playing = MutableStateFlow<String?>(null)
@@ -71,6 +75,20 @@ internal class MediaController(
 
     init {
         media.chatOpened(chat)
+        scope.launch {
+            // The inline video has the sound while it plays, and gives way to whatever starts after it.
+            var held: SoundOwner? = null
+            playing.collect { id ->
+                held?.let(sound::release)
+                held = id?.let { SoundOwner.Video(MediaKey(chat, it)) }?.also(sound::claim)
+            }
+        }
+        scope.launch {
+            sound.owner.collect { owner ->
+                // The next inline video takes its place without it.
+                if (owner != null && owner !is SoundOwner.Video) playing.value = null
+            }
+        }
         scope.launch {
             // A file fetched again is a new one: it gets another try at being drawn.
             media.states.collect { states ->
@@ -117,7 +135,8 @@ internal class MediaController(
 
     /** A tap on a media message's picture or document row (plan 019's table). */
     fun onTap(message: ChatMessage) {
-        val content = message.content as? MessageContent.Media ?: return
+        // A sound's button is its own (change 029).
+        val content = (message.content as? MessageContent.Media)?.takeIf { !it.kind.isSound } ?: return
         val key = MediaKey(chat, message.id)
         val path = content.attachment.path
         when {

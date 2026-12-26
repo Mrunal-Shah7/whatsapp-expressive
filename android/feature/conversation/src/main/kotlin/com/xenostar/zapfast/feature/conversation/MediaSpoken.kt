@@ -2,14 +2,21 @@ package com.xenostar.zapfast.feature.conversation
 
 import android.text.format.Formatter
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import com.xenostar.zapfast.core.model.ChatMessage
 import com.xenostar.zapfast.core.model.DownloadFailure
 import com.xenostar.zapfast.core.model.DownloadState
 import com.xenostar.zapfast.core.model.MediaKind
 import com.xenostar.zapfast.core.model.MessageContent
 import com.xenostar.zapfast.core.model.isSound
+import com.xenostar.zapfast.feature.conversation.voice.LocalVoice
+import com.xenostar.zapfast.feature.conversation.voice.VoiceUi
+import com.xenostar.zapfast.feature.conversation.voice.rememberSound
+import com.xenostar.zapfast.feature.conversation.voice.speedText
 
 private const val SECONDS_PER_MINUTE = 60
 
@@ -21,17 +28,36 @@ data class MediaSpoken(val what: String, val state: String?, val action: String)
 
 /** The words for the media message [id]: null for any other message. */
 @Composable
-internal fun mediaSpoken(id: String, content: MessageContent): MediaSpoken? {
+internal fun mediaSpoken(id: String, content: MessageContent, unplayed: Boolean = false): MediaSpoken? {
     if (content !is MessageContent.Media) return null
     val ui = LocalConvMedia.current.ui
     val download = ui.downloads[id]
     val size = content.attachment.sizeBytes.takeIf { it > 0 }
         ?.let { Formatter.formatShortFileSize(LocalContext.current, it) }
-    // A sound cannot be opened yet, so how far its file is says nothing.
-    val state = if (content.kind.isSound) null else stateWords(content, download, size, id in ui.undecodable)
-    val action = actionWord(content, download, playing = ui.playing == id)
-    return MediaSpoken(whatWords(content, size), state, stringResource(action))
+    val here = stateWords(content, download, size, id in ui.undecodable)
+    val state = listOfNotNull(stringResource(R.string.voice_not_played).takeIf { unplayed }, here)
+    val plays = if (content.kind.isSound) rememberSound(id).now?.playing == true else ui.playing == id
+    val action = actionWord(content, download, plays)
+    return MediaSpoken(whatWords(content, size), state.joinToString(", ").ifEmpty { null }, stringResource(action))
 }
+
+/** What else TalkBack can do with a sound: its chat's speed, and five seconds forward and back while it plays. */
+@Composable
+internal fun soundActions(
+    id: String,
+    content: MessageContent.Media
+): List<Pair<String, (VoiceUi, ChatMessage) -> Unit>> = buildList {
+    if (content.kind == MediaKind.Voice) {
+        val speed by LocalVoice.current.speed.collectAsState()
+        add(stringResource(R.string.voice_speed, speedText(speed)) to { voice, _ -> voice.onSpeed() })
+    }
+    if (rememberSound(id).now != null) {
+        add(stringResource(R.string.voice_forward) to { voice, message -> voice.onStep(message, STEP_MS) })
+        add(stringResource(R.string.voice_back) to { voice, message -> voice.onStep(message, -STEP_MS) })
+    }
+}
+
+private const val STEP_MS = 5_000L
 
 @Composable
 private fun stateWords(
@@ -63,7 +89,7 @@ private fun actionWord(content: MessageContent.Media, download: DownloadState?, 
     download is DownloadState.Running -> R.string.media_action_cancel
     content.attachment.path == null && download is DownloadState.Failed -> R.string.media_action_retry
     content.attachment.path == null -> R.string.media_action_download
-    content.kind != MediaKind.Video -> R.string.media_action_open
+    content.kind != MediaKind.Video && !content.kind.isSound -> R.string.media_action_open
     playing -> R.string.media_action_pause
     else -> R.string.media_action_play
 }

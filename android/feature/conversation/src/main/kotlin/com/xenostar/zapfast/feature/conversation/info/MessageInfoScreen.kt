@@ -51,6 +51,7 @@ import com.xenostar.zapfast.feature.conversation.R
 import com.xenostar.zapfast.feature.conversation.bubbleDescription
 import com.xenostar.zapfast.feature.conversation.bubbleWords
 import com.xenostar.zapfast.feature.conversation.mediaSpoken
+import com.xenostar.zapfast.feature.conversation.voice.isUnplayed
 import java.time.Clock
 import java.time.ZoneId
 
@@ -124,7 +125,7 @@ fun MessageInfoScreen(
 
 @Composable
 private fun Preview(item: ConvItem.Bubble, time: String) {
-    val spoken = mediaSpoken(item.message.id, item.message.content)
+    val spoken = mediaSpoken(item.message.id, item.message.content, item.message.isUnplayed())
     val description = bubbleDescription(item, time, bubbleWords(), spoken)
     Box(Modifier.fillMaxWidth().clip(PreviewShape).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
         DoodleBackground(enabled = true, offsetY = { 0f }, modifier = Modifier.matchParentSize()) {}

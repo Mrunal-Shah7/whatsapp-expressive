@@ -75,6 +75,7 @@ import com.xenostar.zapfast.core.testing.FakeTextClipboard
 import com.xenostar.zapfast.core.testing.FakeUploadRepository
 import com.xenostar.zapfast.core.testing.RecordingHaptics
 import com.xenostar.zapfast.core.testing.setAnimatorScale
+import com.xenostar.zapfast.feature.conversation.voice.voiceParts
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -129,7 +130,8 @@ class ConversationRouteTest {
             FakeForwardRepository(),
             pins,
             uploads,
-            attaching(drafts, sent = mediaSent), keeping()
+            attaching(drafts, sent = mediaSent), keeping(),
+            voiceParts()
         ) { _, _, _ -> Handover.Opened }
     }
 
